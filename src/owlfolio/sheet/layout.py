@@ -232,9 +232,11 @@ RECORD: Final = Area(Sheet.PERFORMANCE, "B", 47, "D", 546)  # day, total, net de
 
 
 class Rec:
-    """The asset record's columns (`RECORD`), as the record script writes them."""
+    """The asset record's columns: the script writes `RECORD` (B:D), the sheet computes the rest;
+    the lists sheet's core values read the index and the drawdown."""
 
     DAY, TOTAL, NET_IN = "B", "C", "D"
+    GAIN, PERIOD, INDEX, PEAK, DRAWDOWN, MEMO = "E", "F", "G", "H", "I", "J"
 
 
 def nth(first: str, col: str) -> int:
