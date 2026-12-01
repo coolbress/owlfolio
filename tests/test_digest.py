@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from openpyxl import Workbook
 from openpyxl.worksheet.datavalidation import DataValidation
+from openpyxl.worksheet.formula import ArrayFormula
 from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import style
@@ -32,6 +34,25 @@ def test_lines_cover_values_validations_and_formats() -> None:
     assert got[:2] == ["cell A1 str:'=1+1'", "cell B2 int:3"]
     assert got[2].startswith("validation C1:C9 list None '\"a,b\"' None blank=True")
     assert got[3] == "format A1:A9 expression None ['$A1>0']"
+
+
+def test_validation_behaviour_changes_the_digest() -> None:
+    _, ws = sheet()
+    dv = DataValidation(type="list", formula1='"a,b"')
+    dv.add("C1")
+    ws.add_data_validation(dv)
+    before = digest(ws)
+    for field, value in (("showDropDown", True), ("errorStyle", "warning"), ("prompt", "x")):
+        setattr(dv, field, value)
+        assert digest(ws) != before, field
+        before = digest(ws)
+
+
+def test_a_value_without_stable_text_is_refused() -> None:
+    _, ws = sheet()
+    ws["A1"].value = ArrayFormula("A1", "=1")
+    with pytest.raises(TypeError, match="ArrayFormula"):
+        lines(ws)
 
 
 def test_styles_do_not_change_the_digest() -> None:

@@ -23,6 +23,9 @@ from openpyxl.worksheet.worksheet import Worksheet
 def _value(v: object) -> str:
     if isinstance(v, datetime | date | time):
         return f"{type(v).__name__}:{v.isoformat()}"
+    if not isinstance(v, str | int | float | bool):
+        msg = f"no stable text for a {type(v).__name__} cell value"
+        raise TypeError(msg)
     return f"{type(v).__name__}:{v!r}"
 
 
@@ -37,7 +40,9 @@ def lines(ws: Worksheet) -> list[str]:
     for dv in ws.data_validations.dataValidation:
         out.append(
             f"validation {dv.sqref} {dv.type} {dv.operator} {dv.formula1!r} {dv.formula2!r} "
-            f"blank={dv.allow_blank} error={dv.showErrorMessage} {dv.errorTitle!r} {dv.error!r}"
+            f"blank={dv.allow_blank} error={dv.showErrorMessage} {dv.errorTitle!r} {dv.error!r} "
+            f"style={dv.errorStyle} hide-dropdown={dv.showDropDown} "
+            f"prompt={dv.showInputMessage} {dv.promptTitle!r} {dv.prompt!r}"
         )
     for cf in ws.conditional_formatting:
         for rule in cf.rules:
