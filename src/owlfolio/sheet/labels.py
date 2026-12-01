@@ -68,6 +68,24 @@ ASSET_CLASSES: tuple[str, ...] = ("국내주식", "해외주식", "ETF", "채권
 #: The two values of the "track cash" switch (환율과 목록 B14).
 YES, NO = "예", "아니오"
 
+#: What follows a currency code in the input sheet's manual-rate labels ("USD 수동 환율");
+#: the currency sheet looks the rate up by this text.
+MANUAL_FX_SUFFIX = " 수동 환율"
+
+#: The currency calculation sheet's own words; `heads` maps its column headings.
+CURRENCY_CALC: dict[str, str] = {
+    "title": "통화 계산",
+    "sub": "통화마다 주식과 현금을 모으고 원화·달러로 평가하는 곳입니다. 여기는 고치지 않습니다.",
+    "total": "합계",
+}
+CURRENCY_CALC_HEADS: dict[str, str] = {
+    "A": "통화", "B": "주식", "C": "현금", "D": "합계", "E": "환율 (원)", "F": "원화 평가",
+    "G": "달러 평가", "H": "비중", "J": "현금\n환평가손익", "L": "원화 자산", "M": "외화 자산",
+    "N": "산 외화", "O": "쓴 원화", "P": "평균 산 환율", "Q": "판 외화", "R": "받은 원화",
+    "S": "평균 판 환율", "T": "실현 환차익", "U": "지금 환율", "V": "지금이\n산 환율보다",
+    "W": "실시간 환율", "X": "저장된 환율\n(스크립트)", "Y": "저장 통화\n(스크립트)",
+}  # fmt: skip
+
 
 #: The lists sheet's own words.
 LISTS: dict[str, str] = {

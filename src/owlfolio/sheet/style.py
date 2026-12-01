@@ -16,6 +16,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
+from .refs import arr
+
 if TYPE_CHECKING:
     from openpyxl.cell import _CellSetValue
 
@@ -129,6 +131,11 @@ def put(
     if align:
         c.alignment = Alignment(horizontal=align, vertical="center")
     return c
+
+
+def put_arr(ws: Worksheet, cell: str, body: str, fmt: str | None = None) -> Cell:
+    """A calculation sheet's column: one array formula in its first data cell."""
+    return put(ws, cell, arr(body), fmt, kind="help")
 
 
 def heads(ws: Worksheet, labels: Mapping[str, str], row: int = 4) -> None:
