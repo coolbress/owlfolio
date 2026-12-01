@@ -279,3 +279,6 @@ DIV_TTM: Final = Cell(Sheet.DIVIDENDS, "C", 4)
 DASH_LAST_ROW: Final = PARTS.last_row + 1  # the parts' total; the finalize step trims below it
 DIV_PAYERS: Final = Area(Sheet.DIVIDENDS, "B", 15, "U", 29)  # 15 codes, largest income first
 DIV_LAST_ROW: Final = DIV_PAYERS.last_row + 2  # interest row, then the footnote
+HV_HELD: Final = Area(Sheet.HOLDINGS_VIEW, "B", 9, "N", 48)  # 40 held codes, largest first
+HV_CLOSED: Final = Area(Sheet.HOLDINGS_VIEW, "B", 53, "N", 62)  # 10 codes sold out
+HV_LAST_ROW: Final = HV_CLOSED.last_row

@@ -350,6 +350,41 @@ PERFORMANCE_RECORD_HEADS: tuple[tuple[str, str], ...] = (
 )  # fmt: skip
 
 
+#: The holdings view's own words.
+HOLDINGS_VIEW: dict[str, str] = {
+    "bar": "HOLDINGS  보유종목",
+    "bar_right": "평가금액 큰 순서  ",
+    "count": "보유 종목 수",
+    "count_sub": "지금 들고 있는 종목",
+    "value": "주식 평가금액",
+    "in_usd": "달러로 ",
+    "cost": "매입원가",
+    "cost_sub": "들고 있는 종목 원가",
+    "pl": "평가손익",
+    "pl_fmt": '"수익률 "+0.0%;"수익률 "-0.0%;"수익률 0.0%"',
+    "today": "오늘 변동",
+    "today_sub": "오늘 주가 변동",
+    "largest": "가장 큰 종목",
+    "largest_fmt": '"주식의 "0.0%',
+    "locked": "확정한 돈 (누적)",
+    "locked_sub": "실현손익 + 배당·이자",
+    "held": "지금 들고 있는 종목",
+    "helper": "계산 줄",
+    "held_note": "{n}종목까지 보여 줍니다. 평균단가와 현재가는 그 종목의 통화 기준, 평가금액과 "
+    "손익은 원화 기준(환율 변동 포함)입니다.",
+    "closed": "다 판 종목  ·  지금은 없지만 거래가 있었던 종목",
+}
+HOLDINGS_VIEW_HEADS: tuple[tuple[str, str], ...] = (
+    ("B", "종목"), ("C", "자산군 · 통화"), ("D", "수량"), ("E", "평균단가"), ("F", "현재가"),
+    ("G", "오늘"), ("H", "52주 위치\n(저점 ← → 고점)"), ("I", "평가금액 (원)"), ("J", "비중"),
+    ("K", "평가손익 (원)"), ("L", "수익률"), ("M", "손익"), ("N", "최근 3개월"),
+)  # fmt: skip
+HOLDINGS_VIEW_CLOSED_HEADS: tuple[tuple[str, str], ...] = (
+    ("B", "종목"), ("C:D", "실현손익 (원)"), ("E:F", "받은 배당 (원)"), ("G:H", "합계 (원)"),
+    ("I:N", ""),
+)  # fmt: skip
+
+
 #: The rebalance sheet's own words.
 REBALANCE: dict[str, str] = {
     "bar": "REBALANCE  리밸런싱",
