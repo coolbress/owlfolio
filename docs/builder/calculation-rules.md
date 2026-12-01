@@ -133,7 +133,8 @@ never bought, and needs no rate for a split (#32). What remains different:
 - A dividend of a code never bought or sold adds no position; the sheet lists
   the code with nothing held.
 
-None of these occurs in the sample trades.
+None of these occurs in the trades of either sample (`--sample`,
+`--edge-sample`).
 
 ## What breaks on import into Google Sheets
 

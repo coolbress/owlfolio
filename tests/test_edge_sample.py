@@ -1,0 +1,160 @@
+"""The second sample (`owlfolio build --edge-sample`): the cases no import has shown (#46).
+
+Each expected value is worked out by hand from the sample's rows, with the
+sum beside it, so a change in the model or in a row shows as a changed number.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+from openpyxl import Workbook
+
+from owlfolio import sample
+from owlfolio.reference import calculate
+from owlfolio.sheet.digest import digest
+from owlfolio.sheet.lint import lint
+from owlfolio.sheet.workbook import build_workbook
+
+RESULT = calculate(sample.EDGE_TRADES)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("net_in", 28000000),  # 30,000,000 in, 2,000,000 withdrawn
+        # 100,000 on the same-day sale, 149,900 on the sale of a code never bought
+        ("realized", 249900),
+        ("income", 0),
+        ("tax", 0),
+        # 480 * (1,410 - 1,400) on the NVDA buy; then 3,000 dollars sold at 1,450 take
+        # out only the 3,528,000 won held: 4,350,000 - 3,528,000.
+        ("fx_gain", 4800 + 822000),
+    ],
+)
+def test_totals(name: str, expected: float) -> None:
+    assert getattr(RESULT.totals, name) == pytest.approx(expected, abs=1e-6)
+
+
+def test_cash() -> None:
+    assert RESULT.cash == pytest.approx(
+        {
+            "KRW": 25439900,
+            "USD": -480,  # 3,000 bought, 480 spent, 3,000 sold
+            "EUR": 380,  # 1,000 bought, 400 and 220 spent
+        },
+        abs=1e-6,
+    )
+
+
+def test_foreign_pool_won_costs() -> None:
+    won_costs = {cur: p.basis_krw for cur, p in RESULT.pools.items() if cur != "KRW"}
+    # EUR: 1,600,000 less 620 spent at 1,600. USD: nothing, all of it was sold.
+    assert won_costs == pytest.approx({"EUR": 608000, "USD": 0}, abs=1e-6)
+
+
+# (code, quantity, cost in its currency, cost in won)
+POSITIONS = [
+    # Same day: 20 held at a cost of 1,600,000, then 5 sold take a quarter of it.
+    ("KRX:005930", 15, 1200000, 1200000),
+    ("005930", 2, 160000, 160000),  # a holding of its own (#35)
+    ("OWL:EUROFUND", 6, 620, 992000),  # in euros on both rows, written on the second
+    ("KRX:035720", -3, 0, 0),  # sold, never bought
+    ("NASDAQ:NVDA", 16, 480, 676800),  # 4 bought, 12 added by the split at no cost
+]
+
+
+def test_positions() -> None:
+    assert list(RESULT.positions) == [code for code, *_ in POSITIONS]
+    for code, quantity, cost, cost_krw in POSITIONS:
+        held = RESULT.positions[code]
+        assert (held.quantity, held.cost, held.cost_krw) == pytest.approx(
+            (quantity, cost, cost_krw), abs=1e-6
+        ), code
+
+
+@pytest.fixture(scope="module")
+def built() -> Workbook:
+    return build_workbook(edge=True)
+
+
+#: The check sheet's rows from row 5: (label, the value it compares the sheet against).
+CHECKED = [
+    ("넣은 돈 (원)", 28000000), ("실현손익 합계 (원)", 249900), ("배당·이자 합계 (원)", 0),
+    ("뗀 세금 합계 (원)", 0), ("실현 환차익 합계 (원)", 826800),
+    ("현금 EUR", 380), ("현금 KRW", 25439900), ("현금 USD", -480),
+    ("외화 현금 원가 EUR (원)", 608000), ("외화 현금 원가 USD (원)", 0),
+    ("KRX:005930 수량", 15), ("KRX:005930 원가", 1200000), ("KRX:005930 원가 (원)", 1200000),
+    ("005930 수량", 2), ("005930 원가", 160000), ("005930 원가 (원)", 160000),
+    ("OWL:EUROFUND 수량", 6), ("OWL:EUROFUND 원가", 620), ("OWL:EUROFUND 원가 (원)", 992000),
+    ("KRX:035720 수량", -3), ("KRX:035720 원가", 0), ("KRX:035720 원가 (원)", 0),
+    ("NASDAQ:NVDA 수량", 16), ("NASDAQ:NVDA 원가", 480), ("NASDAQ:NVDA 원가 (원)", 676800),
+]  # fmt: skip
+
+
+def test_the_check_sheet_compares_against_these_values(built: Workbook) -> None:
+    """What should happen: once imported, the check sheet says every item matches."""
+    ws = built["검증"]
+    last = 4 + len(CHECKED)
+    assert [ws[f"A{r}"].value for r in range(5, last + 1)] == [label for label, _ in CHECKED]
+    written = [ws[f"B{r}"].value for r in range(5, last + 1)]
+    assert written == pytest.approx([value for _, value in CHECKED], abs=1e-4)
+    assert ws[f"A{last + 1}"].value is None
+    assert ',"모두 일치 (25개)",' in str(ws["A2"].value)
+    assert f'COUNTIF(D5:D{last},"일치")=25' in str(ws["A2"].value)
+
+
+#: The input sheet row of each case: (row, date, type, code, currency, quantity).
+CASE_ROWS = {
+    "two trades of one ticker on one day, the first": (
+        8, date(2026, 3, 5), "매수", "KRX:005930", None, 10),
+    "two trades of one ticker on one day, the second": (
+        9, date(2026, 3, 5), "매도", "KRX:005930", None, 5),
+    "a bare six-digit code": (10, date(2026, 3, 12), "매수", "005930", "KRW", 2),
+    "a currency written on a lower row of the code": (
+        13, date(2026, 5, 4), "매수", "OWL:EUROFUND", "EUR", 2),
+    "a sale of a code never bought": (14, date(2026, 6, 1), "매도", "KRX:035720", None, 3),
+    "a foreign split with no rate": (16, date(2026, 7, 1), "분할", "NASDAQ:NVDA", None, 12),
+    "a withdrawal": (17, date(2026, 8, 3), "출금", None, "KRW", None),
+    "a conversion larger than the dollars held": (
+        18, date(2026, 9, 1), "환전(외화→원)", None, "USD", 3000),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("case", CASE_ROWS)
+def test_each_case_is_on_its_input_row(built: Workbook, case: str) -> None:
+    row, day, kind, code, currency, quantity = CASE_ROWS[case]
+    ws = built["입력"]
+    assert [ws[f"{col}{row}"].value for col in "ACDEF"] == [day, kind, code, currency, quantity]
+
+
+def test_the_rows_around_the_cases_leave_out_what_each_case_needs(built: Workbook) -> None:
+    ws = built["입력"]
+    assert ws["D10"].number_format == "@"  # the bare code keeps its zeros
+    # The euro code's upper row writes no currency, and the split writes no rate.
+    assert (ws["D12"].value, ws["E12"].value) == ("OWL:EUROFUND", None)
+    assert ws["I16"].value is None
+    assert ws["A19"].value is None  # 14 trades, rows 5 to 18
+
+
+def test_the_bare_codes_row_says_what_the_check_column_will_answer(built: Workbook) -> None:
+    """The message itself is a formula of the row, pinned in test_sheet_input.py."""
+    assert "KRX:005930 과 다른 종목" in str(built["입력"]["J10"].value)
+
+
+def test_its_settings_price_the_invented_code(built: Workbook) -> None:
+    ws = built["입력"]
+    assert [ws[f"{col}5"].value for col in "PQT"] == ["OWL:EUROFUND", "가상 유로 펀드", 105]
+
+
+def test_only_the_input_and_check_sheets_differ_from_the_first_sample(built: Workbook) -> None:
+    """The same formulas read other rows: what the stored digests pin stays pinned."""
+    first = build_workbook(sample=True)
+    assert built.sheetnames == first.sheetnames
+    differ = [t for t in built.sheetnames if digest(built[t]) != digest(first[t])]
+    assert differ == ["입력", "검증"]
+
+
+def test_the_lint_finds_nothing_in_the_second_sample(built: Workbook) -> None:
+    assert [str(p) for p in lint(built)] == []

@@ -1,6 +1,6 @@
-"""The check sheet ("검증"), in the sample build only.
+"""The check sheet ("검증"), in the two example builds only.
 
-It sets the values `owlfolio.reference` computes for the sample trades beside
+It sets the values `owlfolio.reference` computes for the build's example trades beside
 the values the sheet's formulas give, and says whether each pair matches. Only
 quantities the trades alone decide are compared, nothing that depends on
 today's prices or rates. Once imported, the line under the title should read
@@ -11,7 +11,8 @@ from __future__ import annotations
 
 from openpyxl.styles import Border
 
-from ... import reference, sample
+from ... import reference
+from ...trades import Trade
 from .. import layout, style
 from ..context import Build
 from ..labels import CHECK, CHECK_HEADS, Sheet, sheet_name
@@ -24,7 +25,7 @@ FIRST = 5
 NUMBER = "#,##0.00"
 
 
-def _items() -> list[tuple[str, float, str]]:
+def _items(trades: tuple[Trade, ...]) -> list[tuple[str, float, str]]:
     """(label, the reference model's value, the sheet's formula), in the old order."""
     tc, hc = layout.trades, layout.holdings
     cur_sheet = sheet(sheet_name(Sheet.CURRENCIES))
@@ -38,7 +39,7 @@ def _items() -> list[tuple[str, float, str]]:
         codes = down(Cur.CODE, layout.CURRENCY_FIRST_ROW, cur_sheet)
         return f'=IFERROR(INDEX({rows},MATCH("{cur}",{codes},0)),"{missing}")'
 
-    out = reference.calculate(sample.TRADES)
+    out = reference.calculate(trades)
     totals = out.totals
     items: list[tuple[str, float, str]] = [
         (t["net_in"], totals.net_in, f"={layout.NET_IN.ref()}"),
@@ -69,7 +70,7 @@ def build(ctx: Build) -> None:
     style.paint(ws, 40, 8)
     style.title(ws, t["title"], t["sub"])
     style.header(ws, 4, 1, CHECK_HEADS)
-    items = _items()
+    items = _items(ctx.example.trades)  # in their written order, whatever the shuffle
     match, differ = t["match"], t["differ"]
     for i, (label, expected, formula) in enumerate(items):
         r = FIRST + i

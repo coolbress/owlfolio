@@ -165,7 +165,7 @@ def _trade_cells(ws: Worksheet) -> None:
 
 def _sample_trades(ws: Worksheet, ctx: Build) -> None:
     """Write the sample trades, in written or shuffled order."""
-    for i, t in enumerate(sample.rows(ctx.shuffle)):
+    for i, t in enumerate(sample.rows(ctx.shuffle, ctx.example.trades)):
         r = FIRST + i
         values = (t.day, t.account, kind_name(t.kind), t.code, t.currency, t.quantity,
                   t.price, t.fee, t.rate, t.memo)  # fmt: skip
@@ -216,7 +216,7 @@ def _tickers(ws: Worksheet, ctx: Build) -> None:
     dropdown(ws, classes, '"' + ",".join(ASSET_CLASSES) + '"', strict=False)
     headed(ws, Set.CHECK, _setting_check())
     if ctx.sample:
-        for i, setting in enumerate(sample.SETTINGS):
+        for i, setting in enumerate(ctx.example.settings):
             for col, value in zip(SETTING_INPUTS, setting, strict=True):
                 if value is not None:
                     ws[f"{col}{FIRST + i}"].value = value

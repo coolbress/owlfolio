@@ -34,13 +34,15 @@ SHEETS: tuple[Callable[[Build], None], ...] = (
 )  # fmt: skip
 
 
-def build_workbook(*, sample: bool = False, shuffle: int | None = None) -> Workbook:
+def build_workbook(
+    *, sample: bool = False, shuffle: int | None = None, edge: bool = False
+) -> Workbook:
     """The blank template, or with `sample` the example trades and the check sheet.
 
     With `shuffle`, the example trades are written in an order shuffled with
-    that seed.
+    that seed. With `edge`, the second sample's trades and its check sheet.
     """
-    ctx = new_build(sample=sample, shuffle=shuffle)
+    ctx = new_build(sample=sample, shuffle=shuffle, edge=edge)
     for build in SHEETS:
         build(ctx)
     finalize(ctx)
