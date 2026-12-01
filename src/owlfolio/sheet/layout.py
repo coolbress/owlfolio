@@ -210,6 +210,11 @@ SPARK: Final = _spark_areas()
 RECORD: Final = Area(Sheet.PERFORMANCE, "B", 47, "D", 546)  # day, total, net deposits
 
 
+def nth(first: str, col: str) -> int:
+    """`col`'s place in a range that starts at column `first` (1 for `first`), for VLOOKUP."""
+    return column_index_from_string(col) - column_index_from_string(first) + 1
+
+
 def trades(col: str) -> str:
     """Column `col` of the trades calculation sheet, from its first data row on."""
     return column(Sheet.TRADES, col, TRADE_FIRST_ROW)

@@ -78,9 +78,11 @@ def _settled() -> list[Column]:
     names = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.NAME)
     curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR)
     is_fx = ty(Kind.FX_BUY, Kind.FX_SELL)
+    name_at, cur_at = layout.nth(Hold.CODE, Hold.NAME), layout.nth(Hold.CODE, Hold.CUR)
     return [
-        (Tx.NAME, f'IF({code}="",,IFERROR(VLOOKUP({code},{names},2,FALSE),"{unknown}"))', None),
-        (Tx.CUR, f'IF({kind}="",,IF({code}<>"",IFERROR(VLOOKUP({code},{curs},3,FALSE),""),'
+        (Tx.NAME, f'IF({code}="",,IFERROR(VLOOKUP({code},{names},{name_at},FALSE),'
+                  f'"{unknown}"))', None),
+        (Tx.CUR, f'IF({kind}="",,IF({code}<>"",IFERROR(VLOOKUP({code},{curs},{cur_at},FALSE),""),'
                  f'IF({cur_in}<>"",{cur_in},IF({is_fx},"USD","KRW"))))', None),
         (Tx.GROSS, f'IF({kind}="",,IF({kind}="{k(Kind.SPLIT)}",0,IF({is_fx},{qty},'
                    f"IF({ty(Kind.BUY, Kind.SELL)},{qty}*{price},{price}))))", F_LOCAL),
@@ -109,7 +111,7 @@ def _foreign_cash() -> list[Column]:
         c(Tx.NET_KRW),
     )
     rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
-    today = f"IFERROR(VLOOKUP({cur},{rates},5,FALSE),1)"
+    today = f"IFERROR(VLOOKUP({cur},{rates},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),1)"
     foreign = f'(({kind}<>"")*({cur}<>"")*({cur}<>"KRW")>0)'
     fx_buy, fx_sell = k(Kind.FX_BUY), k(Kind.FX_SELL)
     # Money coming in whose won value is known by itself.

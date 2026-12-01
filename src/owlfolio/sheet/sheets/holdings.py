@@ -52,6 +52,7 @@ def _columns() -> list[tuple[str, str, str | None]]:
     low, high, cur = h(Hold.LOW52), h(Hold.HIGH52), h(Hold.CUR)
     domestic, foreign, etf = ASSET_CLASSES[0], ASSET_CLASSES[1], ASSET_CLASSES[2]
     rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
+    rate_at = layout.nth(Cur.CODE, Cur.RATE)
     usdkrw, row, pl = layout.USDKRW.ref(), h(Hold.ROW), h(Hold.PL_KRW)
     manual_price = layout.column(Sheet.INPUT, layout.MANUAL_PRICE_COL, FIRST)
     dividend = kind_name(Kind.DIVIDEND)
@@ -77,7 +78,7 @@ def _columns() -> list[tuple[str, str, str | None]]:
         (Hold.VALUE, _each(f"{f}*{price}"), F_LOCAL),
         (Hold.PL, _each(f"{value}-{k}"), F_LOCAL),
         (Hold.RET, _each(f"IF({k}=0,0,({value}-{k})/{k})"), F_PCT),
-        (Hold.RATE, _each(f"IFERROR(VLOOKUP({cur},{rates},5,FALSE),1)"), F_FX),
+        (Hold.RATE, _each(f"IFERROR(VLOOKUP({cur},{rates},{rate_at},FALSE),1)"), F_FX),
         (Hold.VALUE_KRW, _each(f"{value}*{h(Hold.RATE)}"), F_KRW),
         (Hold.PL_KRW, _each(f"{q}-{cost_krw}"), F_KRW),
         (Hold.RET_KRW, _each(f"IF({cost_krw}=0,0,({q}-{cost_krw})/{cost_krw})"), F_PCT),
