@@ -1,0 +1,142 @@
+"""The hidden holdings calculation sheet ("보유 계산"): one row per code.
+
+Codes appear in the order they first appear in the trades. Each row sums its
+trades into quantity, cost and realised gain, prices the holding (manual
+price, then Google Finance, then the record script's saved price) and ranks
+it. Google Finance cannot run inside an array formula, so its cells are laid
+out once per ticker slot.
+"""
+
+from __future__ import annotations
+
+from ...trades import Kind
+from .. import layout
+from ..context import Build
+from ..labels import ASSET_CLASSES, HOLDINGS_CALC, HOLDINGS_CALC_HEADS, Sheet, kind_name
+from ..layout import Cur, Hold
+from ..refs import down
+from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, F_USD, heads, paint, put, put_arr, title
+
+tc = layout.trades
+FIRST = layout.HOLDING_FIRST_ROW
+#: Words in a fund's name; a name containing one is classed as an ETF.
+ETF_WORDS = (
+    "ETF|ETN|TRUST|FUND|KODEX|TIGER|RISE|ARIRANG|HANARO|KBSTAR|KOSEF|ISHARES|VANGUARD|SPDR|"
+    "INVESCO|PROSHARES"
+)
+
+
+def h(col: str) -> str:
+    """One of this sheet's columns, from the first holding row on."""
+    return down(col, FIRST)
+
+
+def _each(body: str) -> str:
+    return f'IF({h(Hold.CODE)}="",,{body})'
+
+
+def _order(v: str) -> str:
+    """Rank by `v`, largest first; equal values keep row order."""
+    row = h(Hold.ROW)
+    return f'COUNTIF({v},">"&{v})+1+MAP({v},{row},LAMBDA(x,r,COUNTIFS({v},x,{row},"<"&r)))'
+
+
+def _sum_trades(col: str) -> str:
+    return f"SUMIF({tc('D')},{h(Hold.CODE)},{tc(col)})"
+
+
+def _columns() -> list[tuple[str, str, str | None]]:
+    a, e, f, q, i = h(Hold.CODE), h(Hold.MANUAL), h(Hold.QTY), h(Hold.VALUE_KRW), h(Hold.CHANGE)
+    k, cost_krw, value, price = h(Hold.COST), h(Hold.COST_KRW), h(Hold.VALUE), h(Hold.PRICE)
+    live, saved, saved_code = h(Hold.LIVE), h(Hold.SAVED), h(Hold.SAVED_CODE)
+    low, high, cur = h(Hold.LOW52), h(Hold.HIGH52), h(Hold.CUR)
+    domestic, foreign, etf = ASSET_CLASSES[0], ASSET_CLASSES[1], ASSET_CLASSES[2]
+    rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
+    usdkrw, row, pl = layout.USDKRW.ref(), h(Hold.ROW), h(Hold.PL_KRW)
+    manual_price = layout.column(Sheet.INPUT, layout.MANUAL_PRICE_COL, FIRST)
+    dividend = kind_name(Kind.DIVIDEND)
+    return [
+        (Hold.ROW, f"ROW({a})", "0"),
+        (Hold.NAME, _each(f'IF({h(Hold.NAME_SET)}<>"",{h(Hold.NAME_SET)},'
+                          f'IF({h(Hold.GF_NAME)}<>"",{h(Hold.GF_NAME)},{a}))'), None),
+        (Hold.CUR, _each(f'IF({h(Hold.CUR_SET)}<>"",{h(Hold.CUR_SET)},'
+                         f'IF({h(Hold.GF_CUR)}<>"",{h(Hold.GF_CUR)},'
+                         f'IF(REGEXMATCH({a},"^(KRX|KOSDAQ):"),"KRW","USD")))'), None),
+        (Hold.CLASS, _each(f'IF({h(Hold.CLASS_SET)}<>"",{h(Hold.CLASS_SET)},'
+                           f'IF(REGEXMATCH(UPPER({h(Hold.NAME)}),"{ETF_WORDS}"),"{etf}",'
+                           f'IF({cur}="KRW","{domestic}","{foreign}")))'), None),
+        (Hold.MANUAL, _each(manual_price), F_LOCAL),
+        (Hold.QTY, _each(_sum_trades("AY")), None),
+        (Hold.COST, _each(f"ROUND({_sum_trades('BJ')},6)"), F_LOCAL),
+        (Hold.COST_KRW, _each(f"ROUND({_sum_trades('BK')},4)"), F_KRW),
+        (Hold.AVG, _each(f"IF({f}=0,0,{k}/{f})"), F_LOCAL),
+        (Hold.PRICE, _each(f'IF({e}<>"",{e},IF(ISNUMBER({live}),{live},'
+                           f"IF(({saved_code}={a})*ISNUMBER({saved})>0,{saved},0)))"), F_LOCAL),
+        (Hold.POS52, _each(f"IF(ISNUMBER({low})*ISNUMBER({high})*ISNUMBER({live})>0,"
+                           f'IFERROR(({price}-{low})/({high}-{low}),""),"")'), "0%"),
+        (Hold.VALUE, _each(f"{f}*{price}"), F_LOCAL),
+        (Hold.PL, _each(f"{value}-{k}"), F_LOCAL),
+        (Hold.RET, _each(f"IF({k}=0,0,({value}-{k})/{k})"), F_PCT),
+        (Hold.RATE, _each(f"IFERROR(VLOOKUP({cur},{rates},5,FALSE),1)"), F_FX),
+        (Hold.VALUE_KRW, _each(f"{value}*{h(Hold.RATE)}"), F_KRW),
+        (Hold.PL_KRW, _each(f"{q}-{cost_krw}"), F_KRW),
+        (Hold.RET_KRW, _each(f"IF({cost_krw}=0,0,({q}-{cost_krw})/{cost_krw})"), F_PCT),
+        (Hold.VALUE_USD, _each(f"IF({usdkrw}=0,0,{q}/{usdkrw})"), F_USD),
+        (Hold.WEIGHT, _each(f"IF(SUM({q})=0,0,{q}/SUM({q}))"), F_PCT),
+        (Hold.TODAY_KRW, _each(f"IF(ISNUMBER({i}),{q}*{i}/(1+{i}),0)"), F_KRW),
+        (Hold.REALIZED, _each(_sum_trades("T")), F_KRW),
+        (Hold.DIV, _each(_sum_trades("U")), F_KRW),
+        (Hold.TOTAL_PL, _each(f"{pl}+{h(Hold.REALIZED)}+{h(Hold.DIV)}"), F_KRW),
+        (Hold.USING_SAVED, f'IF({a}="",0,IF(({e}="")*(1-ISNUMBER({live}))*({saved_code}={a})'
+                           f"*ISNUMBER({saved})>0,1,0))", "0"),
+        (Hold.DIV12, f'MAP({a},LAMBDA(k,IF(k="",,SUMIFS({tc("U")},{tc("D")},k,{tc("C")},'
+                     f'"{dividend}",{tc("A")},">="&EDATE(TODAY(),-12)))))', F_KRW),
+        (Hold.VALUE_RANK, f'IF({a}="",0,IF({q}>0,{_order(q)},0))', "0"),
+        (Hold.DIV_RANK, f'IF({a}="",0,IF({h(Hold.DIV)}>0,{_order(h(Hold.DIV))},0))', "0"),
+        (Hold.PL_RANK, f'IF({a}="",0,{_order(h(Hold.TOTAL_PL))})', "0"),
+        (Hold.HELD_ORDER, f'IF({a}="",0,IF({f}>0,MAP({q},{row},LAMBDA(q,r,COUNTIFS({f},">0",'
+                          f'{q},">"&q)+COUNTIFS({f},">0",{q},q,{row},"<"&r)+1)),0))', "0"),
+        (Hold.CLOSED_ORDER, f'IF({a}="",,IF({f}=0,MAP({row},LAMBDA(r,COUNTIFS({a},"<>",{f},0,'
+                            f'{row},"<="&r))),))', "0"),
+    ]  # fmt: skip
+
+
+def _quotes(r: int) -> list[tuple[str, str, str | None]]:
+    """The Google Finance cells of one ticker slot."""
+    a, quote = f"${Hold.CODE}{r}", f"${Hold.QUOTE}{r}"
+    off = f'OR({a}="",${Hold.MANUAL}{r}<>"")'
+
+    def gf(attr: str) -> str:
+        return f'IFERROR(GOOGLEFINANCE({quote},"{attr}"),"")'
+
+    # A KRX code that gets no price is tried on KOSDAQ.
+    kosdaq = (f'=IF({a}="","",IF(REGEXMATCH({a},"^KRX:[0-9]{{6}}$"),IF(ISERROR(GOOGLEFINANCE('
+              f'{a},"price")),"KOSDAQ:"&MID({a},5,6),{a}),{a}))')  # fmt: skip
+    return [
+        (Hold.QUOTE, kosdaq, None),
+        (Hold.LIVE, f'=IF({off},"",{gf("price")})', F_LOCAL),
+        (Hold.CHANGE, f'=IF({off},"",IFERROR(GOOGLEFINANCE({quote},"changepct")/100,""))', F_PCT),
+        (Hold.LOW52, f'=IF({off},"",{gf("low52")})', F_LOCAL),
+        (Hold.HIGH52, f'=IF({off},"",{gf("high52")})', F_LOCAL),
+        (Hold.GF_NAME, f'=IF({a}="","",{gf("name")})', None),
+        (Hold.GF_CUR, f'=IF({a}="","",{gf("currency")})', None),
+    ]
+
+
+def build(ctx: Build) -> None:
+    ws = ctx[Sheet.HOLDINGS]
+    paint(ws, 8, 60)
+    title(ws, HOLDINGS_CALC["title"], HOLDINGS_CALC["sub"])
+    a, d = h(Hold.CODE), tc("D")
+    put(ws, f"{Hold.CODE}{FIRST}", f'=IFERROR(UNIQUE(FILTER({d},{d}<>"")),)', kind="help")
+    # The latest name, class and currency written on the code's trade rows.
+    for col, source in ((Hold.NAME_SET, "AH"), (Hold.CLASS_SET, "AI"), (Hold.CUR_SET, "E")):
+        latest = f'CHOOSEROWS(FILTER({tc(source)},{d}=t,{tc(source)}<>""),-1)'
+        put(ws, f"{col}{FIRST}", f'=MAP({a},LAMBDA(t,IF(t="",,IFERROR({latest},""))))', kind="help")
+    for col, body, fmt in _columns():
+        put_arr(ws, f"{col}{FIRST}", body, fmt)
+    for r in range(FIRST, layout.HOLDING_LAST_ROW + 1):
+        for col, formula, fmt in _quotes(r):
+            put(ws, f"{col}{r}", formula, fmt, kind="help")
+        ws[f"{Hold.SAVED_CODE}{r}"].number_format = "@"  # the script writes codes as text
+    heads(ws, HOLDINGS_CALC_HEADS)

@@ -72,6 +72,25 @@ YES, NO = "예", "아니오"
 #: the currency sheet looks the rate up by this text.
 MANUAL_FX_SUFFIX = " 수동 환율"
 
+#: The holdings calculation sheet's own words.
+HOLDINGS_CALC: dict[str, str] = {
+    "title": "보유 계산",
+    "sub": "종목마다 수량, 원가, 평가금액을 계산하는 곳입니다. 여기는 고치지 않습니다.",
+}
+HOLDINGS_CALC_HEADS: dict[str, str] = {
+    "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",
+    "F": "보유수량", "G": "평균단가", "H": "현재가", "I": "오늘 등락", "J": "52주 위치",
+    "K": "매입원가", "L": "평가금액", "M": "평가손익", "N": "수익률", "O": "환율",
+    "P": "매입원가\n(원)", "Q": "평가금액\n(원)", "R": "평가손익\n(원)", "S": "수익률\n(원)",
+    "T": "평가금액\n(달러)", "U": "비중", "W": "오늘 변동\n(원)", "X": "실현손익\n(원)",
+    "Y": "배당\n(원)", "Z": "총손익\n(원)", "AB": "평가금액\n순위", "AC": "52주 저가",
+    "AD": "52주 고가", "AE": "시세 코드", "AF": "실시간 시세", "AG": "저장된 시세\n(스크립트)",
+    "AH": "저장한 날\n(스크립트)", "AI": "저장 종목코드\n(스크립트)", "AJ": "저장 시세\n사용 중",
+    "AL": "최근 12개월\n배당", "AM": "배당 순위", "AN": "총손익 순위", "AO": "보유 순번",
+    "AP": "다 판 순번", "AQ": "구글 금융\n이름", "AR": "구글 금융\n통화", "AS": "적은 이름",
+    "AT": "적은 자산군", "AU": "적은 통화", "BA": "줄 번호",
+}  # fmt: skip
+
 #: The currency calculation sheet's own words; `heads` maps its column headings.
 CURRENCY_CALC: dict[str, str] = {
     "title": "통화 계산",
