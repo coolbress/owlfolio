@@ -245,6 +245,14 @@ def record(col: str) -> str:
     )
 
 
+# ---- Rebalance: the cards and the per-code verdicts the dashboard reads
+RB_VERDICT: Final = Area(Sheet.REBALANCE, "J", 23, "J", 72)  # 50 codes, ticker-table order
+RB_TARGET_SUM: Final = Cell(Sheet.REBALANCE, "B", 4)
+RB_FURTHEST: Final = Cell(Sheet.REBALANCE, "G", 4)  # the code furthest from its target
+RB_FURTHEST_GAP: Final = Cell(Sheet.REBALANCE, "G", 5)
+RB_TOLERANCE: Final = Cell(Sheet.REBALANCE, "M", 4)
+RB_LAST_ROW: Final = RB_VERDICT.last_row + 1  # the footnote; the finalize step trims below it
+
 # ---- Dashboard and dividends cells the app reads
 WARNING: Final = Cell(Sheet.DASHBOARD, "B", 2)
 SIGNALS: Final = Area(Sheet.DASHBOARD, "B", 15, "D", 20)

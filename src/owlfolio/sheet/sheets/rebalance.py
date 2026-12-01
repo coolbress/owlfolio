@@ -31,9 +31,8 @@ from ..style import (
 )  # fmt: skip
 from ..ui import Ui
 
-SHOWN = 50  # codes shown, in the ticker table's order
-FIRST = 23
-LAST = FIRST + SHOWN - 1
+FIRST, LAST = layout.RB_VERDICT.first_row, layout.RB_VERDICT.last_row
+SHOWN = layout.RB_VERDICT.rows  # codes shown, in the ticker table's order
 OFFSET = FIRST - layout.HOLDING_FIRST_ROW  # this sheet's row less the holdings row
 CLASS_ROWS = 10  # asset classes listed, then one row for cash
 SIGNED = '+#,##0;-#,##0;"-"'
@@ -48,7 +47,7 @@ def build(ctx: Build) -> None:
     widths(ws, [2, 24] + [12] * 12 + [2, 12, 12])
     total = layout.TOTAL_KRW.ref()
     new = f"N({layout.CONTRIBUTION.ref()})"
-    tol = "$M$4"  # the tolerance card's value
+    tol = f"${layout.RB_TOLERANCE.col}${layout.RB_TOLERANCE.row}"  # the tolerance card's value
     stock = f"SUM({layout.holdings(Hold.VALUE_KRW)})"
     targets, gaps = f"F{FIRST}:F{LAST}", f"Q{FIRST}:Q{LAST}"
     furthest = f"MATCH(MAX({gaps}),{gaps},0)"
@@ -99,7 +98,9 @@ def build(ctx: Build) -> None:
         f'=IF({new}<=0,"{t["new_money_none"]}","{t["new_money_use"]}")',
     )
     ui.kpi("M", "N", t["tolerance"], 0.01, "0.0%", f'="{t["tolerance_sub"]}"')  # fmt: skip
-    ws.conditional_formatting.add("B4", cell_is("greaterThan", "1.0005", Font(color=UP, bold=True)))
+    ws.conditional_formatting.add(
+        layout.RB_TARGET_SUM.a1, cell_is("greaterThan", "1.0005", Font(color=UP, bold=True))
+    )
     _by_class(ui, total, tol, targets)
     _by_code(ui, total, new, tol)
 
@@ -180,4 +181,5 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
     for word, color in ((t["buy"], UP), (t["sell"], DOWN)):
         rule = cell_is("equal", f'"{word}"', Font(color=color, bold=True))
         ui.ws.conditional_formatting.add(f"J{FIRST}:J{LAST}", rule)
-    ui.span(f"B{LAST + 1}:N{LAST + 1}", size=8, color=MUTED, value=t["footer"].format(n=SHOWN))
+    foot = layout.RB_LAST_ROW
+    ui.span(f"B{foot}:N{foot}", size=8, color=MUTED, value=t["footer"].format(n=SHOWN))
