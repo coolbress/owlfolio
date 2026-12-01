@@ -34,9 +34,8 @@ uv run python -m owlfolio.sheet.digest old-sample.xlsx new.xlsx
 ```
 
 The sheet lists differ by `거래 내역`, added by #40. Every sheet the two share
-reports `same` except `사용법`, whose difference starts at row 70
-(the exception below), and the three sheets changed on purpose since the port
-(the last section).
+reports `same` except those changed on purpose since the port (the last
+section) and `사용법`, which also leaves out sections (the exception below).
 
 ## The one deliberate difference: the guide's Apps Script sections
 

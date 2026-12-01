@@ -110,7 +110,10 @@ def test_each_column_shows_the_calculation_column_of_its_heading(tmp_path: Path)
     shown = ["dates", calc("B"), "kinds", calc("D"), calc("K"), calc("F"), calc("G"), calc("H"),
              calc("P"), calc("T"), calc("J")]  # fmt: skip
     assert f"LET(dates,{day},kinds,{kind}," in text
-    assert f"HSTACK({','.join(shown)})" in text
+    assert f"HSTACK({','.join(shown)},INT(dates),ROW(dates)),keep)" in text
+    assert "=ARRAYFORMULA(LET(" in text
+    assert ",CHOOSECOLS(SORT(" in text
+    assert text.endswith(",1,2,3,4,5,6,7,8,9,10,11))))")  # the two key columns are not shown
     named = [TRADES_CALC_HEADS[c] for c in "ABCDKFGHPTJ"]
     assert named == HEADINGS  # the letters above are the columns the headings name
 
@@ -121,9 +124,13 @@ def test_only_rows_with_a_date_and_a_type_appear(tmp_path: Path) -> None:
 
 def test_the_date_is_the_first_key_and_the_input_row_the_second(tmp_path: Path) -> None:
     """Same-day trades keep their row order in both directions; a time of day is dropped,
-    as the calculation's order key drops it."""
+    as the calculation's order key drops it.
+
+    The keys are columns 12 and 13, named by number. As separate ranges, one trade would
+    make each a single value, which SORT could read as a column number.
+    """
     text = formula(built(tmp_path))
-    assert ',FILTER(INT(dates),keep),way="oldest",FILTER(ROW(dates),keep),TRUE)' in text
+    assert ',keep),12,way="oldest",13,TRUE),' in text
 
 
 def test_the_formula_reads_the_choice_as_an_internal_value(tmp_path: Path) -> None:
@@ -134,5 +141,5 @@ def test_the_formula_reads_the_choice_as_an_internal_value(tmp_path: Path) -> No
 
 def test_with_no_trades_it_shows_nothing_rather_than_an_error(tmp_path: Path) -> None:
     text = formula(built(tmp_path))
-    assert "IF(SUM(--keep)=0,,SORT(" in text
+    assert "IF(SUM(--keep)=0,,CHOOSECOLS(" in text
     assert "IFERROR(" not in text  # a real error stays visible

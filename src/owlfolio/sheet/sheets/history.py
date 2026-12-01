@@ -61,6 +61,10 @@ def _list() -> str:
     The keys are the date, in the chosen order, then the input row, always upward:
     the calculation's own order within a day, written out so that no tie is left to
     the sort. Not QUERY, which blanks the minority type of a mixed column.
+
+    The two keys ride along as the last columns, named by number and then left out:
+    given as ranges of their own, one trade would make each a single value, which
+    SORT could read as a column number.
     """
     dates, kinds = layout.trades(Tx.DAY), layout.trades(Tx.KIND)
     names = {Tx.DAY: "dates", Tx.KIND: "kinds"}
@@ -68,10 +72,12 @@ def _list() -> str:
     # The word in the cell becomes its internal value; anything else reads as newest.
     words = ",".join(f'"{word}","{order}"' for order, word in ORDER_NAMES.items())
     choice = f'SWITCH(${Hist.ACCOUNT}${ORDER_ROW},{words},"{Order.NEWEST}")'
+    day_key, row_key = len(SOURCES) + 1, len(SOURCES) + 2
+    visible = ",".join(str(n) for n in range(1, len(SOURCES) + 1))
     return arr(
         f'LET(dates,{dates},kinds,{kinds},keep,((dates<>"")*(kinds<>""))>0,way,{choice},'
-        f"IF(SUM(--keep)=0,,SORT(FILTER(HSTACK({shown}),keep),"
-        f'FILTER(INT(dates),keep),way="{Order.OLDEST}",FILTER(ROW(dates),keep),TRUE)))'
+        f"IF(SUM(--keep)=0,,CHOOSECOLS(SORT(FILTER(HSTACK({shown},INT(dates),ROW(dates)),keep),"
+        f'{day_key},way="{Order.OLDEST}",{row_key},TRUE),{visible})))'
     )
 
 
