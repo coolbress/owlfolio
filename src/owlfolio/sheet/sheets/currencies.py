@@ -11,7 +11,7 @@ from ...trades import Kind
 from .. import layout
 from ..context import Build
 from ..labels import CURRENCY_CALC, CURRENCY_CALC_HEADS, MANUAL_FX_SUFFIX, YES, Sheet, kind_name
-from ..layout import Cur
+from ..layout import Cur, Hold, Tx
 from ..refs import down
 from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, F_USD, heads, paint, put, put_arr, title
 
@@ -34,7 +34,7 @@ def _abs(cell: layout.Cell) -> str:
 
 def _by_currency(what: str, kind: Kind, sign: str = "") -> str:
     """Per currency, the sum of a trades column over one exchange type."""
-    rows = f'SUMIFS({tc(what)},{tc("C")},"{kind_name(kind)}",{tc("L")},k)'
+    rows = f'SUMIFS({tc(what)},{tc(Tx.KIND)},"{kind_name(kind)}",{tc(Tx.CUR)},k)'
     return f'MAP({u(Cur.CODE)},LAMBDA(k,IF(k="",,{sign}{rows})))'
 
 
@@ -44,7 +44,7 @@ def build(ctx: Build) -> None:
     title(ws, CURRENCY_CALC["title"], CURRENCY_CALC["sub"])
     code, cash, rate, krw = u(Cur.CODE), u(Cur.CASH), u(Cur.RATE), u(Cur.KRW)
     track, usdkrw, total = layout.TRACK_CASH.ref(), layout.USDKRW.ref(), _abs(layout.TOTAL_KRW)
-    lc = tc("L")
+    lc = tc(Tx.CUR)
     put(
         ws,
         f"{Cur.CODE}{FIRST}",
@@ -52,22 +52,22 @@ def build(ctx: Build) -> None:
         kind="help",
     )
     columns = [
-        (Cur.STOCK, _each(f"SUMIF({hc('C')},{code},{hc('L')})"), F_LOCAL),
-        (Cur.CASH, _each(f'IF({track}="{YES}",SUMIF({lc},{code},{tc("Q")})'
-                         f'+IF({code}="KRW",SUM({tc("R")}),0),0)'), F_LOCAL),
+        (Cur.STOCK, _each(f"SUMIF({hc(Hold.CUR)},{code},{hc(Hold.VALUE)})"), F_LOCAL),
+        (Cur.CASH, _each(f'IF({track}="{YES}",SUMIF({lc},{code},{tc(Tx.CASH)})'
+                         f'+IF({code}="KRW",SUM({tc(Tx.KRW_FX)}),0),0)'), F_LOCAL),
         (Cur.SUM, _each(f"{u(Cur.STOCK)}+{cash}"), F_LOCAL),
         (Cur.KRW, _each(f"{u(Cur.SUM)}*{rate}"), F_KRW),
         (Cur.USD, _each(f"IF({usdkrw}=0,0,{krw}/{usdkrw})"), F_USD),
         (Cur.SHARE, _each(f"IF({total}=0,0,{krw}/{total})"), F_PCT),
         (Cur.FX_OPEN, _each(f'IF(({code}="KRW")+({track}<>"{YES}")>0,0,'
-                            f'{cash}*{rate}-SUMIF({lc},{code},{tc("BL")}))'), F_KRW),
-        (Cur.BOUGHT, _by_currency("F", Kind.FX_BUY), F_LOCAL),
-        (Cur.SPENT, _by_currency("R", Kind.FX_BUY, "-"), F_KRW),
+                            f'{cash}*{rate}-SUMIF({lc},{code},{tc(Tx.FX_COST_CHANGE)}))'), F_KRW),
+        (Cur.BOUGHT, _by_currency(Tx.QTY, Kind.FX_BUY), F_LOCAL),
+        (Cur.SPENT, _by_currency(Tx.KRW_FX, Kind.FX_BUY, "-"), F_KRW),
         (Cur.AVG_BUY, _each(f"IF({u(Cur.BOUGHT)}=0,0,{u(Cur.SPENT)}/{u(Cur.BOUGHT)})"), F_FX),
-        (Cur.SOLD, _by_currency("F", Kind.FX_SELL), F_LOCAL),
-        (Cur.GOT, _by_currency("R", Kind.FX_SELL), F_KRW),
+        (Cur.SOLD, _by_currency(Tx.QTY, Kind.FX_SELL), F_LOCAL),
+        (Cur.GOT, _by_currency(Tx.KRW_FX, Kind.FX_SELL), F_KRW),
         (Cur.AVG_SELL, _each(f"IF({u(Cur.SOLD)}=0,0,{u(Cur.GOT)}/{u(Cur.SOLD)})"), F_FX),
-        (Cur.FX_GAIN, _each(f"SUMIF({lc},{code},{tc('V')})"), F_KRW),
+        (Cur.FX_GAIN, _each(f"SUMIF({lc},{code},{tc(Tx.FX_GAIN)})"), F_KRW),
         (Cur.NOW, _each(rate), F_FX),
         (Cur.VS_BUY, _each(f"IF(({u(Cur.AVG_BUY)}=0)+({rate}=0)>0,0,{rate}/{u(Cur.AVG_BUY)}-1)"),
          F_PCT),

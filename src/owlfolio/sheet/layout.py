@@ -79,6 +79,35 @@ MANUAL_FX: Final = Area(Sheet.INPUT, "Z", 9, "AA", 13)  # "<CUR> 수동 환율" 
 MANUAL_USD: Final = Cell(Sheet.INPUT, "AA", 9)
 MANUAL_PRICE_COL: Final = "W"  # the ticker table's manual price, row for row with holdings
 
+
+class In:
+    """The input sheet's trade columns (`TRADE_COLS`); the app writes them in this order."""
+
+    # fmt: off
+    DAY, ACCOUNT, KIND, CODE, NAME, CLASS = "A", "B", "C", "D", "E", "F"
+    CUR, QTY, PRICE, FEE, RATE, MEMO = "G", "H", "I", "J", "K", "L"
+    # fmt: on
+
+
+# ---- Trades calculation: the input sheet's rows, one for one
+class Tx:
+    """The trades sheet's columns; the other calculation sheets and views sum them."""
+
+    # fmt: off
+    DAY, ACCOUNT, KIND, CODE, CUR_IN, QTY, PRICE, FEE = "A", "B", "C", "D", "E", "F", "G", "H"
+    RATE_IN, MEMO, NAME, CUR, RATE, GROSS, NET, NET_KRW = "I", "J", "K", "L", "M", "N", "O", "P"
+    CASH, KRW_FX, REALIZED, REALIZED_KRW, INCOME_KRW = "Q", "R", "S", "T", "U"
+    FX_GAIN, FLOW, HELD, COST, COST_KRW, MONTH, ROW = "V", "W", "X", "Y", "Z", "AA", "AB"
+    FX_BEFORE, FX_AFTER, FX_COST, NAME_IN, CLASS_IN = "AC", "AD", "AE", "AH", "AI"
+    TAX, MONTH_NUM, FLOW_DAY, YEAR = "AM", "AN", "AO", "AQ"
+    FX_ADD, FX_LOG, FX_GONE, FX_LOGSUM, FX_EPOCH = "AR", "AS", "AT", "AU", "AV"
+    FX_WEIGHTED, FX_COST_BEFORE, QTY_CHANGE, HELD_BEFORE = "AW", "AX", "AY", "AZ"
+    KEEP, KEEP_LOG, SOLD_ALL, LOGSUM, EPOCH = "BA", "BB", "BC", "BD", "BE"
+    WEIGHTED, WEIGHTED_KRW, COST_BEFORE, COST_KRW_BEFORE = "BF", "BG", "BH", "BI"
+    COST_CHANGE, COST_KRW_CHANGE, FX_COST_CHANGE = "BJ", "BK", "BL"
+    # fmt: on
+
+
 # ---- Holdings calculation: one row per code, in first-appearance order
 HOLDING_FIRST_ROW: Final = 5
 HOLDING_SLOTS: Final = 200  # rows laid out for GOOGLEFINANCE calls
@@ -179,6 +208,11 @@ SPARK: Final = _spark_areas()
 
 # ---- Performance: the asset record the script appends to
 RECORD: Final = Area(Sheet.PERFORMANCE, "B", 47, "D", 546)  # day, total, net deposits
+
+
+def nth(first: str, col: str) -> int:
+    """`col`'s place in a range that starts at column `first` (1 for `first`), for VLOOKUP."""
+    return column_index_from_string(col) - column_index_from_string(first) + 1
 
 
 def trades(col: str) -> str:

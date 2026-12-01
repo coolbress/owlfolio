@@ -1,0 +1,213 @@
+"""The hidden trades calculation sheet ("거래 계산"): the input sheet's rows, one for one.
+
+Every column is one array formula in row 5 that fills down as far as trades
+are written. Running values that depend on earlier rows (moving-average cost,
+the foreign cash's won cost) are computed as arrays: each sale multiplies the
+cost by the share kept, so the cost at a row is the sum of earlier buys times
+the product of the shares kept since; a product is the exponential of a sum of
+logarithms, which per-code running sums compute. Selling everything starts a
+new epoch, and only buys of the same epoch are summed. docs/builder/
+calculation-rules.md says the same in full.
+"""
+
+from __future__ import annotations
+
+from ...trades import Kind
+from .. import layout
+from ..context import Build
+from ..labels import TRADES_CALC, TRADES_CALC_HEADS, YES, Sheet, kind_name
+from ..layout import Cur, Hold, In, Tx
+from ..refs import any_of, down, run, run_in
+from ..style import F_FX, F_KRW, F_LOCAL, heads, paint, put_arr, title
+
+FIRST = layout.TRADE_FIRST_ROW
+Column = tuple[str, str, str | None]
+
+
+def c(col: str) -> str:
+    """One of this sheet's columns, from the first trade row on."""
+    return down(col, FIRST)
+
+
+def src(col: str) -> str:
+    """One of the input sheet's trade columns, from the first trade row on."""
+    return layout.column(Sheet.INPUT, col, FIRST)
+
+
+def k(kind: Kind) -> str:
+    return kind_name(kind)
+
+
+def ty(*kinds: Kind) -> str:
+    """1 where the row's type is any of `kinds`."""
+    return any_of(c(Tx.KIND), *(k(x) for x in kinds))
+
+
+def _run(what: str, key: str, op: str = "<=") -> str:
+    return run(what, key, c(Tx.ROW), op)
+
+
+def _run_in(what: str, key: str, epoch: str, op: str = "<=", back: str | None = None) -> str:
+    return run_in(what, key, epoch, c(Tx.ROW), op, back)
+
+
+def _pulled() -> list[Column]:
+    """The input columns, for rows with both a type and a date."""
+    active = f'(({src(In.KIND)}<>"")*({src(In.DAY)}<>"")>0)'
+    code = f"TRIM({src(In.CODE)})"
+    # A six-digit code becomes KRX:code, so 005930 and KRX:005930 are one holding.
+    normal = f'IF(REGEXMATCH({code}&"","^[0-9]{{6}}$"),"KRX:"&{code},UPPER({code}))'
+    pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, src(In.ACCOUNT)), (Tx.KIND, src(In.KIND)),
+             (Tx.CODE, normal), (Tx.CUR_IN, src(In.CUR)), (Tx.QTY, src(In.QTY)),
+             (Tx.PRICE, src(In.PRICE)), (Tx.FEE, src(In.FEE)), (Tx.RATE_IN, src(In.RATE)),
+             (Tx.MEMO, src(In.MEMO)), (Tx.NAME_IN, src(In.NAME)),
+             (Tx.CLASS_IN, src(In.CLASS))]  # fmt: skip
+    out: list[Column] = [
+        (col, f"IF({active},{value},)", "yyyy-mm-dd" if col == Tx.DAY else None)
+        for col, value in pulls
+    ]
+    return [*out, (Tx.ROW, f"ROW({c(Tx.DAY)})", "0")]
+
+
+def _settled() -> list[Column]:
+    """Per-row amounts: name, currency, gross, net, cash moved."""
+    kind, code, cur_in, qty, price, fee = (c(x) for x in (Tx.KIND, Tx.CODE, Tx.CUR_IN, Tx.QTY,
+                                                          Tx.PRICE, Tx.FEE))  # fmt: skip
+    gross, net = c(Tx.GROSS), c(Tx.NET)
+    unknown = TRADES_CALC["unknown_code"]
+    names = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.NAME)
+    curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR)
+    is_fx = ty(Kind.FX_BUY, Kind.FX_SELL)
+    name_at, cur_at = layout.nth(Hold.CODE, Hold.NAME), layout.nth(Hold.CODE, Hold.CUR)
+    return [
+        (Tx.NAME, f'IF({code}="",,IFERROR(VLOOKUP({code},{names},{name_at},FALSE),'
+                  f'"{unknown}"))', None),
+        (Tx.CUR, f'IF({kind}="",,IF({code}<>"",IFERROR(VLOOKUP({code},{curs},{cur_at},FALSE),""),'
+                 f'IF({cur_in}<>"",{cur_in},IF({is_fx},"USD","KRW"))))', None),
+        (Tx.GROSS, f'IF({kind}="",,IF({kind}="{k(Kind.SPLIT)}",0,IF({is_fx},{qty},'
+                   f"IF({ty(Kind.BUY, Kind.SELL)},{qty}*{price},{price}))))", F_LOCAL),
+        (Tx.NET, f'IF({kind}="",,IF({kind}="{k(Kind.BUY)}",{gross}+{fee},'
+                 f"IF({ty(Kind.SELL, Kind.DIVIDEND, Kind.INTEREST)},{gross}-{fee},{gross})))",
+         F_LOCAL),
+        (Tx.CASH, f'IF({kind}="",,IF({ty(Kind.DEPOSIT, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST,
+                                         Kind.FX_BUY)},{net},'
+                  f"IF({ty(Kind.WITHDRAWAL, Kind.BUY, Kind.FX_SELL)},-{net},0)))", F_LOCAL),
+        (Tx.KRW_FX, f'IF({kind}="",,IF({kind}="{k(Kind.FX_BUY)}",-({qty}*{price}+{fee}),'
+                    f'IF({kind}="{k(Kind.FX_SELL)}",{qty}*{price}-{fee},0)))', F_KRW),
+    ]  # fmt: skip
+
+
+def _foreign_cash() -> list[Column]:
+    """Each foreign currency as one balance carrying a won cost."""
+    kind, cur, cash, net, rate_in = (c(x) for x in (Tx.KIND, Tx.CUR, Tx.CASH, Tx.NET,
+                                                    Tx.RATE_IN))  # fmt: skip
+    before, after, add, log, gone = (c(x) for x in (Tx.FX_BEFORE, Tx.FX_AFTER, Tx.FX_ADD,
+                                                    Tx.FX_LOG, Tx.FX_GONE))  # fmt: skip
+    logsum, epoch, weighted = c(Tx.FX_LOGSUM), c(Tx.FX_EPOCH), c(Tx.FX_WEIGHTED)
+    cost, cost_before, krw_fx, net_krw = (
+        c(Tx.FX_COST),
+        c(Tx.FX_COST_BEFORE),
+        c(Tx.KRW_FX),
+        c(Tx.NET_KRW),
+    )
+    rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
+    today = f"IFERROR(VLOOKUP({cur},{rates},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),1)"
+    foreign = f'(({kind}<>"")*({cur}<>"")*({cur}<>"KRW")>0)'
+    fx_buy, fx_sell = k(Kind.FX_BUY), k(Kind.FX_SELL)
+    # Money coming in whose won value is known by itself.
+    explicit = (f'({foreign}*(({kind}="{fx_buy}")+({cash}>0)*({rate_in}<>"")'
+                f"+({cash}>0)*({before}<=0))>0)")  # fmt: skip
+    return [
+        (Tx.FX_BEFORE, f'IF({foreign},{_run(cash, cur, "<")},)', F_LOCAL),
+        (Tx.FX_AFTER, f"IF({foreign},{before}+{cash},)", F_LOCAL),
+        (Tx.FX_ADD, f'IF({explicit},IF({kind}="{fx_buy}",-{krw_fx},'
+                    f'{net}*IF({rate_in}<>"",{rate_in},{today})),0)', F_KRW),
+        (Tx.FX_LOG, f"IF({foreign}*(1-{explicit})*({before}>0)*({after}>0)>0,"
+                    f"LN({after}/{before}),0)", None),
+        (Tx.FX_GONE, f"IF({foreign}*({cash}<0)*({before}>0)*({after}<=0)>0,1,0)", "0"),
+        (Tx.FX_LOGSUM, f"IF({foreign},{_run(log, cur)},0)", None),
+        (Tx.FX_EPOCH, f"IF({foreign},{_run(gone, cur)},0)", "0"),
+        (Tx.FX_WEIGHTED, f"{add}*EXP(-{logsum})", None),
+        (Tx.FX_COST, f"IF({foreign},EXP({logsum})*{_run_in(weighted, cur, epoch)},)", F_KRW),
+        (Tx.FX_COST_BEFORE, f"IF({foreign},EXP({logsum}-{log})*"
+                            f'{_run_in(weighted, cur, epoch, "<", gone)},0)', F_KRW),
+        # The won rate: the exchange's own, the one written, the average held, today's.
+        (Tx.RATE, f'IF({kind}="",,IF({ty(Kind.FX_BUY, Kind.FX_SELL)},{c(Tx.PRICE)},'
+                  f'IF({rate_in}<>"",{rate_in},IF({cur}="KRW",1,'
+                  f"IF({before}>0,{cost_before}/{before},{today})))))", F_FX),
+        (Tx.NET_KRW, f'IF({kind}="",,{net}*{c(Tx.RATE)})', F_KRW),
+        (Tx.FX_GAIN, f"IF({foreign}*({cash}<0)>0,IF({before}<=0,0,"
+                     f'IF({kind}="{fx_sell}",{krw_fx},{net_krw})-({cost_before}-{cost})),)', F_KRW),
+        (Tx.FX_COST_CHANGE, f"IF({foreign},{cost}-{cost_before},0)", F_KRW),
+    ]  # fmt: skip
+
+
+def _positions() -> list[Column]:
+    """Moving-average cost and realised gain per code."""
+    kind, code, qty, net, net_krw = (c(x) for x in (Tx.KIND, Tx.CODE, Tx.QTY, Tx.NET,
+                                                    Tx.NET_KRW))  # fmt: skip
+    change, held, held_before, keep, keep_log = (c(x) for x in (
+        Tx.QTY_CHANGE, Tx.HELD, Tx.HELD_BEFORE, Tx.KEEP, Tx.KEEP_LOG))  # fmt: skip
+    sold_all, logsum, epoch, weighted, weighted_krw = (c(x) for x in (
+        Tx.SOLD_ALL, Tx.LOGSUM, Tx.EPOCH, Tx.WEIGHTED, Tx.WEIGHTED_KRW))  # fmt: skip
+    cost, cost_krw, before, before_krw = (c(x) for x in (Tx.COST, Tx.COST_KRW, Tx.COST_BEFORE,
+                                                         Tx.COST_KRW_BEFORE))  # fmt: skip
+    buy, sell = k(Kind.BUY), k(Kind.SELL)
+    return [
+        (Tx.QTY_CHANGE, f'IF({code}="",0,IF({ty(Kind.BUY, Kind.SPLIT)},{qty},'
+                        f'IF({kind}="{sell}",-{qty},0)))', None),
+        (Tx.HELD, f'IF({code}="",,{_run(change, code)})', None),
+        (Tx.HELD_BEFORE, f'IF({code}="",0,{held}-{change})', None),
+        (Tx.KEEP, f'IF({kind}="{sell}",IF({held_before}<=0,0,IF({qty}>={held_before},0,'
+                  f"1-{qty}/{held_before})),1)", None),
+        (Tx.KEEP_LOG, f'IF(({kind}="{sell}")*({keep}>0)>0,LN({keep}),0)', None),
+        (Tx.SOLD_ALL, f'IF(({kind}="{sell}")*({keep}<=0)>0,1,0)', "0"),
+        (Tx.LOGSUM, f'IF({code}="",0,{_run(keep_log, code)})', None),
+        (Tx.EPOCH, f'IF({code}="",0,{_run(sold_all, code)})', "0"),
+        (Tx.WEIGHTED, f'IF({kind}="{buy}",{net}*EXP(-{logsum}),0)', None),
+        (Tx.WEIGHTED_KRW, f'IF({kind}="{buy}",{net_krw}*EXP(-{logsum}),0)', None),
+        (Tx.COST, f'IF({code}="",,ROUND(EXP({logsum})*{_run_in(weighted, code, epoch)},6))',
+         F_LOCAL),
+        (Tx.COST_KRW, f'IF({code}="",,ROUND(EXP({logsum})*'
+                      f"{_run_in(weighted_krw, code, epoch)},4))", F_KRW),
+        (Tx.COST_BEFORE, f'IF({code}="",0,EXP({logsum}-{keep_log})*'
+                         f'{_run_in(weighted, code, epoch, "<", sold_all)})', None),
+        (Tx.COST_KRW_BEFORE, f'IF({code}="",0,EXP({logsum}-{keep_log})*'
+                             f'{_run_in(weighted_krw, code, epoch, "<", sold_all)})', None),
+        (Tx.REALIZED, f'IF({kind}="{sell}",{net}-({before}-{cost}),)', F_LOCAL),
+        (Tx.REALIZED_KRW, f'IF({kind}="{sell}",{net_krw}-({before_krw}-{cost_krw}),)', F_KRW),
+        (Tx.COST_CHANGE, f'IF({code}="",0,{cost}-{before})', None),
+        (Tx.COST_KRW_CHANGE, f'IF({code}="",0,{cost_krw}-{before_krw})', None),
+    ]  # fmt: skip
+
+
+def _summaries() -> list[Column]:
+    """Columns the views group by: income, money in and out, month, year, tax."""
+    kind, day, net_krw = c(Tx.KIND), c(Tx.DAY), c(Tx.NET_KRW)
+    income = ty(Kind.DIVIDEND, Kind.INTEREST)
+    track = layout.TRACK_CASH.ref()
+    dep, wd, buy = k(Kind.DEPOSIT), k(Kind.WITHDRAWAL), k(Kind.BUY)
+    # Money from outside, negative when it goes in. Without cash tracking, buys and
+    # sales stand in for deposits and withdrawals.
+    flow = (f'IF({kind}="",0,IF({track}="{YES}",IF({kind}="{dep}",-{net_krw},'
+            f'IF({kind}="{wd}",{net_krw},0)),IF({kind}="{buy}",-{net_krw},'
+            f"IF({ty(Kind.SELL, Kind.DIVIDEND, Kind.INTEREST)},{net_krw},0))))")  # fmt: skip
+    return [
+        (Tx.INCOME_KRW, f"IF({income},{net_krw},)", F_KRW),
+        (Tx.FLOW, flow, F_KRW),
+        (Tx.MONTH, f'IF({day}="",,TEXT({day},"yyyy-mm"))', None),
+        (Tx.TAX, f"IF({income},({c(Tx.GROSS)}-{c(Tx.NET)})*{c(Tx.RATE)},)", F_KRW),
+        (Tx.MONTH_NUM, f'IF({day}="",,MONTH({day}))', "0"),
+        (Tx.FLOW_DAY, f'IF({day}="",TODAY(),{day})', "yyyy-mm-dd"),
+        (Tx.YEAR, f'IF({day}="",,YEAR({day}))', "0"),
+    ]
+
+
+def build(ctx: Build) -> None:
+    ws = ctx[Sheet.TRADES]
+    paint(ws, 8, 70)
+    title(ws, TRADES_CALC["title"], TRADES_CALC["sub"])
+    for col, body, fmt in [*_pulled(), *_settled(), *_foreign_cash(), *_positions(),
+                           *_summaries()]:  # fmt: skip
+        put_arr(ws, f"{col}{FIRST}", body, fmt)
+    heads(ws, TRADES_CALC_HEADS)

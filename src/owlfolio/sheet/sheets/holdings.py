@@ -13,7 +13,7 @@ from ...trades import Kind
 from .. import layout
 from ..context import Build
 from ..labels import ASSET_CLASSES, HOLDINGS_CALC, HOLDINGS_CALC_HEADS, Sheet, kind_name
-from ..layout import Cur, Hold
+from ..layout import Cur, Hold, Tx
 from ..refs import down
 from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, F_USD, heads, paint, put, put_arr, title
 
@@ -42,7 +42,7 @@ def _order(v: str) -> str:
 
 
 def _sum_trades(col: str) -> str:
-    return f"SUMIF({tc('D')},{h(Hold.CODE)},{tc(col)})"
+    return f"SUMIF({tc(Tx.CODE)},{h(Hold.CODE)},{tc(col)})"
 
 
 def _columns() -> list[tuple[str, str, str | None]]:
@@ -52,6 +52,7 @@ def _columns() -> list[tuple[str, str, str | None]]:
     low, high, cur = h(Hold.LOW52), h(Hold.HIGH52), h(Hold.CUR)
     domestic, foreign, etf = ASSET_CLASSES[0], ASSET_CLASSES[1], ASSET_CLASSES[2]
     rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
+    rate_at = layout.nth(Cur.CODE, Cur.RATE)
     usdkrw, row, pl = layout.USDKRW.ref(), h(Hold.ROW), h(Hold.PL_KRW)
     manual_price = layout.column(Sheet.INPUT, layout.MANUAL_PRICE_COL, FIRST)
     dividend = kind_name(Kind.DIVIDEND)
@@ -66,9 +67,9 @@ def _columns() -> list[tuple[str, str, str | None]]:
                            f'IF(REGEXMATCH(UPPER({h(Hold.NAME)}),"{ETF_WORDS}"),"{etf}",'
                            f'IF({cur}="KRW","{domestic}","{foreign}")))'), None),
         (Hold.MANUAL, _each(manual_price), F_LOCAL),
-        (Hold.QTY, _each(_sum_trades("AY")), None),
-        (Hold.COST, _each(f"ROUND({_sum_trades('BJ')},6)"), F_LOCAL),
-        (Hold.COST_KRW, _each(f"ROUND({_sum_trades('BK')},4)"), F_KRW),
+        (Hold.QTY, _each(_sum_trades(Tx.QTY_CHANGE)), None),
+        (Hold.COST, _each(f"ROUND({_sum_trades(Tx.COST_CHANGE)},6)"), F_LOCAL),
+        (Hold.COST_KRW, _each(f"ROUND({_sum_trades(Tx.COST_KRW_CHANGE)},4)"), F_KRW),
         (Hold.AVG, _each(f"IF({f}=0,0,{k}/{f})"), F_LOCAL),
         (Hold.PRICE, _each(f'IF({e}<>"",{e},IF(ISNUMBER({live}),{live},'
                            f"IF(({saved_code}={a})*ISNUMBER({saved})>0,{saved},0)))"), F_LOCAL),
@@ -77,20 +78,20 @@ def _columns() -> list[tuple[str, str, str | None]]:
         (Hold.VALUE, _each(f"{f}*{price}"), F_LOCAL),
         (Hold.PL, _each(f"{value}-{k}"), F_LOCAL),
         (Hold.RET, _each(f"IF({k}=0,0,({value}-{k})/{k})"), F_PCT),
-        (Hold.RATE, _each(f"IFERROR(VLOOKUP({cur},{rates},5,FALSE),1)"), F_FX),
+        (Hold.RATE, _each(f"IFERROR(VLOOKUP({cur},{rates},{rate_at},FALSE),1)"), F_FX),
         (Hold.VALUE_KRW, _each(f"{value}*{h(Hold.RATE)}"), F_KRW),
         (Hold.PL_KRW, _each(f"{q}-{cost_krw}"), F_KRW),
         (Hold.RET_KRW, _each(f"IF({cost_krw}=0,0,({q}-{cost_krw})/{cost_krw})"), F_PCT),
         (Hold.VALUE_USD, _each(f"IF({usdkrw}=0,0,{q}/{usdkrw})"), F_USD),
         (Hold.WEIGHT, _each(f"IF(SUM({q})=0,0,{q}/SUM({q}))"), F_PCT),
         (Hold.TODAY_KRW, _each(f"IF(ISNUMBER({i}),{q}*{i}/(1+{i}),0)"), F_KRW),
-        (Hold.REALIZED, _each(_sum_trades("T")), F_KRW),
-        (Hold.DIV, _each(_sum_trades("U")), F_KRW),
+        (Hold.REALIZED, _each(_sum_trades(Tx.REALIZED_KRW)), F_KRW),
+        (Hold.DIV, _each(_sum_trades(Tx.INCOME_KRW)), F_KRW),
         (Hold.TOTAL_PL, _each(f"{pl}+{h(Hold.REALIZED)}+{h(Hold.DIV)}"), F_KRW),
         (Hold.USING_SAVED, f'IF({a}="",0,IF(({e}="")*(1-ISNUMBER({live}))*({saved_code}={a})'
                            f"*ISNUMBER({saved})>0,1,0))", "0"),
-        (Hold.DIV12, f'MAP({a},LAMBDA(k,IF(k="",,SUMIFS({tc("U")},{tc("D")},k,{tc("C")},'
-                     f'"{dividend}",{tc("A")},">="&EDATE(TODAY(),-12)))))', F_KRW),
+        (Hold.DIV12, f'MAP({a},LAMBDA(k,IF(k="",,SUMIFS({tc(Tx.INCOME_KRW)},{tc(Tx.CODE)},k,'
+                     f'{tc(Tx.KIND)},"{dividend}",{tc(Tx.DAY)},">="&EDATE(TODAY(),-12)))))', F_KRW),
         (Hold.VALUE_RANK, f'IF({a}="",0,IF({q}>0,{_order(q)},0))', "0"),
         (Hold.DIV_RANK, f'IF({a}="",0,IF({h(Hold.DIV)}>0,{_order(h(Hold.DIV))},0))', "0"),
         (Hold.PL_RANK, f'IF({a}="",0,{_order(h(Hold.TOTAL_PL))})', "0"),
@@ -127,10 +128,15 @@ def build(ctx: Build) -> None:
     ws = ctx[Sheet.HOLDINGS]
     paint(ws, 8, 60)
     title(ws, HOLDINGS_CALC["title"], HOLDINGS_CALC["sub"])
-    a, d = h(Hold.CODE), tc("D")
+    a, d = h(Hold.CODE), tc(Tx.CODE)
     put(ws, f"{Hold.CODE}{FIRST}", f'=IFERROR(UNIQUE(FILTER({d},{d}<>"")),)', kind="help")
     # The latest name, class and currency written on the code's trade rows.
-    for col, source in ((Hold.NAME_SET, "AH"), (Hold.CLASS_SET, "AI"), (Hold.CUR_SET, "E")):
+    written = (
+        (Hold.NAME_SET, Tx.NAME_IN),
+        (Hold.CLASS_SET, Tx.CLASS_IN),
+        (Hold.CUR_SET, Tx.CUR_IN),
+    )
+    for col, source in written:
         latest = f'CHOOSEROWS(FILTER({tc(source)},{d}=t,{tc(source)}<>""),-1)'
         put(ws, f"{col}{FIRST}", f'=MAP({a},LAMBDA(t,IF(t="",,IFERROR({latest},""))))', kind="help")
     for col, body, fmt in _columns():
