@@ -16,6 +16,7 @@ from owlfolio.reference import calculate
 from owlfolio.sheet.digest import digest
 from owlfolio.sheet.lint import lint
 from owlfolio.sheet.workbook import build_workbook
+from owlfolio.trades import Kind
 
 RESULT = calculate(sample.EDGE_TRADES)
 
@@ -74,6 +75,14 @@ def test_positions() -> None:
         ), code
 
 
+def test_no_dollars_are_held_when_the_split_comes() -> None:
+    """With dollars held, a split that asked for a rate would find their average (#32)."""
+    split = next(t for t in sample.EDGE_TRADES if t.kind is Kind.SPLIT)
+    before = calculate([t for t in sample.EDGE_TRADES if t.day < split.day])
+    assert (split.code, split.rate) == ("NASDAQ:NVDA", None)
+    assert before.pools["USD"].units <= 0
+
+
 @pytest.fixture(scope="module")
 def built() -> Workbook:
     return build_workbook(edge=True)
@@ -115,10 +124,10 @@ CASE_ROWS = {
     "a currency written on a lower row of the code": (
         13, date(2026, 5, 4), "매수", "OWL:EUROFUND", "EUR", 2),
     "a sale of a code never bought": (14, date(2026, 6, 1), "매도", "KRX:035720", None, 3),
-    "a foreign split with no rate": (16, date(2026, 7, 1), "분할", "NASDAQ:NVDA", None, 12),
-    "a withdrawal": (17, date(2026, 8, 3), "출금", None, "KRW", None),
+    "a withdrawal": (16, date(2026, 8, 3), "출금", None, "KRW", None),
     "a conversion larger than the dollars held": (
-        18, date(2026, 9, 1), "환전(외화→원)", None, "USD", 3000),
+        17, date(2026, 9, 1), "환전(외화→원)", None, "USD", 3000),
+    "a foreign split with no rate": (18, date(2026, 10, 1), "분할", "NASDAQ:NVDA", None, 12),
 }  # fmt: skip
 
 
@@ -134,11 +143,11 @@ def test_the_rows_around_the_cases_leave_out_what_each_case_needs(built: Workboo
     assert ws["D10"].number_format == "@"  # the bare code keeps its zeros
     # The euro code's upper row writes no currency, and the split writes no rate.
     assert (ws["D12"].value, ws["E12"].value) == ("OWL:EUROFUND", None)
-    assert ws["I16"].value is None
+    assert ws["I18"].value is None
     assert ws["A19"].value is None  # 14 trades, rows 5 to 18
 
 
-def test_the_bare_codes_row_says_what_the_check_column_will_answer(built: Workbook) -> None:
+def test_the_bare_codes_memo_says_it_is_another_holding(built: Workbook) -> None:
     """The message itself is a formula of the row, pinned in test_sheet_input.py."""
     assert "KRX:005930 과 다른 종목" in str(built["입력"]["J10"].value)
 

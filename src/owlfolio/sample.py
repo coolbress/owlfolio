@@ -75,14 +75,15 @@ EDGE_TRADES: tuple[Trade, ...] = (
           "산 적 없는 종목 매도"),
     Trade(date(2026, 6, 15), GENERAL, Kind.BUY, "NASDAQ:NVDA", None, 4, 120, None, 1410,
           "확인용 예시"),
-    Trade(date(2026, 7, 1), GENERAL, Kind.SPLIT, "NASDAQ:NVDA", None, 12, None, None, None,
-          "환율 없는 외화 분할"),
     Trade(date(2026, 8, 3), GENERAL, Kind.WITHDRAWAL, None, "KRW", None, 2000000, None, None,
           "출금"),
-    # 2,520 dollars are held. It comes last among the dollar rows, so no later one
-    # starts from a negative balance.
+    # 2,520 dollars are held. No later row moves dollars, so none starts from the
+    # negative balance this leaves.
     Trade(date(2026, 9, 1), GENERAL, Kind.FX_SELL, None, "USD", 3000, 1450, None, None,
           "가진 달러(2,520)보다 큰 환전"),
+    # After it, no dollars are held: a split that asked for a rate would find no average.
+    Trade(date(2026, 10, 1), GENERAL, Kind.SPLIT, "NASDAQ:NVDA", None, 12, None, None, None,
+          "환율 없는 외화 분할 (가진 달러 없음)"),
 )  # fmt: skip
 
 
