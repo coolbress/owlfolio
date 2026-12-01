@@ -14,6 +14,7 @@ from openpyxl.utils import column_index_from_string, get_column_letter
 
 from .labels import Sheet, sheet_name
 from .refs import down, sheet
+from .style import DOWN, UP
 
 
 @dataclass(frozen=True)
@@ -226,13 +227,13 @@ RANK_ROW: Final = Area(Sheet.LISTS, "R", 5, "R", 14)  # the holdings row of the 
 SPARK_OPTIONS: Final[tuple[tuple[str, tuple[tuple[str, str | int | bool], ...]], ...]] = (
     ("acc", (("charttype", "bar"), ("max", 1), ("color1", "#FFA028"))),
     ("muted", (("charttype", "bar"), ("max", 1), ("color1", "#5A5A5A"))),
-    ("up", (("charttype", "bar"), ("max", 1), ("color1", "#FF433D"))),
-    ("down", (("charttype", "bar"), ("max", 1), ("color1", "#4C8DFF"))),
+    ("up", (("charttype", "bar"), ("max", 1), ("color1", f"#{UP}"))),
+    ("down", (("charttype", "bar"), ("max", 1), ("color1", f"#{DOWN}"))),
     ("stack", (("charttype", "bar"), ("color1", "#FFA028"), ("color2", "#4AF6C3"))),
     ("line", (("charttype", "line"), ("color", "#FFA028"), ("linewidth", 2))),
-    ("down_rtl", (("charttype", "bar"), ("max", 1), ("color1", "#4C8DFF"), ("rtl", True))),
-    ("col", (("charttype", "column"), ("color", "#FFA028"), ("negcolor", "#4C8DFF"))),
-    ("colpl", (("charttype", "column"), ("color", "#FF433D"), ("negcolor", "#4C8DFF"))),
+    ("down_rtl", (("charttype", "bar"), ("max", 1), ("color1", f"#{DOWN}"), ("rtl", True))),
+    ("col", (("charttype", "column"), ("color", "#FFA028"), ("negcolor", f"#{DOWN}"))),
+    ("colpl", (("charttype", "column"), ("color", f"#{UP}"), ("negcolor", f"#{DOWN}"))),
     ("goal", (("charttype", "bar"), ("max", 1), ("color1", "#4AF6C3"))),
 )
 

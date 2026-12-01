@@ -21,7 +21,7 @@ from ..labels import (
 )  # fmt: skip
 from ..layout import Cur, Tx
 from ..refs import down, sheet
-from ..style import ACCENT, F_FX, F_KRW, F_LOCAL, F_USD, MUTED, UNDER, UP, updown
+from ..style import ACCENT, ALERT, F_FX, F_KRW, F_LOCAL, F_USD, MUTED, UNDER, updown
 from ..ui import Ui
 
 t = CURRENCY_VIEW
@@ -86,7 +86,7 @@ def _cards(ui: Ui) -> None:
            "+#,##0;-#,##0;0", f'="{t["fx_gain_sub"]}"', colored=True)  # fmt: skip
     updown(ui.ws, "K5")
     cash = f"{CUR}{Cur.CASH}{FIRST}:{Cur.CASH}{FIRST + LISTED - 1}"
-    ui.span("B6:N6", size=9, color=UP, bold=True,
+    ui.span("B6:N6", size=9, color=ALERT, bold=True,
             value=f'=IF(COUNTIF({cash},"<0")>0,"{t["negative"]}","")')  # fmt: skip
     ui.ws.row_dimensions[6].height = 18
 
@@ -117,7 +117,7 @@ def _by_currency(ui: Ui) -> None:
     ui.span("J15:K15", value=f"={layout.TOTAL_USD.ref()}", fmt=F_USD, align="right",
             border=UNDER, bold=True, color=ACCENT)  # fmt: skip
     ui.td("L15", "=SUM(L9:L14)", "0.0%", align="right", bold=True)
-    negative = style.cell_is("lessThan", "0", Font(color=UP, bold=True))
+    negative = style.cell_is("lessThan", "0", Font(color=ALERT, bold=True))
     ui.ws.conditional_formatting.add("E9:E14", negative)
     ui.ws.row_dimensions[16].height = 10
 

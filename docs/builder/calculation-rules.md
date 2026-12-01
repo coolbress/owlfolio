@@ -28,8 +28,11 @@ substance.
 
 - Codes are not registered anywhere. Each code appears in the input sheet's
   list of codes found in the trades in the order it first appears in the
-  trades. A six-digit code becomes `KRX:` plus the code, so `005930` and
-  `KRX:005930` are one holding.
+  trades. A code is trimmed and upper-cased, nothing more. A US ticker is
+  written alone (`AAPL`) and another market's with its exchange
+  (`KRX:005930`, `KOSDAQ:` for KOSDAQ); `005930` and `KRX:005930` are two
+  holdings, and a bare six-digit code on a trade row that has a type and a
+  date is flagged in its check column with the form to write.
 - The name and currency come from Google Finance. The asset class comes from
   the name and currency: a name containing a fund word (ETF, TRUST, KODEX
   and the like) is an ETF; otherwise a won holding is a domestic stock and any
@@ -118,8 +121,8 @@ substance.
 ## Where the reference model is narrower than the sheet
 
 `owlfolio.reference` began as a port of the prototype's `check.py`. It now
-runs the trades in (date, row) order (#33), keys codes as the sheet does (a
-six-digit code is `KRX:` plus the code), lets a currency written on any row of
+runs the trades in (date, row) order (#33), keys codes as the sheet does
+(trimmed and upper-cased, nothing more), lets a currency written on any row of
 a code hold for all its rows (the bottom row on the sheet wins), counts a sale of a code
 never bought, and needs no rate for a split (#32). What remains different:
 

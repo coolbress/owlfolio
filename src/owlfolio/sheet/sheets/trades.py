@@ -56,7 +56,6 @@ def _run_in(what: str, key: str, epoch: str, op: str = "<=", back: str | None = 
 def _pulled() -> list[Column]:
     """The input columns, for rows with both a type and a date."""
     active = f'(({src(In.KIND)}<>"")*({src(In.DAY)}<>"")>0)'
-    # A six-digit code becomes KRX:code, so 005930 and KRX:005930 are one holding.
     pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, src(In.ACCOUNT)), (Tx.KIND, src(In.KIND)),
              (Tx.CODE, normal_code(src(In.CODE))), (Tx.CUR_IN, src(In.CUR)),
              (Tx.QTY, src(In.QTY)), (Tx.PRICE, src(In.PRICE)), (Tx.FEE, src(In.FEE)),

@@ -16,7 +16,7 @@ from ..context import Build
 from ..labels import DASHBOARD, REBALANCE, YES, Sheet, sheet_name
 from ..layout import Cur, Hold, Month, Rec, Tx
 from ..refs import down, sheet
-from ..style import ACCENT, F_KRW, GOOD, MUTED, PANEL, UNDER, UP, updown
+from ..style import ACCENT, ALERT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
 from ..ui import Ui
 
 SIGNED = "+#,##0;-#,##0;0"
@@ -86,7 +86,7 @@ def _top(ui: Ui) -> None:
                f'&IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")'
                f'&IF({saved}>0,"{t["saved"]}"&{saved}&"{t["saved_end"]}","")')  # fmt: skip
     w = layout.WARNING
-    ui.span(f"{w.a1}:O{w.row}", size=9, color=UP, bold=True, value=warning)
+    ui.span(f"{w.a1}:O{w.row}", size=9, color=ALERT, bold=True, value=warning)
     ws.row_dimensions[2].height = 18
     for i, (name, tick) in enumerate(MARKETS):
         c1, c2, c3 = col_of(2 + 3 * i), col_of(3 + 3 * i), col_of(4 + 3 * i)
@@ -210,7 +210,7 @@ def _signals(ui: Ui) -> None:
         ui.td(f"C{r}", status, bold=True, align="center")
         ui.span(f"D{r}:O{r}", value=text, border=UNDER)
         ui.ws.row_dimensions[r].height = 22
-    for word, color in ((warn, UP), (note, ACCENT), (good, GOOD)):
+    for word, color in ((warn, ALERT), (note, ACCENT), (good, GOOD)):
         rule = style.cell_is("equal", f'"{word}"', Font(color=color, bold=True))
         ui.ws.conditional_formatting.add(f"C{sig.first_row}:C{sig.last_row}", rule)
     ui.ws.row_dimensions[sig.last_row + 1].height = 10

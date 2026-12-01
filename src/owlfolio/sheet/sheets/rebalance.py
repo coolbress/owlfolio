@@ -17,13 +17,13 @@ from ..layout import Hold
 from ..refs import sheet
 from ..style import (
     ACCENT,
+    ALERT,
     BG,
-    DOWN,
     F_KRW,
     INPUT_FG,
     MUTED,
+    TRADE_CALL,
     UNDER,
-    UP,
     cell_is,
     paint,
     updown,
@@ -100,7 +100,7 @@ def build(ctx: Build) -> None:
     )
     ui.kpi("M", "N", t["tolerance"], 0.01, "0.0%", f'="{t["tolerance_sub"]}"')  # fmt: skip
     ws.conditional_formatting.add(
-        layout.RB_TARGET_SUM.a1, cell_is("greaterThan", "1.0005", Font(color=UP, bold=True))
+        layout.RB_TARGET_SUM.a1, cell_is("greaterThan", "1.0005", Font(color=ALERT, bold=True))
     )
     _by_class(ui, total, tol, targets)
     _by_code(ui, total, new, tol)
@@ -165,7 +165,8 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
         ui.td(f"H{r}", f'=IF({off},"",IFERROR(SPARKLINE(N(F{r})/{bound},{goal}),""))')
         ui.td(f"I{r}", f'=IF({off},"",E{r}-F{r})', PP, align="right")
         side = f'IF(ABS(I{r})<={tol},"{t["keep"]}",IF(I{r}<0,"{t["buy"]}","{t["sell"]}"))'
-        ui.td(f"{VERDICT}{r}", f'=IF({off},"",{side})', align="center", bold=True)
+        # Dim by itself ("keep"); the rules below light up a buy or a sell.
+        ui.td(f"{VERDICT}{r}", f'=IF({off},"",{side})', align="center", color=MUTED)
         ui.td(f"K{r}", f'=IF({off},"",(F{r}-E{r})*{total})', SIGNED, align="right")
         ui.td(f"L{r}", f'=IF({off},"",IF({px}=0,"",K{r}/{px}))', '+#,##0.0;-#,##0.0;"-"',
               size=9, color=MUTED, align="right")  # fmt: skip
@@ -179,8 +180,8 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
         ui.cell(f"Q{r}", f"=IF({off},0,ABS(I{r}))", "0.000", size=8, color=BG)
     updown(ui.ws, f"I{FIRST}:I{LAST}")
     updown(ui.ws, f"K{FIRST}:L{LAST}")
-    for word, color in ((t["buy"], UP), (t["sell"], DOWN)):
-        rule = cell_is("equal", f'"{word}"', Font(color=color, bold=True))
+    for word in (t["buy"], t["sell"]):
+        rule = cell_is("equal", f'"{word}"', Font(color=TRADE_CALL, bold=True))
         ui.ws.conditional_formatting.add(layout.RB_VERDICT.a1, rule)
     foot = layout.RB_LAST_ROW
     ui.span(f"B{foot}:N{foot}", size=8, color=MUTED, value=t["footer"].format(n=SHOWN))

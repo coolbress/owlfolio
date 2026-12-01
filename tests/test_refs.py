@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from owlfolio.sheet.refs import any_of, arr, down, run, run_in, sheet
+from owlfolio.sheet.refs import any_of, arr, down, normal_code, run, run_in, sheet
 
 
 def test_sheet_prefix_is_quoted() -> None:
@@ -23,6 +23,10 @@ def test_down_over_several_columns_ends_on_the_last() -> None:
     assert down("A", 5, sheet("통화 계산"), "E") == (
         "'통화 계산'!$A$5:INDEX('통화 계산'!$E:$E,ROWS('통화 계산'!$E:$E))"
     )
+
+
+def test_a_code_is_only_trimmed_and_upper_cased() -> None:
+    assert normal_code("D5:D9") == "UPPER(TRIM(D5:D9))"
 
 
 def test_arr() -> None:

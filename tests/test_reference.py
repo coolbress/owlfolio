@@ -113,15 +113,19 @@ def test_a_sale_while_short_takes_out_all_the_cost() -> None:
     assert result.totals.realized == 500 + (100 - 300)
 
 
-def test_a_six_digit_code_is_the_krx_code_in_won() -> None:
+def test_a_code_is_only_trimmed_and_upper_cased() -> None:
+    """#35: no exchange is added, so a bare six-digit code is not the KRX code."""
     day = date(2026, 1, 1)
     result = calculate(
         [
-            Trade(day, "a", Kind.BUY, "005930", quantity=2, price=100),
+            Trade(day, "a", Kind.BUY, " 005930 ", currency="KRW", quantity=2, price=100),
             Trade(day, "a", Kind.BUY, " krx:005930 ", quantity=1, price=400),
         ]
     )
-    assert result.positions == {"KRX:005930": Position(3, 600.0, 600.0)}
+    assert result.positions == {
+        "005930": Position(2, 200.0, 200.0),
+        "KRX:005930": Position(1, 400.0, 400.0),
+    }
     assert result.cash == {"KRW": -600}
 
 

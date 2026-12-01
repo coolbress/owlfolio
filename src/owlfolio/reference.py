@@ -60,11 +60,10 @@ class Result:
 
 
 def normal_code(code: str | None) -> str | None:
-    """The code as the sheet keys it: trimmed, upper case, six digits on KRX."""
+    """The code as the sheet keys it: trimmed and upper case, nothing more."""
     if code is None:
         return None
-    code = re.sub(" +", " ", code).strip(" ")  # Google Sheets' TRIM
-    return f"KRX:{code}" if re.fullmatch("[0-9]{6}", code) else code.upper()
+    return re.sub(" +", " ", code).strip(" ").upper()  # Google Sheets' TRIM
 
 
 def currency_of(trade: Trade) -> str:

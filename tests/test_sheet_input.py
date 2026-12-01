@@ -55,6 +55,22 @@ def test_the_heading_formula_shows_the_heading_text() -> None:
     assert head.startswith('=VSTACK("정산금액"&CHAR(10)&"(원)",ARRAYFORMULA(')
 
 
+def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
+    """#35: typing 005930, the row's check says to write KRX:005930.
+
+    It comes right after the missing date, before every other message.
+    """
+    ctx = new_build()
+    inputs.build(ctx)
+    formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
+    code = "TRIM($D$5:$D$1004)"
+    assert (
+        '"날짜 필요",'
+        f'IF(REGEXMATCH({code}&"","^[0-9]{{6}}$"),"KRX:"&{code}&" 처럼 적기",'
+        'IF((($C$5:$C$1004="매수")'
+    ) in formula
+
+
 def test_a_date_earlier_than_the_row_above_is_not_flagged() -> None:
     ctx = new_build(sample=False)
     inputs.build(ctx)

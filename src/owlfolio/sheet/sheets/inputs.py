@@ -37,12 +37,12 @@ from ..labels import (
 )  # fmt: skip
 from ..layout import Check, Found, Hold, In, Set, Tx
 from ..refs import any_of, arr, normal_code, sheet, text
-from ..style import F_FX, F_KRW, F_LOCAL, F_QTY, INPUT_FG, UP, put
+from ..style import ALERT, F_FX, F_KRW, F_LOCAL, F_QTY, INPUT_FG, put
 
 FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 SLOT_LAST = layout.HOLDING_LAST_ROW
 TICKER_LAST = layout.TICKER_LAST_ROW
-WIDTHS = (13, 10, 15, 16, 9, 10, 17, 11, 11, 18, 18, 13, 12, 16, 2, 16, 18, 11, 10, 13, 18, 2,
+WIDTHS = (13, 10, 15, 16, 9, 10, 17, 11, 11, 18, 18, 13, 12, 22, 2, 16, 18, 11, 10, 13, 18, 2,
           16, 26, 2, 26, 14)  # fmt: skip
 #: Input formats; the code is text so 005930 keeps its zeros.
 FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.PRICE: F_LOCAL,
@@ -115,14 +115,16 @@ def _check_message() -> str:
                                          Kind.INTEREST)))  # fmt: skip
     fx = any_of(kind, k(Kind.FX_BUY), k(Kind.FX_SELL))
     held = rows_on(Sheet.TRADES, Tx.HELD, FIRST, LAST)
+    typed = f"TRIM({code})"
     return (
         f'=ARRAYFORMULA(IF({kind}="",,IF({day}="","{t["need_date"]}",'
+        f'IF(REGEXMATCH({typed}&"","^[0-9]{{6}}$"),"KRX:"&{typed}&"{t["bare_code_end"]}",'
         f'IF({need_code}*({code}="")>0,"{t["need_code"]}",'
         f'IF({need_qty}*({qty}="")>0,"{t["need_qty"]}",'
         f'IF({cash}*({qty}<>"")>0,"{t["no_qty"]}",'
         f'IF(({kind}<>"{k(Kind.SPLIT)}")*({price}="")>0,IF({fx},"{t["rate_in_price"]}",'
         f'IF({cash},"{t["amount_in_price"]}","{t["need_price"]}")),'
-        f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}",""))))))))'
+        f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}","")))))))))'
     )
 
 
@@ -152,7 +154,7 @@ def _trade_cells(ws: Worksheet) -> None:
                 c.alignment = Alignment(horizontal="center")
         for col, fmt in CHECK_FORMATS:
             message = col == Check.MESSAGE
-            put(ws, f"{col}{r}", None, fmt, color=UP if message else None, bold=message)
+            put(ws, f"{col}{r}", None, fmt, color=ALERT if message else None, bold=message)
     code, kind = box(In.CODE), box(In.KIND)
     for col, when, source in ((Check.NAME, code, Tx.NAME), (Check.NET_KRW, kind, Tx.NET_KRW),
                               (Check.REALIZED_KRW, kind, Tx.REALIZED_KRW)):  # fmt: skip
@@ -210,7 +212,7 @@ def _tickers(ws: Worksheet, ctx: Build) -> None:
         for col in SETTING_INPUTS:
             centre = "center" if col == Set.CLASS else None
             put(ws, f"{col}{r}", None, SETTING_FORMATS.get(col), kind="input", align=centre)
-        put(ws, f"{Set.CHECK}{r}", None, color=UP, bold=True)
+        put(ws, f"{Set.CHECK}{r}", None, color=ALERT, bold=True)
     classes = f"{Set.CLASS}{FIRST}:{Set.CLASS}{TICKER_LAST}"
     dropdown(ws, classes, '"' + ",".join(ASSET_CLASSES) + '"', strict=False)
     headed(ws, Set.CHECK, _setting_check())
@@ -243,7 +245,7 @@ def _found(ws: Worksheet) -> None:
     style.header(ws, 4, column_index_from_string(Found.CODE), INPUT_FOUND_HEADS, height=56)
     for r in range(FIRST, TICKER_LAST + 1):
         put(ws, f"{Found.CODE}{r}", None, bold=True)
-        put(ws, f"{Found.CHECK}{r}", None, color=UP, bold=True)
+        put(ws, f"{Found.CHECK}{r}", None, color=ALERT, bold=True)
     codes = rows_on(Sheet.HOLDINGS, Hold.CODE, FIRST, SLOT_LAST)
     headed(ws, Found.CODE, arr(f'IF({codes}="",,{codes})'))
     price = rows_on(Sheet.HOLDINGS, Hold.PRICE, FIRST, SLOT_LAST)

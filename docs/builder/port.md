@@ -34,7 +34,7 @@ uv run python -m owlfolio.sheet.digest old-sample.xlsx new.xlsx
 ```
 
 Every sheet reports `same` except `사용법`, whose difference starts at row 70
-(the exception below), and the three sheets changed on purpose since the port
+(the exception below), and the sheets changed on purpose since the port
 (the last section).
 
 ## The one deliberate difference: the guide's Apps Script sections
@@ -89,3 +89,11 @@ its pull request.
   columns K:N, U, W and X fill from their heading cell in row 4,
   `=VSTACK("heading",ARRAYFORMULA(...))`, instead of an array formula in
   row 5, so that sorting the data rows cannot carry a formula away).
+- #35, US defaults, no automatic `KRX:`: `입력` (N says which form to write
+  for a bare six-digit code; U matches codes by trim and upper case alone),
+  `거래 계산` (D keys codes the same way), `보유 계산` (AE asks Google Finance
+  for the code as written, with no `KOSDAQ:` retry; AV matches settings the
+  same way), `환율과 목록` (the colours in the in-cell chart options) and
+  `사용법` (the two example codes and three sentences, inside the rows
+  `old_guide_prefix.json` covers). The rise and fall colours also changed;
+  styles are not in the digest.
