@@ -14,7 +14,7 @@ from openpyxl.utils import get_column_letter as col_of
 from .. import layout, style
 from ..context import Build
 from ..labels import DASHBOARD, REBALANCE, YES, Sheet, sheet_name
-from ..layout import Cur, Hold, Tx
+from ..layout import Cur, Hold, Month, Rec, Tx
 from ..refs import down, sheet
 from ..style import ACCENT, F_KRW, GOOD, MUTED, PANEL, UNDER, UP, updown
 from ..ui import Ui
@@ -154,8 +154,8 @@ def _goal(ui: Ui) -> None:
             bold=True)  # fmt: skip
     ui.cell("J12", f'=IF({goal}>0,"{t["reached"]}"&TEXT($B$7/{goal},"0%"),"")', size=9,
             color=GOOD, bold=True, align="right")  # fmt: skip
-    rec = layout.record("C")
-    first = f"{sheet(sheet_name(Sheet.PERFORMANCE))}$C${layout.RECORD.first_row}"
+    rec = layout.record(Rec.TOTAL)
+    first = f"{sheet(sheet_name(Sheet.PERFORMANCE))}${Rec.TOTAL}${layout.RECORD.first_row}"
     ui.span("L10:O10", value=f'=IF(COUNT({rec})<2,"{t["trend_wait"]}","{t["trend"]}")', size=9,
             color=MUTED, bold=True)  # fmt: skip
     chart = f'IFERROR(SPARKLINE({first}:INDEX({rec},COUNT({rec})),{layout.SPARK["line"].ref()}),"")'
@@ -315,7 +315,8 @@ def _parts(ui: Ui) -> None:
         ui.td(f"{c}{total}")
     updown(ui.ws, f"D{first}:D{total}")
     months, lists = layout.MONTHS, sheet(sheet_name(Sheet.LISTS))
-    flows = ((t["net_in"], "T", "col"), (t["realized"], "U", "colpl"), (t["income"], "V", "col"))
+    flows = ((t["net_in"], Month.NET_IN, "col"), (t["realized"], Month.REALIZED, "colpl"),
+             (t["income"], Month.INCOME, "col"))  # fmt: skip
     for i, (label, col, option) in enumerate(flows):
         r = first + 2 * i if i < 2 else total
         r2 = r + 1 if i < 2 else r
