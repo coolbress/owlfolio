@@ -34,6 +34,21 @@ No trademark search has been made.
 
 Up and Down never appear in the logo or in decoration.
 
+## Wordmark and fonts
+
+- The wordmark is **Outfit** Bold (weight 700), letters moved 2% of the type
+  size closer, "owl" in `#EDEDED` on Night or in Night on white, "folio" in Owl
+  Amber on Night or in Ember on white.
+- It is stored as outlines, so showing a logo needs no font.
+- The generator reads [`fonts/Outfit-wght.ttf`](fonts/Outfit-wght.ttf), the
+  unchanged file from
+  [google/fonts](https://github.com/google/fonts/tree/3be84ecb1cb6f259e6766badc72d86fcb28f5232/ofl/outfit)
+  under the [SIL Open Font License 1.1](fonts/OFL.txt). Keep the licence beside
+  it. Outfit has no `₩` and is for the wordmark only.
+- The app's interface uses the phone's system fonts and loads no web font.
+  The comparison and the reasons are in the
+  [font research note](../docs/research/fonts.md).
+
 ## Two drawings
 
 - **Full**, on a 512 grid: every part in the table above.
@@ -53,6 +68,8 @@ All are in [`assets/`](assets/). Do not edit them by hand.
 | `icon-monochrome.svg`, `icon-monochrome-512.png` | Manifest `"purpose": "monochrome"` |
 | `apple-touch-icon.png` | 180 px, square and opaque, for `<link rel="apple-touch-icon">` |
 | `favicon.svg`, `favicon-32.png`, `favicon-48.png` | Browser tab (small drawing) |
+| `owlfolio-logo-dark.svg`, `owlfolio-logo-dark.png` | Horizontal logo on Night |
+| `owlfolio-logo-light.svg`, `owlfolio-logo-light.png` | Horizontal logo on white |
 
 **Maskable safe zone.** The [Web Application Manifest](https://www.w3.org/TR/appmanifest/#icon-masks)
 defines it as a centred circle whose radius is 40% of the icon size. The
@@ -74,6 +91,7 @@ uv run python brand/make_brand.py
 This rewrites every file in `assets/`. To change a drawing, edit
 `make_brand.py`, run it, and commit the script with the files. PNGs are rendered
 by [resvg](https://github.com/linebender/resvg) through the `resvg-py` package,
-so nothing has to be installed by hand; its README states that results are the
+and the wordmark is shaped and outlined by HarfBuzz through `uharfbuzz`, so
+nothing has to be installed by hand. resvg's README states that results are the
 same on all supported platforms. `tests/test_brand.py` fails when the committed
 files differ from what the script writes.

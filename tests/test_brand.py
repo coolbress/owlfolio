@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import re
 import struct
 import subprocess
 import sys
@@ -69,6 +70,35 @@ def test_no_svg_depends_on_a_font() -> None:
         source = path.read_text(encoding="utf-8")
         for needle in ("<text", "<tspan", "font"):
             assert needle not in source, f"{path.name} contains {needle!r}"
+
+
+@pytest.mark.parametrize(
+    ("theme", "background", "ink", "accent"),
+    [("dark", "#0B0B0C", "#EDEDED", "#FFA028"), ("light", "#FFFFFF", "#0B0B0C", "#C9650C")],
+)
+def test_a_logo_spells_the_name_in_outlines_and_its_png_has_the_same_size(
+    theme: str, background: str, ink: str, accent: str
+) -> None:
+    source = (ASSETS / f"owlfolio-logo-{theme}.svg").read_text(encoding="utf-8")
+    size = re.search(r'width="(\d+)" height="400"><rect [^>]*fill="(#\w+)"/>', source)
+    assert size
+    assert size[2] == background
+    png = (ASSETS / f"owlfolio-logo-{theme}.png").read_bytes()
+    assert struct.unpack(">II", png[16:24]) == (int(size[1]), 400)
+    owl, folio = re.findall(r'<path fill="(#\w+)" d="([^"]+)"/>', source.split("</g>")[-1])
+    # Closed outlines per letter: o 2, w 1, l 1 | f 2, o 2, l 1, i 2, o 2. Outfit draws
+    # `f` as a stem and a crossbar that overlap (read from the font file with fontTools).
+    assert (owl[0], owl[1].count("Z")) == (ink, 4)
+    assert (folio[0], folio[1].count("Z")) == (accent, 9)
+
+
+def test_the_only_font_in_brand_is_outfit_beside_its_open_font_license() -> None:
+    suffixes = {".ttf", ".otf", ".ttc", ".woff", ".woff2"}
+    fonts = [p for p in BRAND.rglob("*") if p.suffix.lower() in suffixes]
+    assert fonts == [BRAND / "fonts" / "Outfit-wght.ttf"]
+    licence = (BRAND / "fonts" / "OFL.txt").read_text(encoding="utf-8")
+    assert "The Outfit Project Authors" in licence
+    assert "SIL Open Font License, Version 1.1" in licence
 
 
 def test_the_safe_zone_check_rejects_an_owl_that_is_too_large() -> None:

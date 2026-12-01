@@ -3,7 +3,9 @@
 uv run python brand/make_brand.py [--out DIR]
 
 PNGs are rendered by resvg (the `resvg-py` package), which reads no system library
-or system font. Colours, meaning and files are described in BRAND.md.
+or system font. The wordmark is outlined from the Outfit file in fonts/ with HarfBuzz
+(`uharfbuzz`), so no asset needs a font to be shown. Colours, meaning and files are
+described in BRAND.md.
 """
 
 import argparse
@@ -11,11 +13,14 @@ import math
 from pathlib import Path
 
 import resvg_py
+import uharfbuzz as hb  # type: ignore[import-untyped]  # the package ships no type information
 
-ASSETS = Path(__file__).resolve().parent / "assets"
+HERE = Path(__file__).resolve().parent
+ASSETS = HERE / "assets"
+OUTFIT = HERE / "fonts" / "Outfit-wght.ttf"
 
 NIGHT, AMBER, CREAM, EMBER = "#0B0B0C", "#FFA028", "#FFE2B0", "#C9650C"
-WHITE = "#FFFFFF"
+WHITE, OFF_WHITE = "#FFFFFF", "#EDEDED"
 
 #: W3C Web Application Manifest: a maskable icon's safe zone is a centred circle
 #: whose radius is 40% of the icon's size.
@@ -111,6 +116,60 @@ def monochrome_owl() -> str:
     )
 
 
+def outline(font: hb.Font, glyph: int, scale: float, x: float, baseline: float) -> str:
+    """One glyph as SVG path data: font units (y up) placed at (x, baseline)."""
+    commands: list[str] = []
+
+    def add(command: str, *units: float) -> None:
+        points = zip(units[::2], units[1::2], strict=True)
+        placed = (v for px, py in points for v in (x + px * scale, baseline - py * scale))
+        commands.append(command + " ".join(f"{v:.1f}".removesuffix(".0") for v in placed))
+
+    # HarfBuzz hands each callback the coordinates, then the unused draw state.
+    draw = hb.DrawFuncs()
+    draw.set_move_to_func(lambda px, py, _: add("M", px, py))
+    draw.set_line_to_func(lambda px, py, _: add("L", px, py))
+    draw.set_quadratic_to_func(lambda cx, cy, px, py, _: add("Q", cx, cy, px, py))
+    draw.set_cubic_to_func(lambda ax, ay, bx, by, px, py, _: add("C", ax, ay, bx, by, px, py))
+    draw.set_close_path_func(lambda _: add("Z"))
+    font.draw_glyph(glyph, draw, None)
+    return "".join(commands)
+
+
+def wordmark(x: float, baseline: float, ink: str, accent: str) -> tuple[str, float]:
+    """The name as outlines, "owl" in `ink` and "folio" in `accent`, and where it ends."""
+    size, tracking = 168, -0.02  # Outfit Bold, letters 2% of the size closer
+    font = hb.Font(hb.Face(hb.Blob.from_file_path(str(OUTFIT))))
+    font.set_variations({"wght": 700})
+    buffer = hb.Buffer()
+    buffer.add_str("owlfolio")
+    buffer.guess_segment_properties()
+    hb.shape(font, buffer, {"liga": False})
+    scale, cursor = size / font.face.upem, x
+    paths = ["", ""]
+    glyphs = zip(buffer.glyph_infos, buffer.glyph_positions, strict=True)
+    for index, (info, at) in enumerate(glyphs):
+        left, base = cursor + at.x_offset * scale, baseline - at.y_offset * scale
+        paths[index >= len("owl")] += outline(font, info.codepoint, scale, left, base)
+        cursor += at.x_advance * scale + tracking * size
+    body = "".join(
+        f'<path fill="{colour}" d="{d}"/>' for colour, d in zip((ink, accent), paths, strict=True)
+    )
+    return body, cursor - tracking * size
+
+
+def logo(background: str, ink: str, accent: str) -> tuple[str, int]:
+    """The horizontal logo, 400 high: the SVG and its width."""
+    words, end = wordmark(410, 252, ink, accent)
+    width = round(end) + 94  # as much room on the right as left of the owl's ear tip
+    source = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} 400" '
+        f'width="{width}" height="400"><rect width="{width}" height="400" fill="{background}"/>'
+        f"{place(0.68, 40, 26, owl())}{words}</svg>\n"
+    )
+    return source, width
+
+
 def svg(body: str, background: str = "", corner: int = 0) -> str:
     if background:
         rx = f' rx="{corner}"' if corner else ""
@@ -165,6 +224,11 @@ def build() -> dict[str, bytes]:
         "favicon-32.png": (sources["favicon.svg"], 32),
         "favicon-48.png": (sources["favicon.svg"], 48),
     }
+    themes = {"dark": (NIGHT, OFF_WHITE, AMBER), "light": (WHITE, NIGHT, EMBER)}
+    for theme, colours in themes.items():
+        source, width = logo(*colours)
+        sources[f"owlfolio-logo-{theme}.svg"] = source
+        renders[f"owlfolio-logo-{theme}.png"] = (source, width)
     files = {name: text.encode() for name, text in sources.items()}
     files |= {name: png(source, size) for name, (source, size) in renders.items()}
     return files
