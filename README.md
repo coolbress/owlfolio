@@ -2,6 +2,8 @@
 
 > Free, open-source portfolio tracker that lives in your own Google Sheet. Log trades on a phone app (PWA) or in the sheet; the sheet does the math and prices. No server, your data stays in your Google account.
 
+What exists today is the tool that builds the sheet template; the phone app is still being built.
+
 ## Getting started
 
 ```bash

@@ -55,10 +55,11 @@ rows and checks nothing is written from row 70 on. The guide now ends at row
 
 Text that still refers to automatic recording is kept as it was, since the
 port changes no words: the guide's time-zone line ("자동 기록을 켜면 알아서
-바뀝니다") and the dashboard's drawdown hint ("사용법 시트의 자동 기록"). They
-are left for the change that redesigns recording. So is the guide's "입력
-시트는 2,000줄까지 꾸며 두었고", which says 2,000 where the input sheet
-styles 1,000 rows.
+바뀝니다"), the dashboard's drawdown hint ("사용법 시트의 자동 기록") and the
+performance sheet's asset record table title ("자산 기록  ·  하루 한 줄.
+사용법 시트의 자동 기록을 켜면 알아서 쌓입니다"). They are left for the change
+that redesigns recording. So is the guide's "입력 시트는 2,000줄까지 꾸며
+두었고", which says 2,000 where the input sheet styles 1,000 rows.
 
 ## Changed on purpose since the port
 
@@ -80,4 +81,8 @@ its pull request.
   (AV finds each code's settings row by code, AW holds its target; the set
   name, class and manual price come from that row) and `리밸런싱` (the target
   column F reads the holdings row's AW instead of the input row at the same
-  offset).
+  offset). A second change: `입력` (U also flags a settings row with values
+  but no code), `리밸런싱` (the footer says the codes are in the order they
+  first appear in the trades) and `사용법` (the example and per-type tables lose their
+  name column, and seven sentences are reworded for the settings table, inside the rows
+  `old_guide_prefix.json` covers).
