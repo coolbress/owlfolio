@@ -252,6 +252,49 @@ DASHBOARD: dict[str, str] = {
 }
 
 
+#: The dividends sheet's own words.
+DIVIDENDS: dict[str, str] = {
+    "bar": "DIVIDEND  배당·이자",
+    "bar_right": "세금 뺀 금액, 원화 환산  ",
+    "ytd": "올해 받은 돈",
+    "ytd_sub": "1월 1일부터 오늘까지",
+    "ttm": "최근 12개월",
+    "ttm_sub": "앞으로 1년 예상치",
+    "monthly": "한 달 평균",
+    "monthly_sub": "최근 12개월 ÷ 12",
+    "vs_last": "작년 같은 기간 대비",
+    "last_year": "작년 ",
+    "won": "원",
+    "yield": "배당수익률",
+    "yield_sub": "12개월 ÷ 평가금액",
+    "yield_cost": "원가 대비 배당률",
+    "yield_cost_sub": "12개월 ÷ 매입원가",
+    "all": "지금까지 받은 돈",
+    "times": "번 받음",
+    "tax": "낸 세금 (누적)",
+    "tax_fmt": '"세전 금액의 "0.0%',
+    "by_month": "월별로 받은 돈  ·  칸이 진할수록 많이 받은 달",
+    "year": "연도",
+    "month_fmt": '0"월"',
+    "sum": "합계",
+    "yoy": "전년 대비",
+    "trend": "열두 달 흐름",
+    "by_code": "종목별 배당  ·  달 칸은 최근 12개월에 그 달에 받은 금액",
+    "code": "종목",
+    "all_short": "지금까지",
+    "on_cost": "원가 대비",
+    "on_value": "평가금액\n대비",
+    "count": "받은\n횟수",
+    "last": "마지막\n받은 날",
+    "share": "12개월 비중",
+    "helper_row": "보유종목\n줄",
+    "helper_code": "종목코드",
+    "interest": "이자 (종목 없음)",
+    "footer": "누적 배당이 큰 순서로 {n}종목까지 보여 줍니다. 배당은 입력 시트 ① 에 구분을 "
+    "배당으로 적은 줄에서 자동으로 모입니다 (단가 칸에 받은 금액, 수수료·세금 칸에 뗀 세금).",
+}
+
+
 #: The rebalance sheet's own words.
 REBALANCE: dict[str, str] = {
     "bar": "REBALANCE  리밸런싱",

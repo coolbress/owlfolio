@@ -274,3 +274,5 @@ PARTS: Final = Area(Sheet.DASHBOARD, "B", 38, "D", 41)
 DIV_YTD: Final = Cell(Sheet.DIVIDENDS, "B", 4)
 DIV_TTM: Final = Cell(Sheet.DIVIDENDS, "C", 4)
 DASH_LAST_ROW: Final = PARTS.last_row + 1  # the parts' total; the finalize step trims below it
+DIV_PAYERS: Final = Area(Sheet.DIVIDENDS, "B", 15, "U", 29)  # 15 codes, largest income first
+DIV_LAST_ROW: Final = DIV_PAYERS.last_row + 2  # interest row, then the footnote
