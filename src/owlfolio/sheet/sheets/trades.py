@@ -19,7 +19,7 @@ from .. import layout
 from ..context import Build
 from ..labels import TRADES_CALC, TRADES_CALC_HEADS, YES, Sheet, kind_name
 from ..layout import Cur, Hold, In, Tx
-from ..refs import any_of, down, run, run_in
+from ..refs import any_of, down, normal_code, run, run_in
 from ..style import F_FX, F_KRW, F_LOCAL, heads, paint, put_arr, title
 
 FIRST = layout.TRADE_FIRST_ROW
@@ -56,14 +56,11 @@ def _run_in(what: str, key: str, epoch: str, op: str = "<=", back: str | None = 
 def _pulled() -> list[Column]:
     """The input columns, for rows with both a type and a date."""
     active = f'(({src(In.KIND)}<>"")*({src(In.DAY)}<>"")>0)'
-    code = f"TRIM({src(In.CODE)})"
     # A six-digit code becomes KRX:code, so 005930 and KRX:005930 are one holding.
-    normal = f'IF(REGEXMATCH({code}&"","^[0-9]{{6}}$"),"KRX:"&{code},UPPER({code}))'
     pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, src(In.ACCOUNT)), (Tx.KIND, src(In.KIND)),
-             (Tx.CODE, normal), (Tx.CUR_IN, src(In.CUR)), (Tx.QTY, src(In.QTY)),
-             (Tx.PRICE, src(In.PRICE)), (Tx.FEE, src(In.FEE)), (Tx.RATE_IN, src(In.RATE)),
-             (Tx.MEMO, src(In.MEMO)), (Tx.NAME_IN, src(In.NAME)),
-             (Tx.CLASS_IN, src(In.CLASS))]  # fmt: skip
+             (Tx.CODE, normal_code(src(In.CODE))), (Tx.CUR_IN, src(In.CUR)),
+             (Tx.QTY, src(In.QTY)), (Tx.PRICE, src(In.PRICE)), (Tx.FEE, src(In.FEE)),
+             (Tx.RATE_IN, src(In.RATE)), (Tx.MEMO, src(In.MEMO))]  # fmt: skip
     out: list[Column] = [
         (col, f"IF({active},{value},)", "yyyy-mm-dd" if col == Tx.DAY else None)
         for col, value in pulls

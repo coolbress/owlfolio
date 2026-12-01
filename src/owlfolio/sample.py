@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 from datetime import date
+from typing import NamedTuple
 
 from .trades import Kind, Trade
 
@@ -57,17 +58,25 @@ def rows(shuffle: int | None = None) -> tuple[Trade, ...]:
     return tuple(trade for _, trade in sorted(enumerate(TRADES), key=key))
 
 
-#: The name written next to a code the first time it appears.
-NAMES: dict[str, str] = {
-    "KRX:005930": "삼성전자",
-    "KRX:000660": "SK하이닉스",
-    "NASDAQ:NVDA": "엔비디아",
-    "NYSEARCA:SCHD": "슈왑 미국 배당 ETF",
-}
+class Setting(NamedTuple):
+    """One row of the ticker settings table: what is set for one code."""
 
-#: Target weights, in the order the codes first appear in the trades
-#: (Samsung, AAPL, NVDA, SK hynix, SCHD, QQQ).
-TARGETS: tuple[float, ...] = (0.25, 0.15, 0.15, 0.15, 0.15, 0.10)
+    code: str
+    name: str | None = None
+    asset_class: str | None = None
+    target: float | None = None
+    manual_price: float | None = None
+
+
+#: The ticker settings table's rows, keyed by code whatever order the trades are in.
+SETTINGS: tuple[Setting, ...] = (
+    Setting("KRX:005930", "삼성전자", target=0.25),
+    Setting("NASDAQ:AAPL", target=0.15),
+    Setting("NASDAQ:NVDA", "엔비디아", target=0.15),
+    Setting("KRX:000660", "SK하이닉스", target=0.15),
+    Setting("NYSEARCA:SCHD", "슈왑 미국 배당 ETF", target=0.15),
+    Setting("NASDAQ:QQQ", target=0.10),
+)
 
 #: The settings table's two values: the goal and the next contribution, in won.
 GOAL, NEXT_CONTRIBUTION = 50000000, 1000000

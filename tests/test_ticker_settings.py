@@ -1,0 +1,107 @@
+"""Ticker settings are matched to tickers by code, never by row (#34).
+
+What should happen: when I set a 20% target for a code and later type an older
+trade for another ticker, the 20% is still on that code. The settings live in
+one table on the input sheet whose first column is the code; everything that
+reads a setting looks it up by that code.
+"""
+
+from __future__ import annotations
+
+import re
+
+import pytest
+from openpyxl import Workbook
+
+from owlfolio.sheet import layout
+from owlfolio.sheet.context import new_build
+from owlfolio.sheet.labels import Sheet, sheet_name
+from owlfolio.sheet.layout import Hold, Set
+from owlfolio.sheet.refs import down, normal_code, sheet
+from owlfolio.sheet.sheets import inputs, rebalance
+from owlfolio.sheet.workbook import build_workbook
+
+TABLE = layout.TICKER_SETTINGS
+
+#: The sample's settings, from the old sample's names and first-appearance targets.
+SAMPLE = {
+    "KRX:005930": ("삼성전자", None, 0.25, None),
+    "NASDAQ:AAPL": (None, None, 0.15, None),
+    "NASDAQ:NVDA": ("엔비디아", None, 0.15, None),
+    "KRX:000660": ("SK하이닉스", None, 0.15, None),
+    "NYSEARCA:SCHD": ("슈왑 미국 배당 ETF", None, 0.15, None),
+    "NASDAQ:QQQ": (None, None, 0.10, None),
+}
+
+
+@pytest.mark.parametrize("seed", [None, 1, 2, 3])
+def test_the_sample_settings_stay_with_their_codes_in_any_trade_order(seed: int | None) -> None:
+    ctx = new_build(sample=True, shuffle=seed)
+    inputs.build(ctx)
+    ws = ctx[Sheet.INPUT]
+    got = {}
+    for r in range(TABLE.first_row, TABLE.last_row + 1):
+        code = ws[f"{Set.CODE}{r}"].value
+        if code is not None:
+            got[code] = tuple(ws[f"{c}{r}"].value for c in (Set.NAME, Set.CLASS, Set.TARGET,
+                                                             Set.MANUAL))  # fmt: skip
+    assert got == SAMPLE
+
+
+def _formulas(wb: Workbook) -> dict[tuple[str, str], str]:
+    return {
+        (ws.title, c.coordinate): c.value
+        for ws in wb.worksheets
+        for row in ws.iter_rows()
+        for c in row
+        if isinstance(c.value, str) and c.value.startswith("=")
+    }
+
+
+def test_every_setting_is_read_by_a_lookup_on_the_code() -> None:
+    """No formula pairs a setting with a ticker by row: each goes through the code's match."""
+    formulas = _formulas(build_workbook(sample=True))
+    holdings = sheet_name(Sheet.HOLDINGS)
+    readers = {
+        where
+        for where, f in formulas.items()
+        for col in (Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)
+        if layout.settings(col) in f
+    }
+    first = layout.HOLDING_FIRST_ROW
+    lookups = {Hold.NAME_SET: Set.NAME, Hold.CLASS_SET: Set.CLASS, Hold.MANUAL: Set.MANUAL,
+               Hold.TARGET: Set.TARGET}  # fmt: skip
+    assert readers == {(holdings, f"{col}{first}") for col in lookups}
+    found = down(Hold.SET_ROW, first)
+    for col, source in lookups.items():
+        f = formulas[(holdings, f"{col}{first}")]
+        assert f"MAP({found},LAMBDA(i," in f
+        assert f"INDEX({layout.settings(source)},i)" in f
+    match = formulas[(holdings, f"{Hold.SET_ROW}{first}")]
+    assert f"MAP({down(Hold.CODE, first)},LAMBDA(t," in match
+    assert f"MATCH(t,{normal_code(layout.settings(Set.CODE))},0)" in match
+    # Nothing reads a settings column whole, to pick a row by offset as the old target did.
+    cols = "|".join((Set.CODE, Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL))
+    whole = re.compile(rf"{re.escape(sheet(sheet_name(Sheet.INPUT)))}\$({cols}):")
+    assert [w for w, f in formulas.items() if whole.search(f)] == []
+
+
+def test_the_rebalance_target_is_the_holdings_rows_target() -> None:
+    ctx = new_build()
+    rebalance.build(ctx)
+    ws = ctx[Sheet.REBALANCE]
+    first, offset = layout.RB_VERDICT.first_row, rebalance.OFFSET
+    hs = sheet(sheet_name(Sheet.HOLDINGS))
+    for r in (first, layout.RB_VERDICT.last_row):
+        h = r - offset
+        assert f"{hs}${Hold.NAME}{h}" in str(ws[f"B{r}"].value)
+        assert f"{hs}${Hold.TARGET}{h}" in str(ws[f"F{r}"].value)
+
+
+def test_the_trade_rows_have_ten_columns_and_no_name_or_class() -> None:
+    assert (layout.TRADE_COLS.first_col, layout.TRADE_COLS.last_col) == ("A", "J")
+    ctx = new_build(sample=True)
+    inputs.build(ctx)
+    ws = ctx[Sheet.INPUT]
+    heads = [ws.cell(4, c).value for c in range(1, layout.TRADE_COLS.cols + 1)]
+    assert not any("종목명" in str(h) or "자산군" in str(h) for h in heads)

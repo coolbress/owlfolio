@@ -13,7 +13,7 @@ from openpyxl.styles import Font
 from .. import layout
 from ..context import Build
 from ..labels import REBALANCE, REBALANCE_CLASS_HEADS, REBALANCE_CODE_HEADS, Sheet, sheet_name
-from ..layout import Hold, Tick
+from ..layout import Hold
 from ..refs import sheet
 from ..style import (
     ACCENT,
@@ -144,7 +144,6 @@ def _by_class(ui: Ui, total: str, tol: str, targets: str) -> None:
 def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
     t = REBALANCE
     hs = sheet(sheet_name(Sheet.HOLDINGS))
-    target_col = f"{sheet(sheet_name(Sheet.INPUT))}${Tick.TARGET}:${Tick.TARGET}"
     ui.section(21, t["by_code"])
     ui.head(22, REBALANCE_CODE_HEADS)
     need = f"SUM($P${FIRST}:$P${LAST})"
@@ -157,8 +156,9 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
         ui.td(f"C{r}", f'=IF({empty},"",{hs}${Hold.CLASS}{h})', size=9, color=MUTED, align="center")
         ui.td(f"D{r}", f'=IF({empty},"",{hs}${Hold.VALUE_KRW}{h})', F_KRW, align="right")
         ui.td(f"E{r}", f'=IF({empty},"",IF({total}=0,0,D{r}/{total}))', "0.0%", align="right")
-        target = f"INDEX({target_col},ROW()-{OFFSET})"
-        ui.td(f"F{r}", f'=IF({target}="","",{target})', "0.0%", align="right", color=INPUT_FG)
+        target = f"{hs}${Hold.TARGET}{h}"  # the code's target, looked up by code
+        ui.td(f"F{r}", f'=IF(OR({empty},{target}=""),"",{target})', "0.0%", align="right",
+              color=INPUT_FG)  # fmt: skip
         bound = f"MAX($E${FIRST}:$F${LAST},0.0001)"
         acc, goal = layout.SPARK["acc"].ref(), layout.SPARK["goal"].ref()
         ui.td(f"G{r}", f'=IF({empty},"",IFERROR(SPARKLINE(N(E{r})/{bound},{acc}),""))')

@@ -41,10 +41,10 @@ def test_script_positions(on: Sheet, a1: str, pos: Cell | Area) -> None:
 
 
 def test_input_rows_and_columns() -> None:
-    # server.gs: IN_FIRST_ROW = 5, IN_COLS = 12 (A to L)
+    # server.gs: IN_FIRST_ROW = 5, IN_COLS = 12 (A to L); #34 dropped name and class: 10 (A to J)
     assert layout.TRADE_COLS.on is Sheet.INPUT
     assert layout.TRADE_COLS.first_row == layout.TRADE_FIRST_ROW == 5
-    assert (layout.TRADE_COLS.first_col, layout.TRADE_COLS.cols) == ("A", 12)
+    assert (layout.TRADE_COLS.first_col, layout.TRADE_COLS.cols) == ("A", 10)
     assert layout.TRADE_LAST_ROW == 1004
 
 

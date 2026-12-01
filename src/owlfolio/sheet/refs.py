@@ -56,6 +56,15 @@ def run_in(
     )
 
 
+def normal_code(raw: str) -> str:
+    """The code as the sheet keys it: trimmed, upper case, a six-digit code made KRX:code.
+
+    `raw` may be a range inside an array formula, so 005930 and KRX:005930 are one key.
+    """
+    code = f"TRIM({raw})"
+    return f'IF(REGEXMATCH({code}&"","^[0-9]{{6}}$"),"KRX:"&{code},UPPER({code}))'
+
+
 def any_of(column: str, *values: str) -> str:
     """1 where `column` equals any of `values`, as one array-friendly test."""
     if not values:
