@@ -36,6 +36,7 @@ dev = [
     "resvg-py>=0.5.0",
     "ruff>=0.9",
     "types-openpyxl>=3.1.5.20261122",
+    "uharfbuzz>=0.57.0",
 ]
 
 # Linter and formatter. The configuration is committed; CI runs `ruff check`
