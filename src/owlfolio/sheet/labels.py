@@ -385,6 +385,48 @@ HOLDINGS_VIEW_CLOSED_HEADS: tuple[tuple[str, str], ...] = (
 )  # fmt: skip
 
 
+#: The currency view's own words.
+CURRENCY_VIEW: dict[str, str] = {
+    "bar": "CURRENCY  통화와 환전",
+    "bar_right": "같은 자산을 원화와 달러 두 가지로 봅니다  ",
+    "total": "총자산 (원)",
+    "total_sub": "주식 + 현금",
+    "total_usd": "총자산 (달러)",
+    "total_usd_sub": "오늘 환율로 바꾼 값",
+    "krw": "원화 자산",
+    "foreign": "외화 자산",
+    "won": "원",
+    "usdkrw": "USD/KRW 지금",
+    "usdkrw_sub": "구글 금융 환율",
+    "avg": "내 달러 평균 환전 환율",
+    "no_fx": "환전 기록이 없습니다",
+    "avg_fmt": '"지금 환율이 "+0.0%;"지금 환율이 "-0.0%;"지금 환율과 같음"',
+    "fx_gain": "환차익 (실현 + 현금)",
+    "fx_gain_sub": "환율이 움직여 번 돈",
+    "negative": "현금이 음수인 통화가 있습니다. 입금이나 환전 기록이 빠졌는지 입력 시트를 "
+    "확인하세요.",
+    "by_currency": "통화별 자산  ·  주식 + 현금",
+    "sum": "합계",
+    "exchanges": "환전 성적  ·  외화를 얼마에 사서 얼마에 팔았나",
+    "exchanges_note": "실현 환차익은 외화를 쓰거나(주식 매수) 원화로 되팔 때 그때까지의 평균 "
+    "원가와 견주어 잡습니다. 현금 평가손익은 남은 외화 현금을 오늘 환율로 본 것입니다.",
+    "trend": "환율 흐름  ·  최근 3개월",
+}
+CURRENCY_VIEW_HEADS: tuple[tuple[str, str], ...] = (
+    ("B", "통화"), ("C:D", "주식 (그 통화)"), ("E:F", "현금 (그 통화)"), ("G", "환율 (원)"),
+    ("H:I", "원화 평가"), ("J:K", "달러 평가"), ("L", "비중"), ("M:N", ""),
+)  # fmt: skip
+CURRENCY_VIEW_FX_HEADS: tuple[tuple[str, str], ...] = (
+    ("B", "통화"), ("C", "산 외화"), ("D", "쓴 원화"), ("E", "평균\n산 환율"), ("F", "판 외화"),
+    ("G", "받은 원화"), ("H", "평균\n판 환율"), ("I", "지금 환율"),
+    ("J", "지금 환율이\n산 환율보다"), ("K", "실현 환차익\n(원)"), ("L", "남은 외화\n현금"),
+    ("M", "현금\n평가손익 (원)"), ("N", ""),
+)  # fmt: skip
+CURRENCY_VIEW_TREND_HEADS: tuple[tuple[str, str], ...] = (
+    ("B", "통화"), ("C", "지금 (원)"), ("D", "3개월 전보다"), ("E:N", "흐름"),
+)  # fmt: skip
+
+
 #: The rebalance sheet's own words.
 REBALANCE: dict[str, str] = {
     "bar": "REBALANCE  리밸런싱",

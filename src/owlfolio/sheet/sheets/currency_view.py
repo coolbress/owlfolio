@@ -1,5 +1,160 @@
+"""The currency view ("통화·환전"): the same assets in won and in dollars.
+
+The currency sheet calculates; this sheet lays its values out: assets per
+currency, how the exchanges went, and each rate's last three months. Nothing is
+written here.
+"""
+
+from __future__ import annotations
+
+from openpyxl.styles import Font
+
+from .. import layout, style
 from ..context import Build
+from ..labels import (
+    CURRENCY_VIEW,
+    CURRENCY_VIEW_FX_HEADS,
+    CURRENCY_VIEW_HEADS,
+    CURRENCY_VIEW_TREND_HEADS,
+    Sheet,
+    sheet_name,
+)  # fmt: skip
+from ..layout import Cur, Tx
+from ..refs import down, sheet
+from ..style import ACCENT, F_FX, F_KRW, F_LOCAL, F_USD, MUTED, UNDER, UP, updown
+from ..ui import Ui
+
+t = CURRENCY_VIEW
+SIGNED = '+#,##0;-#,##0;"-"'
+SIGNED_PCT = '+0.0%;-0.0%;"-"'
+CUR = sheet(sheet_name(Sheet.CURRENCIES))
+FIRST = layout.CURRENCY_FIRST_ROW  # KRW; foreign currencies follow
+
+
+def cur(col: str, row: int) -> str:
+    """A relative reference to one cell of the currency sheet."""
+    return f"{CUR}{col}{row}"
 
 
 def build(ctx: Build) -> None:
-    pass
+    ws = ctx[Sheet.CURRENCY_VIEW]
+    ui = Ui(ws)
+    style.paint(ws, 45, 16)
+    style.widths(ws, [2, 24] + [12] * 12 + [2])
+    _cards(ui)
+    _by_currency(ui)
+    _exchanges(ui)
+    _trends(ui)
+
+
+def _cards(ui: Ui) -> None:
+    total, total_usd, usdkrw = layout.TOTAL_KRW.ref(), layout.TOTAL_USD.ref(), layout.USDKRW.ref()
+    krw, foreign = layout.KRW_ASSETS, layout.FOREIGN_ASSETS
+    table = down(Cur.CODE, FIRST, CUR, Cur.VS_BUY)
+
+    def usd(col: str) -> str:
+        """The dollar row's value in column `col` of the currency sheet."""
+        return f'IFERROR(VLOOKUP("USD",{table},{layout.nth(Cur.CODE, col)},FALSE),0)'
+
+    avg = usd(Cur.AVG_BUY)
+    ui.bar(t["bar"], t["bar_right"])
+    ui.kpi("B", "B", t["total"], f"={total}", F_KRW, f'="{t["total_sub"]}"', color=ACCENT, size=17)
+    ui.kpi("C", "D", t["total_usd"], f"={total_usd}", F_USD, f'="{t["total_usd_sub"]}"')
+    for c1, c2, label, cell in (("E", "F", t["krw"], krw), ("G", "H", t["foreign"], foreign)):
+        at = cur(cell.col, cell.row)
+        ui.kpi(
+            c1,
+            c2,
+            label,
+            f"=IF({total}=0,0,{at}/{total})",
+            "0.0%",
+            f'=TEXT({at},"#,##0")&"{t["won"]}"',
+        )
+    ui.kpi("I", "J", t["usdkrw"], f"={usdkrw}", "#,##0.00", f'="{t["usdkrw_sub"]}"')
+    ui.kpi(
+        "K",
+        "L",
+        t["avg"],
+        f'=IF({avg}=0,"",{avg})',
+        "#,##0.00",
+        f'=IF({avg}=0,"{t["no_fx"]}",{usd(Cur.VS_BUY)})',
+        t["avg_fmt"],
+    )
+    ui.kpi("M", "N", t["fx_gain"], f"=SUM({layout.trades(Tx.FX_GAIN)})+{layout.FX_GAIN_OPEN.ref()}",
+           "+#,##0;-#,##0;0", f'="{t["fx_gain_sub"]}"', colored=True)  # fmt: skip
+    updown(ui.ws, "K5")
+    cash = f"{CUR}{Cur.CASH}{FIRST}:{Cur.CASH}{FIRST + 5}"
+    ui.span("B6:N6", size=9, color=UP, bold=True,
+            value=f'=IF(COUNTIF({cash},"<0")>0,"{t["negative"]}","")')  # fmt: skip
+    ui.ws.row_dimensions[6].height = 18
+
+
+def _by_currency(ui: Ui) -> None:
+    ui.section(7, t["by_currency"])
+    ui.head(8, CURRENCY_VIEW_HEADS)
+    for i in range(6):
+        r, s = 9 + i, FIRST + i
+        ui.td(f"B{r}", f"={cur(Cur.CODE, s)}", bold=True, align="center")
+        ui.span(f"C{r}:D{r}", value=f"={cur(Cur.STOCK, s)}", fmt=F_LOCAL, align="right",
+                border=UNDER)  # fmt: skip
+        ui.span(f"E{r}:F{r}", value=f"={cur(Cur.CASH, s)}", fmt=F_LOCAL, align="right",
+                border=UNDER)  # fmt: skip
+        ui.td(f"G{r}", f"={cur(Cur.RATE, s)}", "#,##0.00", align="right", color=MUTED)
+        ui.span(f"H{r}:I{r}", value=f"={cur(Cur.KRW, s)}", fmt=F_KRW, align="right",
+                border=UNDER, bold=True)  # fmt: skip
+        ui.span(f"J{r}:K{r}", value=f"={cur(Cur.USD, s)}", fmt=F_USD, align="right",
+                border=UNDER, color=MUTED)  # fmt: skip
+        ui.td(f"L{r}", f"={cur(Cur.SHARE, s)}", '0.0%;-0.0%;"-"', align="right")
+        ui.span(f"M{r}:N{r}", value=ui.spark(f"MIN(MAX(N(L{r}),0),1)", "acc"), border=UNDER)
+    ui.td("B15", t["sum"], bold=True, align="center", color=ACCENT)
+    for rng in ("C15:D15", "E15:F15", "M15:N15"):
+        ui.span(rng, border=UNDER)
+    ui.td("G15")
+    ui.span("H15:I15", value=f"={layout.TOTAL_KRW.ref()}", fmt=F_KRW, align="right",
+            border=UNDER, bold=True, color=ACCENT)  # fmt: skip
+    ui.span("J15:K15", value=f"={layout.TOTAL_USD.ref()}", fmt=F_USD, align="right",
+            border=UNDER, bold=True, color=ACCENT)  # fmt: skip
+    ui.td("L15", "=SUM(L9:L14)", "0.0%", align="right", bold=True)
+    negative = style.cell_is("lessThan", "0", Font(color=UP, bold=True))
+    ui.ws.conditional_formatting.add("E9:E14", negative)
+    ui.ws.row_dimensions[16].height = 10
+
+
+def _exchanges(ui: Ui) -> None:
+    """How each foreign currency was bought and sold (the rows after KRW)."""
+    ui.section(17, t["exchanges"])
+    ui.head(18, CURRENCY_VIEW_FX_HEADS)
+    columns: tuple[tuple[str, str, dict[str, object]], ...] = (
+               (Cur.BOUGHT, F_LOCAL, {}), (Cur.SPENT, F_KRW, {}),
+               (Cur.AVG_BUY, F_FX, {"bold": True}), (Cur.SOLD, F_LOCAL, {}), (Cur.GOT, F_KRW, {}),
+               (Cur.AVG_SELL, F_FX, {}), (Cur.NOW, "#,##0.00", {"color": MUTED}),
+               (Cur.VS_BUY, SIGNED_PCT, {}), (Cur.FX_GAIN, SIGNED, {}), (Cur.CASH, F_LOCAL, {}),
+               (Cur.FX_OPEN, SIGNED, {}))  # fmt: skip
+    for i in range(5):
+        r, s = 19 + i, FIRST + 1 + i
+        ui.td(f"B{r}", f"={cur(Cur.CODE, s)}", bold=True, align="center")
+        for k, (col, fmt, extra) in enumerate(columns):
+            at = chr(ord("C") + k)
+            ui.td(f"{at}{r}", f"={cur(col, s)}", fmt, align="right", **extra)
+        ui.td(f"N{r}")
+    updown(ui.ws, "J19:K23")
+    updown(ui.ws, "M19:M23")
+    ui.span("B24:N24", size=8, color=MUTED, value=t["exchanges_note"])
+    ui.ws.row_dimensions[25].height = 10
+
+
+def _trends(ui: Ui) -> None:
+    ui.section(26, t["trend"])
+    ui.head(27, CURRENCY_VIEW_TREND_HEADS)
+    line = layout.SPARK["line"].ref()
+    for i in range(5):
+        r = 28 + i
+        pair = f'"CURRENCY:"&$B{r}&"KRW"'
+        ago = f'INDEX(GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY()-80),2,2)'
+        ui.td(f"B{r}", f"={cur(Cur.CODE, FIRST + 1 + i)}", bold=True, align="center")
+        ui.td(f"C{r}", f"={cur(Cur.RATE, FIRST + 1 + i)}", "#,##0.00", align="right")
+        ui.td(f"D{r}", f'=IFERROR(C{r}/{ago}-1,"")', SIGNED_PCT, align="right")
+        chart = f'=IFERROR(SPARKLINE(GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY()),{line}),"")'
+        ui.span(f"E{r}:N{r}", border=UNDER, value=chart)
+        ui.ws.row_dimensions[r].height = 26
+    updown(ui.ws, f"D28:D{layout.CV_LAST_ROW}")
