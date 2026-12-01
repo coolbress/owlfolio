@@ -65,7 +65,7 @@ def test_build_writes_the_blank_template(tmp_path: Path) -> None:
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     assert done.stdout == f"{out}\n"
     titles = load_workbook(out).sheetnames
-    assert len(titles) == 12
+    assert len(titles) == 13
     assert "검증" not in titles
 
 
@@ -132,7 +132,7 @@ def test_main_in_process_builds_and_reports_a_path_it_cannot_write(
     out = tmp_path / "sample.xlsx"
     main(["build", "--out", str(out), "--sample"])
     assert capsys.readouterr().out == f"{out}\n"
-    assert len(load_workbook(out).sheetnames) == 13
+    assert len(load_workbook(out).sheetnames) == 14
     with pytest.raises(SystemExit) as stopped:
         main(["build", "--out", str(tmp_path / "missing" / "x.xlsx")])
     assert stopped.value.code == 1
@@ -172,7 +172,7 @@ def test_rebuilding_over_an_existing_file_replaces_it_whole(tmp_path: Path) -> N
     out.write_text("an older file")
     done = run("build", "--out", str(out))
     assert done.returncode == 0, done.stderr
-    assert len(load_workbook(out).sheetnames) == 12
+    assert len(load_workbook(out).sheetnames) == 13
     assert [p.name for p in tmp_path.iterdir()] == ["template.xlsx"]  # no temporary file left
 
 

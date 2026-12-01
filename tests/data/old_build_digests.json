@@ -3,6 +3,7 @@
     "sheets": [
       "대시보드 visible",
       "입력 visible",
+      "거래 내역 visible",
       "보유종목 visible",
       "통화·환전 visible",
       "배당 visible",
@@ -17,6 +18,7 @@
     "digests": {
       "대시보드": "03bc7ac85e2844c202d54a9b41cc91bfd0744118869eb2a689c3f5c1a5c92da7",
       "입력": "6f01a40eeada3102caa70e83146f71a3f43519507ba1591b4ccbc300a1a3ebc9",
+      "거래 내역": "bd8c40a1aa5897771c6d517713829c1fad86eb97ee9a41e7b3f836548b0eccfb",
       "보유종목": "fcb4120537626d53855bd55676f6dfad2088bd830910d065067bd0ae7c6e7844",
       "통화·환전": "9871945712ae7c891e638fcb725b31d365d355a9cd21dd3b2596833b1a1f1cb5",
       "배당": "df2a9620f19795c596440bd72f90ad2cda58671a6744dd78e273411f045ee8b3",
@@ -33,6 +35,7 @@
     "sheets": [
       "대시보드 visible",
       "입력 visible",
+      "거래 내역 visible",
       "보유종목 visible",
       "통화·환전 visible",
       "배당 visible",
@@ -48,6 +51,7 @@
     "digests": {
       "대시보드": "03bc7ac85e2844c202d54a9b41cc91bfd0744118869eb2a689c3f5c1a5c92da7",
       "입력": "ec581ef7087bb642314dae489a9dfec1614412430555c019b82269ad2b632442",
+      "거래 내역": "bd8c40a1aa5897771c6d517713829c1fad86eb97ee9a41e7b3f836548b0eccfb",
       "보유종목": "fcb4120537626d53855bd55676f6dfad2088bd830910d065067bd0ae7c6e7844",
       "통화·환전": "9871945712ae7c891e638fcb725b31d365d355a9cd21dd3b2596833b1a1f1cb5",
       "배당": "df2a9620f19795c596440bd72f90ad2cda58671a6744dd78e273411f045ee8b3",

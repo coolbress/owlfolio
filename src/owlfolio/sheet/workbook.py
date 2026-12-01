@@ -15,6 +15,7 @@ from .sheets import (
     dashboard,
     dividends,
     guide,
+    history,
     holdings,
     holdings_view,
     inputs,
@@ -27,7 +28,7 @@ from .sheets import (
 #: Each sheet's module. Each writes only its own sheet, so the order does not
 #: matter; this is the old builder's.
 SHEETS: tuple[Callable[[Build], None], ...] = (
-    inputs.build, trades.build, holdings.build, currencies.build, lists.build,
+    inputs.build, history.build, trades.build, holdings.build, currencies.build, lists.build,
     dashboard.build, dividends.build, rebalance.build, performance.build,
     holdings_view.build, currency_view.build, guide.build, check.build,
 )  # fmt: skip

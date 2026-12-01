@@ -33,9 +33,9 @@ uv run owlfolio build --out new.xlsx --sample
 uv run python -m owlfolio.sheet.digest old-sample.xlsx new.xlsx
 ```
 
-Every sheet reports `same` except `사용법`, whose difference starts at row 70
-(the exception below), and the sheets changed on purpose since the port
-(the last section).
+The sheet lists differ by `거래 내역`, added by #40. Every sheet the two share
+reports `same` except those changed on purpose since the port (the last
+section) and `사용법`, which also leaves out sections (the exception below).
 
 ## The one deliberate difference: the guide's Apps Script sections
 
@@ -50,8 +50,9 @@ Everything above them is ported unchanged. Because the guide's whole-sheet
 digest can no longer match, `tests/data/old_guide_prefix.json` holds the
 prototype guide's digest of the rows above the first left-out section (row
 70), made from the prototype's output, and the guide's test compares those
-rows and checks nothing is written from row 70 on. The guide now ends at row
-68 (`layout.GD_LAST_ROW`) instead of 607.
+rows and checks nothing is written below them. Since #40 added a line above, the
+rows compared end before row 71, and the guide ends at row 69
+(`layout.GD_LAST_ROW`) instead of 607.
 
 Text that still refers to automatic recording is kept as it was, since the
 port changes no words: the guide's time-zone line ("자동 기록을 켜면 알아서
@@ -89,6 +90,10 @@ its pull request.
   columns K:N, U, W and X fill from their heading cell in row 4,
   `=VSTACK("heading",ARRAYFORMULA(...))`, instead of an array formula in
   row 5, so that sorting the data rows cannot carry a formula away).
+- #40, a trade history to read in date order: `거래 내역` is a new sheet after
+  `입력`, with its own stored digest (the prototype had none), and `사용법`
+  gains one line for it in the sheets table (inside the rows
+  `old_guide_prefix.json` covers). No other sheet's cells change.
 - #35, US defaults, no automatic `KRX:`: `입력` (N says which form to write
   for a bare six-digit code; U matches codes by trim and upper case alone),
   `거래 계산` (D keys codes the same way), `보유 계산` (AE asks Google Finance

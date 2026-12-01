@@ -14,6 +14,7 @@ from openpyxl.cell.cell import Cell
 from openpyxl.formatting.rule import CellIsRule, ColorScaleRule, FormulaRule, Rule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.dimensions import ColumnDimension
 from openpyxl.worksheet.worksheet import Worksheet
 
 from .refs import arr
@@ -92,6 +93,21 @@ def paint(ws: Worksheet, rows: int, cols: int) -> None:
         for c in row:
             c.fill = base_fill
             c.font = base_font
+
+
+def trim_right(ws: Worksheet, last_col: int, last_row: int) -> None:
+    """Two wide dark columns right of `last_col` down to `last_row`, the rest hidden.
+
+    For a sheet that grows downward: the rows below stay open.
+    """
+    ws.sheet_view.showGridLines = False
+    for margin in (last_col + 1, last_col + 2):
+        ws.column_dimensions[get_column_letter(margin)].width = 255
+        for r in range(1, last_row + 1):
+            ws.cell(r, margin).fill = fill(BG)
+    rest = get_column_letter(last_col + 3)
+    ws.column_dimensions[rest] = ColumnDimension(ws, index=rest, min=last_col + 3, max=16384,
+                                                 hidden=True)  # fmt: skip
 
 
 def header(ws: Worksheet, row: int, col: int, labels: Sequence[str], height: float = 30) -> None:

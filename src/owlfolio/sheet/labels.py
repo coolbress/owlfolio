@@ -18,6 +18,7 @@ class Sheet(StrEnum):
 
     DASHBOARD = "dashboard"
     INPUT = "input"
+    HISTORY = "history"
     HOLDINGS_VIEW = "holdings_view"
     CURRENCY_VIEW = "currency_view"
     DIVIDENDS = "dividends"
@@ -34,6 +35,7 @@ class Sheet(StrEnum):
 SHEET_NAMES: dict[Sheet, str] = {
     Sheet.DASHBOARD: "대시보드",
     Sheet.INPUT: "입력",
+    Sheet.HISTORY: "거래 내역",
     Sheet.HOLDINGS_VIEW: "보유종목",
     Sheet.CURRENCY_VIEW: "통화·환전",
     Sheet.DIVIDENDS: "배당",
@@ -173,6 +175,29 @@ INPUT_TICKER_HEADS: tuple[str, ...] = (
 )  # fmt: skip
 INPUT_FOUND_HEADS: tuple[str, ...] = ("종목코드", "확인")
 INPUT_SETTINGS_HEADS: tuple[str, ...] = ("항목", "값")
+
+
+#: The trade history sheet's own words.
+HISTORY: dict[str, str] = {
+    "bar": "HISTORY  거래 내역",
+    "bar_right": "날짜순으로 읽는 곳입니다  ",
+    "view_only": "보기 전용입니다. 거래를 적고 고치는 곳은 입력 시트입니다.",
+    "order": "정렬",
+}
+
+
+class Order(StrEnum):
+    """The orders the trade history can be read in, by internal value."""
+
+    NEWEST = "newest"  # what a new sheet shows
+    OLDEST = "oldest"
+
+
+ORDER_NAMES: dict[Order, str] = {Order.NEWEST: "최신순", Order.OLDEST: "오래된순"}
+HISTORY_HEADS: tuple[str, ...] = (
+    "날짜", "계좌", "구분", "종목코드", "종목명", "수량", "단가", "수수료·세금",
+    "정산금액\n(원)", "실현손익\n(원)", "메모",
+)  # fmt: skip
 
 
 #: The dashboard's own words; sentence pieces are joined by its formulas.
@@ -536,6 +561,11 @@ GUIDE_SHEETS: tuple[tuple[str, str], ...] = (
         "입력",
         "(적는 곳) ① 거래, ② 종목 설정 (목표 비중, 수동 현재가, 종목명, 자산군), ③ 목표 "
         "자산과 넣을 금액.",
+    ),
+    (
+        "거래 내역",
+        "거래를 날짜순으로 보면? 최신순과 오래된순을 맨 위에서 고릅니다 (보기 전용, "
+        "적고 고치는 곳은 입력 시트).",
     ),
     ("보유종목", "무엇을 얼마나 들고 있고, 종목마다 얼마나 벌고 있나?"),
     ("통화·환전", "원화 자산과 달러 자산은 각각 얼마인가? 환전은 잘했나?"),
