@@ -19,7 +19,7 @@ SIGNED = '+#,##0;-#,##0;"-"'
 SIGNED_PCT = '+0.0%;-0.0%;"-"'
 SIGNED_0 = "+#,##0;-#,##0;0"
 STOCK, COST = f"SUM({hc(Hold.VALUE_KRW)})", f"SUM({hc(Hold.COST_KRW)})"
-HELPER = "P"  # the hidden column holding each row's holdings-sheet row
+HELPER = "P"  # each row's holdings-sheet row, black on black (not hidden)
 
 
 def build(ctx: Build) -> None:
