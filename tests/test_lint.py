@@ -105,6 +105,21 @@ def test_height_passes_for_equal_heights_and_for_criteria() -> None:
     assert lint(book(criterion, rows={"In": 1005})) == []
 
 
+def test_height_in_countifs_pairs_its_ranges_not_its_criteria() -> None:
+    calc = "$B$5:INDEX($B:$B,ROWS($B:$B))"
+    pair = f'=COUNTIFS({GOOD_OPEN},"x",{calc},"y")'
+    assert rules(book(pair, rows={"In": 1005})) == ["height"]
+    criterion = f"=COUNTIFS({GOOD_OPEN},{calc})"
+    assert lint(book(criterion, rows={"In": 1005})) == []
+
+
+def test_height_counts_a_sheet_shorter_than_1000_rows_as_1000() -> None:
+    formula = f'=SUMIFS({GOOD_OPEN},$B$5:INDEX($B:$B,ROWS($B:$B)),"x")'
+    assert lint(book(formula, rows={"In": 500, "Calc": 20})) == []
+    assert lint(book(formula, rows={"In": 1000})) == []
+    assert rules(book(formula, rows={"In": 1001})) == ["height"]
+
+
 def test_height_in_map_arrays() -> None:
     formula = f"=MAP({GOOD_OPEN},$B$5:INDEX($B:$B,ROWS($B:$B)),LAMBDA(a,b,a+b))"
     assert rules(book(formula, rows={"Calc": 1200})) == ["height"]
