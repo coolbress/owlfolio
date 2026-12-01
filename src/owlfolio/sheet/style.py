@@ -36,6 +36,10 @@ DOWN = "4C8DFF"  # a fall is blue
 WARN = "8E1B16"
 DIM_FG, DIM_BG = "3A3A3A", "050505"  # an input cell the row's type does not use
 NEED_BG = "4A3600"  # an input cell the row's type needs and is empty
+GOOD = "4AF6C3"  # a signal that is fine
+TILE, TILE_SUB = "101010", "BDBDBD"  # the dashboard's map tiles and their small text
+#: Map tile fills by today's change: up 2% or more, up, down 2% or more, down.
+TILE_UP_BIG, TILE_UP, TILE_DOWN_BIG, TILE_DOWN = "9E1F1B", "4D1513", "1747A6", "112A5C"
 PALETTE = (
     "FFA028", "4AF6C3", "4C8DFF", "FF433D", "C792EA", "EDEDED",
     "8C8C8C", "B36B00", "2E9C7E", "2E5FB3", "993D3A",

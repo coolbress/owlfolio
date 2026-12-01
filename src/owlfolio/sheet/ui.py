@@ -25,8 +25,11 @@ NO_BORDER = Border()
 
 
 class Ui:
-    def __init__(self, ws: Worksheet) -> None:
+    def __init__(self, ws: Worksheet, *, wrap: bool | None = False) -> None:
+        """`wrap` is every cell's text-wrap setting unless a call gives one; the dashboard
+        leaves it unset (None), as the old builder's dashboard did."""
         self.ws = ws
+        self.wrap = wrap
 
     def cell(
         self,
@@ -40,7 +43,7 @@ class Ui:
         bg: str = BG,
         align: str | None = None,
         border: Border = NO_BORDER,
-        wrap: bool = False,
+        wrap: bool | None = None,
     ) -> Cell | MergedCell:
         c = self.ws[ref]
         if not isinstance(c, Cell | MergedCell):
@@ -53,6 +56,7 @@ class Ui:
         c.border = border
         if fmt:
             c.number_format = fmt
+        wrap = self.wrap if wrap is None else wrap
         c.alignment = Alignment(horizontal=align, vertical="center", wrap_text=wrap)
         return c
 
