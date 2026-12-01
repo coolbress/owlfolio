@@ -98,6 +98,17 @@ def test_the_rebalance_target_is_the_holdings_rows_target() -> None:
         assert f"{hs}${Hold.TARGET}{h}" in str(ws[f"F{r}"].value)
 
 
+def test_a_settings_row_with_values_but_no_code_is_flagged() -> None:
+    """A target typed on a row without a code is read by nothing, so the row says why."""
+    ctx = new_build()
+    inputs.build(ctx)
+    check = str(ctx[Sheet.INPUT][f"{Set.CHECK}{TABLE.first_row}"].value)
+    rows = [f"${c}${TABLE.first_row}:${c}${TABLE.last_row}"
+            for c in (Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)]  # fmt: skip
+    assert f"MAP(k,{','.join(rows)},LAMBDA(x,nm,cl,tg,mp," in check
+    assert 'IF(x="",IF(nm&cl&tg&mp="",,"종목코드 필요"),' in check
+
+
 def test_the_trade_rows_have_ten_columns_and_no_name_or_class() -> None:
     assert (layout.TRADE_COLS.first_col, layout.TRADE_COLS.last_col) == ("A", "J")
     ctx = new_build(sample=True)

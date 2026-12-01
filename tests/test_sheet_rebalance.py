@@ -26,7 +26,7 @@ def test_the_cells_the_dashboard_reads_hold_what_layout_says() -> None:
     verdicts = [ws[f"{col}{r}"].value for r in (first, layout.RB_VERDICT.last_row)]
     assert all('"매수"' in str(v) for v in verdicts)
     assert ws[f"{col}{layout.RB_VERDICT.last_row + 1}"].value is None
-    assert str(ws[f"B{layout.RB_LAST_ROW}"].value).startswith("입력 시트 ②")
+    assert str(ws[f"B{layout.RB_LAST_ROW}"].value).startswith("거래에 처음 나온 순서로")
 
 
 @pytest.mark.parametrize("kind", KINDS)

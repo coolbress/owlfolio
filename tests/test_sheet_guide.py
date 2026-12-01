@@ -6,8 +6,9 @@ ported, because copying an Apps Script into the sheet leaves the product; the
 app creates the sheet and reads and writes it itself. Everything above them is
 ported unchanged. `data/old_guide_prefix.json` holds the old guide's digest of
 the rows above the first of those sections, made once from the prototype's
-blank and sample output and replaced when #33 reworded two sentences
-(docs/builder/port.md lists such changes).
+blank and sample output and replaced when #33 reworded two sentences and when
+#34 moved per-ticker settings to their own table (docs/builder/port.md lists
+such changes).
 """
 
 from __future__ import annotations
@@ -53,6 +54,18 @@ def test_the_last_line_is_where_layout_says(tmp_path: Path) -> None:
     ws = built("blank", tmp_path)
     rows = [c.row for row in ws.iter_rows() for c in row if c.value is not None]
     assert max(rows) == layout.GD_LAST_ROW
+
+
+def test_per_ticker_settings_are_taught_in_the_settings_table(tmp_path: Path) -> None:
+    """#34: name and asset class are no longer typed on trade rows; settings go in ②."""
+    ws = built("blank", tmp_path)
+    text = [str(c.value) for row in ws.iter_rows() for c in row if c.value is not None]
+    assert not any("종목명" in t and "처음 한 번" in t for t in text)
+    assert "종목명·자산군" not in text  # the per-type table's column
+    assert not any(t.startswith("그 종목의 거래 줄") for t in text)
+    for topic in ("종목의 현재가가 0 이다", "종목명이 영어로 나온다", "자산군이 틀리게 나온다"):
+        answer = text[text.index(topic) + 1]
+        assert "입력 시트 ② 종목 설정" in answer, topic
 
 
 @pytest.mark.parametrize("kind", KINDS)

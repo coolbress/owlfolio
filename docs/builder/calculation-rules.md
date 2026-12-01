@@ -44,7 +44,8 @@ substance.
   above), never by row position: reordering or adding trades leaves each
   setting on its code. A settings row whose code is in no trade does nothing
   and is flagged in the table's check column; a code typed twice is flagged,
-  and the upper row is the one read.
+  and the upper row is the one read. A row with a setting but no code is read
+  by nothing and is flagged too.
 
 ## Cost and realised gain
 

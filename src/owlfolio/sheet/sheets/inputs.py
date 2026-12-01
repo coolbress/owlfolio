@@ -211,12 +211,16 @@ def _tickers(ws: Worksheet, ctx: Build) -> None:
 
 
 def _setting_check() -> str:
-    """A settings row's note: its code typed twice, or found in no trade."""
+    """A settings row's note: values with no code, its code typed twice, or found in no trade."""
     t = INPUT
     keys = normal_code(f"${Set.CODE}${FIRST}:${Set.CODE}${TICKER_LAST}")
+    values = ",".join(f"${c}${FIRST}:${c}${TICKER_LAST}"
+                      for c in (Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL))  # fmt: skip
     held = rows_on(Sheet.HOLDINGS, Hold.CODE, FIRST, SLOT_LAST)
     return arr(
-        f'LET(k,{keys},MAP(k,LAMBDA(x,IF(x="",,IF(SUMPRODUCT(--(k=x))>1,"{t["twice"]}",'
+        f"LET(k,{keys},MAP(k,{values},LAMBDA(x,nm,cl,tg,mp,"
+        f'IF(x="",IF(nm&cl&tg&mp="",,"{t["need_code"]}"),'
+        f'IF(SUMPRODUCT(--(k=x))>1,"{t["twice"]}",'
         f'IF(COUNTIF({held},x)=0,"{t["not_traded"]}",""))))))'
     )
 
