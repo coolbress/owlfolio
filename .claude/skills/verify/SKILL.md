@@ -48,9 +48,11 @@ never reported as passed.
 
 Run `tests/test_entry_point.py` alone: the pytest command in `AGENTS.md`'s
 code block without `scripts/heavy.sh`, with the file and `-v` after it. It runs
-`python -m owlfolio` as a person does, checks that it exits 0 and
-logs "started" with a greeting, and compares what it prints with
-`tests/entry_point.expected`.
+`python -m owlfolio build --out PATH [--sample]` as a person does, checks
+that it writes the template (12 sheets, or 13 with the check sheet last), exits
+0 and logs one "built" line, and compares that log with
+`tests/entry_point.expected`; a path it cannot write exits 1 with one "could
+not write" line.
 Step 2's `pytest` ran it among the others; run alone, its result is its own.
 
 Put what you ran and saw in the report, not a summary of it:

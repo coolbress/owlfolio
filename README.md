@@ -11,6 +11,21 @@ uv sync --locked   # 1. dependencies, the same command CI runs; the lockfile is 
 uv run pytest      # 2. tests
 ```
 
+## Building the spreadsheet
+
+```bash
+uv run owlfolio build --out portfolio.xlsx            # the blank template
+uv run owlfolio build --out example.xlsx --sample     # with example trades and a check sheet
+```
+
+Import the file into Google Sheets (File > Import > Upload). With `--sample`,
+the last visible sheet ("검증") compares the sheet's formulas with an
+independent Python model of the same rules and should say every item matches.
+How the template calculates is in
+[`docs/builder/calculation-rules.md`](docs/builder/calculation-rules.md); how
+it was ported from the earlier prototype, and what it leaves out, in
+[`docs/builder/port.md`](docs/builder/port.md).
+
 ## Developing
 
 ```bash

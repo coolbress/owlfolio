@@ -1,1 +1,1 @@
-{"level": "INFO", "logger": "owlfolio", "message": "started", "greeting": "Hello, world!"}
+{"level": "INFO", "logger": "owlfolio", "message": "built", "sample": false, "sheets": 12}
