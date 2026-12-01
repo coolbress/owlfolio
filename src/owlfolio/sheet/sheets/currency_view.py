@@ -29,6 +29,8 @@ SIGNED = '+#,##0;-#,##0;"-"'
 SIGNED_PCT = '+0.0%;-0.0%;"-"'
 CUR = sheet(sheet_name(Sheet.CURRENCIES))
 FIRST = layout.CURRENCY_FIRST_ROW  # KRW; foreign currencies follow
+LISTED = layout.CURRENCY_LIST.rows  # currencies shown: KRW and the foreign ones after it
+FOREIGN = LISTED - 1
 
 
 def cur(col: str, row: int) -> str:
@@ -83,7 +85,7 @@ def _cards(ui: Ui) -> None:
     ui.kpi("M", "N", t["fx_gain"], f"=SUM({layout.trades(Tx.FX_GAIN)})+{layout.FX_GAIN_OPEN.ref()}",
            "+#,##0;-#,##0;0", f'="{t["fx_gain_sub"]}"', colored=True)  # fmt: skip
     updown(ui.ws, "K5")
-    cash = f"{CUR}{Cur.CASH}{FIRST}:{Cur.CASH}{FIRST + 5}"
+    cash = f"{CUR}{Cur.CASH}{FIRST}:{Cur.CASH}{FIRST + LISTED - 1}"
     ui.span("B6:N6", size=9, color=UP, bold=True,
             value=f'=IF(COUNTIF({cash},"<0")>0,"{t["negative"]}","")')  # fmt: skip
     ui.ws.row_dimensions[6].height = 18
@@ -92,7 +94,7 @@ def _cards(ui: Ui) -> None:
 def _by_currency(ui: Ui) -> None:
     ui.section(7, t["by_currency"])
     ui.head(8, CURRENCY_VIEW_HEADS)
-    for i in range(6):
+    for i in range(LISTED):
         r, s = 9 + i, FIRST + i
         ui.td(f"B{r}", f"={cur(Cur.CODE, s)}", bold=True, align="center")
         ui.span(f"C{r}:D{r}", value=f"={cur(Cur.STOCK, s)}", fmt=F_LOCAL, align="right",
@@ -130,7 +132,7 @@ def _exchanges(ui: Ui) -> None:
                (Cur.AVG_SELL, F_FX, {}), (Cur.NOW, "#,##0.00", {"color": MUTED}),
                (Cur.VS_BUY, SIGNED_PCT, {}), (Cur.FX_GAIN, SIGNED, {}), (Cur.CASH, F_LOCAL, {}),
                (Cur.FX_OPEN, SIGNED, {}))  # fmt: skip
-    for i in range(5):
+    for i in range(FOREIGN):
         r, s = 19 + i, FIRST + 1 + i
         ui.td(f"B{r}", f"={cur(Cur.CODE, s)}", bold=True, align="center")
         for k, (col, fmt, extra) in enumerate(columns):
@@ -147,8 +149,8 @@ def _trends(ui: Ui) -> None:
     ui.section(26, t["trend"])
     ui.head(27, CURRENCY_VIEW_TREND_HEADS)
     line = layout.SPARK["line"].ref()
-    for i in range(5):
-        r = 28 + i
+    for i in range(FOREIGN):
+        r = layout.CV_TREND_FIRST + i
         pair = f'"CURRENCY:"&$B{r}&"KRW"'
         ago = f'INDEX(GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY()-80),2,2)'
         ui.td(f"B{r}", f"={cur(Cur.CODE, FIRST + 1 + i)}", bold=True, align="center")
@@ -157,4 +159,4 @@ def _trends(ui: Ui) -> None:
         chart = f'=IFERROR(SPARKLINE(GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY()),{line}),"")'
         ui.span(f"E{r}:N{r}", border=UNDER, value=chart)
         ui.ws.row_dimensions[r].height = 26
-    updown(ui.ws, f"D28:D{layout.CV_LAST_ROW}")
+    updown(ui.ws, f"D{layout.CV_TREND_FIRST}:D{layout.CV_LAST_ROW}")
