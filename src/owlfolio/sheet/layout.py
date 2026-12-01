@@ -100,6 +100,7 @@ FX_GAIN_OPEN: Final = Cell(Sheet.CURRENCIES, "J", 3)  # unrealised FX gain on fo
 # ---- Lists and core values ("환율과 목록")
 CURRENCY_LIST: Final = Area(Sheet.LISTS, "A", 5, "A", 10)
 ACCOUNT_LIST: Final = Area(Sheet.LISTS, "F", 5, "F", 14)  # the app reads ten
+CLASS_LIST: Final = Cell(Sheet.LISTS, "J", 5)  # asset classes spill down; the dashboard reads
 KIND_LIST: Final = Area(Sheet.LISTS, "H", 5, "H", 13)
 CORE: Final = Area(Sheet.LISTS, "B", 14, "B", 25)  # the app reads the whole column
 TRACK_CASH: Final = Cell(Sheet.LISTS, "B", 14)  # 예 / 아니오
@@ -114,9 +115,43 @@ TWR: Final = Cell(Sheet.LISTS, "B", 23)
 MAX_DRAWDOWN: Final = Cell(Sheet.LISTS, "B", 24)
 USDKRW: Final = Cell(Sheet.LISTS, "B", 25)
 MONTHS: Final = Area(Sheet.LISTS, "S", 5, "V", 16)  # last 12 months: month, in, realised, income
+RANK_ROW: Final = Area(Sheet.LISTS, "R", 5, "R", 14)  # the holdings row of the k-th largest
+
+# In-cell chart options (SPARKLINE's last argument), stacked from L5 with a gap row.
+SPARK_OPTIONS: Final[tuple[tuple[str, tuple[tuple[str, str | int | bool], ...]], ...]] = (
+    ("acc", (("charttype", "bar"), ("max", 1), ("color1", "#FFA028"))),
+    ("muted", (("charttype", "bar"), ("max", 1), ("color1", "#5A5A5A"))),
+    ("up", (("charttype", "bar"), ("max", 1), ("color1", "#FF433D"))),
+    ("down", (("charttype", "bar"), ("max", 1), ("color1", "#4C8DFF"))),
+    ("stack", (("charttype", "bar"), ("color1", "#FFA028"), ("color2", "#4AF6C3"))),
+    ("line", (("charttype", "line"), ("color", "#FFA028"), ("linewidth", 2))),
+    ("down_rtl", (("charttype", "bar"), ("max", 1), ("color1", "#4C8DFF"), ("rtl", True))),
+    ("col", (("charttype", "column"), ("color", "#FFA028"), ("negcolor", "#4C8DFF"))),
+    ("colpl", (("charttype", "column"), ("color", "#FF433D"), ("negcolor", "#4C8DFF"))),
+    ("goal", (("charttype", "bar"), ("max", 1), ("color1", "#4AF6C3"))),
+)
+
+
+def _spark_areas() -> dict[str, Area]:
+    areas, row = {}, 5
+    for name, options in SPARK_OPTIONS:
+        areas[name] = Area(Sheet.LISTS, "L", row, "M", row + len(options) - 1)
+        row += len(options) + 1
+    return areas
+
+
+SPARK: Final = _spark_areas()
 
 # ---- Performance: the asset record the script appends to
 RECORD: Final = Area(Sheet.PERFORMANCE, "B", 47, "D", 546)  # day, total, net deposits
+
+
+def record(col: str) -> str:
+    """Column `col` of the asset record's rows, on the performance sheet."""
+    return (
+        f"{sheet(sheet_name(Sheet.PERFORMANCE))}${col}${RECORD.first_row}:${col}${RECORD.last_row}"
+    )
+
 
 # ---- Dashboard and dividends cells the app reads
 WARNING: Final = Cell(Sheet.DASHBOARD, "B", 2)
