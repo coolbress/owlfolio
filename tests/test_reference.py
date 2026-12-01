@@ -14,7 +14,7 @@ from datetime import date
 import pytest
 
 from owlfolio import sample
-from owlfolio.reference import Position, Result, calculate, currency_of
+from owlfolio.reference import Pool, Position, Result, calculate, currency_of
 from owlfolio.trades import Kind, Trade
 
 RESULT = calculate(sample.TRADES)
@@ -91,6 +91,81 @@ def test_selling_everything_clears_the_cost() -> None:
     assert result.totals.realized == pytest.approx(300 - 210)
 
 
+def test_selling_a_code_never_bought_counts_the_whole_sale_as_gain() -> None:
+    day, code = date(2026, 1, 1), "KRX:000001"
+    result = calculate([Trade(day, "a", Kind.SELL, code, quantity=5, price=100, fee=10)])
+    assert result.positions[code] == Position(-5, 0.0, 0.0)
+    assert result.totals.realized == 490
+    assert result.cash["KRW"] == 490
+
+
+def test_a_sale_while_short_takes_out_all_the_cost() -> None:
+    day, code = date(2026, 1, 1), "KRX:000001"
+    result = calculate(
+        [
+            Trade(day, "a", Kind.SELL, code, quantity=5, price=100),
+            Trade(day, "a", Kind.BUY, code, quantity=3, price=100),
+            Trade(day, "a", Kind.SELL, code, quantity=1, price=100),
+        ]
+    )
+    # Held -2 before the second sale: the sheet treats it as selling everything held.
+    assert result.positions[code] == Position(-3, 0.0, 0.0)
+    assert result.totals.realized == 500 + (100 - 300)
+
+
+def test_a_six_digit_code_is_the_krx_code_in_won() -> None:
+    day = date(2026, 1, 1)
+    result = calculate(
+        [
+            Trade(day, "a", Kind.BUY, "005930", quantity=2, price=100),
+            Trade(day, "a", Kind.BUY, " krx:005930 ", quantity=1, price=400),
+        ]
+    )
+    assert result.positions == {"KRX:005930": Position(3, 600.0, 600.0)}
+    assert result.cash == {"KRW": -600}
+
+
+def test_a_currency_written_on_any_row_of_a_code_holds_for_all_its_rows() -> None:
+    day, code = date(2026, 1, 1), "NYSE:X"
+    result = calculate(
+        [
+            Trade(day, "a", Kind.BUY, code, currency="USD", quantity=2, price=100),
+            Trade(day, "a", Kind.SELL, code, quantity=1, price=150),
+            Trade(day, "a", Kind.DIVIDEND, code, currency="KRW", price=7),
+        ]
+    )
+    # The bottom row written wins: every row of NYSE:X is in won, so no rate is needed.
+    assert result.positions[code] == Position(1, 100.0, 100.0)
+    assert result.cash == {"KRW": -200 + 150 + 7}
+    assert result.totals.realized == 50
+
+
+def test_a_withdrawal_lowers_net_deposits_and_cash() -> None:
+    day = date(2026, 1, 1)
+    result = calculate(
+        [
+            Trade(day, "a", Kind.DEPOSIT, price=1000),
+            Trade(day, "a", Kind.WITHDRAWAL, price=300),
+        ]
+    )
+    assert result.totals.net_in == 700
+    assert result.cash["KRW"] == 700
+
+
+def test_spending_more_dollars_than_held_takes_only_the_won_cost_held() -> None:
+    day = date(2026, 1, 1)
+    result = calculate(
+        [
+            Trade(day, "a", Kind.FX_BUY, currency="USD", quantity=10, price=1400),
+            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=15, price=1, rate=1500),
+        ]
+    )
+    # 15 dollars worth 22,500 won leave a pool of 10 that cost 14,000: all of it goes.
+    assert result.totals.fx_gain == pytest.approx(22500 - 14000)
+    assert result.pools["USD"] == Pool(-5, 0.0)
+    assert result.cash["USD"] == -5
+
+
 def test_a_split_adds_quantity_and_keeps_cost() -> None:
     day = date(2026, 1, 1)
     result = calculate(
@@ -101,6 +176,18 @@ def test_a_split_adds_quantity_and_keeps_cost() -> None:
     )
     assert result.positions["KRX:000001"] == Position(10, 100.0, 100.0)
     assert result.cash["KRW"] == -100
+
+
+def test_a_foreign_split_needs_no_rate() -> None:
+    day = date(2026, 1, 1)
+    result = calculate(
+        [
+            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=1, price=4, rate=1500),
+            Trade(day, "a", Kind.SPLIT, "NASDAQ:X", quantity=3),
+        ]
+    )
+    assert result.positions["NASDAQ:X"] == Position(4, 4.0, 6000.0)
+    assert result.cash["USD"] == -4
 
 
 def test_a_foreign_trade_without_rate_uses_the_pool_average() -> None:
@@ -128,7 +215,8 @@ def test_a_foreign_trade_with_no_rate_and_no_currency_held_is_refused() -> None:
     ("trade", "currency"),
     [
         (Trade(date(2026, 1, 1), "a", Kind.BUY, "KOSDAQ:123456"), "KRW"),
-        (Trade(date(2026, 1, 1), "a", Kind.BUY, "NYSE:X", currency="EUR"), "USD"),
+        (Trade(date(2026, 1, 1), "a", Kind.BUY, "NYSE:X"), "USD"),
+        (Trade(date(2026, 1, 1), "a", Kind.BUY, "NYSE:X", currency="EUR"), "EUR"),
         (Trade(date(2026, 1, 1), "a", Kind.DEPOSIT, currency="JPY"), "JPY"),
         (Trade(date(2026, 1, 1), "a", Kind.FX_BUY), "USD"),
         (Trade(date(2026, 1, 1), "a", Kind.DEPOSIT), "KRW"),

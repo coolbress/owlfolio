@@ -108,23 +108,20 @@ substance.
 
 ## Where the reference model is narrower than the sheet
 
-`owlfolio.reference` is a port of the prototype's `check.py`, kept as it was
-except that it runs the trades in (date, row) order, as the sheet does (#33);
-it covers what the sample trades exercise. On these inputs it differs from the
-rules above, and the sheet follows the rules:
+`owlfolio.reference` began as a port of the prototype's `check.py`. It now
+runs the trades in (date, row) order (#33), keys codes as the sheet does (a
+six-digit code is `KRX:` plus the code), lets a currency written on any row of
+a code hold for all its rows (the bottom row on the sheet wins), counts a sale of a code
+never bought, and needs no rate for a split (#32). What remains different:
 
-- A trade with a code takes its currency from the code alone (`KRX:` or
-  `KOSDAQ:` is won, anything else dollars); a currency written on the row is
-  ignored.
-- A bare six-digit code is not turned into `KRX:` plus the code, so it is
-  read as a dollar code and kept apart from the `KRX:` form.
-- A sale of a code never bought raises `KeyError` instead of being counted
-  with a warning.
-- A split of a foreign code with no rate written and no foreign cash held
-  raises `ValueError`, although a split moves no money.
+- Google Finance is not consulted: a code with no currency written is won on
+  `KRX:` or `KOSDAQ:` and dollars otherwise, as for a code Google Finance does
+  not know.
+- A won trade with a rate written uses 1; the sheet uses the rate written.
+- A dividend of a code never bought or sold adds no position; the sheet lists
+  the code with nothing held.
 
-None of these occurs in the sample trades. Bringing the model in line is a
-change of its own, after the port.
+None of these occurs in the sample trades.
 
 ## What breaks on import into Google Sheets
 
