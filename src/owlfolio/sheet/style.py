@@ -32,20 +32,29 @@ MUTED = "8C8C8C"
 ACCENT = "FFA028"
 INPUT_BG = "0B1B2E"
 INPUT_FG = "7CC4FF"
-UP = "FF433D"  # a rise is red
-DOWN = "4C8DFF"  # a fall is blue
+#: The brand's Up and Down (brand/BRAND.md), the US way. They mark data only.
+UP = "22C55E"  # a rise is green
+DOWN = "EF4444"  # a fall is red
+ALERT = "FF6B6B"  # warning text: a red of its own, because it is not a fall
 WARN = "8E1B16"
+#: A rebalance buy or sell: both mark a row to act on. The word and the amount's sign
+#: tell them apart; red stays for falls and warnings.
+TRADE_CALL = ACCENT
 DIM_FG, DIM_BG = "3A3A3A", "050505"  # an input cell the row's type does not use
 NEED_BG = "4A3600"  # an input cell the row's type needs and is empty
 GOOD = "4AF6C3"  # a signal that is fine
 TILE, TILE_SUB = "101010", "BDBDBD"  # the dashboard's map tiles and their small text
+
+
+def _shade(color: str, share: float) -> str:
+    """`color` darkened toward black, `share` of each channel kept."""
+    return "".join(f"{round(int(color[i : i + 2], 16) * share):02X}" for i in (0, 2, 4))
+
+
 #: Map tile fills by today's change: up 2% or more, up, down 2% or more, down.
-TILE_UP_BIG, TILE_UP, TILE_DOWN_BIG, TILE_DOWN = "9E1F1B", "4D1513", "1747A6", "112A5C"
+TILE_UP_BIG, TILE_UP = _shade(UP, 0.6), _shade(UP, 0.3)
+TILE_DOWN_BIG, TILE_DOWN = _shade(DOWN, 0.6), _shade(DOWN, 0.3)
 HEAT_LOW, HEAT_HIGH = PANEL, "B36B00"  # the dividends heat map, from nothing to the most
-PALETTE = (
-    "FFA028", "4AF6C3", "4C8DFF", "FF433D", "C792EA", "EDEDED",
-    "8C8C8C", "B36B00", "2E9C7E", "2E5FB3", "993D3A",
-)  # fmt: skip
 
 F_KRW = '#,##0;-#,##0;"-"'
 F_USD = '"$"#,##0;-"$"#,##0;"-"'
@@ -192,7 +201,7 @@ def when(formula: str, font: Font | None = None, fill: PatternFill | None = None
 
 
 def updown(ws: Worksheet, rng: str) -> None:
-    """Red above zero, blue below."""
+    """`UP` above zero, `DOWN` below."""
     for op, color in (("greaterThan", UP), ("lessThan", DOWN)):
         ws.conditional_formatting.add(rng, cell_is(op, "0", Font(color=color)))
 

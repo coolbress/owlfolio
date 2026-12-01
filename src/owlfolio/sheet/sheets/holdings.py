@@ -127,11 +127,8 @@ def _quotes(r: int) -> list[tuple[str, str, str | None]]:
     def gf(attr: str) -> str:
         return f'IFERROR(GOOGLEFINANCE({quote},"{attr}"),"")'
 
-    # A KRX code that gets no price is tried on KOSDAQ.
-    kosdaq = (f'=IF({a}="","",IF(REGEXMATCH({a},"^KRX:[0-9]{{6}}$"),IF(ISERROR(GOOGLEFINANCE('
-              f'{a},"price")),"KOSDAQ:"&MID({a},5,6),{a}),{a}))')  # fmt: skip
     return [
-        (Hold.QUOTE, kosdaq, None),
+        (Hold.QUOTE, f'=IF({a}="","",{a})', None),
         (Hold.LIVE, f'=IF({off},"",{gf("price")})', F_LOCAL),
         (Hold.CHANGE, f'=IF({off},"",IFERROR(GOOGLEFINANCE({quote},"changepct")/100,""))', F_PCT),
         (Hold.LOW52, f'=IF({off},"",{gf("low52")})', F_LOCAL),

@@ -17,16 +17,15 @@ from ..layout import Hold
 from ..refs import sheet
 from ..style import (
     ACCENT,
+    ALERT,
     BG,
-    DOWN,
     F_KRW,
     INPUT_FG,
     MUTED,
+    TRADE_CALL,
     UNDER,
-    UP,
     cell_is,
     paint,
-    updown,
     widths,
 )  # fmt: skip
 from ..ui import Ui
@@ -100,7 +99,7 @@ def build(ctx: Build) -> None:
     )
     ui.kpi("M", "N", t["tolerance"], 0.01, "0.0%", f'="{t["tolerance_sub"]}"')  # fmt: skip
     ws.conditional_formatting.add(
-        layout.RB_TARGET_SUM.a1, cell_is("greaterThan", "1.0005", Font(color=UP, bold=True))
+        layout.RB_TARGET_SUM.a1, cell_is("greaterThan", "1.0005", Font(color=ALERT, bold=True))
     )
     _by_class(ui, total, tol, targets)
     _by_code(ui, total, new, tol)
@@ -137,7 +136,6 @@ def _by_class(ui: Ui, total: str, tol: str, targets: str) -> None:
             f'IF(E{r}<0,"{t["short"]}","{t["over"]}")))'
         )
         ui.td(f"N{r}", verdict, align="center", size=9, color=MUTED)  # fmt: skip
-    updown(ui.ws, "E9:E19")
     ui.ws.row_dimensions[20].height = 10
 
 
@@ -165,10 +163,11 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
         ui.td(f"H{r}", f'=IF({off},"",IFERROR(SPARKLINE(N(F{r})/{bound},{goal}),""))')
         ui.td(f"I{r}", f'=IF({off},"",E{r}-F{r})', PP, align="right")
         side = f'IF(ABS(I{r})<={tol},"{t["keep"]}",IF(I{r}<0,"{t["buy"]}","{t["sell"]}"))'
-        ui.td(f"{VERDICT}{r}", f'=IF({off},"",{side})', align="center", bold=True)
+        # Dim by itself ("keep"); the rules below light up a buy or a sell.
+        ui.td(f"{VERDICT}{r}", f'=IF({off},"",{side})', align="center", color=MUTED)
         ui.td(f"K{r}", f'=IF({off},"",(F{r}-E{r})*{total})', SIGNED, align="right")
         ui.td(f"L{r}", f'=IF({off},"",IF({px}=0,"",K{r}/{px}))', '+#,##0.0;-#,##0.0;"-"',
-              size=9, color=MUTED, align="right")  # fmt: skip
+              size=9, align="right")  # fmt: skip
         ui.td(f"M{r}", f'=IF(OR({off},{new}<=0),"",IF({need}=0,0,P{r}*MIN(1,{new}/{need})))',
               F_KRW, align="right", bold=True)  # fmt: skip
         ui.td(f"N{r}", f'=IF(OR({off},{new}<=0),"",IF({px}=0,"",M{r}/{px}))',
@@ -177,10 +176,8 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
         # money is shared in proportion to it.
         ui.cell(f"P{r}", f"=IF({off},0,MAX(0,F{r}*({total}+{new})-D{r}))", F_KRW, size=8, color=BG)
         ui.cell(f"Q{r}", f"=IF({off},0,ABS(I{r}))", "0.000", size=8, color=BG)
-    updown(ui.ws, f"I{FIRST}:I{LAST}")
-    updown(ui.ws, f"K{FIRST}:L{LAST}")
-    for word, color in ((t["buy"], UP), (t["sell"], DOWN)):
-        rule = cell_is("equal", f'"{word}"', Font(color=color, bold=True))
+    for word in (t["buy"], t["sell"]):
+        rule = cell_is("equal", f'"{word}"', Font(color=TRADE_CALL, bold=True))
         ui.ws.conditional_formatting.add(layout.RB_VERDICT.a1, rule)
     foot = layout.RB_LAST_ROW
     ui.span(f"B{foot}:N{foot}", size=8, color=MUTED, value=t["footer"].format(n=SHOWN))

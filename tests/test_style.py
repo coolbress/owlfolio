@@ -66,7 +66,7 @@ def test_paint_covers_the_block_and_hides_the_grid(ws: Worksheet) -> None:
     assert ws["D3"].fill.fill_type is None
 
 
-def test_updown_adds_red_then_blue(ws: Worksheet) -> None:
+def test_updown_adds_the_rise_rule_then_the_fall_rule(ws: Worksheet) -> None:
     style.updown(ws, "A1:A9")
     rules = [r for cf in ws.conditional_formatting for r in cf.rules]
     assert [(r.operator, r.formula) for r in rules] == [

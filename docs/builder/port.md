@@ -94,3 +94,13 @@ its pull request.
   `입력`, with its own stored digest (the prototype had none), and `사용법`
   gains one line for it in the sheets table (inside the rows
   `old_guide_prefix.json` covers). No other sheet's cells change.
+- #35, US defaults, no automatic `KRX:`: `입력` (N says which form to write
+  for a bare six-digit code; U matches codes by trim and upper case alone),
+  `거래 계산` (D keys codes the same way), `보유 계산` (AE asks Google Finance
+  for the code as written, with no `KOSDAQ:` retry; AV matches settings the
+  same way), `환율과 목록` (the colours in the in-cell chart options),
+  `리밸런싱` (the rise and fall conditional formats on E9:E19, I23:I72 and
+  K23:L72 are gone: a gap to a target and an amount to trade are neither) and
+  `사용법` (the two example codes and four sentences, inside the rows
+  `old_guide_prefix.json` covers). The rise and fall colours also changed;
+  styles are not in the digest.
