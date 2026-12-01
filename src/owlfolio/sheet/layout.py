@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final
 
-from openpyxl.utils import column_index_from_string
+from openpyxl.utils import column_index_from_string, get_column_letter
 
 from .labels import Sheet, sheet_name
 from .refs import down, sheet
@@ -92,14 +92,16 @@ class Hold:
     """The holdings sheet's columns, one code per row; the views and the app read them."""
 
     # fmt: off
-    CODE, NAME, CUR, CLASS, MANUAL = "A", "B", "C", "D", "E"
+    CODE, NAME, CUR, CLASS, MANUAL = HOLDING_READ.first_col, "B", "C", "D", "E"
     QTY, AVG, PRICE, CHANGE, POS52 = "F", "G", "H", "I", "J"
     COST, VALUE, PL, RET, RATE = "K", "L", "M", "N", "O"
     COST_KRW, VALUE_KRW, PL_KRW, RET_KRW = "P", "Q", "R", "S"
     VALUE_USD, WEIGHT, TODAY_KRW, REALIZED, DIV = "T", "U", "W", "X", "Y"
     TOTAL_PL, VALUE_RANK, LOW52, HIGH52, QUOTE = "Z", "AB", "AC", "AD", "AE"
     LIVE = HOLDING_LIVE
-    SAVED, SAVED_DAY, SAVED_CODE = "AG", "AH", HOLDING_SAVED.last_col
+    # The record script's three columns: saved price, the day it was saved, the code.
+    SAVED, SAVED_DAY, SAVED_CODE = (get_column_letter(column_index_from_string(
+        HOLDING_SAVED.first_col) + i) for i in range(3))
     USING_SAVED, DIV12, DIV_RANK, PL_RANK = "AJ", "AL", "AM", "AN"
     HELD_ORDER, CLOSED_ORDER, GF_NAME, GF_CUR = "AO", "AP", "AQ", "AR"
     NAME_SET, CLASS_SET, CUR_SET, ROW = "AS", "AT", "AU", "BA"

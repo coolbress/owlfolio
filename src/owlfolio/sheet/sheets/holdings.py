@@ -50,7 +50,7 @@ def _columns() -> list[tuple[str, str, str | None]]:
     k, cost_krw, value, price = h(Hold.COST), h(Hold.COST_KRW), h(Hold.VALUE), h(Hold.PRICE)
     live, saved, saved_code = h(Hold.LIVE), h(Hold.SAVED), h(Hold.SAVED_CODE)
     low, high, cur = h(Hold.LOW52), h(Hold.HIGH52), h(Hold.CUR)
-    domestic, foreign = ASSET_CLASSES[0], ASSET_CLASSES[1]
+    domestic, foreign, etf = ASSET_CLASSES[0], ASSET_CLASSES[1], ASSET_CLASSES[2]
     rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
     usdkrw, row, pl = layout.USDKRW.ref(), h(Hold.ROW), h(Hold.PL_KRW)
     manual_price = layout.column(Sheet.INPUT, layout.MANUAL_PRICE_COL, FIRST)
@@ -63,7 +63,7 @@ def _columns() -> list[tuple[str, str, str | None]]:
                          f'IF({h(Hold.GF_CUR)}<>"",{h(Hold.GF_CUR)},'
                          f'IF(REGEXMATCH({a},"^(KRX|KOSDAQ):"),"KRW","USD")))'), None),
         (Hold.CLASS, _each(f'IF({h(Hold.CLASS_SET)}<>"",{h(Hold.CLASS_SET)},'
-                           f'IF(REGEXMATCH(UPPER({h(Hold.NAME)}),"{ETF_WORDS}"),"ETF",'
+                           f'IF(REGEXMATCH(UPPER({h(Hold.NAME)}),"{ETF_WORDS}"),"{etf}",'
                            f'IF({cur}="KRW","{domestic}","{foreign}")))'), None),
         (Hold.MANUAL, _each(manual_price), F_LOCAL),
         (Hold.QTY, _each(_sum_trades("AY")), None),
