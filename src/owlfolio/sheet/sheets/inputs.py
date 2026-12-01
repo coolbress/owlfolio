@@ -1,9 +1,10 @@
 """The input sheet ("입력"): the only sheet a person writes in.
 
-① trades (A:L) with an automatic check beside each row (M:P); ② the ticker
-table (R:X), filled from the trades, where only target weights and manual
-prices are written; ③ settings (Z:AA). Picking a row's type lights up the cells
-it needs and dims the ones it does not use.
+① trades (A:J) with an automatic check beside each row (K:N); ② the ticker
+settings table (P:T, its check in U), one row per code a person sets something
+for, and beside it the codes found in the trades (W:X), read-only; ③ settings
+(Z:AA). Picking a row's type lights up the cells it needs and dims the ones it
+does not use.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from ..labels import (
     ASSET_CLASSES,
     CURRENCIES,
     INPUT,
+    INPUT_FOUND_HEADS,
     INPUT_SETTINGS_HEADS,
     INPUT_TICKER_HEADS,
     INPUT_TRADE_HEADS,
@@ -32,14 +34,15 @@ from ..labels import (
     kind_name,
     sheet_name,
 )  # fmt: skip
-from ..layout import Check, Hold, In, Tick, Tx
-from ..refs import any_of, arr, sheet
+from ..layout import Check, Found, Hold, In, Set, Tx
+from ..refs import any_of, arr, normal_code, sheet
 from ..style import F_FX, F_KRW, F_LOCAL, F_QTY, INPUT_FG, UP, put
 
 FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 SLOT_LAST = layout.HOLDING_LAST_ROW
-WIDTHS = (13, 10, 15, 16, 18, 11, 9, 10, 17, 11, 11, 18, 18, 13, 12, 16, 2, 16, 24, 7, 10, 10,
-          13, 26, 2, 26, 14)  # fmt: skip
+TICKER_LAST = layout.TICKER_LAST_ROW
+WIDTHS = (13, 10, 15, 16, 9, 10, 17, 11, 11, 18, 18, 13, 12, 16, 2, 16, 18, 11, 10, 13, 18, 2,
+          16, 26, 2, 26, 14)  # fmt: skip
 #: Input formats; the code is text so 005930 keeps its zeros.
 FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.PRICE: F_LOCAL,
            In.FEE: F_LOCAL, In.RATE: F_FX}  # fmt: skip
@@ -52,11 +55,11 @@ def k(kind: Kind) -> str:
 
 
 #: The trade columns a person writes, in order (`layout.TRADE_COLS`).
-TRADE_INPUTS = (In.DAY, In.ACCOUNT, In.KIND, In.CODE, In.NAME, In.CLASS, In.CUR, In.QTY,
-                In.PRICE, In.FEE, In.RATE, In.MEMO)  # fmt: skip
-#: Where each field of a sample `Trade` goes (name and class are written apart).
-SAMPLE_COLS = (In.DAY, In.ACCOUNT, In.KIND, In.CODE, In.CUR, In.QTY, In.PRICE, In.FEE,
-               In.RATE, In.MEMO)  # fmt: skip
+TRADE_INPUTS = (In.DAY, In.ACCOUNT, In.KIND, In.CODE, In.CUR, In.QTY, In.PRICE, In.FEE,
+                In.RATE, In.MEMO)  # fmt: skip
+#: The ticker settings table's columns a person writes, in the order of a sample `Setting`.
+SETTING_INPUTS = (Set.CODE, Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)
+SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_LOCAL}
 
 
 def rows(col: str, last_col: str | None = None) -> str:
@@ -123,14 +126,13 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     checked(ws, rows(In.QTY, In.RATE), "decimal", "0", INPUT["number_error"])
     dropdown(ws, rows(In.KIND), f"={layout.KIND_LIST.ref()}")
     dropdown(ws, rows(In.CUR), f"={layout.CURRENCY_LIST.ref()}")
-    dropdown(ws, rows(In.CLASS), '"' + ",".join(ASSET_CLASSES) + '"', strict=False)
     if ctx.sample:
         _sample_trades(ws, ctx)
 
 
 def _trade_cells(ws: Worksheet) -> None:
     """Style every trade row's cells and write the check columns' formulas."""
-    centred = {In.KIND, In.CLASS, In.CUR}
+    centred = {In.KIND, In.CUR}
     for r in range(FIRST, LAST + 1):
         for col in TRADE_INPUTS:
             c = put(ws, f"{col}{r}", None, FORMATS.get(col), kind="input")
@@ -149,18 +151,14 @@ def _trade_cells(ws: Worksheet) -> None:
 
 
 def _sample_trades(ws: Worksheet, ctx: Build) -> None:
-    """Write the sample trades, each code's name once, where it first appears."""
-    seen: set[str] = set()
+    """Write the sample trades, in written or shuffled order."""
     for i, t in enumerate(sample.rows(ctx.shuffle)):
         r = FIRST + i
         values = (t.day, t.account, kind_name(t.kind), t.code, t.currency, t.quantity,
                   t.price, t.fee, t.rate, t.memo)  # fmt: skip
-        for col, value in zip(SAMPLE_COLS, values, strict=True):
+        for col, value in zip(TRADE_INPUTS, values, strict=True):
             if value is not None:
                 ws[f"{col}{r}"].value = value
-        if t.code in sample.NAMES and t.code not in seen:
-            ws[f"{In.NAME}{r}"].value = sample.NAMES[t.code]
-            seen.add(t.code)
 
 
 def _type_hints(ws: Worksheet) -> None:
@@ -176,8 +174,6 @@ def _type_hints(ws: Worksheet) -> None:
     hints: list[tuple[str, str | None, str | None]] = [
         (In.DAY, None, f'{c5}<>""'),
         (In.CODE, not_stock, is_(Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.SPLIT)),
-        (In.NAME, not_stock, None),
-        (In.CLASS, not_stock, None),
         (In.CUR, is_(Kind.SPLIT), None),
         (In.QTY, is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.DIVIDEND, Kind.INTEREST),
          is_(Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT)),
@@ -195,27 +191,49 @@ def _type_hints(ws: Worksheet) -> None:
 
 
 def _tickers(ws: Worksheet, ctx: Build) -> None:
-    style.note(ws, f"{Tick.CODE}3", INPUT["tickers"], INPUT_FG)
-    style.header(ws, 4, column_index_from_string(Tick.CODE), INPUT_TICKER_HEADS, height=56)
-    for r in range(FIRST, SLOT_LAST + 1):
-        for col in (Tick.CODE, Tick.NAME, Tick.CUR, Tick.CLASS):
-            centre = "center" if col in (Tick.CUR, Tick.CLASS) else None
-            put(ws, f"{col}{r}", None, bold=col == Tick.CODE, align=centre)
-        put(ws, f"{Tick.TARGET}{r}", None, "0.0%", kind="input")
-        put(ws, f"{Tick.MANUAL}{r}", None, F_LOCAL, kind="input")
-        put(ws, f"{Tick.CHECK}{r}", None, color=UP, bold=True)
+    """The ticker settings table, keyed by the code typed in its first column."""
+    style.note(ws, f"{Set.CODE}3", INPUT["tickers"], INPUT_FG)
+    style.header(ws, 4, column_index_from_string(Set.CODE), INPUT_TICKER_HEADS, height=56)
+    for r in range(FIRST, TICKER_LAST + 1):
+        for col in SETTING_INPUTS:
+            centre = "center" if col == Set.CLASS else None
+            put(ws, f"{col}{r}", None, SETTING_FORMATS.get(col), kind="input", align=centre)
+        put(ws, f"{Set.CHECK}{r}", None, color=UP, bold=True)
+    classes = f"{Set.CLASS}{FIRST}:{Set.CLASS}{TICKER_LAST}"
+    dropdown(ws, classes, '"' + ",".join(ASSET_CLASSES) + '"', strict=False)
+    ws[f"{Set.CHECK}{FIRST}"].value = _setting_check()
+    if ctx.sample:
+        for i, setting in enumerate(sample.SETTINGS):
+            for col, value in zip(SETTING_INPUTS, setting, strict=True):
+                if value is not None:
+                    ws[f"{col}{FIRST + i}"].value = value
+    _found(ws)
+
+
+def _setting_check() -> str:
+    """A settings row's note: its code typed twice, or found in no trade."""
+    t = INPUT
+    keys = normal_code(f"${Set.CODE}${FIRST}:${Set.CODE}${TICKER_LAST}")
+    held = rows_on(Sheet.HOLDINGS, Hold.CODE, FIRST, SLOT_LAST)
+    return arr(
+        f'LET(k,{keys},MAP(k,LAMBDA(x,IF(x="",,IF(SUMPRODUCT(--(k=x))>1,"{t["twice"]}",'
+        f'IF(COUNTIF({held},x)=0,"{t["not_traded"]}",""))))))'
+    )
+
+
+def _found(ws: Worksheet) -> None:
+    """The codes found in the trades, read-only, and a note where one has no price."""
+    style.note(ws, f"{Found.CODE}3", INPUT["found"])
+    style.header(ws, 4, column_index_from_string(Found.CODE), INPUT_FOUND_HEADS, height=56)
+    for r in range(FIRST, TICKER_LAST + 1):
+        put(ws, f"{Found.CODE}{r}", None, bold=True)
+        put(ws, f"{Found.CHECK}{r}", None, color=UP, bold=True)
     codes = rows_on(Sheet.HOLDINGS, Hold.CODE, FIRST, SLOT_LAST)
-    for col, source in ((Tick.CODE, Hold.CODE), (Tick.NAME, Hold.NAME), (Tick.CUR, Hold.CUR),
-                        (Tick.CLASS, Hold.CLASS)):  # fmt: skip
-        held = rows_on(Sheet.HOLDINGS, source, FIRST, SLOT_LAST)
-        ws[f"{col}{FIRST}"].value = arr(f'IF({codes}="",,{held})')
+    ws[f"{Found.CODE}{FIRST}"].value = arr(f'IF({codes}="",,{codes})')
     price = rows_on(Sheet.HOLDINGS, Hold.PRICE, FIRST, SLOT_LAST)
-    ws[f"{Tick.CHECK}{FIRST}"].value = arr(
+    ws[f"{Found.CHECK}{FIRST}"].value = arr(
         f'IF({codes}="",,IF({price}=0,"{INPUT["no_quote"]}",""))'
     )
-    if ctx.sample:
-        for i, target in enumerate(sample.TARGETS):
-            ws[f"{Tick.TARGET}{FIRST + i}"].value = target
 
 
 def _settings(ws: Worksheet, ctx: Build) -> None:

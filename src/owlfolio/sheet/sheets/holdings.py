@@ -13,8 +13,8 @@ from ...trades import Kind
 from .. import layout
 from ..context import Build
 from ..labels import ASSET_CLASSES, HOLDINGS_CALC, HOLDINGS_CALC_HEADS, Sheet, kind_name
-from ..layout import Cur, Hold, Tx
-from ..refs import down
+from ..layout import Cur, Hold, Set, Tx
+from ..refs import down, normal_code
 from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, F_USD, heads, paint, put, put_arr, title
 
 tc = layout.trades
@@ -45,6 +45,25 @@ def _sum_trades(col: str) -> str:
     return f"SUMIF({tc(Tx.CODE)},{h(Hold.CODE)},{tc(col)})"
 
 
+def _setting(col: str) -> str:
+    """What the code's row of the ticker settings table holds in `col`, or empty."""
+    value = f"INDEX({layout.settings(col)},i)"
+    return f'MAP({h(Hold.SET_ROW)},LAMBDA(i,IF(i="","",IF({value}="","",{value}))))'
+
+
+def _settings() -> list[tuple[str, str, str | None]]:
+    """Each code's row in the ticker settings table, matched by code, and what is set there."""
+    keys = normal_code(layout.settings(Set.CODE))
+    row = f'MAP({h(Hold.CODE)},LAMBDA(t,IF(t="",,IFERROR(MATCH(t,{keys},0),""))))'
+    return [
+        (Hold.SET_ROW, row, "0"),
+        (Hold.NAME_SET, _setting(Set.NAME), None),
+        (Hold.CLASS_SET, _setting(Set.CLASS), None),
+        (Hold.MANUAL, _setting(Set.MANUAL), F_LOCAL),
+        (Hold.TARGET, _setting(Set.TARGET), "0.0%"),
+    ]
+
+
 def _columns() -> list[tuple[str, str, str | None]]:
     a, e, f, q, i = h(Hold.CODE), h(Hold.MANUAL), h(Hold.QTY), h(Hold.VALUE_KRW), h(Hold.CHANGE)
     k, cost_krw, value, price = h(Hold.COST), h(Hold.COST_KRW), h(Hold.VALUE), h(Hold.PRICE)
@@ -54,7 +73,6 @@ def _columns() -> list[tuple[str, str, str | None]]:
     rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
     rate_at = layout.nth(Cur.CODE, Cur.RATE)
     usdkrw, row, pl = layout.USDKRW.ref(), h(Hold.ROW), h(Hold.PL_KRW)
-    manual_price = layout.column(Sheet.INPUT, layout.MANUAL_PRICE_COL, FIRST)
     dividend = kind_name(Kind.DIVIDEND)
     return [
         (Hold.ROW, f"ROW({a})", "0"),
@@ -66,7 +84,6 @@ def _columns() -> list[tuple[str, str, str | None]]:
         (Hold.CLASS, _each(f'IF({h(Hold.CLASS_SET)}<>"",{h(Hold.CLASS_SET)},'
                            f'IF(REGEXMATCH(UPPER({h(Hold.NAME)}),"{ETF_WORDS}"),"{etf}",'
                            f'IF({cur}="KRW","{domestic}","{foreign}")))'), None),
-        (Hold.MANUAL, _each(manual_price), F_LOCAL),
         (Hold.QTY, _each(_sum_trades(Tx.QTY_CHANGE)), None),
         (Hold.COST, _each(f"ROUND({_sum_trades(Tx.COST_CHANGE)},6)"), F_LOCAL),
         (Hold.COST_KRW, _each(f"ROUND({_sum_trades(Tx.COST_KRW_CHANGE)},4)"), F_KRW),
@@ -130,16 +147,12 @@ def build(ctx: Build) -> None:
     title(ws, HOLDINGS_CALC["title"], HOLDINGS_CALC["sub"])
     a, d = h(Hold.CODE), tc(Tx.CODE)
     put(ws, f"{Hold.CODE}{FIRST}", f'=IFERROR(UNIQUE(FILTER({d},{d}<>"")),)', kind="help")
-    # The latest name, class and currency written on the code's trade rows.
-    written = (
-        (Hold.NAME_SET, Tx.NAME_IN),
-        (Hold.CLASS_SET, Tx.CLASS_IN),
-        (Hold.CUR_SET, Tx.CUR_IN),
-    )
-    for col, source in written:
-        latest = f'CHOOSEROWS(FILTER({tc(source)},{d}=t,{tc(source)}<>""),-1)'
-        put(ws, f"{col}{FIRST}", f'=MAP({a},LAMBDA(t,IF(t="",,IFERROR({latest},""))))', kind="help")
-    for col, body, fmt in _columns():
+    # The latest currency written on the code's trade rows.
+    cur_in = tc(Tx.CUR_IN)
+    latest = f'CHOOSEROWS(FILTER({cur_in},{d}=t,{cur_in}<>""),-1)'
+    put(ws, f"{Hold.CUR_SET}{FIRST}", f'=MAP({a},LAMBDA(t,IF(t="",,IFERROR({latest},""))))',
+        kind="help")  # fmt: skip
+    for col, body, fmt in _settings() + _columns():
         put_arr(ws, f"{col}{FIRST}", body, fmt)
     for r in range(FIRST, layout.HOLDING_LAST_ROW + 1):
         for col, formula, fmt in _quotes(r):

@@ -27,20 +27,24 @@ substance.
 ## Codes, names and currencies
 
 - Codes are not registered anywhere. Each code appears in the input sheet's
-  ticker table in the order it first appears in the trades. A six-digit code
-  becomes `KRX:` plus the code, so `005930` and `KRX:005930` are one holding.
+  list of codes found in the trades in the order it first appears in the
+  trades. A six-digit code becomes `KRX:` plus the code, so `005930` and
+  `KRX:005930` are one holding.
 - The name and currency come from Google Finance. The asset class comes from
   the name and currency: a name containing a fund word (ETF, TRUST, KODEX
   and the like) is an ETF; otherwise a won holding is a domestic stock and any
   other a foreign stock.
-- A name, asset class or currency written on a trade row overrides these. It
-  is written once, on the code's first row, and carries forward; written again
-  on a later row, the later value wins.
+- A name or asset class set in the ticker settings table overrides these. A
+  currency written on a trade row overrides Google's; written on several rows
+  of a code, the bottom row wins.
 - A code Google Finance does not know shows its code as its name. Its
   currency is won when the code is on `KRX:` or `KOSDAQ:`, otherwise dollars.
-- The ticker table's target weight and manual price are matched by row
-  position. Inserting an earlier-dated trade that changes the order of first
-  appearance needs checking.
+- Target weight, manual price, name and asset class live in the ticker
+  settings table, one row per code, and are looked up by code (normalised as
+  above), never by row position: reordering or adding trades leaves each
+  setting on its code. A settings row whose code is in no trade does nothing
+  and is flagged in the table's check column; a code typed twice is flagged,
+  and the upper row is the one read.
 
 ## Cost and realised gain
 

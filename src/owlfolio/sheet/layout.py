@@ -72,34 +72,52 @@ def column(on: Sheet, col: str, first: int, last_col: str | None = None) -> str:
 TRADE_FIRST_ROW: Final = 5  # first trade row; the trades calculation sheet uses the same rows
 TRADE_ROWS: Final = 1000  # rows styled for trades; more can be added below
 TRADE_LAST_ROW: Final = TRADE_FIRST_ROW + TRADE_ROWS - 1
-TRADE_COLS: Final = Area(Sheet.INPUT, "A", TRADE_FIRST_ROW, "L", TRADE_LAST_ROW)  # the app writes
+TRADE_COLS: Final = Area(Sheet.INPUT, "A", TRADE_FIRST_ROW, "J", TRADE_LAST_ROW)  # the app writes
 GOAL: Final = Cell(Sheet.INPUT, "AA", 5)  # target assets (won)
 CONTRIBUTION: Final = Cell(Sheet.INPUT, "AA", 6)  # next amount to put in (won)
 MANUAL_FX: Final = Area(Sheet.INPUT, "Z", 9, "AA", 13)  # "<CUR> 수동 환율" and its rate
 MANUAL_USD: Final = Cell(Sheet.INPUT, "AA", 9)
-MANUAL_PRICE_COL: Final = "W"  # the ticker table's manual price, row for row with holdings
 SETTINGS_LABEL_COL: Final = "Z"  # beside GOAL, CONTRIBUTION and MANUAL_FX's rates
+#: The ticker settings table: code, name, asset class, target weight, manual price. The app
+#: writes it; every reader looks a setting up by the code in its first column.
+TICKER_ROWS: Final = 200  # one per holdings slot
+TICKER_LAST_ROW: Final = TRADE_FIRST_ROW + TICKER_ROWS - 1
+TICKER_SETTINGS: Final = Area(Sheet.INPUT, "P", TRADE_FIRST_ROW, "T", TICKER_LAST_ROW)
+#: The codes found in the trades, read-only, beside the settings table.
+TICKERS_FOUND: Final = Area(Sheet.INPUT, "W", TRADE_FIRST_ROW, "X", TICKER_LAST_ROW)
 
 
-class Tick:
-    """The input sheet's ticker table, row for row with the holdings sheet."""
+class Set:
+    """The ticker settings table's columns (`TICKER_SETTINGS`), then its own check column."""
 
-    CODE, NAME, CUR, CLASS, TARGET, MANUAL, CHECK = "R", "S", "T", "U", "V", MANUAL_PRICE_COL, "X"
+    CODE, NAME, CLASS, TARGET, MANUAL, CHECK = "P", "Q", "R", "S", "T", "U"
+
+
+class Found:
+    """The read-only list of codes found in the trades (`TICKERS_FOUND`)."""
+
+    CODE, CHECK = TICKERS_FOUND.first_col, TICKERS_FOUND.last_col
 
 
 class Check:
     """The input sheet's automatic check columns beside each trade."""
 
-    NAME, NET_KRW, REALIZED_KRW, MESSAGE = "M", "N", "O", "P"
+    NAME, NET_KRW, REALIZED_KRW, MESSAGE = "K", "L", "M", "N"
 
 
 class In:
     """The input sheet's trade columns (`TRADE_COLS`); the app writes them in this order."""
 
     # fmt: off
-    DAY, ACCOUNT, KIND, CODE, NAME, CLASS = "A", "B", "C", "D", "E", "F"
-    CUR, QTY, PRICE, FEE, RATE, MEMO = "G", "H", "I", "J", "K", "L"
+    DAY, ACCOUNT, KIND, CODE, CUR = "A", "B", "C", "D", "E"
+    QTY, PRICE, FEE, RATE, MEMO = "F", "G", "H", "I", "J"
     # fmt: on
+
+
+def settings(col: str) -> str:
+    """Column `col` of the ticker settings table's rows, from another sheet."""
+    t = TICKER_SETTINGS
+    return f"{sheet(sheet_name(t.on))}${col}${t.first_row}:${col}${t.last_row}"
 
 
 # ---- Trades calculation: the input sheet's rows, one for one
@@ -111,7 +129,7 @@ class Tx:
     RATE_IN, MEMO, NAME, CUR, RATE, GROSS, NET, NET_KRW = "I", "J", "K", "L", "M", "N", "O", "P"
     CASH, KRW_FX, REALIZED, REALIZED_KRW, INCOME_KRW = "Q", "R", "S", "T", "U"
     FX_GAIN, FLOW, HELD, COST, COST_KRW, MONTH, ORDER = "V", "W", "X", "Y", "Z", "AA", "AB"
-    FX_BEFORE, FX_AFTER, FX_COST, NAME_IN, CLASS_IN = "AC", "AD", "AE", "AH", "AI"
+    FX_BEFORE, FX_AFTER, FX_COST = "AC", "AD", "AE"
     TAX, MONTH_NUM, FLOW_DAY, YEAR = "AM", "AN", "AO", "AQ"
     FX_ADD, FX_LOG, FX_GONE, FX_LOGSUM, FX_EPOCH = "AR", "AS", "AT", "AU", "AV"
     FX_WEIGHTED, FX_COST_BEFORE, QTY_CHANGE, HELD_BEFORE = "AW", "AX", "AY", "AZ"
@@ -147,6 +165,8 @@ class Hold:
     USING_SAVED, DIV12, DIV_RANK, PL_RANK = "AJ", "AL", "AM", "AN"
     HELD_ORDER, CLOSED_ORDER, GF_NAME, GF_CUR = "AO", "AP", "AQ", "AR"
     NAME_SET, CLASS_SET, CUR_SET, ROW = "AS", "AT", "AU", "BA"
+    # The code's row in the ticker settings table, and the target weight set there.
+    SET_ROW, TARGET = "AV", "AW"
     # fmt: on
 
 

@@ -71,3 +71,13 @@ its pull request.
   "날짜가 위 줄보다 이릅니다" check and its red highlight are gone, the trade
   table's heading no longer asks for date order) and `사용법` (two sentences
   that asked for date order, inside the rows `old_guide_prefix.json` covers).
+- #34, ticker settings matched by code: `입력` (the trade rows lose their
+  name and asset class columns, A:L becomes A:J and the check columns M:P
+  become K:N; the ticker table R:X, row for row with the holdings sheet,
+  becomes a settings table P:T keyed by a typed code with its check in U, and
+  the codes found in the trades are listed read-only in W:X), `거래 계산` (the
+  name and class pulled from the trade rows, AH and AI, are gone), `보유 계산`
+  (AV finds each code's settings row by code, AW holds its target; the set
+  name, class and manual price come from that row) and `리밸런싱` (the target
+  column F reads the holdings row's AW instead of the input row at the same
+  offset).
