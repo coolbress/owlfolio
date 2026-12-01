@@ -15,12 +15,7 @@ from ..style import F_FX, F_KRW, heads, paint, put, title
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 
 
-def tc(col: str) -> str:
-    return layout.column(Sheet.TRADES, col, layout.TRADE_FIRST_ROW)
-
-
-def hc(col: str) -> str:
-    return layout.column(Sheet.HOLDINGS, col, layout.HOLDING_FIRST_ROW)
+tc, hc = layout.trades, layout.holdings
 
 
 def _bench(tick: str) -> str:

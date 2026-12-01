@@ -96,6 +96,19 @@ CURRENCY_SAVED: Final = Area(Sheet.CURRENCIES, "X", CURRENCY_FIRST_ROW, "Y", CUR
 TOTAL_KRW: Final = Cell(Sheet.CURRENCIES, "F", 3)
 TOTAL_USD: Final = Cell(Sheet.CURRENCIES, "G", 3)
 FX_GAIN_OPEN: Final = Cell(Sheet.CURRENCIES, "J", 3)  # unrealised FX gain on foreign cash
+KRW_ASSETS: Final = Cell(Sheet.CURRENCIES, "L", 5)
+FOREIGN_ASSETS: Final = Cell(Sheet.CURRENCIES, "M", 5)
+
+
+class Cur:
+    """The currency sheet's columns, one currency per row; the views read them by row."""
+
+    CODE, STOCK, CASH, SUM, RATE, KRW, USD, SHARE = "A", "B", "C", "D", "E", "F", "G", "H"
+    FX_OPEN = "J"  # unrealised FX gain on the cash left
+    BOUGHT, SPENT, AVG_BUY, SOLD, GOT, AVG_SELL = "N", "O", "P", "Q", "R", "S"
+    FX_GAIN, NOW, VS_BUY = "T", "U", "V"
+    SAVED, SAVED_CODE = "X", "Y"  # written by the record script
+
 
 # ---- Lists and core values ("환율과 목록")
 CURRENCY_LIST: Final = Area(Sheet.LISTS, "A", 5, "A", 10)
@@ -144,6 +157,16 @@ SPARK: Final = _spark_areas()
 
 # ---- Performance: the asset record the script appends to
 RECORD: Final = Area(Sheet.PERFORMANCE, "B", 47, "D", 546)  # day, total, net deposits
+
+
+def trades(col: str) -> str:
+    """Column `col` of the trades calculation sheet, from its first data row on."""
+    return column(Sheet.TRADES, col, TRADE_FIRST_ROW)
+
+
+def holdings(col: str) -> str:
+    """Column `col` of the holdings calculation sheet, from its first data row on."""
+    return column(Sheet.HOLDINGS, col, HOLDING_FIRST_ROW)
 
 
 def record(col: str) -> str:
