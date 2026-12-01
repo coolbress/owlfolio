@@ -30,7 +30,7 @@ BEAK = "M238 330H274L256 366Z"
 EYES = (188, 324)
 BARS = ((210, 22), (244, 36), (278, 52))  # (left, height), rising from y=430
 
-#: The 32 px drawing sits on a grid of 16 units, one pixel at that size.
+#: The small drawing's head. Its points, like the eye centres, are multiples of 16: 1 px at 32 px.
 SMALL_HEAD = (
     "M32 48L160 112Q256 80 352 112L480 48L464 208Q496 304 448 384"
     "Q384 480 256 496Q128 480 64 384Q16 304 48 208Z"
