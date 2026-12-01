@@ -1,0 +1,124 @@
+"""The one place that owns every position read from outside its own sheet.
+
+Another sheet's formula, an Apps Script or the future app reads these cells;
+they are defined here once, and the sheets write and read them through these
+names. A position only its own sheet uses stays in that sheet's module.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Final
+
+from openpyxl.utils import column_index_from_string
+
+from .labels import Sheet, sheet_name
+from .refs import down, sheet
+
+
+@dataclass(frozen=True)
+class Cell:
+    """One cell on a named sheet."""
+
+    on: Sheet
+    col: str
+    row: int
+
+    @property
+    def a1(self) -> str:
+        return f"{self.col}{self.row}"
+
+    def ref(self) -> str:
+        """The absolute reference from another sheet: `'name'!$B$14`."""
+        return f"{sheet(sheet_name(self.on))}${self.col}${self.row}"
+
+
+@dataclass(frozen=True)
+class Area:
+    """A fixed block of cells on a named sheet."""
+
+    on: Sheet
+    first_col: str
+    first_row: int
+    last_col: str
+    last_row: int
+
+    @property
+    def a1(self) -> str:
+        return f"{self.first_col}{self.first_row}:{self.last_col}{self.last_row}"
+
+    @property
+    def rows(self) -> int:
+        return self.last_row - self.first_row + 1
+
+    @property
+    def cols(self) -> int:
+        return (
+            column_index_from_string(self.last_col) - column_index_from_string(self.first_col) + 1
+        )
+
+    def ref(self) -> str:
+        """`'name'!$A$5:$A$10`: the sheet prefix covers both ends."""
+        prefix = sheet(sheet_name(self.on))
+        return f"{prefix}${self.first_col}${self.first_row}:${self.last_col}${self.last_row}"
+
+
+def column(on: Sheet, col: str, first: int, last_col: str | None = None) -> str:
+    """An open-ended column on `on` from row `first`, the sheet named on both halves."""
+    return down(col, first, sheet(sheet_name(on)), last_col)
+
+
+# ---- Input sheet
+TRADE_FIRST_ROW: Final = 5  # first trade row; the trades calculation sheet uses the same rows
+TRADE_ROWS: Final = 1000  # rows styled for trades; more can be added below
+TRADE_LAST_ROW: Final = TRADE_FIRST_ROW + TRADE_ROWS - 1
+TRADE_COLS: Final = Area(Sheet.INPUT, "A", TRADE_FIRST_ROW, "L", TRADE_LAST_ROW)  # the app writes
+GOAL: Final = Cell(Sheet.INPUT, "AA", 5)  # target assets (won)
+CONTRIBUTION: Final = Cell(Sheet.INPUT, "AA", 6)  # next amount to put in (won)
+MANUAL_FX: Final = Area(Sheet.INPUT, "Z", 9, "AA", 13)  # "<CUR> 수동 환율" and its rate
+MANUAL_USD: Final = Cell(Sheet.INPUT, "AA", 9)
+
+# ---- Holdings calculation: one row per code, in first-appearance order
+HOLDING_FIRST_ROW: Final = 5
+HOLDING_SLOTS: Final = 200  # rows laid out for GOOGLEFINANCE calls
+HOLDING_READ: Final = Area(Sheet.HOLDINGS, "A", 5, "AL", 5 + HOLDING_SLOTS - 1)  # the app reads
+HOLDING_LIVE: Final = "AF"  # live price; AG saved price, AH saved day, AI saved code
+HOLDING_SAVED: Final = Area(Sheet.HOLDINGS, "AG", 5, "AI", 5 + HOLDING_SLOTS - 1)  # script writes
+
+# ---- Currency calculation: one row per currency, KRW first
+CURRENCY_FIRST_ROW: Final = 5
+CURRENCY_SLOTS: Final = 12
+CURRENCY_READ: Final = Area(Sheet.CURRENCIES, "A", 5, "H", 5 + CURRENCY_SLOTS - 1)  # the app reads
+CURRENCY_LIVE: Final = "W"  # live rate
+CURRENCY_SAVED: Final = Area(Sheet.CURRENCIES, "X", 5, "Y", 5 + CURRENCY_SLOTS - 1)  # script
+TOTAL_KRW: Final = Cell(Sheet.CURRENCIES, "F", 3)
+TOTAL_USD: Final = Cell(Sheet.CURRENCIES, "G", 3)
+FX_GAIN_OPEN: Final = Cell(Sheet.CURRENCIES, "J", 3)  # unrealised FX gain on foreign cash
+
+# ---- Lists and core values ("환율과 목록")
+CURRENCY_LIST: Final = Area(Sheet.LISTS, "A", 5, "A", 10)
+ACCOUNT_LIST: Final = Area(Sheet.LISTS, "F", 5, "F", 14)  # the app reads ten
+KIND_LIST: Final = Area(Sheet.LISTS, "H", 5, "H", 13)
+CORE: Final = Area(Sheet.LISTS, "B", 14, "B", 25)  # the app reads the whole column
+TRACK_CASH: Final = Cell(Sheet.LISTS, "B", 14)  # 예 / 아니오
+TOTAL: Final = Cell(Sheet.LISTS, "B", 16)  # total assets (won); the record script reads
+NET_IN: Final = Cell(Sheet.LISTS, "B", 17)  # net deposits (won); the record script reads
+XIRR: Final = Cell(Sheet.LISTS, "B", 18)
+SP500: Final = Cell(Sheet.LISTS, "B", 19)
+KOSPI: Final = Cell(Sheet.LISTS, "B", 20)
+FROM_PEAK: Final = Cell(Sheet.LISTS, "B", 21)
+FIRST_DAY: Final = Cell(Sheet.LISTS, "B", 22)
+TWR: Final = Cell(Sheet.LISTS, "B", 23)
+MAX_DRAWDOWN: Final = Cell(Sheet.LISTS, "B", 24)
+USDKRW: Final = Cell(Sheet.LISTS, "B", 25)
+MONTHS: Final = Area(Sheet.LISTS, "S", 5, "V", 16)  # last 12 months: month, in, realised, income
+
+# ---- Performance: the asset record the script appends to
+RECORD: Final = Area(Sheet.PERFORMANCE, "B", 47, "D", 546)  # day, total, net deposits
+
+# ---- Dashboard and dividends cells the app reads
+WARNING: Final = Cell(Sheet.DASHBOARD, "B", 2)
+SIGNALS: Final = Area(Sheet.DASHBOARD, "B", 15, "D", 20)
+PARTS: Final = Area(Sheet.DASHBOARD, "B", 38, "D", 41)
+DIV_YTD: Final = Cell(Sheet.DIVIDENDS, "B", 4)
+DIV_TTM: Final = Cell(Sheet.DIVIDENDS, "C", 4)
