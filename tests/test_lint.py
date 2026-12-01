@@ -78,6 +78,15 @@ def test_one_sheet_when_only_the_index_half_names_a_sheet() -> None:
     assert "one-sheet" in rules(book("=SUM($D$5:INDEX('In'!$D:$D,ROWS('In'!$D:$D)))"))
 
 
+def test_one_sheet_reads_a_bare_sheet_name() -> None:
+    assert "one-sheet" in rules(book("=SUM(In!$D$5:INDEX($D:$D,ROWS($D:$D)))"))
+    assert lint(book("=SUM('In'!$D$5:INDEX(In!$D:$D,ROWS(In!$D:$D)))")) == []
+
+
+def test_sheet_missing_with_a_bare_name() -> None:
+    assert rules(book("=SUM(Nope!$A$1)")) == ["sheet"]
+
+
 def test_one_sheet_ignores_a_reference_inside_a_string() -> None:
     assert lint(book("=SUM('In'!$D$5:INDEX('In'!$D:$D,MATCH(\"A1\",'In'!$D:$D,0)))")) == []
 

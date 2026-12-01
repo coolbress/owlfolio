@@ -27,13 +27,16 @@ from openpyxl.worksheet.worksheet import Worksheet
 #: Rows Google Sheets gives an imported sheet when fewer are used.
 IMPORT_MIN_ROWS = 1000
 
-_PREFIX = r"'(?:[^']|'')+'!"
+# A sheet prefix, quoted ('거래 계산'!) or bare (In!), starting at no word or reference.
+_PREFIX = r"(?:'(?:[^']|'')+'|[^\W\d][\w.]*)!"
+_START = r"(?<![\w.!'$])"
+_PREFIX_AT = re.compile(rf"{_START}({_PREFIX})")
 _REF = re.compile(
-    rf"(?<![A-Za-z0-9_.!'])({_PREFIX})?"
+    rf"{_START}({_PREFIX})?"
     r"(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?|\$?[A-Z]{1,3}:\$?[A-Z]{1,3})"
-    r"(?![A-Za-z0-9_(])"
+    r"(?![\w(])"
 )
-_OPEN = re.compile(rf"(?<![A-Za-z0-9_.!'])({_PREFIX})?\$?[A-Z]{{1,3}}\$?\d+:INDEX\(")
+_OPEN = re.compile(rf"{_START}({_PREFIX})?\$?[A-Z]{{1,3}}\$?\d+:INDEX\(")
 _PAIRS = ("SUMIFS", "COUNTIFS", "SUMIF", "MAP")
 
 
@@ -61,7 +64,9 @@ class Problem:
 
 def _unquote(prefix: str | None, own: str) -> str:
     """The sheet a prefix names; no prefix is the formula's own sheet."""
-    return prefix[1:-2].replace("''", "'") if prefix else own
+    if not prefix:
+        return own
+    return prefix[1:-2].replace("''", "'") if prefix.startswith("'") else prefix[:-1]
 
 
 def _blank_strings(formula: str) -> str:
@@ -122,7 +127,7 @@ def _open_sheet(arg: str, own: str) -> str | None:
 
 
 def _formula_problems(text: str, own: str, heights: dict[str, int]) -> Iterator[tuple[str, str]]:
-    for prefix in re.findall(_PREFIX, text):
+    for prefix in _PREFIX_AT.findall(text):
         if _unquote(prefix, own) not in heights:
             yield "sheet", f"names a missing sheet {prefix}"
     for match in _OPEN.finditer(text):
