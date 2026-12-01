@@ -11,7 +11,7 @@ from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, Literal
 
 from openpyxl.cell.cell import Cell
-from openpyxl.formatting.rule import CellIsRule, FormulaRule, Rule
+from openpyxl.formatting.rule import CellIsRule, ColorScaleRule, FormulaRule, Rule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
@@ -34,6 +34,13 @@ INPUT_FG = "7CC4FF"
 UP = "FF433D"  # a rise is red
 DOWN = "4C8DFF"  # a fall is blue
 WARN = "8E1B16"
+DIM_FG, DIM_BG = "3A3A3A", "050505"  # an input cell the row's type does not use
+NEED_BG = "4A3600"  # an input cell the row's type needs and is empty
+GOOD = "4AF6C3"  # a signal that is fine
+TILE, TILE_SUB = "101010", "BDBDBD"  # the dashboard's map tiles and their small text
+#: Map tile fills by today's change: up 2% or more, up, down 2% or more, down.
+TILE_UP_BIG, TILE_UP, TILE_DOWN_BIG, TILE_DOWN = "9E1F1B", "4D1513", "1747A6", "112A5C"
+HEAT_LOW, HEAT_HIGH = PANEL, "B36B00"  # the dividends heat map, from nothing to the most
 PALETTE = (
     "FFA028", "4AF6C3", "4C8DFF", "FF433D", "C792EA", "EDEDED",
     "8C8C8C", "B36B00", "2E9C7E", "2E5FB3", "993D3A",
@@ -152,6 +159,13 @@ def cell_is(
 ) -> Rule:
     """A conditional format that compares the cell with `formula`."""
     rule: Rule = CellIsRule(operator=operator, formula=[formula], font=font, fill=fill)  # type: ignore[no-untyped-call]
+    return rule
+
+
+def heat() -> Rule:
+    """A two-colour scale from 0 (`HEAT_LOW`) to the range's largest value (`HEAT_HIGH`)."""
+    rule: Rule = ColorScaleRule(start_type="num", start_value=0, start_color=HEAT_LOW,  # type: ignore[no-untyped-call]
+                                end_type="max", end_color=HEAT_HIGH)  # fmt: skip
     return rule
 
 

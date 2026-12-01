@@ -10,6 +10,7 @@ from ...trades import Kind
 from .. import layout
 from ..context import Build
 from ..labels import CURRENCIES, LISTS, NO, YES, Sheet, kind_name
+from ..layout import Hold, Month, Rec, Tx
 from ..style import F_FX, F_KRW, heads, paint, put, title
 
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
@@ -28,14 +29,18 @@ def _bench(tick: str) -> str:
 
 
 def _core(t: dict[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
-    total, rec_g, rec_i = layout.TOTAL_KRW.ref(), layout.record("G"), layout.record("I")
+    total, rec_g, rec_i = (
+        layout.TOTAL_KRW.ref(),
+        layout.record(Rec.INDEX),
+        layout.record(Rec.DRAWDOWN),
+    )
     return [
         (layout.TOTAL, t["total"], f"={total}", F_KRW),
-        (layout.NET_IN, t["net_in"], f"=-SUM({tc('W')})", F_KRW),
+        (layout.NET_IN, t["net_in"], f"=-SUM({tc(Tx.FLOW)})", F_KRW),
         (
             layout.XIRR,
             t["xirr"],
-            f'=IFERROR(XIRR(VSTACK({tc("W")},{total}),VSTACK({tc("AO")},TODAY())),"")',
+            f'=IFERROR(XIRR(VSTACK({tc(Tx.FLOW)},{total}),VSTACK({tc(Tx.FLOW_DAY)},TODAY())),"")',
             SIGNED_PCT,
         ),
         (layout.SP500, t["sp500"], "=" + _bench("INDEXSP:.INX"), SIGNED_PCT),
@@ -49,7 +54,7 @@ def _core(t: dict[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
         (
             layout.FIRST_DAY,
             t["first_day"],
-            f'=IF(COUNT({tc("A")})=0,"",MIN({tc("A")}))',
+            f'=IF(COUNT({tc(Tx.DAY)})=0,"",MIN({tc(Tx.DAY)}))',
             "yyyy-mm-dd",
         ),
         (
@@ -79,14 +84,16 @@ def build(ctx: Build) -> None:
     for i, kind in enumerate(Kind):
         put(ws, f"H{layout.KIND_LIST.first_row + i}", kind_name(kind), kind="help")
     accounts = f"{layout.ACCOUNT_LIST.first_col}{layout.ACCOUNT_LIST.first_row}"
-    put(ws, accounts, f'=IFERROR(UNIQUE(FILTER({tc("B")},{tc("B")}<>"")),)', kind="help")
-    classes = f'=IFERROR(UNIQUE(FILTER({hc("D")},{hc("D")}<>"")),)'
+    account = tc(Tx.ACCOUNT)
+    put(ws, accounts, f'=IFERROR(UNIQUE(FILTER({account},{account}<>"")),)', kind="help")
+    held_class = hc(Hold.CLASS)
+    classes = f'=IFERROR(UNIQUE(FILTER({held_class},{held_class}<>"")),)'
     put(ws, layout.CLASS_LIST.a1, classes, kind="help")
 
     deposit, fx_buy = kind_name(Kind.DEPOSIT), kind_name(Kind.FX_BUY)
     track = layout.TRACK_CASH
     put(ws, f"A{track.row}", t["track_cash"], kind="help", bold=True)
-    put(ws, track.a1, f'=IF(COUNTIF({tc("C")},"{deposit}")+COUNTIF({tc("C")},"{fx_buy}")>0,'
+    put(ws, track.a1, f'=IF(COUNTIF({tc(Tx.KIND)},"{deposit}")+COUNTIF({tc(Tx.KIND)},"{fx_buy}")>0,'
                       f'"{YES}","{NO}")', kind="help")  # fmt: skip
     usd, fx = layout.USDKRW, layout.column(Sheet.CURRENCIES, "A", layout.CURRENCY_FIRST_ROW, "E")
     manual = layout.MANUAL_USD.ref()
@@ -105,16 +112,20 @@ def build(ctx: Build) -> None:
     for k in range(1, layout.RANK_ROW.rows + 1):
         row = layout.RANK_ROW.first_row + k - 1
         put(ws, f"Q{row}", k, kind="help", align="center")
-        put(ws, f"R{row}", f"=IFERROR(MATCH({k},{hc('AB')},0),0)", "0", kind="help")
+        put(ws, f"R{row}", f"=IFERROR(MATCH({k},{hc(Hold.VALUE_RANK)},0),0)", "0", kind="help")
 
-    heads(ws, {"S": t["h_month"], "T": t["h_in"], "U": t["h_realized"], "V": t["h_income"]})
+    m = Month
+    heads(ws, {m.MONTH: t["h_month"], m.NET_IN: t["h_in"], m.REALIZED: t["h_realized"],
+               m.INCOME: t["h_income"]})  # fmt: skip
     withdrawal = kind_name(Kind.WITHDRAWAL)
+    net_krw, month, kind_col = tc(Tx.NET_KRW), tc(Tx.MONTH), tc(Tx.KIND)
+    realized, income = tc(Tx.REALIZED_KRW), tc(Tx.INCOME_KRW)
     for k in range(1, layout.MONTHS.rows + 1):
         row = layout.MONTHS.first_row + k - 1
-        key = f"$S{row}"
-        put(ws, f"S{row}", f'=TEXT(EDATE(TODAY(),{k - 12}),"yyyy-mm")', kind="help")
-        inflow = f'SUMIFS({tc("P")},{tc("AA")},{key},{tc("C")},"{deposit}")'
-        outflow = f'SUMIFS({tc("P")},{tc("AA")},{key},{tc("C")},"{withdrawal}")'
-        put(ws, f"T{row}", f"={inflow}-{outflow}", F_KRW, kind="help")
-        put(ws, f"U{row}", f"=SUMIFS({tc('T')},{tc('AA')},{key})", F_KRW, kind="help")
-        put(ws, f"V{row}", f"=SUMIFS({tc('U')},{tc('AA')},{key})", F_KRW, kind="help")
+        key = f"${m.MONTH}{row}"
+        put(ws, f"{m.MONTH}{row}", f'=TEXT(EDATE(TODAY(),{k - 12}),"yyyy-mm")', kind="help")
+        inflow = f'SUMIFS({net_krw},{month},{key},{kind_col},"{deposit}")'
+        outflow = f'SUMIFS({net_krw},{month},{key},{kind_col},"{withdrawal}")'
+        put(ws, f"{m.NET_IN}{row}", f"={inflow}-{outflow}", F_KRW, kind="help")
+        put(ws, f"{m.REALIZED}{row}", f"=SUMIFS({realized},{month},{key})", F_KRW, kind="help")
+        put(ws, f"{m.INCOME}{row}", f"=SUMIFS({income},{month},{key})", F_KRW, kind="help")

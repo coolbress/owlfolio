@@ -1,0 +1,325 @@
+"""The dashboard ("대시보드"): the state of things at a glance.
+
+It copies no other sheet's table. It gathers each sheet's conclusion: the big
+numbers, what to look at now (one sentence per sheet), the make-up, today, and
+where the money came from. The detail stays on each sheet.
+"""
+
+from __future__ import annotations
+
+from openpyxl.formatting.rule import Rule
+from openpyxl.styles import Border, Font, Side
+from openpyxl.utils import get_column_letter as col_of
+
+from .. import layout, style
+from ..context import Build
+from ..labels import DASHBOARD, REBALANCE, YES, Sheet, sheet_name
+from ..layout import Cur, Hold, Month, Rec, Tx
+from ..refs import down, sheet
+from ..style import ACCENT, F_KRW, GOOD, MUTED, PANEL, UNDER, UP, updown
+from ..ui import Ui
+
+SIGNED = "+#,##0;-#,##0;0"
+SIGNED_PCT = "+0.0%;-0.0%;0.0%"
+#: Markets shown along the top: name and Google Finance ticker.
+MARKETS = (("KOSPI", "KRX:KOSPI"), ("S&P 500", "INDEXSP:.INX"),
+           ("NASDAQ", "INDEXNASDAQ:.IXIC"), ("USD/KRW", "CURRENCY:USDKRW"))  # fmt: skip
+
+t = DASHBOARD
+hc = layout.holdings
+TOTAL = layout.TOTAL_KRW.ref()
+STOCK = f"SUM({hc(Hold.VALUE_KRW)})"
+CASH = f"({TOTAL}-{STOCK})"
+CASH_SHARE = f"IF({TOTAL}=0,0,{CASH}/{TOTAL})"
+
+
+def on(which: Sheet, col: str, row: int) -> str:
+    """A relative reference to one cell on another sheet."""
+    return f"{sheet(sheet_name(which))}{col}{row}"
+
+
+def rank_row(k: int) -> str:
+    """The holdings row of the k-th largest holding."""
+    return layout.Cell(
+        Sheet.LISTS, layout.RANK_ROW.first_col, layout.RANK_ROW.first_row + k - 1
+    ).ref()
+
+
+def top(k: int, col: str) -> str:
+    return f"INDEX({hc(col)},{rank_row(k)})"
+
+
+def has(k: int) -> str:
+    return f"{rank_row(k)}>0"
+
+
+def build(ctx: Build) -> None:
+    ws = ctx[Sheet.DASHBOARD]
+    ui = Ui(ws, wrap=None)
+    style.paint(ws, 60, 20)
+    style.widths(ws, [2] + [12] * 14 + [2])
+    _top(ui)
+    _cards(ui)
+    _goal(ui)
+    _signals(ui)
+    _make_up(ui)
+    _today(ui)
+    _parts(ui)
+
+
+def _top(ui: Ui) -> None:
+    ws = ui.ws
+    for c in range(2, 16):
+        ui.cell(f"{col_of(c)}1", bg=ACCENT)
+    ui.cell("B1", t["bar"], size=11, color="000000", bold=True, bg=ACCENT)
+    ui.cell("O1", '=TEXT(TODAY(),"yyyy-mm-dd")&"  "', size=10, color="000000", bold=True,
+            bg=ACCENT, align="right")  # fmt: skip
+    ws.row_dimensions[1].height = 24
+    no_px = f'COUNTIFS({hc(Hold.QTY)},">0",{hc(Hold.PRICE)},0)'
+    last = layout.CURRENCY_LAST_ROW
+    cur = sheet(sheet_name(Sheet.CURRENCIES))
+    sums, rates = (
+        f"{cur}${c}${layout.CURRENCY_FIRST_ROW}:${c}${last}" for c in (Cur.SUM, Cur.RATE)
+    )
+    saved = f"SUM({hc(Hold.USING_SAVED)})"
+    warning = (f'=IF({no_px}>0,"{t["no_price"]}"&{no_px}&"{t["no_price_end"]}","")'
+               f'&IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")'
+               f'&IF({saved}>0,"{t["saved"]}"&{saved}&"{t["saved_end"]}","")')  # fmt: skip
+    w = layout.WARNING
+    ui.span(f"{w.a1}:O{w.row}", size=9, color=UP, bold=True, value=warning)
+    ws.row_dimensions[2].height = 18
+    for i, (name, tick) in enumerate(MARKETS):
+        c1, c2, c3 = col_of(2 + 3 * i), col_of(3 + 3 * i), col_of(4 + 3 * i)
+        live = "" if tick.startswith("CURRENCY") else ',"price"'
+        ui.cell(f"{c1}3", name, size=9, color=ACCENT, bold=True, bg=PANEL)
+        ui.cell(f"{c2}3", f'=IFERROR(GOOGLEFINANCE("{tick}"{live}),"")', "#,##0.00", bold=True,
+                bg=PANEL, align="right")  # fmt: skip
+        ago = f'INDEX(GOOGLEFINANCE("{tick}","price",TODAY()-90,TODAY()-80),2,2)'
+        ui.cell(f"{c3}3", f'=IFERROR({c2}3/{ago}-1,"")', SIGNED_PCT, size=9, bg=PANEL,
+                align="right")  # fmt: skip
+        updown(ws, f"{c3}3")
+        line = layout.SPARK["line"].ref()
+        chart = f'=IFERROR(SPARKLINE(GOOGLEFINANCE("{tick}","price",TODAY()-90,TODAY()),{line}),"")'
+        ui.span(f"{c1}4:{c3}4", value=chart, bg=PANEL)
+    ui.span("N3:O4", value=t["market"], size=9, color=MUTED, bg=PANEL, align="right")
+    for r, height in ((3, 20), (4, 30), (5, 8)):
+        ws.row_dimensions[r].height = height
+
+
+def _cards(ui: Ui) -> None:
+    track = layout.TRACK_CASH.ref()
+    kospi = f'=IFERROR("{t["kospi"]}"&TEXT({layout.KOSPI.ref()},"+0.0%;-0.0%;0.0%"),"")'
+    cards = [
+        ("B", "E", t["total"], f"={TOTAL}", F_KRW,
+         f'="{t["in_usd"]}"&TEXT({layout.TOTAL_USD.ref()},"$#,##0")', None, False, 24, ACCENT),
+        ("F", "G", t["net_in"], f"={layout.NET_IN.ref()}", F_KRW,
+         f'=IF({track}="{YES}","{t["net_in_cash"]}","{t["net_in_stock"]}")', None, False, 15,
+         style.TEXT),
+        ("H", "I", t["made"], "=B7-F7", SIGNED, '=IF(F7<=0,"",H7/F7)', t["made_fmt"], True, 15,
+         style.TEXT),
+        ("J", "K", t["today"], f"=SUM({hc(Hold.TODAY_KRW)})", SIGNED,
+         f"=IF({STOCK}-J7=0,0,J7/({STOCK}-J7))", t["today_fmt"], True, 15, style.TEXT),
+        ("L", "M", t["xirr"], f"={layout.XIRR.ref()}", SIGNED_PCT, f'="{t["xirr_sub"]}"', None,
+         True, 15, style.TEXT),
+        ("N", "O", t["sp500"], f"={layout.SP500.ref()}", SIGNED_PCT, kospi, None, True, 15,
+         style.TEXT),
+    ]  # fmt: skip
+    top_line = Border(top=Side(style="thin", color=ACCENT))
+    for c1, c2, label, formula, fmt, sub, subfmt, colored, size, color in cards:
+        ui.span(f"{c1}6:{c2}6", value=label, size=9, color=MUTED, bold=True, bg=PANEL,
+                border=top_line)  # fmt: skip
+        ui.span(f"{c1}7:{c2}7", value=formula, fmt=fmt, size=size, color=color, bold=True,
+                bg=PANEL, align="left")  # fmt: skip
+        ui.span(f"{c1}8:{c2}8", value=sub, fmt=subfmt, size=9, color=MUTED, bg=PANEL, align="left")
+        if colored:
+            updown(ui.ws, f"{c1}7")
+            if subfmt:
+                updown(ui.ws, f"{c1}8")
+    for r, height in ((6, 22), (7, 40), (8, 20), (9, 8)):
+        ui.ws.row_dimensions[r].height = height
+
+
+def _goal(ui: Ui) -> None:
+    """What went in, what there is, and the goal, on one scale; and the record's trend."""
+    goal = f"N({layout.GOAL.ref()})"
+    scale = f"MAX($F$7,$B$7,{goal})"
+    bars = ((10, t["net_in"], "$F$7", "muted"), (11, t["now"], "$B$7", "acc"),
+            (12, t["goal"], goal, "goal"))  # fmt: skip
+    for r, label, value, option in bars:
+        ui.span(f"B{r}:C{r}", value=label, size=9, color=MUTED, bold=True)
+        ui.span(f"D{r}:H{r}", value=ui.spark(f"IF({scale}<=0,0,MAX({value},0)/{scale})", option))
+        ui.cell(f"I{r}", f"={value}", F_KRW, bold=True, align="right")
+        ui.ws.row_dimensions[r].height = 20
+    ui.cell("B12", f'=IF({goal}>0,"{t["goal"]}","{t["goal_unset"]}")', size=9, color=MUTED,
+            bold=True)  # fmt: skip
+    ui.cell("J12", f'=IF({goal}>0,"{t["reached"]}"&TEXT($B$7/{goal},"0%"),"")', size=9,
+            color=GOOD, bold=True, align="right")  # fmt: skip
+    rec = layout.record(Rec.TOTAL)
+    first = f"{sheet(sheet_name(Sheet.PERFORMANCE))}${Rec.TOTAL}${layout.RECORD.first_row}"
+    ui.span("L10:O10", value=f'=IF(COUNT({rec})<2,"{t["trend_wait"]}","{t["trend"]}")', size=9,
+            color=MUTED, bold=True)  # fmt: skip
+    chart = f'IFERROR(SPARKLINE({first}:INDEX({rec},COUNT({rec})),{layout.SPARK["line"].ref()}),"")'
+    ui.span("L11:O12", border=UNDER, value=f'=IF(COUNT({rec})<2,"",{chart})')
+    ui.ws.row_dimensions[13].height = 10
+
+
+def _signals(ui: Ui) -> None:
+    """Each sheet's conclusion as one sentence, with a status: warn, note or good."""
+    warn, note, good = t["warn"], t["note"], t["good"]
+    track, usdkrw, dd = layout.TRACK_CASH.ref(), layout.USDKRW.ref(), layout.FROM_PEAK.ref()
+    top_share = f"IF({TOTAL}=0,0,{top(1, Hold.VALUE_KRW)}/{TOTAL})"
+    verdicts = layout.RB_VERDICT.ref()
+    buy, sell = REBALANCE["buy"], REBALANCE["sell"]  # the rebalance sheet's verdict words
+    off_band = f'(COUNTIF({verdicts},"{buy}")+COUNTIF({verdicts},"{sell}"))'
+    target_sum = layout.RB_TARGET_SUM.ref()
+    curs = down(
+        Cur.CODE, layout.CURRENCY_FIRST_ROW, sheet(sheet_name(Sheet.CURRENCIES)), Cur.VS_BUY
+    )
+    usd_avg = f'IFERROR(VLOOKUP("USD",{curs},{layout.nth(Cur.CODE, Cur.AVG_BUY)},FALSE),0)'
+    fx_share = f"IF({TOTAL}=0,0,{layout.FOREIGN_ASSETS.ref()}/{TOTAL})"
+    signals = [
+        (t["focus"], f'=IF({has(1)},IF({top_share}>0.2,"{warn}","{good}"),"")',
+         f'=IF({has(1)},"{t["focus_top"]}"&{top(1, Hold.NAME)}&"{t["focus_share"]}"&'
+         f'TEXT({top_share},"0.0%")&"{t["is"]}"&IF({top_share}>0.2,"{t["focus_over"]}",""),'
+         f'"{t["focus_none"]}")'),
+        (t["targets"], f'=IF({target_sum}=0,"{note}",IF({off_band}=0,"{good}","{note}"))',
+         f'=IF({target_sum}=0,"{t["targets_unset"]}",IF({off_band}=0,"{t["targets_ok"]}",'
+         f'{off_band}&"{t["targets_off"]}"&{layout.RB_FURTHEST.ref()}&" ("&'
+         f'TEXT({layout.RB_FURTHEST_GAP.ref()},"+0.0%;-0.0%")&"{t["targets_end"]}"))'),
+        (t["cash"], f'=IF({track}<>"{YES}","{note}",IF({CASH}<0,"{warn}",'
+                    f'IF({CASH_SHARE}>0.3,"{note}","{good}")))',
+         f'=IF({track}<>"{YES}","{t["cash_untracked"]}",IF({CASH}<0,"{t["cash_negative"]}",'
+         f'"{t["cash_is"]}"&TEXT({CASH},"#,##0")&"{t["cash_share"]}"&TEXT({CASH_SHARE},"0.0%")'
+         f'&"{t["is"]}"))'),
+        (t["fx"], f'=IF({usd_avg}=0,"{note}",IF({usdkrw}/{usd_avg}-1<-0.05,"{note}","{good}"))',
+         f'="{t["fx_share"]}"&TEXT({fx_share},"0.0%")&"{t["is"]}"&IF({usd_avg}=0,"",'
+         f'"{t["fx_bought"]}"&TEXT({usd_avg},"#,##0.0")&"{t["fx_now"]}"&TEXT({usdkrw},"#,##0.0")'
+         f'&"{t["won_open"]}"&TEXT({usdkrw}/{usd_avg}-1,"+0.0%;-0.0%")&"{t["fx_end"]}")'),
+        (t["div"], f'="{note}"',
+         f'="{t["div_year"]}"&TEXT({layout.DIV_YTD.ref()},"#,##0")&"{t["div_12"]}"&'
+         f'TEXT({layout.DIV_TTM.ref()},"#,##0")&"{t["div_end"]}"'),
+        (t["drawdown"], f'=IF({dd}="","{note}",IF({dd}<-0.1,"{warn}","{good}"))',
+         f'=IF({dd}="","{t["dd_wait"]}",IF({dd}>=0,"{t["dd_peak"]}","{t["dd_below"]}"&'
+         f'TEXT({dd},"0.0%")&"{t["dd_end"]}")&"{t["dd_link"]}")'),
+    ]  # fmt: skip
+    sig = layout.SIGNALS
+    ui.section(sig.first_row - 1, t["watch"], "B", "O")
+    for i, (label, status, text) in enumerate(signals):
+        r = sig.first_row + i
+        ui.td(f"B{r}", label, size=9, color=MUTED, bold=True)
+        ui.td(f"C{r}", status, bold=True, align="center")
+        ui.span(f"D{r}:O{r}", value=text, border=UNDER)
+        ui.ws.row_dimensions[r].height = 22
+    for word, color in ((warn, UP), (note, ACCENT), (good, GOOD)):
+        rule = style.cell_is("equal", f'"{word}"', Font(color=color, bold=True))
+        ui.ws.conditional_formatting.add(f"C{sig.first_row}:C{sig.last_row}", rule)
+    ui.ws.row_dimensions[sig.last_row + 1].height = 10
+
+
+def _share_row(ui: Ui, r: int, c1: str, label: str, share: str) -> None:
+    """A name, a two-cell bar and a share, on one row."""
+    a, b, c, d = (col_of(ui.ws[f"{c1}1"].column + k) for k in range(4))
+    ui.td(f"{a}{r}", label, bold=True)
+    ui.span(f"{b}{r}:{c}{r}", value=ui.spark(f"MIN(MAX(N({d}{r}),0),1)", "acc"), border=UNDER)
+    ui.td(f"{d}{r}", share, '0.0%;-0.0%;"-"', align="right")
+
+
+def _make_up(ui: Ui) -> None:
+    ui.section(22, t["classes"], "B", "E")
+    ui.section(22, t["currencies"], "G", "J")
+    ui.section(22, t["largest"], "L", "O")
+    cls = layout.CLASS_LIST
+    for i in range(5):
+        r = 23 + i
+        if i < 4:
+            share = (f'=IF(B{r}="","",IF({TOTAL}=0,0,SUMIFS({hc(Hold.VALUE_KRW)},'
+                     f"{hc(Hold.CLASS)},B{r})/{TOTAL}))")  # fmt: skip
+            _share_row(ui, r, "B", f'={on(Sheet.LISTS, cls.col, cls.row + i)}&""', share)
+        else:
+            _share_row(ui, r, "B", t["cash"], f"={CASH_SHARE}")
+        row = layout.CURRENCY_FIRST_ROW + i
+        _share_row(ui, r, "G", f'={on(Sheet.CURRENCIES, Cur.CODE, row)}&""',
+                   f'=IF(G{r}="","",{on(Sheet.CURRENCIES, Cur.SHARE, row)})')  # fmt: skip
+        k = i + 1
+        share = f'=IF({has(k)},IF({TOTAL}=0,0,{top(k, Hold.VALUE_KRW)}/{TOTAL}),"")'
+        _share_row(ui, r, "L", f'=IF({has(k)},{top(k, Hold.NAME)},"")', share)
+    ui.ws.row_dimensions[28].height = 10
+
+
+def _movers(descending: bool) -> str:
+    """Held codes with today's change, largest first or last."""
+    name, change, qty = hc(Hold.NAME), hc(Hold.CHANGE), hc(Hold.QTY)
+    order = "FALSE" if descending else "TRUE"
+    return f"SORT(FILTER(HSTACK({name},{change}),{qty}>0,ISNUMBER({change})),2,{order})"
+
+
+def _today(ui: Ui) -> None:
+    ui.section(29, t["map"], "B", "K")
+    ui.section(29, t["movers"], "M", "O")
+    tiles = ((">=0.02", style.TILE_UP_BIG), (">0", style.TILE_UP),
+             ("<=-0.02", style.TILE_DOWN_BIG), ("<0", style.TILE_DOWN))  # fmt: skip
+    for k in range(1, 11):
+        c = 2 + 2 * ((k - 1) % 5)
+        r0 = 30 + 3 * ((k - 1) // 5)
+        a, b = col_of(c), col_of(c + 1)
+        pct = f"${a}${r0 + 1}"
+        weight = f'TEXT(IF({STOCK}=0,0,{top(k, Hold.VALUE_KRW)}/{STOCK}),"0.0%")'
+        ui.span(f"{a}{r0}:{b}{r0}", value=f'=IF({has(k)},{top(k, Hold.NAME)},"")', size=10,
+                bold=True, bg=style.TILE, align="center")  # fmt: skip
+        change = f'=IF({has(k)},{top(k, Hold.CHANGE)},"")'
+        ui.span(f"{a}{r0 + 1}:{b}{r0 + 1}", value=change, fmt='+0.00%;-0.00%;"-"', size=14,
+                bold=True, bg=style.TILE, align="center")  # fmt: skip
+        ui.span(f"{a}{r0 + 2}:{b}{r0 + 2}", value=f'=IF({has(k)},"{t["share"]}"&{weight},"")',
+                size=8, color=style.TILE_SUB, bg=style.TILE, align="center")  # fmt: skip
+        for cond, color in tiles:
+            rule: Rule = style.when(f"N({pct}){cond}", fill=style.fill(color))
+            rule.stopIfTrue = True
+            ui.ws.conditional_formatting.add(f"{a}{r0}:{b}{r0 + 2}", rule)
+        for r, height in ((r0, 22), (r0 + 1, 28), (r0 + 2, 18)):
+            ui.ws.row_dimensions[r].height = height
+    for k in range(1, 4):
+        for r, descending in ((29 + k, True), (32 + k, False)):
+            listed = _movers(descending)
+            ui.span(f"M{r}:N{r}", value=f'=IFERROR(INDEX({listed},{k},1),"")', border=UNDER,
+                    bold=True)  # fmt: skip
+            ui.td(f"O{r}", f'=IFERROR(INDEX({listed},{k},2),"")', SIGNED_PCT, align="right")
+    updown(ui.ws, "O30:O35")
+    ui.ws.row_dimensions[36].height = 10
+
+
+def _parts(ui: Ui) -> None:
+    """Where the money came from, and the last twelve months' flows."""
+    tc, parts_at = layout.trades, layout.PARTS
+    ui.section(parts_at.first_row - 1, t["parts"], "B", "H")
+    ui.section(parts_at.first_row - 1, t["flow"], "J", "O")
+    cost = f"SUM({hc(Hold.COST_KRW)})"
+    parts = ((t["unrealized"], f"={STOCK}-{cost}"), (t["realized"], f"=SUM({tc(Tx.REALIZED_KRW)})"),
+             (t["income"], f"=SUM({tc(Tx.INCOME_KRW)})"),
+             (t["fx_gain"], f"=SUM({tc(Tx.FX_GAIN)})+{layout.FX_GAIN_OPEN.ref()}"))  # fmt: skip
+    first, last = parts_at.first_row, parts_at.last_row
+    biggest = f"MAX(MAX($D${first}:$D${last}),-MIN($D${first}:$D${last}),1)"
+    down_rtl, up = layout.SPARK["down_rtl"].ref(), layout.SPARK["up"].ref()
+    for i, (label, formula) in enumerate(parts):
+        r = first + i
+        ui.span(f"B{r}:C{r}", value=label, border=UNDER)
+        ui.span(f"D{r}:E{r}", value=formula, fmt='+#,##0;-#,##0;"-"', bold=True, align="right",
+                border=UNDER)  # fmt: skip
+        ui.td(f"F{r}", f'=IFERROR(IF(D{r}<0,SPARKLINE(-D{r}/{biggest},{down_rtl}),""),"")')
+        ui.span(f"G{r}:H{r}", value=f'=IFERROR(IF(D{r}>0,SPARKLINE(D{r}/{biggest},{up}),""),"")',
+                border=UNDER)  # fmt: skip
+    total = layout.DASH_LAST_ROW
+    ui.span(f"B{total}:C{total}", value=t["sum"], bold=True, color=ACCENT, border=UNDER)
+    ui.span(f"D{total}:E{total}", value=f"=SUM(D{first}:D{last})", fmt='+#,##0;-#,##0;"-"',
+            bold=True, color=ACCENT, align="right", border=UNDER)  # fmt: skip
+    for c in "FGH":
+        ui.td(f"{c}{total}")
+    updown(ui.ws, f"D{first}:D{total}")
+    months, lists = layout.MONTHS, sheet(sheet_name(Sheet.LISTS))
+    flows = ((t["net_in"], Month.NET_IN, "col"), (t["realized"], Month.REALIZED, "colpl"),
+             (t["income"], Month.INCOME, "col"))  # fmt: skip
+    for i, (label, col, option) in enumerate(flows):
+        r = first + 2 * i if i < 2 else total
+        r2 = r + 1 if i < 2 else r
+        ui.span(f"J{r}:K{r2}", value=label, size=9, color=MUTED, bold=True, border=UNDER)
+        column = f"{lists}${col}${months.first_row}:${col}${months.last_row}"
+        ui.span(f"L{r}:O{r2}", value=ui.spark(column, option), border=UNDER)

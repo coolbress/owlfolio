@@ -1,0 +1,156 @@
+"""The holdings view ("보유종목"): the codes held, largest first, and those sold out.
+
+The holdings sheet calculates; this sheet lays its values out. Nothing is
+written here.
+"""
+
+from __future__ import annotations
+
+from .. import layout, style
+from ..context import Build
+from ..labels import HOLDINGS_VIEW, HOLDINGS_VIEW_CLOSED_HEADS, HOLDINGS_VIEW_HEADS, Sheet
+from ..layout import Hold, Tx
+from ..style import ACCENT, BG, F_KRW, F_LOCAL, F_QTY, MUTED, UNDER, updown
+from ..ui import Ui
+
+t = HOLDINGS_VIEW
+tc, hc = layout.trades, layout.holdings
+SIGNED = '+#,##0;-#,##0;"-"'
+SIGNED_PCT = '+0.0%;-0.0%;"-"'
+SIGNED_0 = "+#,##0;-#,##0;0"
+STOCK, COST = f"SUM({hc(Hold.VALUE_KRW)})", f"SUM({hc(Hold.COST_KRW)})"
+HELPER = "P"  # each row's holdings-sheet row, black on black (not hidden)
+
+
+def build(ctx: Build) -> None:
+    ws = ctx[Sheet.HOLDINGS_VIEW]
+    ui = Ui(ws)
+    style.paint(ws, 70, 18)
+    style.widths(ws, [2, 24, 13, 9, 14, 16, 9, 12, 14, 12, 14, 10, 12, 12, 2, 8])
+    first = layout.HV_HELD.first_row
+    usdkrw = layout.USDKRW.ref()
+    ui.bar(t["bar"], t["bar_right"])
+    ui.kpi(
+        "B",
+        "B",
+        t["count"],
+        f'=COUNTIF({hc(Hold.QTY)},">0")',
+        "0",
+        f'="{t["count_sub"]}"',
+        color=ACCENT,
+        size=17,
+    )
+    ui.kpi(
+        "C",
+        "D",
+        t["value"],
+        f"={STOCK}",
+        F_KRW,
+        f'="{t["in_usd"]}"&TEXT(IF({usdkrw}=0,0,{STOCK}/{usdkrw}),"$#,##0")',
+    )
+    ui.kpi("E", "F", t["cost"], f"={COST}", F_KRW, f'="{t["cost_sub"]}"')
+    ui.kpi(
+        "G",
+        "H",
+        t["pl"],
+        f"={STOCK}-{COST}",
+        SIGNED_0,
+        f'=IF({COST}=0,"",({STOCK}-{COST})/{COST})',
+        t["pl_fmt"],
+        colored=True,
+    )
+    ui.kpi(
+        "I",
+        "J",
+        t["today"],
+        f"=SUM({hc(Hold.TODAY_KRW)})",
+        SIGNED_0,
+        f'="{t["today_sub"]}"',
+        colored=True,
+    )
+    ui.kpi(
+        "K",
+        "L",
+        t["largest"],
+        f"=B{first}",
+        None,
+        f'=IF(N(I{first})=0,"",I{first}/{STOCK})',
+        t["largest_fmt"],
+        size=12,
+    )
+    ui.kpi("M", "N", t["locked"], f"=SUM({tc(Tx.REALIZED_KRW)})+SUM({tc(Tx.INCOME_KRW)})",
+           SIGNED_0, f'="{t["locked_sub"]}"', colored=True)  # fmt: skip
+    updown(ws, "G5")
+    _held(ui)
+    _closed(ui)
+
+
+def _held(ui: Ui) -> None:
+    first, last = layout.HV_HELD.first_row, layout.HV_HELD.last_row
+    ui.section(first - 2, t["held"])
+    ui.head(first - 1, HOLDINGS_VIEW_HEADS)
+    ui.cell(f"{HELPER}{first - 1}", t["helper"], size=8, color=BG, align="center")
+    biggest_pl = f"MAX(MAX($K${first}:$K${last}),-MIN($K${first}:$K${last}),1)"
+    spark = {k: layout.SPARK[k].ref() for k in ("muted", "acc", "up", "down", "line")}
+    for k in range(1, last - first + 2):
+        r = first + k - 1
+        off = f"${HELPER}{r}=0"
+
+        def pick(col: str, r: int = r) -> str:
+            return f"INDEX({hc(col)},${HELPER}{r})"
+
+        # Which holdings row is the k-th largest held code.
+        ui.cell(f"{HELPER}{r}", f"=IFERROR(MATCH({k},{hc(Hold.HELD_ORDER)},0),0)", "0", size=8,
+                color=BG, align="center")  # fmt: skip
+        ui.td(f"B{r}", f'=IF({off},"",{pick(Hold.NAME)})', bold=True)
+        ui.td(f"C{r}", f'=IF({off},"",{pick(Hold.CLASS)}&" · "&{pick(Hold.CUR)})', size=9,
+              color=MUTED, align="center")  # fmt: skip
+        ui.td(f"D{r}", f'=IF({off},"",{pick(Hold.QTY)})', F_QTY, align="right")
+        ui.td(f"E{r}", f'=IF({off},"",{pick(Hold.AVG)})', F_LOCAL, align="right", color=MUTED)
+        ui.td(f"F{r}", f'=IF({off},"",{pick(Hold.PRICE)})', F_LOCAL, align="right")
+        ui.td(f"G{r}", f'=IF({off},"",{pick(Hold.CHANGE)})', SIGNED_PCT, align="right")
+        ui.td(
+            f"H{r}", f'=IF({off},"",IFERROR(SPARKLINE(N({pick(Hold.POS52)}),{spark["muted"]}),""))'
+        )
+        ui.td(f"I{r}", f'=IF({off},"",{pick(Hold.VALUE_KRW)})', F_KRW, align="right", bold=True)
+        share = f"SPARKLINE(N(I{r})/MAX($I${first}:$I${last},1),{spark['acc']})"
+        ui.td(f"J{r}", f'=IF({off},"",IFERROR({share},""))')
+        ui.td(f"K{r}", f'=IF({off},"",{pick(Hold.PL_KRW)})', SIGNED, align="right")
+        ui.td(f"L{r}", f'=IF({off},"",{pick(Hold.RET_KRW)})', SIGNED_PCT, align="right")
+        ui.td(
+            f"M{r}",
+            f"=IFERROR(IF(N(K{r})>0,SPARKLINE(K{r}/{biggest_pl},{spark['up']}),"
+            f'IF(N(K{r})<0,SPARKLINE(-K{r}/{biggest_pl},{spark["down"]}),"")),"")',
+        )
+        history = f'GOOGLEFINANCE({pick(Hold.QUOTE)},"price",TODAY()-90,TODAY())'
+        ui.td(f"N{r}", f'=IF({off},"",IFERROR(SPARKLINE({history},{spark["line"]}),""))')
+        ui.ws.row_dimensions[r].height = 22
+    updown(ui.ws, f"G{first}:G{last}")
+    updown(ui.ws, f"K{first}:L{last}")
+    ui.span(f"B{last + 1}:N{last + 1}", size=8, color=MUTED,
+            value=t["held_note"].format(n=last - first + 1))  # fmt: skip
+
+
+def _closed(ui: Ui) -> None:
+    first, last = layout.HV_CLOSED.first_row, layout.HV_CLOSED.last_row
+    ui.section(first - 2, t["closed"], "B", "N")
+    ui.head(first - 1, HOLDINGS_VIEW_CLOSED_HEADS)
+    for k in range(1, last - first + 2):
+        r = first + k - 1
+        off = f"${HELPER}{r}=0"
+
+        def pick(col: str, r: int = r) -> str:
+            return f"INDEX({hc(col)},${HELPER}{r})"
+
+        ui.cell(f"{HELPER}{r}", f"=IFERROR(MATCH({k},{hc(Hold.CLOSED_ORDER)},0),0)", "0", size=8,
+                color=BG, align="center")  # fmt: skip
+        ui.td(f"B{r}", f'=IF({off},"",{pick(Hold.NAME)})', bold=True)
+        ui.span(f"C{r}:D{r}", value=f'=IF({off},"",{pick(Hold.REALIZED)})', fmt=SIGNED,
+                align="right", border=UNDER)  # fmt: skip
+        ui.span(f"E{r}:F{r}", value=f'=IF({off},"",{pick(Hold.DIV)})', fmt=F_KRW, align="right",
+                border=UNDER)  # fmt: skip
+        ui.span(f"G{r}:H{r}", value=f'=IF({off},"",N(C{r})+N(E{r}))', fmt=SIGNED, align="right",
+                border=UNDER, bold=True)  # fmt: skip
+        ui.span(f"I{r}:N{r}", border=UNDER)
+    updown(ui.ws, f"C{first}:C{last}")
+    updown(ui.ws, f"G{first}:G{last}")

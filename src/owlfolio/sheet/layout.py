@@ -78,6 +78,48 @@ CONTRIBUTION: Final = Cell(Sheet.INPUT, "AA", 6)  # next amount to put in (won)
 MANUAL_FX: Final = Area(Sheet.INPUT, "Z", 9, "AA", 13)  # "<CUR> 수동 환율" and its rate
 MANUAL_USD: Final = Cell(Sheet.INPUT, "AA", 9)
 MANUAL_PRICE_COL: Final = "W"  # the ticker table's manual price, row for row with holdings
+SETTINGS_LABEL_COL: Final = "Z"  # beside GOAL, CONTRIBUTION and MANUAL_FX's rates
+
+
+class Tick:
+    """The input sheet's ticker table, row for row with the holdings sheet."""
+
+    CODE, NAME, CUR, CLASS, TARGET, MANUAL, CHECK = "R", "S", "T", "U", "V", MANUAL_PRICE_COL, "X"
+
+
+class Check:
+    """The input sheet's automatic check columns beside each trade."""
+
+    NAME, NET_KRW, REALIZED_KRW, MESSAGE = "M", "N", "O", "P"
+
+
+class In:
+    """The input sheet's trade columns (`TRADE_COLS`); the app writes them in this order."""
+
+    # fmt: off
+    DAY, ACCOUNT, KIND, CODE, NAME, CLASS = "A", "B", "C", "D", "E", "F"
+    CUR, QTY, PRICE, FEE, RATE, MEMO = "G", "H", "I", "J", "K", "L"
+    # fmt: on
+
+
+# ---- Trades calculation: the input sheet's rows, one for one
+class Tx:
+    """The trades sheet's columns; the other calculation sheets and views sum them."""
+
+    # fmt: off
+    DAY, ACCOUNT, KIND, CODE, CUR_IN, QTY, PRICE, FEE = "A", "B", "C", "D", "E", "F", "G", "H"
+    RATE_IN, MEMO, NAME, CUR, RATE, GROSS, NET, NET_KRW = "I", "J", "K", "L", "M", "N", "O", "P"
+    CASH, KRW_FX, REALIZED, REALIZED_KRW, INCOME_KRW = "Q", "R", "S", "T", "U"
+    FX_GAIN, FLOW, HELD, COST, COST_KRW, MONTH, ROW = "V", "W", "X", "Y", "Z", "AA", "AB"
+    FX_BEFORE, FX_AFTER, FX_COST, NAME_IN, CLASS_IN = "AC", "AD", "AE", "AH", "AI"
+    TAX, MONTH_NUM, FLOW_DAY, YEAR = "AM", "AN", "AO", "AQ"
+    FX_ADD, FX_LOG, FX_GONE, FX_LOGSUM, FX_EPOCH = "AR", "AS", "AT", "AU", "AV"
+    FX_WEIGHTED, FX_COST_BEFORE, QTY_CHANGE, HELD_BEFORE = "AW", "AX", "AY", "AZ"
+    KEEP, KEEP_LOG, SOLD_ALL, LOGSUM, EPOCH = "BA", "BB", "BC", "BD", "BE"
+    WEIGHTED, WEIGHTED_KRW, COST_BEFORE, COST_KRW_BEFORE = "BF", "BG", "BH", "BI"
+    COST_CHANGE, COST_KRW_CHANGE, FX_COST_CHANGE = "BJ", "BK", "BL"
+    # fmt: on
+
 
 # ---- Holdings calculation: one row per code, in first-appearance order
 HOLDING_FIRST_ROW: Final = 5
@@ -150,6 +192,14 @@ TWR: Final = Cell(Sheet.LISTS, "B", 23)
 MAX_DRAWDOWN: Final = Cell(Sheet.LISTS, "B", 24)
 USDKRW: Final = Cell(Sheet.LISTS, "B", 25)
 MONTHS: Final = Area(Sheet.LISTS, "S", 5, "V", 16)  # last 12 months: month, in, realised, income
+
+
+class Month:
+    """The month table's columns (`MONTHS`); the dashboard charts the last three."""
+
+    MONTH, NET_IN, REALIZED, INCOME = "S", "T", "U", "V"
+
+
 RANK_ROW: Final = Area(Sheet.LISTS, "R", 5, "R", 14)  # the holdings row of the k-th largest
 
 # In-cell chart options (SPARKLINE's last argument), stacked from L5 with a gap row.
@@ -181,6 +231,20 @@ SPARK: Final = _spark_areas()
 RECORD: Final = Area(Sheet.PERFORMANCE, "B", 47, "D", 546)  # day, total, net deposits
 
 
+class Rec:
+    """The asset record's columns: the script writes `RECORD` (B:D), the sheet computes the rest;
+    the lists sheet's core values read the index and the drawdown."""
+
+    DAY, TOTAL, NET_IN = (get_column_letter(column_index_from_string(RECORD.first_col) + i)
+                          for i in range(3))  # fmt: skip
+    GAIN, PERIOD, INDEX, PEAK, DRAWDOWN, MEMO = "E", "F", "G", "H", "I", "J"
+
+
+def nth(first: str, col: str) -> int:
+    """`col`'s place in a range that starts at column `first` (1 for `first`), for VLOOKUP."""
+    return column_index_from_string(col) - column_index_from_string(first) + 1
+
+
 def trades(col: str) -> str:
     """Column `col` of the trades calculation sheet, from its first data row on."""
     return column(Sheet.TRADES, col, TRADE_FIRST_ROW)
@@ -198,9 +262,26 @@ def record(col: str) -> str:
     )
 
 
+# ---- Rebalance: the cards and the per-code verdicts the dashboard reads
+RB_VERDICT: Final = Area(Sheet.REBALANCE, "J", 23, "J", 72)  # 50 codes, ticker-table order
+RB_TARGET_SUM: Final = Cell(Sheet.REBALANCE, "B", 4)
+RB_FURTHEST: Final = Cell(Sheet.REBALANCE, "G", 4)  # the code furthest from its target
+RB_FURTHEST_GAP: Final = Cell(Sheet.REBALANCE, "G", 5)
+RB_TOLERANCE: Final = Cell(Sheet.REBALANCE, "M", 4)
+RB_LAST_ROW: Final = RB_VERDICT.last_row + 1  # the footnote; the finalize step trims below it
+
 # ---- Dashboard and dividends cells the app reads
 WARNING: Final = Cell(Sheet.DASHBOARD, "B", 2)
 SIGNALS: Final = Area(Sheet.DASHBOARD, "B", 15, "D", 20)
 PARTS: Final = Area(Sheet.DASHBOARD, "B", 38, "D", 41)
 DIV_YTD: Final = Cell(Sheet.DIVIDENDS, "B", 4)
 DIV_TTM: Final = Cell(Sheet.DIVIDENDS, "C", 4)
+DASH_LAST_ROW: Final = PARTS.last_row + 1  # the parts' total; the finalize step trims below it
+DIV_PAYERS: Final = Area(Sheet.DIVIDENDS, "B", 15, "U", 29)  # 15 codes, largest income first
+DIV_LAST_ROW: Final = DIV_PAYERS.last_row + 2  # interest row, then the footnote
+HV_HELD: Final = Area(Sheet.HOLDINGS_VIEW, "B", 9, "N", 48)  # 40 held codes, largest first
+HV_CLOSED: Final = Area(Sheet.HOLDINGS_VIEW, "B", 53, "N", 62)  # 10 codes sold out
+HV_LAST_ROW: Final = HV_CLOSED.last_row
+CV_TREND_FIRST: Final = 28  # the currency view's rate trends, one row per foreign currency
+CV_LAST_ROW: Final = CV_TREND_FIRST + CURRENCY_LIST.rows - 2  # less KRW, less one
+GD_LAST_ROW: Final = 68  # the guide's last line; its Apps Script sections are not ported
