@@ -235,7 +235,8 @@ class Rec:
     """The asset record's columns: the script writes `RECORD` (B:D), the sheet computes the rest;
     the lists sheet's core values read the index and the drawdown."""
 
-    DAY, TOTAL, NET_IN = "B", "C", "D"
+    DAY, TOTAL, NET_IN = (get_column_letter(column_index_from_string(RECORD.first_col) + i)
+                          for i in range(3))  # fmt: skip
     GAIN, PERIOD, INDEX, PEAK, DRAWDOWN, MEMO = "E", "F", "G", "H", "I", "J"
 
 
