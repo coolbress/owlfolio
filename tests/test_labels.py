@@ -1,0 +1,39 @@
+"""The shared label table is complete and keeps the old builder's words."""
+
+from __future__ import annotations
+
+from owlfolio.sheet import labels
+from owlfolio.sheet.labels import Sheet
+from owlfolio.trades import Kind
+
+
+def test_every_sheet_and_kind_has_one_distinct_name() -> None:
+    assert set(labels.SHEET_NAMES) == set(Sheet)
+    assert len(set(labels.SHEET_NAMES.values())) == len(Sheet)
+    assert set(labels.KIND_NAMES) == set(Kind)
+    assert len(set(labels.KIND_NAMES.values())) == len(Kind)
+
+
+def test_sheet_order_is_the_workbook_order() -> None:
+    assert [labels.sheet_name(s) for s in Sheet] == [
+        "대시보드", "입력", "보유종목", "통화·환전", "배당", "리밸런싱", "성과", "사용법",
+        "검증", "거래 계산", "보유 계산", "통화 계산", "환율과 목록",
+    ]  # fmt: skip
+
+
+def test_kind_order_is_the_drop_down_order() -> None:
+    assert [labels.kind_name(k) for k in Kind] == [
+        "입금", "출금", "매수", "매도", "배당", "이자", "환전(원→외화)", "환전(외화→원)", "분할",
+    ]  # fmt: skip
+
+
+def test_no_label_contains_a_quote() -> None:
+    """A quote would need escaping inside formulas and sheet prefixes."""
+    words = [
+        *labels.SHEET_NAMES.values(),
+        *labels.KIND_NAMES.values(),
+        *labels.ASSET_CLASSES,
+        labels.YES,
+        labels.NO,
+    ]
+    assert not [w for w in words if "'" in w or '"' in w]
