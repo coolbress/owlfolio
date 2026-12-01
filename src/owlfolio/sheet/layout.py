@@ -77,6 +77,7 @@ GOAL: Final = Cell(Sheet.INPUT, "AA", 5)  # target assets (won)
 CONTRIBUTION: Final = Cell(Sheet.INPUT, "AA", 6)  # next amount to put in (won)
 MANUAL_FX: Final = Area(Sheet.INPUT, "Z", 9, "AA", 13)  # "<CUR> 수동 환율" and its rate
 MANUAL_USD: Final = Cell(Sheet.INPUT, "AA", 9)
+MANUAL_PRICE_COL: Final = "W"  # the ticker table's manual price, row for row with holdings
 
 # ---- Holdings calculation: one row per code, in first-appearance order
 HOLDING_FIRST_ROW: Final = 5
@@ -85,6 +86,25 @@ HOLDING_LAST_ROW: Final = HOLDING_FIRST_ROW + HOLDING_SLOTS - 1
 HOLDING_READ: Final = Area(Sheet.HOLDINGS, "A", HOLDING_FIRST_ROW, "AL", HOLDING_LAST_ROW)  # app
 HOLDING_LIVE: Final = "AF"  # live price; AG saved price, AH saved day, AI saved code
 HOLDING_SAVED: Final = Area(Sheet.HOLDINGS, "AG", HOLDING_FIRST_ROW, "AI", HOLDING_LAST_ROW)
+
+
+class Hold:
+    """The holdings sheet's columns, one code per row; the views and the app read them."""
+
+    # fmt: off
+    CODE, NAME, CUR, CLASS, MANUAL = "A", "B", "C", "D", "E"
+    QTY, AVG, PRICE, CHANGE, POS52 = "F", "G", "H", "I", "J"
+    COST, VALUE, PL, RET, RATE = "K", "L", "M", "N", "O"
+    COST_KRW, VALUE_KRW, PL_KRW, RET_KRW = "P", "Q", "R", "S"
+    VALUE_USD, WEIGHT, TODAY_KRW, REALIZED, DIV = "T", "U", "W", "X", "Y"
+    TOTAL_PL, VALUE_RANK, LOW52, HIGH52, QUOTE = "Z", "AB", "AC", "AD", "AE"
+    LIVE = HOLDING_LIVE
+    SAVED, SAVED_DAY, SAVED_CODE = "AG", "AH", HOLDING_SAVED.last_col
+    USING_SAVED, DIV12, DIV_RANK, PL_RANK = "AJ", "AL", "AM", "AN"
+    HELD_ORDER, CLOSED_ORDER, GF_NAME, GF_CUR = "AO", "AP", "AQ", "AR"
+    NAME_SET, CLASS_SET, CUR_SET, ROW = "AS", "AT", "AU", "BA"
+    # fmt: on
+
 
 # ---- Currency calculation: one row per currency, KRW first
 CURRENCY_FIRST_ROW: Final = 5
