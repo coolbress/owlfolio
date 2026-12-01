@@ -83,8 +83,10 @@ def build(ctx: Build) -> None:
         put(ws, f"A{layout.CURRENCY_LIST.first_row + i}", cur, kind="help")
     for i, kind in enumerate(Kind):
         put(ws, f"H{layout.KIND_LIST.first_row + i}", kind_name(kind), kind="help")
-    put(ws, "F5", f'=IFERROR(UNIQUE(FILTER({tc("B")},{tc("B")}<>"")),)', kind="help")
-    put(ws, "J5", f'=IFERROR(UNIQUE(FILTER({hc("D")},{hc("D")}<>"")),)', kind="help")
+    accounts = f"{layout.ACCOUNT_LIST.first_col}{layout.ACCOUNT_LIST.first_row}"
+    put(ws, accounts, f'=IFERROR(UNIQUE(FILTER({tc("B")},{tc("B")}<>"")),)', kind="help")
+    classes = f'=IFERROR(UNIQUE(FILTER({hc("D")},{hc("D")}<>"")),)'
+    put(ws, layout.CLASS_LIST.a1, classes, kind="help")
 
     deposit, fx_buy = kind_name(Kind.DEPOSIT), kind_name(Kind.FX_BUY)
     track = layout.TRACK_CASH

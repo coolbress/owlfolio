@@ -100,6 +100,7 @@ FX_GAIN_OPEN: Final = Cell(Sheet.CURRENCIES, "J", 3)  # unrealised FX gain on fo
 # ---- Lists and core values ("환율과 목록")
 CURRENCY_LIST: Final = Area(Sheet.LISTS, "A", 5, "A", 10)
 ACCOUNT_LIST: Final = Area(Sheet.LISTS, "F", 5, "F", 14)  # the app reads ten
+CLASS_LIST: Final = Cell(Sheet.LISTS, "J", 5)  # asset classes spill down; the dashboard reads
 KIND_LIST: Final = Area(Sheet.LISTS, "H", 5, "H", 13)
 CORE: Final = Area(Sheet.LISTS, "B", 14, "B", 25)  # the app reads the whole column
 TRACK_CASH: Final = Cell(Sheet.LISTS, "B", 14)  # 예 / 아니오
