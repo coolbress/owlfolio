@@ -94,6 +94,25 @@ substance.
   exist: each time, an "epoch" counter goes up, and only buys of the same
   epoch are summed. The foreign cash won cost uses the same method.
 
+## Where the reference model is narrower than the sheet
+
+`owlfolio.reference` is a port of the prototype's `check.py`, kept as it was;
+it covers what the sample trades exercise. On these inputs it differs from the
+rules above, and the sheet follows the rules:
+
+- A trade with a code takes its currency from the code alone (`KRX:` or
+  `KOSDAQ:` is won, anything else dollars); a currency written on the row is
+  ignored.
+- A bare six-digit code is not turned into `KRX:` plus the code, so it is
+  read as a dollar code and kept apart from the `KRX:` form.
+- A sale of a code never bought raises `KeyError` instead of being counted
+  with a warning.
+- A split of a foreign code with no rate written and no foreign cash held
+  raises `ValueError`, although a split moves no money.
+
+None of these occurs in the sample trades. Bringing the model in line is a
+change of its own, after the port.
+
 ## What breaks on import into Google Sheets
 
 Found while building the prototype:
