@@ -427,6 +427,31 @@ CURRENCY_VIEW_TREND_HEADS: tuple[tuple[str, str], ...] = (
 )  # fmt: skip
 
 
+#: The check sheet's own words.
+CHECK: dict[str, str] = {
+    "title": "검증",
+    "sub": "예시 거래를 파이썬으로 따로 계산한 값과 시트 수식의 값을 견줍니다. 모두 '일치' 여야 "
+    "합니다. 예시 거래를 고치면 맞지 않게 됩니다.",
+    "match": "일치",
+    "differ": "다름",
+    "missing": "없음",
+    "all_match": "모두 일치 ({n}개)",
+    "some_differ": "다른 항목 ",
+    "count": "개",
+    "net_in": "넣은 돈 (원)",
+    "realized": "실현손익 합계 (원)",
+    "income": "배당·이자 합계 (원)",
+    "tax": "뗀 세금 합계 (원)",
+    "fx_gain": "실현 환차익 합계 (원)",
+    "cash": "현금 {cur}",
+    "fx_cost": "외화 현금 원가 {cur} (원)",
+    "qty": "{code} 수량",
+    "cost": "{code} 원가",
+    "cost_krw": "{code} 원가 (원)",
+}
+CHECK_HEADS: tuple[str, ...] = ("항목", "따로 계산한 값", "시트의 값", "판정")
+
+
 #: The rebalance sheet's own words.
 REBALANCE: dict[str, str] = {
     "bar": "REBALANCE  리밸런싱",

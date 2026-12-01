@@ -1,0 +1,88 @@
+"""The check sheet ("검증"), in the sample build only.
+
+It sets the values `owlfolio.reference` computes for the sample trades beside
+the values the sheet's formulas give, and says whether each pair matches. Only
+quantities the trades alone decide are compared, nothing that depends on
+today's prices or rates. Once imported, the line under the title should read
+that every item matches.
+"""
+
+from __future__ import annotations
+
+from openpyxl.styles import Border
+
+from ... import reference, sample
+from .. import layout, style
+from ..context import Build
+from ..labels import CHECK, CHECK_HEADS, Sheet, sheet_name
+from ..layout import Cur, Hold, Tx
+from ..refs import down, sheet
+from ..style import ACCENT
+
+t = CHECK
+FIRST = 5
+NUMBER = "#,##0.00"
+
+
+def _items() -> list[tuple[str, float, str]]:
+    """(label, the reference model's value, the sheet's formula), in the old order."""
+    tc, hc = layout.trades, layout.holdings
+    cur_sheet = sheet(sheet_name(Sheet.CURRENCIES))
+    missing = t["missing"]
+
+    def held(code: str, col: str) -> str:
+        return f'=IFERROR(INDEX({hc(col)},MATCH("{code}",{hc(Hold.CODE)},0)),"{missing}")'
+
+    def per_currency(cur: str, col: str) -> str:
+        rows = down(col, layout.CURRENCY_FIRST_ROW, cur_sheet)
+        codes = down(Cur.CODE, layout.CURRENCY_FIRST_ROW, cur_sheet)
+        return f'=IFERROR(INDEX({rows},MATCH("{cur}",{codes},0)),"{missing}")'
+
+    out = reference.calculate(sample.TRADES)
+    totals = out.totals
+    items: list[tuple[str, float, str]] = [
+        (t["net_in"], totals.net_in, f"={layout.NET_IN.ref()}"),
+        (t["realized"], totals.realized, f"=SUM({tc(Tx.REALIZED_KRW)})"),
+        (t["income"], totals.income, f"=SUM({tc(Tx.INCOME_KRW)})"),
+        (t["tax"], totals.tax, f"=SUM({tc(Tx.TAX)})"),
+        (t["fx_gain"], totals.fx_gain, f"=SUM({tc(Tx.FX_GAIN)})"),
+    ]
+    for cur in sorted(out.cash):
+        items.append((t["cash"].format(cur=cur), out.cash[cur], per_currency(cur, Cur.CASH)))
+    for cur, pool in sorted(out.pools.items()):
+        if cur != "KRW":
+            formula = f'=SUMIFS({tc(Tx.FX_COST_CHANGE)},{tc(Tx.CUR)},"{cur}")'
+            items.append((t["fx_cost"].format(cur=cur), pool.basis_krw, formula))
+    for code, position in out.positions.items():
+        items += [
+            (t["qty"].format(code=code), position.quantity, held(code, Hold.QTY)),
+            (t["cost"].format(code=code), position.cost, held(code, Hold.COST)),
+            (t["cost_krw"].format(code=code), position.cost_krw, held(code, Hold.COST_KRW)),
+        ]
+    return items
+
+
+def build(ctx: Build) -> None:
+    if not ctx.sample:
+        return
+    ws = ctx[Sheet.CHECK]
+    style.paint(ws, 40, 8)
+    style.title(ws, t["title"], t["sub"])
+    style.header(ws, 4, 1, CHECK_HEADS)
+    items = _items()
+    match, differ = t["match"], t["differ"]
+    for i, (label, expected, formula) in enumerate(items):
+        r = FIRST + i
+        style.put(ws, f"A{r}", label)
+        style.put(ws, f"B{r}", round(expected, 4), NUMBER)
+        style.put(ws, f"C{r}", formula, NUMBER)
+        verdict = f'=IF(ISNUMBER(C{r}),IF(ABS(B{r}-C{r})<0.5,"{match}","{differ}"),"{differ}")'
+        style.put(ws, f"D{r}", verdict, align="center", bold=True)
+    last, n = FIRST + len(items) - 1, len(items)
+    verdicts = f"D{FIRST}:D{last}"
+    summary = (f'=IF(COUNTIF({verdicts},"{match}")={n},"{t["all_match"].format(n=n)}",'
+               f'"{t["some_differ"]}"&COUNTIF({verdicts},"{differ}")&"{t["count"]}")')  # fmt: skip
+    style.put(ws, "A2", summary, kind="plain", bold=True, color=ACCENT, border=Border())
+    rule = style.cell_is("equal", f'"{differ}"', style.warn_font(), style.fill(style.WARN))
+    ws.conditional_formatting.add(verdicts, rule)
+    style.widths(ws, [34, 20, 20, 10])
