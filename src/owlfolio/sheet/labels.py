@@ -130,6 +130,47 @@ CURRENCY_CALC_HEADS: dict[str, str] = {
 }  # fmt: skip
 
 
+#: The input sheet's own words.
+INPUT: dict[str, str] = {
+    "title": "입력",
+    "sub": "적는 곳은 이 시트 하나입니다. 구분을 고르면 적어야 할 빈칸은 밝게, 안 적는 칸은 "
+    "어둡게 바뀝니다. 오른쪽으로 가면 ② 종목(자동으로 채워짐), ③ 설정이 있습니다.",
+    "trades": "① 거래 (날짜 순서대로 한 줄씩)",
+    "check": "자동 확인",
+    "rows_note": "여기까지 {rows}줄을 꾸며 두었습니다. 더 필요하면 아래에 줄을 추가하면 되고, "
+    "계산은 줄 수와 상관없이 됩니다.",
+    "need_date": "날짜 필요",
+    "date_order": "날짜가 위 줄보다 이릅니다",
+    "need_code": "종목코드 필요",
+    "need_qty": "수량 필요",
+    "no_qty": "수량 칸은 비웁니다",
+    "rate_in_price": "환율을 단가 칸에",
+    "amount_in_price": "금액을 단가 칸에",
+    "need_price": "단가 필요",
+    "short": "보유수량 부족",
+    "retry": "다시 적어 주세요",
+    "date_error": "날짜를 2026-01-05 처럼 적습니다.",
+    "number_error": "0 이상의 숫자를 적습니다.",
+    "tickers": "② 종목 (거래에 적으면 자동으로 올라옵니다. 목표 비중만 적으면 됩니다)",
+    "no_quote": "시세 없음: 수동 현재가 적기",
+    "settings": "③ 설정 (원할 때만)",
+    "goal": "목표 자산 (원)",
+    "contribution": "이번에 넣을 금액 (원)",
+    "manual_fx": "구글 환율이 안 나올 때만",
+}
+INPUT_TRADE_HEADS: tuple[str, ...] = (
+    "날짜", "계좌", "구분", "종목코드\n(주식 거래만)", "종목명\n(선택, 처음 한 번)",
+    "자산군\n(선택, 처음 한 번)", "통화\n(입출금·환전)", "수량\n(환전은 외화 금액)",
+    "단가\n(환전은 환율,\n입출금·배당은 금액)", "수수료·세금", "거래 환율\n(선택)", "메모",
+    "종목명", "정산금액\n(원)", "실현손익\n(원)", "확인",
+)  # fmt: skip
+INPUT_TICKER_HEADS: tuple[str, ...] = (
+    "종목코드", "종목명", "통화", "자산군", "목표 비중\n(선택)",
+    "수동 현재가\n(시세 없을 때)", "확인",
+)  # fmt: skip
+INPUT_SETTINGS_HEADS: tuple[str, ...] = ("항목", "값")
+
+
 #: The lists sheet's own words.
 LISTS: dict[str, str] = {
     "title": "환율과 목록",

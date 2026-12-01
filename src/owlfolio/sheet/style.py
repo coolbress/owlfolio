@@ -34,6 +34,8 @@ INPUT_FG = "7CC4FF"
 UP = "FF433D"  # a rise is red
 DOWN = "4C8DFF"  # a fall is blue
 WARN = "8E1B16"
+DIM_FG, DIM_BG = "3A3A3A", "050505"  # an input cell the row's type does not use
+NEED_BG = "4A3600"  # an input cell the row's type needs and is empty
 PALETTE = (
     "FFA028", "4AF6C3", "4C8DFF", "FF433D", "C792EA", "EDEDED",
     "8C8C8C", "B36B00", "2E9C7E", "2E5FB3", "993D3A",

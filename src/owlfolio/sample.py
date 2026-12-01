@@ -51,3 +51,6 @@ NAMES: dict[str, str] = {
 #: Target weights, in the order the codes first appear in the trades
 #: (Samsung, AAPL, NVDA, SK hynix, SCHD, QQQ).
 TARGETS: tuple[float, ...] = (0.25, 0.15, 0.15, 0.15, 0.15, 0.10)
+
+#: The settings table's two values: the goal and the next contribution, in won.
+GOAL, NEXT_CONTRIBUTION = 50000000, 1000000
