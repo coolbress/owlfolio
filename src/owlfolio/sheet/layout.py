@@ -78,6 +78,19 @@ CONTRIBUTION: Final = Cell(Sheet.INPUT, "AA", 6)  # next amount to put in (won)
 MANUAL_FX: Final = Area(Sheet.INPUT, "Z", 9, "AA", 13)  # "<CUR> 수동 환율" and its rate
 MANUAL_USD: Final = Cell(Sheet.INPUT, "AA", 9)
 MANUAL_PRICE_COL: Final = "W"  # the ticker table's manual price, row for row with holdings
+SETTINGS_LABEL_COL: Final = "Z"  # beside GOAL, CONTRIBUTION and MANUAL_FX's rates
+
+
+class Tick:
+    """The input sheet's ticker table, row for row with the holdings sheet."""
+
+    CODE, NAME, CUR, CLASS, TARGET, MANUAL, CHECK = "R", "S", "T", "U", "V", MANUAL_PRICE_COL, "X"
+
+
+class Check:
+    """The input sheet's automatic check columns beside each trade."""
+
+    NAME, NET_KRW, REALIZED_KRW, MESSAGE = "M", "N", "O", "P"
 
 
 class In:
