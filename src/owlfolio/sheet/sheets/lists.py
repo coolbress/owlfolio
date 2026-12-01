@@ -1,0 +1,125 @@
+"""The hidden lists sheet ("환율과 목록"): shared lists, chart options, core values.
+
+The core values (`layout.CORE`, B14:B25) are computed here once and read by
+the dashboard, the performance sheet and the scripts.
+"""
+
+from __future__ import annotations
+
+from ...trades import Kind
+from .. import layout
+from ..context import Build
+from ..labels import CURRENCIES, LISTS, NO, YES, Sheet, kind_name
+from ..style import F_FX, F_KRW, heads, paint, put, title
+
+SIGNED_PCT = "+0.0%;-0.0%;0.0%"
+
+
+def tc(col: str) -> str:
+    return layout.column(Sheet.TRADES, col, layout.TRADE_FIRST_ROW)
+
+
+def hc(col: str) -> str:
+    return layout.column(Sheet.HOLDINGS, col, layout.HOLDING_FIRST_ROW)
+
+
+def _bench(tick: str) -> str:
+    """The index's change since the first trade day."""
+    day = f"${layout.FIRST_DAY.col}${layout.FIRST_DAY.row}"
+    return (
+        f'IF({day}="","",IFERROR(GOOGLEFINANCE("{tick}","price")/'
+        f'INDEX(GOOGLEFINANCE("{tick}","close",{day},{day}+7),2,2)-1,""))'
+    )
+
+
+def _core(t: dict[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
+    total, rec_g, rec_i = layout.TOTAL_KRW.ref(), layout.record("G"), layout.record("I")
+    return [
+        (layout.TOTAL, t["total"], f"={total}", F_KRW),
+        (layout.NET_IN, t["net_in"], f"=-SUM({tc('W')})", F_KRW),
+        (
+            layout.XIRR,
+            t["xirr"],
+            f'=IFERROR(XIRR(VSTACK({tc("W")},{total}),VSTACK({tc("AO")},TODAY())),"")',
+            SIGNED_PCT,
+        ),
+        (layout.SP500, t["sp500"], "=" + _bench("INDEXSP:.INX"), SIGNED_PCT),
+        (layout.KOSPI, t["kospi"], "=" + _bench("KRX:KOSPI"), SIGNED_PCT),
+        (
+            layout.FROM_PEAK,
+            t["from_peak"],
+            f'=IF(COUNT({rec_i})=0,"",INDEX({rec_i},COUNT({rec_i})))',
+            SIGNED_PCT,
+        ),
+        (
+            layout.FIRST_DAY,
+            t["first_day"],
+            f'=IF(COUNT({tc("A")})=0,"",MIN({tc("A")}))',
+            "yyyy-mm-dd",
+        ),
+        (
+            layout.TWR,
+            t["twr"],
+            f'=IF(COUNT({rec_g})=0,"",INDEX({rec_g},COUNT({rec_g}))-1)',
+            SIGNED_PCT,
+        ),
+        (
+            layout.MAX_DRAWDOWN,
+            t["max_drawdown"],
+            f'=IF(COUNT({rec_i})=0,"",MIN({rec_i}))',
+            SIGNED_PCT,
+        ),
+    ]
+
+
+def build(ctx: Build) -> None:
+    ws, t = ctx[Sheet.LISTS], LISTS
+    paint(ws, 60, 20)
+    title(ws, t["title"], t["sub"])
+    columns = {"A": "h_currency", "F": "h_account", "H": "h_kind", "J": "h_class",
+               "L": "h_option", "M": "h_value", "Q": "h_rank", "R": "h_rank_row"}  # fmt: skip
+    heads(ws, {col: t[key] for col, key in columns.items()})
+    for i, cur in enumerate(CURRENCIES):
+        put(ws, f"A{layout.CURRENCY_LIST.first_row + i}", cur, kind="help")
+    for i, kind in enumerate(Kind):
+        put(ws, f"H{layout.KIND_LIST.first_row + i}", kind_name(kind), kind="help")
+    accounts = f"{layout.ACCOUNT_LIST.first_col}{layout.ACCOUNT_LIST.first_row}"
+    put(ws, accounts, f'=IFERROR(UNIQUE(FILTER({tc("B")},{tc("B")}<>"")),)', kind="help")
+    classes = f'=IFERROR(UNIQUE(FILTER({hc("D")},{hc("D")}<>"")),)'
+    put(ws, layout.CLASS_LIST.a1, classes, kind="help")
+
+    deposit, fx_buy = kind_name(Kind.DEPOSIT), kind_name(Kind.FX_BUY)
+    track = layout.TRACK_CASH
+    put(ws, f"A{track.row}", t["track_cash"], kind="help", bold=True)
+    put(ws, track.a1, f'=IF(COUNTIF({tc("C")},"{deposit}")+COUNTIF({tc("C")},"{fx_buy}")>0,'
+                      f'"{YES}","{NO}")', kind="help")  # fmt: skip
+    usd, fx = layout.USDKRW, layout.column(Sheet.CURRENCIES, "A", layout.CURRENCY_FIRST_ROW, "E")
+    manual = layout.MANUAL_USD.ref()
+    put(ws, f"A{usd.row}", "USD/KRW", kind="help", bold=True)
+    put(ws, usd.a1, f'=IF({manual}<>"",{manual},IFERROR(GOOGLEFINANCE("CURRENCY:USDKRW"),'
+                    f'IFERROR(VLOOKUP("USD",{fx},5,FALSE),0)))', F_FX, kind="help")  # fmt: skip
+    for cell, label, formula, fmt in _core(t):
+        put(ws, f"A{cell.row}", label, kind="help")
+        put(ws, cell.a1, formula, fmt, bold=True)
+
+    for name, options in layout.SPARK_OPTIONS:
+        for i, (key, value) in enumerate(options):
+            row = layout.SPARK[name].first_row + i
+            put(ws, f"L{row}", key, kind="help")
+            put(ws, f"M{row}", value, kind="help")
+    for k in range(1, layout.RANK_ROW.rows + 1):
+        row = layout.RANK_ROW.first_row + k - 1
+        put(ws, f"Q{row}", k, kind="help", align="center")
+        put(ws, f"R{row}", f"=IFERROR(MATCH({k},{hc('AB')},0),0)", "0", kind="help")
+
+    heads(ws, {"S": t["h_month"], "T": t["h_in"], "U": t["h_realized"], "V": t["h_income"]})
+    withdrawal = kind_name(Kind.WITHDRAWAL)
+    for k in range(1, layout.MONTHS.rows + 1):
+        row = layout.MONTHS.first_row + k - 1
+        key = f"$S{row}"
+        put(ws, f"S{row}", f'=TEXT(EDATE(TODAY(),{k - 12}),"yyyy-mm")', kind="help")
+        inflow = f'SUMIFS({tc("P")},{tc("AA")},{key},{tc("C")},"{deposit}")'
+        outflow = f'SUMIFS({tc("P")},{tc("AA")},{key},{tc("C")},"{withdrawal}")'
+        put(ws, f"T{row}", f"={inflow}-{outflow}", F_KRW, kind="help")
+        put(ws, f"U{row}", f"=SUMIFS({tc('T')},{tc('AA')},{key})", F_KRW, kind="help")
+        put(ws, f"V{row}", f"=SUMIFS({tc('U')},{tc('AA')},{key})", F_KRW, kind="help")
