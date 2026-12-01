@@ -17,9 +17,12 @@ import argparse
 import json
 import logging
 import sys
+import tempfile
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
+
+from openpyxl import Workbook
 
 from .sheet.workbook import build_workbook
 
@@ -77,12 +80,28 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
     configure()
+    log = logging.getLogger(__package__)
     wb = build_workbook(sample=args.sample)
-    wb.save(args.out)
-    logging.getLogger(__package__).info(
+    try:
+        save(wb, args.out)
+    except OSError as error:
+        log.error("could not write", extra={"out": str(args.out), "error": str(error)})
+        raise SystemExit(1) from None
+    log.info(
         "built", extra={"out": str(args.out), "sample": args.sample, "sheets": len(wb.worksheets)}
     )
     print(args.out)
+
+
+def save(wb: Workbook, out: Path) -> None:
+    """Write beside `out`, then move into place: a failed write leaves `out` as it was."""
+    with tempfile.NamedTemporaryFile(dir=out.parent, suffix=".xlsx", delete=False) as tmp:
+        partial = Path(tmp.name)
+    try:
+        wb.save(partial)
+        partial.replace(out)
+    finally:
+        partial.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
