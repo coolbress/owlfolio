@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Literal
 
 from openpyxl.styles import Alignment, Font
-from openpyxl.utils import get_column_letter
+from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.dimensions import ColumnDimension
 from openpyxl.worksheet.worksheet import Worksheet
@@ -49,6 +49,19 @@ CHECK_FORMATS = ((Check.NAME, None), (Check.NET_KRW, F_KRW),
 
 def k(kind: Kind) -> str:
     return kind_name(kind)
+
+
+#: The trade columns a person writes, in order (`layout.TRADE_COLS`).
+TRADE_INPUTS = (In.DAY, In.ACCOUNT, In.KIND, In.CODE, In.NAME, In.CLASS, In.CUR, In.QTY,
+                In.PRICE, In.FEE, In.RATE, In.MEMO)  # fmt: skip
+#: Where each field of a sample `Trade` goes (name and class are written apart).
+SAMPLE_COLS = (In.DAY, In.ACCOUNT, In.KIND, In.CODE, In.CUR, In.QTY, In.PRICE, In.FEE,
+               In.RATE, In.MEMO)  # fmt: skip
+
+
+def rows(col: str, last_col: str | None = None) -> str:
+    """The styled trade rows of `col` (to `last_col`), as a plain range."""
+    return f"{col}{FIRST}:{last_col or col}{LAST}"
 
 
 def box(col: str) -> str:
@@ -106,7 +119,7 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     style.header(ws, 4, 1, INPUT_TRADE_HEADS, height=56)
     centred = {In.KIND, In.CLASS, In.CUR}
     for r in range(FIRST, LAST + 1):
-        for col in "ABCDEFGHIJKL":
+        for col in TRADE_INPUTS:
             c = put(ws, f"{col}{r}", None, FORMATS.get(col), kind="input")
             if col in centred:
                 c.alignment = Alignment(horizontal="center")
@@ -120,25 +133,26 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
         ws[f"{col}{FIRST}"].value = arr(f'IF({when}="",,{tx})')
     ws[f"{Check.MESSAGE}{FIRST}"].value = _check_message()
     style.updown(ws, f"{Check.REALIZED_KRW}{FIRST}:{Check.REALIZED_KRW}{LAST}")
-    rows = INPUT["rows_note"].format(rows=f"{layout.TRADE_ROWS:,}")
-    style.note(ws, f"A{LAST + 1}", rows, bold=False)
-    late = f'AND($A{FIRST + 1}<>"",ISNUMBER($A{FIRST}),$A{FIRST + 1}<$A{FIRST})'
+    styled = INPUT["rows_note"].format(rows=f"{layout.TRADE_ROWS:,}")
+    style.note(ws, f"{In.DAY}{LAST + 1}", styled, bold=False)
+    d = In.DAY
+    late = f'AND(${d}{FIRST + 1}<>"",ISNUMBER(${d}{FIRST}),${d}{FIRST + 1}<${d}{FIRST})'
     ws.conditional_formatting.add(
-        f"A{FIRST + 1}:A{LAST}", style.when(late, style.warn_font(), style.fill(style.WARN))
+        f"{d}{FIRST + 1}:{d}{LAST}", style.when(late, style.warn_font(), style.fill(style.WARN))
     )
     _type_hints(ws)
-    checked(ws, f"A{FIRST}:A{LAST}", "date", "36526", INPUT["date_error"])
-    checked(ws, f"H{FIRST}:K{LAST}", "decimal", "0", INPUT["number_error"])
-    dropdown(ws, f"C{FIRST}:C{LAST}", f"={layout.KIND_LIST.ref()}")
-    dropdown(ws, f"G{FIRST}:G{LAST}", f"={layout.CURRENCY_LIST.ref()}")
-    dropdown(ws, f"F{FIRST}:F{LAST}", '"' + ",".join(ASSET_CLASSES) + '"', strict=False)
+    checked(ws, rows(In.DAY), "date", "36526", INPUT["date_error"])
+    checked(ws, rows(In.QTY, In.RATE), "decimal", "0", INPUT["number_error"])
+    dropdown(ws, rows(In.KIND), f"={layout.KIND_LIST.ref()}")
+    dropdown(ws, rows(In.CUR), f"={layout.CURRENCY_LIST.ref()}")
+    dropdown(ws, rows(In.CLASS), '"' + ",".join(ASSET_CLASSES) + '"', strict=False)
     if ctx.sample:
         seen: set[str] = set()
         for i, t in enumerate(sample.TRADES):
             r = FIRST + i
             values = (t.day, t.account, kind_name(t.kind), t.code, t.currency, t.quantity,
                       t.price, t.fee, t.rate, t.memo)  # fmt: skip
-            for col, value in zip("ABCDGHIJKL", values, strict=True):
+            for col, value in zip(SAMPLE_COLS, values, strict=True):
                 if value is not None:
                     ws[f"{col}{r}"].value = value
             if t.code in sample.NAMES and t.code not in seen:  # a name once, where it first appears
@@ -179,7 +193,7 @@ def _type_hints(ws: Worksheet) -> None:
 
 def _tickers(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, f"{Tick.CODE}3", INPUT["tickers"], INPUT_FG)
-    style.header(ws, 4, 18, INPUT_TICKER_HEADS, height=56)
+    style.header(ws, 4, column_index_from_string(Tick.CODE), INPUT_TICKER_HEADS, height=56)
     for r in range(FIRST, SLOT_LAST + 1):
         for col in (Tick.CODE, Tick.NAME, Tick.CUR, Tick.CLASS):
             centre = "center" if col in (Tick.CUR, Tick.CLASS) else None
@@ -204,7 +218,7 @@ def _tickers(ws: Worksheet, ctx: Build) -> None:
 def _settings(ws: Worksheet, ctx: Build) -> None:
     label = layout.SETTINGS_LABEL_COL
     style.note(ws, f"{label}3", INPUT["settings"], INPUT_FG)
-    style.header(ws, 4, 26, INPUT_SETTINGS_HEADS, height=56)
+    style.header(ws, 4, column_index_from_string(label), INPUT_SETTINGS_HEADS, height=56)
     values = ((layout.GOAL, "goal", sample.GOAL),
               (layout.CONTRIBUTION, "contribution", sample.NEXT_CONTRIBUTION))  # fmt: skip
     for cell, key, value in values:
@@ -219,17 +233,21 @@ def _settings(ws: Worksheet, ctx: Build) -> None:
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.INPUT]
-    style.paint(ws, LAST + 1, 28)
+    edge = column_index_from_string(layout.MANUAL_FX.last_col)  # the last column in use
+    style.paint(ws, LAST + 1, edge + 1)
     style.title(ws, INPUT["title"], INPUT["sub"])
     _trades(ws, ctx)
     _tickers(ws, ctx)
     _settings(ws, ctx)
     style.widths(ws, WIDTHS)
-    ws.freeze_panes = f"A{FIRST}"
-    # Trim to the right only: rows below stay open for more trades.
+    ws.freeze_panes = f"{In.DAY}{FIRST}"
+    # Trim to the right only: two wide dark columns, the rest hidden. Rows below stay
+    # open for more trades.
     ws.sheet_view.showGridLines = False
-    for k_ in (28, 29):
-        ws.column_dimensions[get_column_letter(k_)].width = 255
+    for margin in (edge + 1, edge + 2):
+        ws.column_dimensions[get_column_letter(margin)].width = 255
         for r in range(1, LAST + 2):
-            ws.cell(r, k_).fill = style.fill(style.BG)
-    ws.column_dimensions["AD"] = ColumnDimension(ws, index="AD", min=30, max=16384, hidden=True)
+            ws.cell(r, margin).fill = style.fill(style.BG)
+    rest = get_column_letter(edge + 3)
+    ws.column_dimensions[rest] = ColumnDimension(ws, index=rest, min=edge + 3, max=16384,
+                                                 hidden=True)  # fmt: skip
