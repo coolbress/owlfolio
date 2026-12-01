@@ -17,6 +17,25 @@ validations and the conditional formats identical.
 - `python -m owlfolio.sheet.digest OLD.xlsx NEW.xlsx` compares two whole
   workbooks sheet by sheet.
 
+## Building and comparing
+
+`owlfolio build --out PATH [--sample]` writes the template
+(`owlfolio.sheet.workbook.build_workbook`: every sheet module, then the
+finalize step that hides the calculation sheets and trims the views).
+`tests/test_workbook.py` checks the whole workbook against the prototype's for
+both builds (names, order, visibility, every sheet's digest, the trim, and a
+lint that finds nothing); `tests/test_entry_point.py` runs the command itself.
+
+To compare a build with the prototype's file by hand:
+
+```bash
+uv run owlfolio build --out new.xlsx --sample
+uv run python -m owlfolio.sheet.digest old-sample.xlsx new.xlsx
+```
+
+Every sheet reports `same` except `사용법`, whose difference starts at row 70:
+the exception below.
+
 ## The one deliberate difference: the guide's Apps Script sections
 
 The prototype's guide sheet ("사용법") ended with three sections that only
