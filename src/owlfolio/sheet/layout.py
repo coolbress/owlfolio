@@ -107,7 +107,7 @@ class Cur:
     FX_OPEN = "J"  # unrealised FX gain on the cash left
     BOUGHT, SPENT, AVG_BUY, SOLD, GOT, AVG_SELL = "N", "O", "P", "Q", "R", "S"
     FX_GAIN, NOW, VS_BUY = "T", "U", "V"
-    SAVED, SAVED_CODE = "X", "Y"  # written by the record script
+    SAVED, SAVED_CODE = CURRENCY_SAVED.first_col, CURRENCY_SAVED.last_col  # the script writes
 
 
 # ---- Lists and core values ("환율과 목록")
