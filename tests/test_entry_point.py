@@ -23,7 +23,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
 from openpyxl import load_workbook
+
+from owlfolio.__main__ import main
 
 EXPECTED = Path(__file__).with_name("entry_point.expected")
 
@@ -88,6 +91,20 @@ def test_what_the_command_logs_matches_the_stored_output(tmp_path: Path) -> None
         f"the command's log changed ({', '.join(VARYING)} left out):\n{diff}\n"
         f"If the change is intended, put the new lines in tests/{EXPECTED.name}."
     )
+
+
+def test_main_in_process_builds_and_reports_a_path_it_cannot_write(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The same command run in this process, so coverage sees `__main__`'s lines."""
+    out = tmp_path / "sample.xlsx"
+    main(["build", "--out", str(out), "--sample"])
+    assert capsys.readouterr().out == f"{out}\n"
+    assert len(load_workbook(out).sheetnames) == 13
+    with pytest.raises(SystemExit) as stopped:
+        main(["build", "--out", str(tmp_path / "missing" / "x.xlsx")])
+    assert stopped.value.code == 1
+    assert [p.name for p in tmp_path.iterdir()] == ["sample.xlsx"]
 
 
 def test_help_prints_the_usage_and_logs_nothing() -> None:
