@@ -81,6 +81,8 @@ def test_record_rows() -> None:
         500,
         3,
     )
+    # The columns the sheet names for the script's three are the same three.
+    assert (rec.first_col, rec.last_col) == (layout.Rec.DAY, layout.Rec.NET_IN)
 
 
 def test_every_position_is_defined_once() -> None:

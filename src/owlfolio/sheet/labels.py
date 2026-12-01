@@ -295,6 +295,61 @@ DIVIDENDS: dict[str, str] = {
 }
 
 
+#: The performance sheet's own words.
+PERFORMANCE: dict[str, str] = {
+    "bar": "PERFORMANCE  성과",
+    "bar_right": "넣은 돈과 지금 자산을 견줍니다  ",
+    "net_in": "넣은 돈",
+    "since": " 부터 ",
+    "days": "일",
+    "now": "지금 자산",
+    "in_usd": "달러로 ",
+    "made": "번 돈",
+    "made_fmt": '"수익률 "+0.0%;"수익률 "-0.0%;"수익률 0.0%"',
+    "xirr": "연환산 수익률",
+    "xirr_sub": "입출금 시점 반영",
+    "twr": "시간가중 수익률",
+    "twr_sub": "자산 기록 기준",
+    "sp500": "같은 기간 S&P 500",
+    "kospi": "KOSPI ",
+    "from_peak": "고점 대비",
+    "mdd_wait": "기록이 쌓이면 표시",
+    "mdd": "최대 낙폭 ",
+    "parts": "번 돈은 어디서 왔나",
+    "charts": "자산 기록 그림  ·  기록이 2줄 이상 쌓이면 표시",
+    "item": "항목",
+    "amount": "금액 (원)",
+    "share": "비중",
+    "loss": "손실",
+    "gain": "이익",
+    "unrealized": "평가손익 (들고 있는 종목)",
+    "realized": "실현손익 (판 종목)",
+    "income": "배당·이자",
+    "fx_gain": "환차익 (실현 + 외화 현금)",
+    "sum": "합계",
+    "total_chart": "총자산",
+    "drawdown_chart": "낙폭 (고점에서 얼마나 내려왔나)",
+    "by_year": "연도별  ·  거래에서 계산 (원)",
+    "year": "연도",
+    "all_time": "전체 기간",
+    "by_account": "계좌별  ·  거래에 적은 계좌가 자동으로 올라옵니다 (원)",
+    "account": "계좌",
+    "best": "많이 번 종목  ·  평가 + 실현 + 배당",
+    "worst": "덜 번 종목, 잃은 종목",
+    "code": "종목",
+    "total_pl": "총손익 (원)",
+    "record": "자산 기록  ·  하루 한 줄. 사용법 시트의 자동 기록을 켜면 알아서 쌓입니다",
+}
+#: The by-year and by-account tables' columns: net deposits, buys, sells, realised, income, FX.
+PERFORMANCE_FLOWS: tuple[str, ...] = (
+    "넣은 돈 (입금 - 출금)", "매수", "매도", "실현손익", "배당·이자", "실현 환차익",
+)  # fmt: skip
+PERFORMANCE_RECORD_HEADS: tuple[tuple[str, str], ...] = (
+    ("B", "날짜"), ("C", "총자산 (원)"), ("D", "넣은 돈 (원)"), ("E", "번 돈 (원)"),
+    ("F", "기간 수익률"), ("G", "누적 지수"), ("H", "지수 고점"), ("I", "낙폭"), ("J:N", "메모"),
+)  # fmt: skip
+
+
 #: The rebalance sheet's own words.
 REBALANCE: dict[str, str] = {
     "bar": "REBALANCE  리밸런싱",

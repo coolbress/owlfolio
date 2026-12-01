@@ -10,7 +10,7 @@ from ...trades import Kind
 from .. import layout
 from ..context import Build
 from ..labels import CURRENCIES, LISTS, NO, YES, Sheet, kind_name
-from ..layout import Hold, Month, Tx
+from ..layout import Hold, Month, Rec, Tx
 from ..style import F_FX, F_KRW, heads, paint, put, title
 
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
@@ -29,7 +29,11 @@ def _bench(tick: str) -> str:
 
 
 def _core(t: dict[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
-    total, rec_g, rec_i = layout.TOTAL_KRW.ref(), layout.record("G"), layout.record("I")
+    total, rec_g, rec_i = (
+        layout.TOTAL_KRW.ref(),
+        layout.record(Rec.INDEX),
+        layout.record(Rec.DRAWDOWN),
+    )
     return [
         (layout.TOTAL, t["total"], f"={total}", F_KRW),
         (layout.NET_IN, t["net_in"], f"=-SUM({tc(Tx.FLOW)})", F_KRW),
