@@ -107,6 +107,26 @@ def test_version_prints_the_installed_version() -> None:
     assert done.stderr == ""
 
 
+def test_a_path_that_cannot_be_written_exits_1_with_one_logged_line(tmp_path: Path) -> None:
+    out = tmp_path / "no-such-folder" / "x.xlsx"
+    done = run("build", "--out", str(out))
+    assert done.returncode == 1
+    assert done.stdout == ""
+    assert "Traceback" not in done.stderr
+    logged = records(done)
+    assert [(r["level"], r["message"]) for r in logged] == [("ERROR", "could not write")]
+    assert "no-such-folder" in logged[0]["error"]
+
+
+def test_rebuilding_over_an_existing_file_replaces_it_whole(tmp_path: Path) -> None:
+    out = tmp_path / "template.xlsx"
+    out.write_text("an older file")
+    done = run("build", "--out", str(out))
+    assert done.returncode == 0, done.stderr
+    assert len(load_workbook(out).sheetnames) == 12
+    assert [p.name for p in tmp_path.iterdir()] == ["template.xlsx"]  # no temporary file left
+
+
 def test_build_without_out_exits_2_with_the_usage_on_stderr() -> None:
     done = run("build")
     assert done.returncode == 2
