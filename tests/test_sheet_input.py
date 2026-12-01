@@ -66,7 +66,8 @@ def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
     code = "TRIM($D$5:$D$1004)"
     assert (
         '"날짜 필요",'
-        f'IF(REGEXMATCH({code}&"","^[0-9]{{6}}$"),"KRX:"&{code}&" 처럼 적기",'
+        f'IF(REGEXMATCH({code}&"","^[0-9]{{6}}$"),'
+        f'"KRX:"&{code}&" 처럼 적기 (코스닥은 KOSDAQ:)",'
         'IF((($C$5:$C$1004="매수")'
     ) in formula
 

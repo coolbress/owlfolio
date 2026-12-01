@@ -26,7 +26,6 @@ from ..style import (
     UNDER,
     cell_is,
     paint,
-    updown,
     widths,
 )  # fmt: skip
 from ..ui import Ui
@@ -137,7 +136,6 @@ def _by_class(ui: Ui, total: str, tol: str, targets: str) -> None:
             f'IF(E{r}<0,"{t["short"]}","{t["over"]}")))'
         )
         ui.td(f"N{r}", verdict, align="center", size=9, color=MUTED)  # fmt: skip
-    updown(ui.ws, "E9:E19")
     ui.ws.row_dimensions[20].height = 10
 
 
@@ -169,7 +167,7 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
         ui.td(f"{VERDICT}{r}", f'=IF({off},"",{side})', align="center", color=MUTED)
         ui.td(f"K{r}", f'=IF({off},"",(F{r}-E{r})*{total})', SIGNED, align="right")
         ui.td(f"L{r}", f'=IF({off},"",IF({px}=0,"",K{r}/{px}))', '+#,##0.0;-#,##0.0;"-"',
-              size=9, color=MUTED, align="right")  # fmt: skip
+              size=9, align="right")  # fmt: skip
         ui.td(f"M{r}", f'=IF(OR({off},{new}<=0),"",IF({need}=0,0,P{r}*MIN(1,{new}/{need})))',
               F_KRW, align="right", bold=True)  # fmt: skip
         ui.td(f"N{r}", f'=IF(OR({off},{new}<=0),"",IF({px}=0,"",M{r}/{px}))',
@@ -178,8 +176,6 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
         # money is shared in proportion to it.
         ui.cell(f"P{r}", f"=IF({off},0,MAX(0,F{r}*({total}+{new})-D{r}))", F_KRW, size=8, color=BG)
         ui.cell(f"Q{r}", f"=IF({off},0,ABS(I{r}))", "0.000", size=8, color=BG)
-    updown(ui.ws, f"I{FIRST}:I{LAST}")
-    updown(ui.ws, f"K{FIRST}:L{LAST}")
     for word in (t["buy"], t["sell"]):
         rule = cell_is("equal", f'"{word}"', Font(color=TRADE_CALL, bold=True))
         ui.ws.conditional_formatting.add(layout.RB_VERDICT.a1, rule)

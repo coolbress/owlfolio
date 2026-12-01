@@ -77,6 +77,9 @@ def test_the_guide_teaches_the_us_defaults(tmp_path: Path) -> None:
     assert not any("여섯 자리 숫자는 알아서" in t or "국내는 여섯 자리" in t for t in text)
     assert any("KRX:005930" in t and "KOSDAQ:" in t and "AAPL" in t for t in text)
     assert "오르면 초록, 내리면 빨강입니다. 파란 글씨 칸은 입력 시트에만 있습니다." in text
+    no_price = text[text.index("종목의 현재가가 0 이다") + 1]
+    assert "거래소" in no_price
+    assert "KOSDAQ:" in no_price
 
 
 @pytest.mark.parametrize("kind", KINDS)

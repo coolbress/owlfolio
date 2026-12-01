@@ -93,7 +93,9 @@ its pull request.
   for a bare six-digit code; U matches codes by trim and upper case alone),
   `거래 계산` (D keys codes the same way), `보유 계산` (AE asks Google Finance
   for the code as written, with no `KOSDAQ:` retry; AV matches settings the
-  same way), `환율과 목록` (the colours in the in-cell chart options) and
-  `사용법` (the two example codes and three sentences, inside the rows
+  same way), `환율과 목록` (the colours in the in-cell chart options),
+  `리밸런싱` (the rise and fall conditional formats on E9:E19, I23:I72 and
+  K23:L72 are gone: a gap to a target and an amount to trade are neither) and
+  `사용법` (the two example codes and four sentences, inside the rows
   `old_guide_prefix.json` covers). The rise and fall colours also changed;
   styles are not in the digest.

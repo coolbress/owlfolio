@@ -101,6 +101,17 @@ def test_buy_and_sell_share_the_accent_colour(wb: Workbook) -> None:
     ]
 
 
+def test_gaps_and_trade_amounts_are_not_coloured_as_rises_and_falls(wb: Workbook) -> None:
+    """The owner's call: a gap to a target and an amount to trade keep the text colour."""
+    ws = wb[sheet_name(Sheet.REBALANCE)]
+    first, last = layout.RB_VERDICT.first_row, layout.RB_VERDICT.last_row
+    cells = [f"E{r}" for r in range(9, 20)]
+    cells += [f"{col}{r}" for col in "IKL" for r in range(first, last + 1)]
+    ruled = [at for at in cells if any(at in cf.cells for cf in ws.conditional_formatting)]
+    assert ruled == []
+    assert {ws[at].font.color.rgb[-6:] for at in cells} == {style.TEXT}
+
+
 def test_a_row_with_nothing_to_do_is_dim(wb: Workbook) -> None:
     """A keep verdict matches no rule, so it shows in the cell's own muted, regular font."""
     ws = wb[sheet_name(Sheet.REBALANCE)]
