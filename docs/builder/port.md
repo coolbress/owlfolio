@@ -85,4 +85,7 @@ its pull request.
   but no code), `리밸런싱` (the footer says the codes are in the order they
   first appear in the trades) and `사용법` (the example and per-type tables lose their
   name column, and seven sentences are reworded for the settings table, inside the rows
-  `old_guide_prefix.json` covers).
+  `old_guide_prefix.json` covers). A third change: `입력` (the automatic
+  columns K:N, U, W and X fill from their heading cell in row 4,
+  `=VSTACK("heading",ARRAYFORMULA(...))`, instead of an array formula in
+  row 5, so that sorting the data rows cannot carry a formula away).

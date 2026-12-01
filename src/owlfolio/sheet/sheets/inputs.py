@@ -4,7 +4,8 @@
 settings table (P:T, its check in U), one row per code a person sets something
 for, and beside it the codes found in the trades (W:X), read-only; ③ settings
 (Z:AA). Picking a row's type lights up the cells it needs and dims the ones it
-does not use.
+does not use. The automatic columns (K:N, U, W:X) fill from their heading cell,
+so a sort of the data rows leaves their formulas in place.
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ from ..labels import (
     sheet_name,
 )  # fmt: skip
 from ..layout import Check, Found, Hold, In, Set, Tx
-from ..refs import any_of, arr, normal_code, sheet
+from ..refs import any_of, arr, normal_code, sheet, text
 from ..style import F_FX, F_KRW, F_LOCAL, F_QTY, INPUT_FG, UP, put
 
 FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
@@ -92,6 +93,17 @@ def checked(
     ws.add_data_validation(dv)
 
 
+def headed(ws: Worksheet, col: str, formula: str) -> None:
+    """Put `col`'s array `formula` in its heading cell, under the heading's own text.
+
+    The column fills from the heading row down, so sorting the data rows, even
+    with this column selected, cannot carry the formula away (#34).
+    """
+    cell = ws[f"{col}{FIRST - 1}"]
+    label = '"' + text(str(cell.value)).replace("\n", '"&CHAR(10)&"') + '"'
+    cell.value = f"=VSTACK({label},{formula.removeprefix('=')})"
+
+
 def _check_message() -> str:
     """The first problem with a trade row, as words in its check column."""
     t = INPUT
@@ -145,8 +157,8 @@ def _trade_cells(ws: Worksheet) -> None:
     for col, when, source in ((Check.NAME, code, Tx.NAME), (Check.NET_KRW, kind, Tx.NET_KRW),
                               (Check.REALIZED_KRW, kind, Tx.REALIZED_KRW)):  # fmt: skip
         tx = rows_on(Sheet.TRADES, source, FIRST, LAST)
-        ws[f"{col}{FIRST}"].value = arr(f'IF({when}="",,{tx})')
-    ws[f"{Check.MESSAGE}{FIRST}"].value = _check_message()
+        headed(ws, col, arr(f'IF({when}="",,{tx})'))
+    headed(ws, Check.MESSAGE, _check_message())
     style.updown(ws, f"{Check.REALIZED_KRW}{FIRST}:{Check.REALIZED_KRW}{LAST}")
 
 
@@ -201,7 +213,7 @@ def _tickers(ws: Worksheet, ctx: Build) -> None:
         put(ws, f"{Set.CHECK}{r}", None, color=UP, bold=True)
     classes = f"{Set.CLASS}{FIRST}:{Set.CLASS}{TICKER_LAST}"
     dropdown(ws, classes, '"' + ",".join(ASSET_CLASSES) + '"', strict=False)
-    ws[f"{Set.CHECK}{FIRST}"].value = _setting_check()
+    headed(ws, Set.CHECK, _setting_check())
     if ctx.sample:
         for i, setting in enumerate(sample.SETTINGS):
             for col, value in zip(SETTING_INPUTS, setting, strict=True):
@@ -233,11 +245,9 @@ def _found(ws: Worksheet) -> None:
         put(ws, f"{Found.CODE}{r}", None, bold=True)
         put(ws, f"{Found.CHECK}{r}", None, color=UP, bold=True)
     codes = rows_on(Sheet.HOLDINGS, Hold.CODE, FIRST, SLOT_LAST)
-    ws[f"{Found.CODE}{FIRST}"].value = arr(f'IF({codes}="",,{codes})')
+    headed(ws, Found.CODE, arr(f'IF({codes}="",,{codes})'))
     price = rows_on(Sheet.HOLDINGS, Hold.PRICE, FIRST, SLOT_LAST)
-    ws[f"{Found.CHECK}{FIRST}"].value = arr(
-        f'IF({codes}="",,IF({price}=0,"{INPUT["no_quote"]}",""))'
-    )
+    headed(ws, Found.CHECK, arr(f'IF({codes}="",,IF({price}=0,"{INPUT["no_quote"]}",""))'))
 
 
 def _settings(ws: Worksheet, ctx: Build) -> None:
