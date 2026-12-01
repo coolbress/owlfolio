@@ -10,7 +10,7 @@ from ...trades import Kind
 from .. import layout
 from ..context import Build
 from ..labels import CURRENCIES, LISTS, NO, YES, Sheet, kind_name
-from ..layout import Hold, Tx
+from ..layout import Hold, Month, Tx
 from ..style import F_FX, F_KRW, heads, paint, put, title
 
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
@@ -110,16 +110,18 @@ def build(ctx: Build) -> None:
         put(ws, f"Q{row}", k, kind="help", align="center")
         put(ws, f"R{row}", f"=IFERROR(MATCH({k},{hc(Hold.VALUE_RANK)},0),0)", "0", kind="help")
 
-    heads(ws, {"S": t["h_month"], "T": t["h_in"], "U": t["h_realized"], "V": t["h_income"]})
+    m = Month
+    heads(ws, {m.MONTH: t["h_month"], m.NET_IN: t["h_in"], m.REALIZED: t["h_realized"],
+               m.INCOME: t["h_income"]})  # fmt: skip
     withdrawal = kind_name(Kind.WITHDRAWAL)
     net_krw, month, kind_col = tc(Tx.NET_KRW), tc(Tx.MONTH), tc(Tx.KIND)
     realized, income = tc(Tx.REALIZED_KRW), tc(Tx.INCOME_KRW)
     for k in range(1, layout.MONTHS.rows + 1):
         row = layout.MONTHS.first_row + k - 1
-        key = f"$S{row}"
-        put(ws, f"S{row}", f'=TEXT(EDATE(TODAY(),{k - 12}),"yyyy-mm")', kind="help")
+        key = f"${m.MONTH}{row}"
+        put(ws, f"{m.MONTH}{row}", f'=TEXT(EDATE(TODAY(),{k - 12}),"yyyy-mm")', kind="help")
         inflow = f'SUMIFS({net_krw},{month},{key},{kind_col},"{deposit}")'
         outflow = f'SUMIFS({net_krw},{month},{key},{kind_col},"{withdrawal}")'
-        put(ws, f"T{row}", f"={inflow}-{outflow}", F_KRW, kind="help")
-        put(ws, f"U{row}", f"=SUMIFS({realized},{month},{key})", F_KRW, kind="help")
-        put(ws, f"V{row}", f"=SUMIFS({income},{month},{key})", F_KRW, kind="help")
+        put(ws, f"{m.NET_IN}{row}", f"={inflow}-{outflow}", F_KRW, kind="help")
+        put(ws, f"{m.REALIZED}{row}", f"=SUMIFS({realized},{month},{key})", F_KRW, kind="help")
+        put(ws, f"{m.INCOME}{row}", f"=SUMIFS({income},{month},{key})", F_KRW, kind="help")

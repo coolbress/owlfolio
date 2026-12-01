@@ -192,6 +192,14 @@ TWR: Final = Cell(Sheet.LISTS, "B", 23)
 MAX_DRAWDOWN: Final = Cell(Sheet.LISTS, "B", 24)
 USDKRW: Final = Cell(Sheet.LISTS, "B", 25)
 MONTHS: Final = Area(Sheet.LISTS, "S", 5, "V", 16)  # last 12 months: month, in, realised, income
+
+
+class Month:
+    """The month table's columns (`MONTHS`); the dashboard charts the last three."""
+
+    MONTH, NET_IN, REALIZED, INCOME = "S", "T", "U", "V"
+
+
 RANK_ROW: Final = Area(Sheet.LISTS, "R", 5, "R", 14)  # the holdings row of the k-th largest
 
 # In-cell chart options (SPARKLINE's last argument), stacked from L5 with a gap row.
@@ -221,6 +229,12 @@ SPARK: Final = _spark_areas()
 
 # ---- Performance: the asset record the script appends to
 RECORD: Final = Area(Sheet.PERFORMANCE, "B", 47, "D", 546)  # day, total, net deposits
+
+
+class Rec:
+    """The asset record's columns (`RECORD`), as the record script writes them."""
+
+    DAY, TOTAL, NET_IN = "B", "C", "D"
 
 
 def nth(first: str, col: str) -> int:
