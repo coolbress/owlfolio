@@ -9,7 +9,9 @@ license-files = ["LICENSE"]
 authors = [{ name = "coolbress" }]
 # The package ships `py.typed`: a type checker reads its annotations.
 classifiers = ["Typing :: Typed"]
-dependencies = []
+dependencies = [
+    "openpyxl>=3.1.5",
+]
 
 # The command `pip install` or `uv tool install` puts on PATH. It runs what
 # `python -m owlfolio` runs, and has the distribution's name, which
@@ -32,6 +34,7 @@ dev = [
     "mypy>=1.14",
     "pytest>=8.3",
     "ruff>=0.9",
+    "types-openpyxl>=3.1.5.20261122",
 ]
 
 # Linter and formatter. The configuration is committed; CI runs `ruff check`
