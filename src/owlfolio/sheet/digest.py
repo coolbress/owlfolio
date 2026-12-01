@@ -29,11 +29,15 @@ def _value(v: object) -> str:
     return f"{type(v).__name__}:{v!r}"
 
 
-def lines(ws: Worksheet) -> list[str]:
-    """The sheet's compared content, one fact per line, in a fixed order."""
+def lines(ws: Worksheet, before_row: int | None = None) -> list[str]:
+    """The sheet's compared content, one fact per line, in a fixed order.
+
+    With `before_row`, only the cells above that row count (validations and
+    conditional formats still all do): for a sheet ported in part.
+    """
     out = [
         f"cell {c.coordinate} {_value(c.value)}"
-        for row in ws.iter_rows()
+        for row in ws.iter_rows(max_row=None if before_row is None else before_row - 1)
         for c in row
         if c.value is not None
     ]
@@ -50,9 +54,9 @@ def lines(ws: Worksheet) -> list[str]:
     return out
 
 
-def digest(ws: Worksheet) -> str:
-    """sha256 of the sheet's lines."""
-    return hashlib.sha256("\n".join(lines(ws)).encode()).hexdigest()
+def digest(ws: Worksheet, before_row: int | None = None) -> str:
+    """sha256 of the sheet's lines (above `before_row`, when given)."""
+    return hashlib.sha256("\n".join(lines(ws, before_row)).encode()).hexdigest()
 
 
 def sheets(wb: Workbook) -> list[str]:

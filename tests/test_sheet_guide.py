@@ -1,0 +1,61 @@
+"""The guide sheet ("사용법"): the old builder's guide without its Apps Script sections.
+
+Decided for #5: the three sections that depend on the old Apps Script (turning
+on automatic recording, opening the phone app, the code to paste) are not
+ported, because copying an Apps Script into the sheet leaves the product; the
+app creates the sheet and reads and writes it itself. Everything above them is
+ported unchanged. `data/old_guide_prefix.json` holds the old guide's digest of
+the rows above the first of those sections, made once from the prototype's
+blank and sample output.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+from openpyxl import load_workbook
+from openpyxl.worksheet.worksheet import Worksheet
+
+from old_build import KINDS
+from owlfolio.sheet import layout
+from owlfolio.sheet.context import new_build
+from owlfolio.sheet.digest import digest
+from owlfolio.sheet.labels import Sheet, sheet_name
+from owlfolio.sheet.sheets import guide
+
+PREFIX = json.loads(Path(__file__).with_name("data").joinpath("old_guide_prefix.json").read_text())
+CUT = int(PREFIX["before_row"])
+
+
+def built(kind: str, tmp_path: Path) -> Worksheet:
+    ctx = new_build(sample=kind == "sample")
+    guide.build(ctx)
+    path = tmp_path / f"{kind}.xlsx"
+    ctx.wb.save(path)
+    ws = load_workbook(path)[sheet_name(Sheet.GUIDE)]
+    assert isinstance(ws, Worksheet)
+    return ws
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_guide_above_the_apps_script_sections_equals_the_old_build(
+    kind: str, tmp_path: Path
+) -> None:
+    ws = built(kind, tmp_path)
+    assert digest(ws, CUT) == PREFIX[kind]
+
+
+def test_the_last_line_is_where_layout_says(tmp_path: Path) -> None:
+    """The finalize step trims below layout.GD_LAST_ROW."""
+    ws = built("blank", tmp_path)
+    rows = [c.row for row in ws.iter_rows() for c in row if c.value is not None]
+    assert max(rows) == layout.GD_LAST_ROW
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_the_apps_script_sections_are_left_out(kind: str, tmp_path: Path) -> None:
+    ws = built(kind, tmp_path)
+    below = [c.coordinate for row in ws.iter_rows(min_row=CUT) for c in row if c.value is not None]
+    assert below == []
