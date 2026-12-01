@@ -1,0 +1,171 @@
+"""Checks run over a built workbook's formulas, before anyone imports it.
+
+Each rule catches a mistake that Google Sheets reports only after import, as
+an error in a cell somebody may never open:
+
+- `balance`: parentheses and double quotes pair up.
+- `sheet`: every `'name'!` prefix names a sheet in the workbook.
+- `one-sheet`: an open-ended range `X!$A$5:INDEX(...)` names the same sheet
+  inside INDEX as before the colon. Google Sheets reads an unprefixed half on
+  the formula's own sheet and refuses the range (found in #4).
+- `height`: the open-ended ranges one SUMIFS, COUNTIFS, SUMIF or MAP pairs
+  up (its ranges, not its criteria) come from one sheet, or from sheets of
+  equal height. Ranges that run to the end of sheets of different heights
+  differ in size, and the function fails. A sheet's height is taken as the
+  rows Google Sheets gives it on import: its used rows, at least 1,000.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Iterator
+from dataclasses import dataclass
+
+from openpyxl import Workbook
+from openpyxl.worksheet.worksheet import Worksheet
+
+#: Rows Google Sheets gives an imported sheet when fewer are used.
+IMPORT_MIN_ROWS = 1000
+
+# A sheet prefix, quoted ('거래 계산'!) or bare (In!), starting at no word or reference.
+_PREFIX = r"(?:'(?:[^']|'')+'|[^\W\d][\w.]*)!"
+_START = r"(?<![\w.!'$])"
+_PREFIX_AT = re.compile(rf"{_START}({_PREFIX})")
+_REF = re.compile(
+    rf"{_START}({_PREFIX})?"
+    r"(\$?[A-Z]{1,3}\$?\d+(?::\$?[A-Z]{1,3}\$?\d+)?|\$?[A-Z]{1,3}:\$?[A-Z]{1,3})"
+    r"(?![\w(])"
+)
+_OPEN = re.compile(rf"{_START}({_PREFIX})?\$?[A-Z]{{1,3}}\$?\d+:INDEX\(")
+_PAIRS = ("SUMIFS", "COUNTIFS", "SUMIF", "MAP")
+
+
+def _ranges(name: str, args: list[str]) -> list[str]:
+    """The arguments that must be the same size; a criterion may differ."""
+    if name == "SUMIF":
+        return args[0:1] + args[2:3]
+    if name == "SUMIFS":
+        return args[0:1] + args[1::2]
+    if name == "COUNTIFS":
+        return args[0::2]
+    return [a for a in args if not a.strip().startswith("LAMBDA(")]  # MAP
+
+
+@dataclass(frozen=True)
+class Problem:
+    rule: str
+    sheet: str
+    cell: str
+    detail: str
+
+    def __str__(self) -> str:
+        return f"{self.rule}: {self.sheet}!{self.cell}: {self.detail}"
+
+
+def _unquote(prefix: str | None, own: str) -> str:
+    """The sheet a prefix names; no prefix is the formula's own sheet."""
+    if not prefix:
+        return own
+    return prefix[1:-2].replace("''", "'") if prefix.startswith("'") else prefix[:-1]
+
+
+def _blank_strings(formula: str) -> str:
+    """The formula with the inside of each string literal blanked to spaces."""
+    out, inside = [], False
+    for ch in formula:
+        if ch == '"':
+            inside = not inside
+            out.append(ch)
+        else:
+            out.append(" " if inside else ch)
+    return "".join(out)
+
+
+def _close(text: str, start: int) -> int:
+    """Index of the parenthesis closing the one just before `start`."""
+    depth = 1
+    for i in range(start, len(text)):
+        depth += {"(": 1, ")": -1}.get(text[i], 0)
+        if depth == 0:
+            return i
+    return len(text)
+
+
+def _args(text: str, start: int) -> list[str]:
+    """The top-level arguments of the call whose `(` is just before `start`."""
+    end, args, depth, mark = _close(text, start), [], 0, start
+    for i in range(start, end):
+        depth += {"(": 1, ")": -1}.get(text[i], 0)
+        if text[i] == "," and depth == 0:
+            args.append(text[mark:i])
+            mark = i + 1
+    args.append(text[mark:end])
+    return args
+
+
+def _balance(formula: str) -> str | None:
+    depth, inside = 0, False
+    for ch in formula:
+        if ch == '"':
+            inside = not inside
+        elif not inside:
+            depth += {"(": 1, ")": -1}.get(ch, 0)
+            if depth < 0:
+                return "a ')' closes nothing"
+    if inside:
+        return "a string is not closed"
+    return f"{depth} '(' not closed" if depth else None
+
+
+def _open_sheet(arg: str, own: str) -> str | None:
+    """The sheet of an argument that is one open-ended range, else None."""
+    arg = arg.strip()
+    match = _OPEN.match(arg)
+    if not match or _close(arg, match.end()) != len(arg) - 1:
+        return None
+    return _unquote(match.group(1), own)
+
+
+def _formula_problems(text: str, own: str, heights: dict[str, int]) -> Iterator[tuple[str, str]]:
+    for prefix in _PREFIX_AT.findall(text):
+        if _unquote(prefix, own) not in heights:
+            yield "sheet", f"names a missing sheet {prefix}"
+    for match in _OPEN.finditer(text):
+        outer = _unquote(match.group(1), own)
+        inner = text[match.end() : _close(text, match.end())]
+        for ref in _REF.finditer(inner):
+            if _unquote(ref.group(1), own) != outer:
+                yield "one-sheet", f"{match.group(0)}...: {ref.group(0)} is not on {outer}"
+    for name in _PAIRS:
+        for call in re.finditer(rf"(?<![A-Za-z0-9_.]){name}\(", text):
+            args = _ranges(name, _args(text, call.end()))
+            sheets = {s for a in args if (s := _open_sheet(a, own)) is not None}
+            sized = {heights.get(s, 0) for s in sheets}
+            if len(sheets) > 1 and len(sized) > 1:
+                yield (
+                    "height",
+                    f"{name} compares open ranges on {sorted(sheets)} of heights {sized}",
+                )
+
+
+def height(ws: Worksheet) -> int:
+    """The rows the sheet will have once imported into Google Sheets."""
+    return max(ws.max_row, IMPORT_MIN_ROWS)
+
+
+def lint(wb: Workbook) -> list[Problem]:
+    """Every problem in the workbook's formulas; an empty list is a pass."""
+    heights = {ws.title: height(ws) for ws in wb.worksheets}
+    found: list[Problem] = []
+    for ws in wb.worksheets:
+        for row in ws.iter_rows():
+            for c in row:
+                value = c.value
+                if not (isinstance(value, str) and value.startswith("=")):
+                    continue
+                if (why := _balance(value)) is not None:
+                    found.append(Problem("balance", ws.title, c.coordinate, why))
+                    continue
+                for rule, why in _formula_problems(_blank_strings(value), ws.title, heights):
+                    found.append(Problem(rule, ws.title, c.coordinate, why))
+    return found

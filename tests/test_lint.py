@@ -1,0 +1,114 @@
+"""Each lint rule fails on its own mistake and passes the forms the builder writes."""
+
+from __future__ import annotations
+
+import pytest
+from openpyxl import Workbook
+
+from owlfolio.sheet.lint import Problem, lint
+
+GOOD_OPEN = "'In'!$D$5:INDEX('In'!$D:$D,ROWS('In'!$D:$D))"
+
+
+def book(formula: str, *, own: str = "Calc", rows: dict[str, int] | None = None) -> Workbook:
+    """A workbook with sheets Calc and In; `formula` goes in Calc!A1."""
+    wb = Workbook()
+    calc = wb.active
+    assert calc is not None
+    calc.title = "Calc"
+    wb.create_sheet("In")
+    for name, last in (rows or {}).items():
+        wb[name].cell(last, 1, 0)
+    wb[own]["A1"] = formula
+    return wb
+
+
+def rules(wb: Workbook) -> list[str]:
+    return [p.rule for p in lint(wb)]
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [
+        f"=SUM({GOOD_OPEN})",
+        "=$A$5:INDEX($A:$A,ROWS($A:$A))",
+        '=IF(A1="(","x","y")',
+        "='In'!$A$5:$A$9",
+        f"=SUMIF({GOOD_OPEN},$A$5:INDEX($A:$A,ROWS($A:$A)),{GOOD_OPEN})",
+        f"=MAP({GOOD_OPEN},LAMBDA(k,SUMIFS({GOOD_OPEN},{GOOD_OPEN},k)))",
+        "plain text, not a formula (",
+    ],
+)
+def test_the_builder_forms_pass(formula: str) -> None:
+    assert lint(book(formula)) == []
+
+
+@pytest.mark.parametrize(
+    ("formula", "detail"),
+    [
+        ("=SUM(A1", "1 '(' not closed"),
+        ("=SUM(A1))", "a ')' closes nothing"),
+        ('=IF(A1="x,1,2)', "a string is not closed"),
+    ],
+)
+def test_balance(formula: str, detail: str) -> None:
+    assert lint(book(formula)) == [Problem("balance", "Calc", "A1", detail)]
+
+
+def test_sheet_missing() -> None:
+    problems = lint(book("='Nope'!$A$1"))
+    assert [(p.rule, p.cell) for p in problems] == [("sheet", "A1")]
+    assert "'Nope'!" in problems[0].detail
+
+
+def test_a_quote_in_a_sheet_name_is_read_doubled() -> None:
+    wb = book("='O''Neil'!$A$1")
+    wb.create_sheet("O'Neil")
+    assert lint(wb) == []
+
+
+def test_one_sheet_names_sheet_and_cell_when_index_half_has_no_prefix() -> None:
+    """The bug found in #4: the INDEX half lands on the formula's own sheet."""
+    problems = lint(book("=SUM('In'!$D$5:INDEX($D:$D,ROWS($D:$D)))"))
+    assert {(p.rule, p.sheet, p.cell) for p in problems} == {("one-sheet", "Calc", "A1")}
+    assert "$D:$D is not on In" in problems[0].detail
+
+
+def test_one_sheet_when_only_the_index_half_names_a_sheet() -> None:
+    assert "one-sheet" in rules(book("=SUM($D$5:INDEX('In'!$D:$D,ROWS('In'!$D:$D)))"))
+
+
+def test_one_sheet_reads_a_bare_sheet_name() -> None:
+    assert "one-sheet" in rules(book("=SUM(In!$D$5:INDEX($D:$D,ROWS($D:$D)))"))
+    assert lint(book("=SUM('In'!$D$5:INDEX(In!$D:$D,ROWS(In!$D:$D)))")) == []
+
+
+def test_sheet_missing_with_a_bare_name() -> None:
+    assert rules(book("=SUM(Nope!$A$1)")) == ["sheet"]
+
+
+def test_one_sheet_ignores_a_reference_inside_a_string() -> None:
+    assert lint(book("=SUM('In'!$D$5:INDEX('In'!$D:$D,MATCH(\"A1\",'In'!$D:$D,0)))")) == []
+
+
+def test_height_when_paired_ranges_come_from_sheets_of_different_heights() -> None:
+    formula = f'=SUMIFS({GOOD_OPEN},$B$5:INDEX($B:$B,ROWS($B:$B)),"x")'
+    problems = lint(book(formula, rows={"In": 1005}))
+    assert [(p.rule, p.sheet, p.cell) for p in problems] == [("height", "Calc", "A1")]
+    assert "['Calc', 'In']" in problems[0].detail
+
+
+def test_height_passes_for_equal_heights_and_for_criteria() -> None:
+    same = f'=SUMIFS({GOOD_OPEN},$B$5:INDEX($B:$B,ROWS($B:$B)),"x")'
+    assert lint(book(same)) == []
+    criterion = f"=SUMIF({GOOD_OPEN},$B$5:INDEX($B:$B,ROWS($B:$B)),{GOOD_OPEN})"
+    assert lint(book(criterion, rows={"In": 1005})) == []
+
+
+def test_height_in_map_arrays() -> None:
+    formula = f"=MAP({GOOD_OPEN},$B$5:INDEX($B:$B,ROWS($B:$B)),LAMBDA(a,b,a+b))"
+    assert rules(book(formula, rows={"Calc": 1200})) == ["height"]
+
+
+def test_problem_reads_as_one_line() -> None:
+    assert str(Problem("sheet", "Calc", "A1", "x")) == "sheet: Calc!A1: x"
