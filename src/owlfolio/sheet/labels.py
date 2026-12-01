@@ -69,6 +69,35 @@ ASSET_CLASSES: tuple[str, ...] = ("국내주식", "해외주식", "ETF", "채권
 YES, NO = "예", "아니오"
 
 
+#: The lists sheet's own words.
+LISTS: dict[str, str] = {
+    "title": "환율과 목록",
+    "sub": "다른 시트가 같이 쓰는 값을 모아 둔 곳입니다. 여기는 고치지 않습니다.",
+    "h_currency": "통화\n(선택 목록)",
+    "h_account": "계좌\n(거래에서)",
+    "h_kind": "구분",
+    "h_class": "자산군\n(보유에서)",
+    "h_option": "그래프 옵션",
+    "h_value": "값",
+    "h_rank": "순위",
+    "h_rank_row": "보유 계산\n몇 번째 줄",
+    "h_month": "월",
+    "h_in": "넣은 돈",
+    "h_realized": "실현손익",
+    "h_income": "배당·이자",
+    "track_cash": "현금까지 계산",
+    "total": "총자산 (원)",
+    "net_in": "넣은 돈 (순입금, 원)",
+    "xirr": "연환산 수익률 (XIRR)",
+    "sp500": "같은 기간 S&P 500",
+    "kospi": "같은 기간 KOSPI",
+    "from_peak": "고점 대비 (기록 기준)",
+    "first_day": "첫 거래일",
+    "twr": "시간가중 수익률 (기록 기준)",
+    "max_drawdown": "최대 낙폭 (기록 기준)",
+}
+
+
 def sheet_name(sheet: Sheet) -> str:
     return SHEET_NAMES[sheet]
 
