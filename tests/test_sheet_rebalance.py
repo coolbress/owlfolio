@@ -7,8 +7,25 @@ from pathlib import Path
 import pytest
 
 from old_build import KINDS, built_digest, stored_digest
+from owlfolio.sheet import layout
+from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.sheets import rebalance
+
+
+def test_the_cells_the_dashboard_reads_hold_what_layout_says() -> None:
+    ctx = new_build()
+    rebalance.build(ctx)
+    ws = ctx[Sheet.REBALANCE]
+    first = layout.RB_VERDICT.first_row
+    assert str(ws[layout.RB_TARGET_SUM.a1].value).startswith(f"=SUM(F{first}:F")
+    assert f"INDEX(B{first}:B" in str(ws[layout.RB_FURTHEST.a1].value)
+    assert f"INDEX(I{first}:I" in str(ws[layout.RB_FURTHEST_GAP.a1].value)
+    assert ws[layout.RB_TOLERANCE.a1].value == 0.01
+    verdicts = [ws[f"J{r}"].value for r in (first, layout.RB_VERDICT.last_row)]
+    assert all('"매수"' in str(v) for v in verdicts)
+    assert ws[f"J{layout.RB_VERDICT.last_row + 1}"].value is None
+    assert str(ws[f"B{layout.RB_LAST_ROW}"].value).startswith("입력 시트 ②")
 
 
 @pytest.mark.parametrize("kind", KINDS)
