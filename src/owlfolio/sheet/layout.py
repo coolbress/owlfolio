@@ -282,3 +282,5 @@ DIV_LAST_ROW: Final = DIV_PAYERS.last_row + 2  # interest row, then the footnote
 HV_HELD: Final = Area(Sheet.HOLDINGS_VIEW, "B", 9, "N", 48)  # 40 held codes, largest first
 HV_CLOSED: Final = Area(Sheet.HOLDINGS_VIEW, "B", 53, "N", 62)  # 10 codes sold out
 HV_LAST_ROW: Final = HV_CLOSED.last_row
+CV_TREND_FIRST: Final = 28  # the currency view's rate trends, one row per foreign currency
+CV_LAST_ROW: Final = CV_TREND_FIRST + CURRENCY_LIST.rows - 2  # less KRW, less one
