@@ -22,9 +22,10 @@ def test_the_cells_the_dashboard_reads_hold_what_layout_says() -> None:
     assert f"INDEX(B{first}:B" in str(ws[layout.RB_FURTHEST.a1].value)
     assert f"INDEX(I{first}:I" in str(ws[layout.RB_FURTHEST_GAP.a1].value)
     assert ws[layout.RB_TOLERANCE.a1].value == 0.01
-    verdicts = [ws[f"J{r}"].value for r in (first, layout.RB_VERDICT.last_row)]
+    col = layout.RB_VERDICT.first_col
+    verdicts = [ws[f"{col}{r}"].value for r in (first, layout.RB_VERDICT.last_row)]
     assert all('"매수"' in str(v) for v in verdicts)
-    assert ws[f"J{layout.RB_VERDICT.last_row + 1}"].value is None
+    assert ws[f"{col}{layout.RB_VERDICT.last_row + 1}"].value is None
     assert str(ws[f"B{layout.RB_LAST_ROW}"].value).startswith("입력 시트 ②")
 
 
