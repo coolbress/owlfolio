@@ -26,6 +26,7 @@ from typing import Any
 import pytest
 from openpyxl import load_workbook
 
+from owlfolio import sample
 from owlfolio.__main__ import main
 
 EXPECTED = Path(__file__).with_name("entry_point.expected")
@@ -77,6 +78,37 @@ def test_build_with_sample_ends_the_visible_sheets_with_the_check_sheet(tmp_path
     visible = [ws.title for ws in wb.worksheets if ws.sheet_state == "visible"]
     assert visible[-1] == "검증"
     assert wb["입력"]["C5"].value == "입금"  # the first example trade
+
+
+def _days(path: Path) -> list[object]:
+    ws = load_workbook(path)["입력"]
+    return [ws[f"A{r}"].value for r in range(5, 5 + len(sample.TRADES))]
+
+
+def test_build_with_shuffle_writes_the_sample_trades_in_another_order(tmp_path: Path) -> None:
+    """The same rows, shuffled with a fixed seed: the same seed, the same order."""
+    written, first, again = (tmp_path / f"{n}.xlsx" for n in ("written", "first", "again"))
+    for out, extra in ((written, ()), (first, ("--shuffle", "3")), (again, ("--shuffle", "3"))):
+        done = run("build", "--out", str(out), "--sample", *extra)
+        assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
+    assert _days(first) != _days(written)
+    assert sorted(_days(first)) == sorted(_days(written))  # type: ignore[type-var]
+    assert _days(again) == _days(first)
+    assert "검증" in load_workbook(first).sheetnames
+
+
+def test_shuffle_without_sample_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    done = run("build", "--out", str(tmp_path / "x.xlsx"), "--shuffle", "3")
+    assert done.returncode == 2
+    assert "--shuffle needs --sample" in done.stderr
+    # The same in this process, so coverage sees the line that refuses it.
+    with pytest.raises(SystemExit) as stopped:
+        main(["build", "--out", str(tmp_path / "x.xlsx"), "--shuffle", "3"])
+    assert stopped.value.code == 2
+    assert "--shuffle needs --sample" in capsys.readouterr().err
+    assert not (tmp_path / "x.xlsx").exists()
 
 
 def test_what_the_command_logs_matches_the_stored_output(tmp_path: Path) -> None:

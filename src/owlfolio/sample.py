@@ -6,6 +6,7 @@ sheet's formulas against `owlfolio.reference` run over these rows.
 
 from __future__ import annotations
 
+import hashlib
 from datetime import date
 
 from .trades import Kind, Trade
@@ -39,6 +40,22 @@ TRADES: tuple[Trade, ...] = (
     Trade(date(2026, 11, 20), GENERAL, Kind.INTEREST, None, "KRW", None, 12400, None, None,
           "예시: 예탁금 이자"),
 )  # fmt: skip
+
+
+def rows(shuffle: int | None = None) -> tuple[Trade, ...]:
+    """`TRADES` in their written order, or shuffled with the seed `shuffle`.
+
+    A shuffled sample shows that the sheet calculates in date order: the
+    check sheet must still read the same numbers.
+    """
+    if shuffle is None:
+        return TRADES
+
+    def key(row: tuple[int, Trade]) -> bytes:  # the same seed, the same order
+        return hashlib.sha256(f"{shuffle}:{row[0]}".encode()).digest()
+
+    return tuple(trade for _, trade in sorted(enumerate(TRADES), key=key))
+
 
 #: The name written next to a code the first time it appears.
 NAMES: dict[str, str] = {

@@ -1,7 +1,9 @@
 """The hidden trades calculation sheet ("거래 계산"): the input sheet's rows, one for one.
 
 Every column is one array formula in row 5 that fills down as far as trades
-are written. Running values that depend on earlier rows (moving-average cost,
+are written. "Earlier" means earlier in the order key: the date, then the row
+among trades of one day, so trades may be written in any order. Running values
+that depend on earlier trades (moving-average cost,
 the foreign cash's won cost) are computed as arrays: each sale multiplies the
 cost by the share kept, so the cost at a row is the sum of earlier buys times
 the product of the shares kept since; a product is the exponential of a sum of
@@ -44,11 +46,11 @@ def ty(*kinds: Kind) -> str:
 
 
 def _run(what: str, key: str, op: str = "<=") -> str:
-    return run(what, key, c(Tx.ROW), op)
+    return run(what, key, c(Tx.ORDER), op)
 
 
 def _run_in(what: str, key: str, epoch: str, op: str = "<=", back: str | None = None) -> str:
-    return run_in(what, key, epoch, c(Tx.ROW), op, back)
+    return run_in(what, key, epoch, c(Tx.ORDER), op, back)
 
 
 def _pulled() -> list[Column]:
@@ -66,7 +68,11 @@ def _pulled() -> list[Column]:
         (col, f"IF({active},{value},)", "yyyy-mm-dd" if col == Tx.DAY else None)
         for col, value in pulls
     ]
-    return [*out, (Tx.ROW, f"ROW({c(Tx.DAY)})", "0")]
+    # The order every running value follows: the date, then the row on one day.
+    # 100,000 rows per day fit; the key stays at ten digits, exact as text. INT drops
+    # a time of day, which would otherwise outweigh the row and blur the key's text.
+    day = c(Tx.DAY)
+    return [*out, (Tx.ORDER, f'IF({day}="",,INT({day})*100000+ROW({day}))', "0")]
 
 
 def _settled() -> list[Column]:

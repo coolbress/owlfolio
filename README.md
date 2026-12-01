@@ -16,11 +16,14 @@ uv run pytest      # 2. tests
 ```bash
 uv run owlfolio build --out portfolio.xlsx            # the blank template
 uv run owlfolio build --out example.xlsx --sample     # with example trades and a check sheet
+uv run owlfolio build --out shuffled.xlsx --sample --shuffle 7  # the same trades, rows shuffled
 ```
 
 Import the file into Google Sheets (File > Import > Upload). With `--sample`,
 the last visible sheet ("검증") compares the sheet's formulas with an
 independent Python model of the same rules and should say every item matches.
+With `--shuffle`, it should say the same: the sheet calculates in date order,
+whatever order the rows are in.
 How the template calculates is in
 [`docs/builder/calculation-rules.md`](docs/builder/calculation-rules.md); how
 it was ported from the earlier prototype, and what it leaves out, in
