@@ -104,3 +104,8 @@ its pull request.
   `사용법` (the two example codes and four sentences, inside the rows
   `old_guide_prefix.json` covers). The rise and fall colours also changed;
   styles are not in the digest.
+- #36, the rebalance verdict read from the gap: `리밸런싱` (the buy and sell
+  colour on J23:J72 is one rule, the gap in I beyond the tolerance either
+  way, instead of two that compared the cell with the words "매수" and
+  "매도") and `대시보드` (C16 and D16 count the gaps in I23:I72 beyond the
+  tolerance instead of the verdict words).

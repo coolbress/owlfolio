@@ -298,6 +298,9 @@ def record(col: str) -> str:
 
 # ---- Rebalance: the cards and the per-code verdicts the dashboard reads
 RB_VERDICT: Final = Area(Sheet.REBALANCE, "J", 23, "J", 72)  # 50 codes, ticker-table order
+#: Each code's weight minus its target; beyond the tolerance either way is a buy or a
+#: sell. The dashboard counts these, not the verdict's words.
+RB_GAP: Final = Area(Sheet.REBALANCE, "I", 23, "I", 72)
 RB_TARGET_SUM: Final = Cell(Sheet.REBALANCE, "B", 4)
 RB_FURTHEST: Final = Cell(Sheet.REBALANCE, "G", 4)  # the code furthest from its target
 RB_FURTHEST_GAP: Final = Cell(Sheet.REBALANCE, "G", 5)
