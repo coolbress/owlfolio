@@ -59,6 +59,7 @@ the repository.
 - Hangul: how many of the 11,172 syllables U+AC00 to U+D7A3 are in the font.
 - Tabular digits: whether the ten digits share one width by default, or only
   with the `tnum` feature.
+- x-height: the `sxHeight` value in the font's OS/2 table, over its em size.
 - WOFF2 sizes in KiB, keeping the variable weight axis. *Latin* is U+0020–007E,
   U+00A0–00FF and common punctuation with `₩` and `€`. *Latin + 2,350* adds the
   Hangul syllables of KS X 1001. Subsets kept only the `kern`, `tnum`, `ccmp`,
@@ -78,11 +79,27 @@ Outfit has no `₩`. Pretendard is
 Pretendard also ships a "dynamic subset" that downloads only the pieces a page
 uses; its transfer size was not measured.
 
-## Wordmark
+## Small sizes, and Korean beside Latin
 
-All six drew "owlfolio" at weight 700, and sample text at 12, 16 and 24 px, with
-HarfBuzz and resvg. The judgements below are one reader's, by eye, on those
-renders; no user test was made.
+All six drew "owlfolio" at weight 700, and one line of English, Korean and
+`Il1 0O` at 12, 16 and 24 px in weight 500, light on dark, with HarfBuzz and
+resvg. For the four fonts without Hangul, the Korean was drawn in Noto Sans KR.
+The judgements are one reader's, by eye, on a computer; no user test was made,
+and the renders are not kept in the repository.
+
+| Font | At 12 px | Latin beside Korean | `I` and `l` |
+| --- | --- | --- | --- |
+| Pretendard | Clear and compact | Even: one design, same weight | Look alike |
+| Noto Sans KR | Clear | Even: one design, same weight | Distinct (`l` has a tail) |
+| Inter | Clear, the widest spacing of the Latin four | Close in weight to the Korean | Look alike |
+| Manrope | Readable, but the strokes look thin | Latin looks lighter than the Korean | Look alike |
+| Nunito | Readable, but light | Latin looks lighter than the Korean | Distinct (`l` has a tail) |
+| Outfit | Readable but cramped, small lower case | Latin looks heavier than the Korean | Look alike |
+
+For body text this favours Pretendard and Noto Sans KR. The app uses system
+fonts instead (below), so these results did not decide the wordmark.
+
+## Wordmark
 
 | Font | Judgement | Shown to the owner |
 | --- | --- | --- |
@@ -90,7 +107,7 @@ renders; no user test was made.
 | Nunito | Rounded ends, friendliest; may read as too light-hearted for money. | Yes (B) |
 | Pretendard | Calm and neutral, one family for Korean and Latin; least distinctive. | Yes (C) |
 | Inter | Nearly the same wordmark as Pretendard, without Hangul. | No |
-| Manrope | The thinnest of the six at 12 px regular. | No |
+| Manrope | Thin-looking at 12 px, and less distinct as a wordmark than the three shown. | No |
 | Noto Sans KR | Plain as a wordmark; the largest file. | No |
 
 Outfit's lack of Hangul and `₩` and its low x-height count against it for body
@@ -110,8 +127,11 @@ font-variant-numeric: tabular-nums;
 - Nothing to download, which serves "easy and fast to use" (the project map,
   [#3](https://github.com/coolbress/owlfolio/issues/3)).
 - The Android Open Source Project's
-  [fonts.xml](https://android.googlesource.com/platform/frameworks/base/+/refs/heads/main/data/fonts/fonts.xml)
+  [fonts.xml](https://android.googlesource.com/platform/frameworks/base/+/1cdfff555f4a21f71ccc978290e2e212e2f8b168/data/fonts/fonts.xml)
   sets `sans-serif` to Roboto and has a Noto Sans CJK family for `lang="ko"`.
+  The file calls itself deprecated, no longer the source of the installed
+  fonts, so it shows Android's intent and not what a given phone has. Its
+  replacement was not read.
 - A web font only for numbers is not needed there: in the Roboto file from
   google/fonts (same commit as above,
   [OFL.txt](https://github.com/google/fonts/blob/3be84ecb1cb6f259e6766badc72d86fcb28f5232/ofl/roboto/OFL.txt))
@@ -121,7 +141,8 @@ What is lost: the app looks different from device to device. If one look
 everywhere matters more later, Pretendard with its dynamic subset is the
 candidate.
 
-**Not verified:** nothing was tried on a phone. The Roboto measured is the
+**Not verified:** nothing was tried on a phone. No source was read for which
+font a phone browser uses for `system-ui` or `sans-serif`. The Roboto measured is the
 google/fonts file, not one taken from a device, and a phone maker may replace
 the system fonts. The previews of the app screen were drawn on a computer with
 Roboto and Noto Sans KR standing in for them.

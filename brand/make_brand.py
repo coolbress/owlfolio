@@ -161,7 +161,7 @@ def wordmark(x: float, baseline: float, ink: str, accent: str) -> tuple[str, flo
 def logo(background: str, ink: str, accent: str) -> tuple[str, int]:
     """The horizontal logo, 400 high: the SVG and its width."""
     words, end = wordmark(410, 252, ink, accent)
-    width = round(end) + 94  # as much room on the right as left of the owl's ear tip
+    width = round(end) + 94  # about the room there is left of the owl's ear tip
     source = (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} 400" '
         f'width="{width}" height="400"><rect width="{width}" height="400" fill="{background}"/>'
