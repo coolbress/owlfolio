@@ -1,7 +1,42 @@
+"""The whole template: every sheet module, then the finalize step."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
 from openpyxl import Workbook
 
-from .context import new_build
+from .context import Build, new_build
+from .finalize import finalize
+from .sheets import (
+    check,
+    currencies,
+    currency_view,
+    dashboard,
+    dividends,
+    guide,
+    holdings,
+    holdings_view,
+    inputs,
+    lists,
+    performance,
+    rebalance,
+    trades,
+)  # fmt: skip
+
+#: Each sheet's module. Each writes only its own sheet, so the order does not
+#: matter; this is the old builder's.
+SHEETS: tuple[Callable[[Build], None], ...] = (
+    inputs.build, trades.build, holdings.build, currencies.build, lists.build,
+    dashboard.build, dividends.build, rebalance.build, performance.build,
+    holdings_view.build, currency_view.build, guide.build, check.build,
+)  # fmt: skip
 
 
 def build_workbook(*, sample: bool = False) -> Workbook:
-    return new_build(sample=sample).wb
+    """The blank template, or with `sample` the example trades and the check sheet."""
+    ctx = new_build(sample=sample)
+    for build in SHEETS:
+        build(ctx)
+    finalize(ctx)
+    return ctx.wb
