@@ -9,8 +9,9 @@ docs/builder/calculation-rules.md.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .trades import FX_KINDS, Kind, Trade
 
@@ -58,12 +59,20 @@ class Result:
     totals: Totals = field(default_factory=Totals)
 
 
+def normal_code(code: str | None) -> str | None:
+    """The code as the sheet keys it: trimmed, upper case, six digits on KRX."""
+    if code is None:
+        return None
+    code = re.sub(" +", " ", code).strip(" ")  # Google Sheets' TRIM
+    return f"KRX:{code}" if re.fullmatch("[0-9]{6}", code) else code.upper()
+
+
 def currency_of(trade: Trade) -> str:
-    """The trade's currency: the code's, else the one written, else a default."""
-    if trade.code:
-        return "KRW" if trade.code.startswith(WON_EXCHANGES) else "USD"
+    """The trade's currency: the one written, else the code's exchange's, else a default."""
     if trade.currency:
         return trade.currency
+    if trade.code:
+        return "KRW" if trade.code.startswith(WON_EXCHANGES) else "USD"
     return "USD" if trade.kind in FX_KINDS else "KRW"
 
 
@@ -100,15 +109,52 @@ def _won_rate(trade: Trade, cur: str, pool: Pool) -> float:
     raise ValueError(msg)
 
 
-def _settle(trade: Trade, cur: str, pool: Pool, out: Result) -> None:
+def _net(trade: Trade) -> float:
+    """The money the trade moves in its currency: a buy's fee added, others' taken off."""
     kind, qty, price, fee = trade.kind, trade.quantity or 0, trade.price or 0, trade.fee or 0
-    gross = 0 if kind is Kind.SPLIT else (qty * price if kind in (Kind.BUY, Kind.SELL) else price)
     if kind is Kind.BUY:
-        net = gross + fee
-    elif kind in (Kind.SELL, Kind.DIVIDEND, Kind.INTEREST):
-        net = gross - fee
+        return qty * price + fee
+    if kind is Kind.SELL:
+        return qty * price - fee
+    if kind in (Kind.DIVIDEND, Kind.INTEREST):
+        return price - fee
+    return price
+
+
+def _hold(trade: Trade, net: float, krw: float, out: Result) -> None:
+    """Change the code's position for a buy or a sale, and book a sale's realised gain."""
+    held = out.positions.setdefault(trade.code or "", Position())
+    qty = trade.quantity or 0
+    if trade.kind is Kind.BUY:
+        held.quantity += qty
+        held.cost += net
+        held.cost_krw += krw
+        return
+    part = min(1, qty / held.quantity) if held.quantity > 0 else 1  # none held: all goes
+    out.totals.realized += krw - held.cost_krw * part
+    held.quantity -= qty
+    held.cost *= 1 - part
+    held.cost_krw *= 1 - part
+
+
+def _move_cash(trade: Trade, cur: str, pool: Pool, out: Result, net: float, krw: float) -> None:
+    inflow = trade.kind in _INFLOW
+    out.cash[cur] = out.cash.get(cur, 0) + (net if inflow else -net)
+    if cur == "KRW":
+        return
+    if inflow:
+        pool.units += net
+        pool.basis_krw += krw
     else:
-        net = gross
+        _spend(pool, net, krw, out.totals)
+
+
+def _settle(trade: Trade, cur: str, pool: Pool, out: Result) -> None:
+    kind = trade.kind
+    if kind is Kind.SPLIT:  # moves no money, so needs no rate
+        out.positions.setdefault(trade.code or "", Position()).quantity += trade.quantity or 0
+        return
+    net = _net(trade)
     rate = _won_rate(trade, cur, pool)
     krw = net * rate
     totals = out.totals
@@ -116,30 +162,22 @@ def _settle(trade: Trade, cur: str, pool: Pool, out: Result) -> None:
         totals.net_in += krw if kind is Kind.DEPOSIT else -krw
     if kind in (Kind.DIVIDEND, Kind.INTEREST):
         totals.income += krw
-        totals.tax += fee * rate
-    if kind in (Kind.BUY, Kind.SPLIT):
-        held = out.positions.setdefault(trade.code or "", Position())
-        held.quantity += qty
-        if kind is Kind.BUY:
-            held.cost += net
-            held.cost_krw += krw
-    if kind is Kind.SELL:
-        held = out.positions[trade.code or ""]
-        part = min(1, qty / held.quantity) if held.quantity > 0 else 0
-        totals.realized += krw - held.cost_krw * part
-        held.quantity -= qty
-        held.cost *= 1 - part
-        held.cost_krw *= 1 - part
-    if kind is Kind.SPLIT:
-        return
-    inflow = kind in _INFLOW
-    out.cash[cur] = out.cash.get(cur, 0) + (net if inflow else -net)
-    if cur != "KRW":
-        if inflow:
-            pool.units += net
-            pool.basis_krw += krw
-        else:
-            _spend(pool, net, krw, totals)
+        totals.tax += (trade.fee or 0) * rate
+    if kind in (Kind.BUY, Kind.SELL):
+        _hold(trade, net, krw, out)
+    _move_cash(trade, cur, pool, out, net, krw)
+
+
+def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
+    """Codes keyed as the sheet keys them, each carrying its code's written currency.
+
+    A currency written on a code's rows holds for every row of that code; written
+    on several, the bottom row on the sheet wins (the ticker table's rule), whatever
+    the dates.
+    """
+    rows = [replace(t, code=normal_code(t.code)) for t in trades]
+    written = {t.code: t.currency for t in rows if t.code and t.currency}
+    return [replace(t, currency=written.get(t.code, t.currency)) if t.code else t for t in rows]
 
 
 def calculate(trades: Iterable[Trade]) -> Result:
@@ -151,7 +189,7 @@ def calculate(trades: Iterable[Trade]) -> Result:
     today's rate.
     """
     out = Result()
-    for trade in sorted(trades, key=lambda t: t.day):  # sorted() is stable
+    for trade in sorted(_as_the_sheet_reads(trades), key=lambda t: t.day):  # sorted() is stable
         cur = currency_of(trade)
         pool = out.pools.setdefault(cur, Pool())
         if trade.kind in FX_KINDS:
