@@ -42,6 +42,7 @@ def test_script_positions(on: Sheet, a1: str, pos: Cell | Area) -> None:
 
 def test_input_rows_and_columns() -> None:
     # server.gs: IN_FIRST_ROW = 5, IN_COLS = 12 (A to L)
+    assert layout.TRADE_COLS.on is Sheet.INPUT
     assert layout.TRADE_COLS.first_row == layout.TRADE_FIRST_ROW == 5
     assert (layout.TRADE_COLS.first_col, layout.TRADE_COLS.cols) == ("A", 12)
     assert layout.TRADE_LAST_ROW == 1004
@@ -51,7 +52,8 @@ def test_holdings_rows_and_columns() -> None:
     # record.gs: HOLD_FIRST_ROW = 5, HOLD_ROWS = 200, COL_LIVE = 32 and the three after it
     # server.gs: getRange(HOLD_FIRST_ROW, 1, HOLD_ROWS, 38)
     read, saved = layout.HOLDING_READ, layout.HOLDING_SAVED
-    assert (read.first_row, read.rows, read.cols) == (5, 200, 38)
+    assert read.on is saved.on is Sheet.HOLDINGS
+    assert (read.first_col, read.first_row, read.rows, read.cols) == ("A", 5, 200, 38)
     assert column_index_from_string(layout.HOLDING_LIVE) == 32
     assert column_index_from_string(saved.first_col) == 33
     assert (saved.first_row, saved.rows, saved.cols) == (5, 200, 3)
@@ -61,7 +63,9 @@ def test_currency_rows_and_columns() -> None:
     # record.gs: FX_FIRST_ROW = 5, FX_ROWS = 12, COL_FX_AUTO = 23, COL_FX_SAVED = 24 (and Y)
     # server.gs: getRange(5, 1, FX_ROWS, 8)
     read, saved = layout.CURRENCY_READ, layout.CURRENCY_SAVED
-    assert (read.first_row, read.rows, read.cols) == (5, 12, 8)
+    assert read.on is saved.on is Sheet.CURRENCIES
+    assert (read.first_col, read.first_row, read.rows, read.cols) == ("A", 5, 12, 8)
+    assert saved.first_row == 5
     assert column_index_from_string(layout.CURRENCY_LIVE) == 23
     assert column_index_from_string(saved.first_col) == 24
     assert (saved.rows, saved.cols) == (12, 2)

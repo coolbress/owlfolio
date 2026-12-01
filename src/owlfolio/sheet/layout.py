@@ -81,16 +81,18 @@ MANUAL_USD: Final = Cell(Sheet.INPUT, "AA", 9)
 # ---- Holdings calculation: one row per code, in first-appearance order
 HOLDING_FIRST_ROW: Final = 5
 HOLDING_SLOTS: Final = 200  # rows laid out for GOOGLEFINANCE calls
-HOLDING_READ: Final = Area(Sheet.HOLDINGS, "A", 5, "AL", 5 + HOLDING_SLOTS - 1)  # the app reads
+HOLDING_LAST_ROW: Final = HOLDING_FIRST_ROW + HOLDING_SLOTS - 1
+HOLDING_READ: Final = Area(Sheet.HOLDINGS, "A", HOLDING_FIRST_ROW, "AL", HOLDING_LAST_ROW)  # app
 HOLDING_LIVE: Final = "AF"  # live price; AG saved price, AH saved day, AI saved code
-HOLDING_SAVED: Final = Area(Sheet.HOLDINGS, "AG", 5, "AI", 5 + HOLDING_SLOTS - 1)  # script writes
+HOLDING_SAVED: Final = Area(Sheet.HOLDINGS, "AG", HOLDING_FIRST_ROW, "AI", HOLDING_LAST_ROW)
 
 # ---- Currency calculation: one row per currency, KRW first
 CURRENCY_FIRST_ROW: Final = 5
 CURRENCY_SLOTS: Final = 12
-CURRENCY_READ: Final = Area(Sheet.CURRENCIES, "A", 5, "H", 5 + CURRENCY_SLOTS - 1)  # the app reads
+CURRENCY_LAST_ROW: Final = CURRENCY_FIRST_ROW + CURRENCY_SLOTS - 1
+CURRENCY_READ: Final = Area(Sheet.CURRENCIES, "A", CURRENCY_FIRST_ROW, "H", CURRENCY_LAST_ROW)
 CURRENCY_LIVE: Final = "W"  # live rate
-CURRENCY_SAVED: Final = Area(Sheet.CURRENCIES, "X", 5, "Y", 5 + CURRENCY_SLOTS - 1)  # script
+CURRENCY_SAVED: Final = Area(Sheet.CURRENCIES, "X", CURRENCY_FIRST_ROW, "Y", CURRENCY_LAST_ROW)
 TOTAL_KRW: Final = Cell(Sheet.CURRENCIES, "F", 3)
 TOTAL_USD: Final = Cell(Sheet.CURRENCIES, "G", 3)
 FX_GAIN_OPEN: Final = Cell(Sheet.CURRENCIES, "J", 3)  # unrealised FX gain on foreign cash
