@@ -1,0 +1,166 @@
+"""The template's look: palette, fonts, number formats and cell-style helpers.
+
+Every sheet module styles its cells through these helpers, so a colour or a
+format changes here once. Styles are set per cell, as the old builder did:
+the xlsx then carries no named styles, and Google Sheets imports it the same.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import TYPE_CHECKING, Literal
+
+from openpyxl.cell.cell import Cell
+from openpyxl.formatting.rule import CellIsRule, FormulaRule, Rule
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.worksheet import Worksheet
+
+if TYPE_CHECKING:
+    from openpyxl.cell import _CellSetValue
+
+FONT = "Roboto Mono"
+BG = "000000"  # background
+PANEL = "0D0D0D"  # calculated cells, cards
+HEAD = "161616"  # table headers
+LINE = "2A2A2A"
+TEXT = "EDEDED"
+MUTED = "8C8C8C"
+ACCENT = "FFA028"
+INPUT_BG = "0B1B2E"
+INPUT_FG = "7CC4FF"
+UP = "FF433D"  # a rise is red
+DOWN = "4C8DFF"  # a fall is blue
+WARN = "8E1B16"
+PALETTE = (
+    "FFA028", "4AF6C3", "4C8DFF", "FF433D", "C792EA", "EDEDED",
+    "8C8C8C", "B36B00", "2E9C7E", "2E5FB3", "993D3A",
+)  # fmt: skip
+
+F_KRW = '#,##0;-#,##0;"-"'
+F_USD = '"$"#,##0;-"$"#,##0;"-"'
+F_LOCAL = '#,##0.00;-#,##0.00;"-"'
+F_QTY = "General"
+F_PCT = '0.0%;-0.0%;"-"'
+F_FX = '#,##0.00;-#,##0.00;"-"'
+
+_THIN = Side(style="thin", color=LINE)
+BOX = Border(left=_THIN, right=_THIN, top=_THIN, bottom=_THIN)
+UNDER = Border(bottom=_THIN)
+
+Kind = Literal["calc", "input", "plain", "help"]
+_FILL: dict[Kind, str] = {"calc": PANEL, "input": INPUT_BG, "plain": BG, "help": BG}
+_COLOR: dict[Kind, str] = {"calc": TEXT, "input": INPUT_FG, "plain": TEXT, "help": MUTED}
+
+
+def font(*, size: float = 10, color: str = TEXT, bold: bool = False) -> Font:
+    return Font(name=FONT, size=size, color=color, bold=bold)
+
+
+def fill(color: str) -> PatternFill:
+    return PatternFill("solid", start_color=color, end_color=color)
+
+
+def warn_font() -> Font:
+    """The bold white text over `WARN` that flags a cell needing attention."""
+    return Font(color="FFFFFF", bold=True)
+
+
+def paint(ws: Worksheet, rows: int, cols: int) -> None:
+    """Hide the grid and give the top-left `rows` x `cols` block the dark base."""
+    ws.sheet_view.showGridLines = False
+    base_font, base_fill = font(), fill(BG)
+    for row in ws.iter_rows(min_row=1, max_row=rows, min_col=1, max_col=cols):
+        for c in row:
+            c.fill = base_fill
+            c.font = base_font
+
+
+def header(ws: Worksheet, row: int, col: int, labels: Sequence[str], height: float = 30) -> None:
+    """A table header row starting at column number `col`."""
+    for i, text in enumerate(labels):
+        c = ws.cell(row, col + i, text)
+        c.font = font(bold=True, color=ACCENT)
+        c.fill = fill(HEAD)
+        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        c.border = BOX
+    ws.row_dimensions[row].height = height
+
+
+def title(ws: Worksheet, text: str, sub: str | None = None) -> None:
+    """The sheet's title in A1 and, when given, a line under it in A2."""
+    ws["A1"].value = text
+    ws["A1"].font = font(size=16, bold=True, color=ACCENT)
+    ws.row_dimensions[1].height = 30
+    if sub:
+        ws["A2"].value = sub
+        ws["A2"].font = font(color=MUTED)
+
+
+def note(ws: Worksheet, cell: str, text: str, color: str = MUTED, *, bold: bool = True) -> None:
+    ws[cell].value = text
+    ws[cell].font = font(bold=bold, color=color)
+
+
+def put(
+    ws: Worksheet,
+    cell: str,
+    value: _CellSetValue = None,
+    fmt: str | None = None,
+    kind: Kind = "calc",
+    align: str | None = None,
+    *,
+    bold: bool = False,
+    color: str | None = None,
+    border: Border = BOX,
+) -> Cell:
+    """Style one cell as `kind` and, unless `value` is None, set its value."""
+    c = ws[cell]
+    if not isinstance(c, Cell):
+        msg = f"{ws.title}!{cell} is not one writable cell"
+        raise TypeError(msg)
+    if value is not None:
+        c.value = value
+    c.fill = fill(_FILL[kind])
+    c.font = font(bold=bold, color=color or _COLOR[kind])
+    c.border = border
+    if fmt:
+        c.number_format = fmt
+    if align:
+        c.alignment = Alignment(horizontal=align, vertical="center")
+    return c
+
+
+def heads(ws: Worksheet, labels: Mapping[str, str], row: int = 4) -> None:
+    """Column headings of a calculation sheet, keyed by column letter."""
+    for col, text in labels.items():
+        c = put(ws, f"{col}{row}", text, kind="help", bold=True)
+        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        ws.column_dimensions[col].width = 14
+    ws.row_dimensions[row].height = 44
+
+
+def cell_is(
+    operator: str, formula: str, font: Font | None = None, fill: PatternFill | None = None
+) -> Rule:
+    """A conditional format that compares the cell with `formula`."""
+    rule: Rule = CellIsRule(operator=operator, formula=[formula], font=font, fill=fill)  # type: ignore[no-untyped-call]
+    return rule
+
+
+def when(formula: str, font: Font | None = None, fill: PatternFill | None = None) -> Rule:
+    """A conditional format that applies where `formula` is true."""
+    rule: Rule = FormulaRule(formula=[formula], font=font, fill=fill)  # type: ignore[no-untyped-call]
+    return rule
+
+
+def updown(ws: Worksheet, rng: str) -> None:
+    """Red above zero, blue below."""
+    for op, color in (("greaterThan", UP), ("lessThan", DOWN)):
+        ws.conditional_formatting.add(rng, cell_is(op, "0", Font(color=color)))
+
+
+def widths(ws: Worksheet, values: Sequence[float]) -> None:
+    """Column widths from column A on."""
+    for i, w in enumerate(values, start=1):
+        ws.column_dimensions[get_column_letter(i)].width = w
