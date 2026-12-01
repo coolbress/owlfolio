@@ -115,6 +115,21 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, "A3", INPUT["trades"], INPUT_FG)
     style.note(ws, f"{Check.NAME}3", INPUT["check"])
     style.header(ws, 4, 1, INPUT_TRADE_HEADS, height=56)
+    _trade_cells(ws)
+    styled = INPUT["rows_note"].format(rows=f"{layout.TRADE_ROWS:,}")
+    style.note(ws, f"{In.DAY}{LAST + 1}", styled, bold=False)
+    _type_hints(ws)
+    checked(ws, rows(In.DAY), "date", "36526", INPUT["date_error"])
+    checked(ws, rows(In.QTY, In.RATE), "decimal", "0", INPUT["number_error"])
+    dropdown(ws, rows(In.KIND), f"={layout.KIND_LIST.ref()}")
+    dropdown(ws, rows(In.CUR), f"={layout.CURRENCY_LIST.ref()}")
+    dropdown(ws, rows(In.CLASS), '"' + ",".join(ASSET_CLASSES) + '"', strict=False)
+    if ctx.sample:
+        _sample_trades(ws, ctx)
+
+
+def _trade_cells(ws: Worksheet) -> None:
+    """Style every trade row's cells and write the check columns' formulas."""
     centred = {In.KIND, In.CLASS, In.CUR}
     for r in range(FIRST, LAST + 1):
         for col in TRADE_INPUTS:
@@ -131,26 +146,21 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
         ws[f"{col}{FIRST}"].value = arr(f'IF({when}="",,{tx})')
     ws[f"{Check.MESSAGE}{FIRST}"].value = _check_message()
     style.updown(ws, f"{Check.REALIZED_KRW}{FIRST}:{Check.REALIZED_KRW}{LAST}")
-    styled = INPUT["rows_note"].format(rows=f"{layout.TRADE_ROWS:,}")
-    style.note(ws, f"{In.DAY}{LAST + 1}", styled, bold=False)
-    _type_hints(ws)
-    checked(ws, rows(In.DAY), "date", "36526", INPUT["date_error"])
-    checked(ws, rows(In.QTY, In.RATE), "decimal", "0", INPUT["number_error"])
-    dropdown(ws, rows(In.KIND), f"={layout.KIND_LIST.ref()}")
-    dropdown(ws, rows(In.CUR), f"={layout.CURRENCY_LIST.ref()}")
-    dropdown(ws, rows(In.CLASS), '"' + ",".join(ASSET_CLASSES) + '"', strict=False)
-    if ctx.sample:
-        seen: set[str] = set()
-        for i, t in enumerate(sample.rows(ctx.shuffle)):
-            r = FIRST + i
-            values = (t.day, t.account, kind_name(t.kind), t.code, t.currency, t.quantity,
-                      t.price, t.fee, t.rate, t.memo)  # fmt: skip
-            for col, value in zip(SAMPLE_COLS, values, strict=True):
-                if value is not None:
-                    ws[f"{col}{r}"].value = value
-            if t.code in sample.NAMES and t.code not in seen:  # a name once, where it first appears
-                ws[f"{In.NAME}{r}"].value = sample.NAMES[t.code]
-                seen.add(t.code)
+
+
+def _sample_trades(ws: Worksheet, ctx: Build) -> None:
+    """Write the sample trades, each code's name once, where it first appears."""
+    seen: set[str] = set()
+    for i, t in enumerate(sample.rows(ctx.shuffle)):
+        r = FIRST + i
+        values = (t.day, t.account, kind_name(t.kind), t.code, t.currency, t.quantity,
+                  t.price, t.fee, t.rate, t.memo)  # fmt: skip
+        for col, value in zip(SAMPLE_COLS, values, strict=True):
+            if value is not None:
+                ws[f"{col}{r}"].value = value
+        if t.code in sample.NAMES and t.code not in seen:
+            ws[f"{In.NAME}{r}"].value = sample.NAMES[t.code]
+            seen.add(t.code)
 
 
 def _type_hints(ws: Worksheet) -> None:
