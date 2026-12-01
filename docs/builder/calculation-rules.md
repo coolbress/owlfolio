@@ -89,6 +89,10 @@ substance.
 
 - One formula per column, an array formula in its first data row, which grows
   with the rows written. There is no limit on the number of trades.
+- On the input sheet, which people sort, the automatic columns beside the
+  trades and beside the ticker settings table fill from their heading cell
+  instead: the heading's text, then the array below it. Sorting the data rows,
+  even with those columns selected, leaves every formula where it is.
 - Codes, currencies, accounts and asset classes are not fixed in advance;
   only those in the trades appear.
 - Cells that call Google Finance cannot be array formulas, so 200 ticker

@@ -102,7 +102,7 @@ def test_a_settings_row_with_values_but_no_code_is_flagged() -> None:
     """A target typed on a row without a code is read by nothing, so the row says why."""
     ctx = new_build()
     inputs.build(ctx)
-    check = str(ctx[Sheet.INPUT][f"{Set.CHECK}{TABLE.first_row}"].value)
+    check = str(ctx[Sheet.INPUT][f"{Set.CHECK}{TABLE.first_row - 1}"].value)  # heading row
     rows = [f"${c}${TABLE.first_row}:${c}${TABLE.last_row}"
             for c in (Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)]  # fmt: skip
     assert f"MAP(k,{','.join(rows)},LAMBDA(x,nm,cl,tg,mp," in check
