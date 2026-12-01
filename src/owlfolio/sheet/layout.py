@@ -259,3 +259,4 @@ SIGNALS: Final = Area(Sheet.DASHBOARD, "B", 15, "D", 20)
 PARTS: Final = Area(Sheet.DASHBOARD, "B", 38, "D", 41)
 DIV_YTD: Final = Cell(Sheet.DIVIDENDS, "B", 4)
 DIV_TTM: Final = Cell(Sheet.DIVIDENDS, "C", 4)
+DASH_LAST_ROW: Final = PARTS.last_row + 1  # the parts' total; the finalize step trims below it
