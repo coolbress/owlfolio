@@ -6,7 +6,8 @@ ported, because copying an Apps Script into the sheet leaves the product; the
 app creates the sheet and reads and writes it itself. Everything above them is
 ported unchanged. `data/old_guide_prefix.json` holds the old guide's digest of
 the rows above the first of those sections, made once from the prototype's
-blank and sample output.
+blank and sample output and replaced when #33 reworded two sentences
+(docs/builder/port.md lists such changes).
 """
 
 from __future__ import annotations

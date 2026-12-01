@@ -1,8 +1,9 @@
 """The command's entry point: `python -m <package>`.
 
 `main()` reads the command line with argparse: `--help`, `--version` and the
-`build` command, `owlfolio build --out PATH [--sample]`, which writes the
-template (blank, or with the example trades and the check sheet) to PATH.
+`build` command, `owlfolio build --out PATH [--sample [--shuffle SEED]]`, which
+writes the template (blank, or with the example trades and the check sheet) to
+PATH; `--shuffle` writes the example trades in a shuffled order.
 `tests/test_entry_point.py` runs this module and compares what it logs with
 `tests/entry_point.expected`: change them with it.
 
@@ -78,10 +79,18 @@ def main(argv: list[str] | None = None) -> None:
     build.add_argument(
         "--sample", action="store_true", help="add the example trades and the check sheet"
     )
+    build.add_argument(
+        "--shuffle",
+        type=int,
+        metavar="SEED",
+        help="with --sample, write the example trades in an order shuffled with SEED",
+    )
     args = parser.parse_args(argv)
+    if args.shuffle is not None and not args.sample:
+        build.error("--shuffle needs --sample")
     configure()
     log = logging.getLogger(__package__)
-    wb = build_workbook(sample=args.sample)
+    wb = build_workbook(sample=args.sample, shuffle=args.shuffle)
     try:
         save(wb, args.out)
     except OSError as error:

@@ -143,13 +143,15 @@ def _settle(trade: Trade, cur: str, pool: Pool, out: Result) -> None:
 
 
 def calculate(trades: Iterable[Trade]) -> Result:
-    """Run the trades in order and return what they decide.
+    """Run the trades in (date, row) order and return what they decide.
 
-    Raises ValueError for a foreign trade with no rate written and no
-    currency held: its won value depends on today's rate.
+    Trades of the same date keep the order they are given in, as rows of one
+    day keep their row order on the sheet. Raises ValueError for a foreign
+    trade with no rate written and no currency held: its won value depends on
+    today's rate.
     """
     out = Result()
-    for trade in trades:
+    for trade in sorted(trades, key=lambda t: t.day):  # sorted() is stable
         cur = currency_of(trade)
         pool = out.pools.setdefault(cur, Pool())
         if trade.kind in FX_KINDS:

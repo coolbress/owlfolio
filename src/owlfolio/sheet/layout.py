@@ -110,7 +110,7 @@ class Tx:
     DAY, ACCOUNT, KIND, CODE, CUR_IN, QTY, PRICE, FEE = "A", "B", "C", "D", "E", "F", "G", "H"
     RATE_IN, MEMO, NAME, CUR, RATE, GROSS, NET, NET_KRW = "I", "J", "K", "L", "M", "N", "O", "P"
     CASH, KRW_FX, REALIZED, REALIZED_KRW, INCOME_KRW = "Q", "R", "S", "T", "U"
-    FX_GAIN, FLOW, HELD, COST, COST_KRW, MONTH, ROW = "V", "W", "X", "Y", "Z", "AA", "AB"
+    FX_GAIN, FLOW, HELD, COST, COST_KRW, MONTH, ORDER = "V", "W", "X", "Y", "Z", "AA", "AB"
     FX_BEFORE, FX_AFTER, FX_COST, NAME_IN, CLASS_IN = "AC", "AD", "AE", "AH", "AI"
     TAX, MONTH_NUM, FLOW_DAY, YEAR = "AM", "AN", "AO", "AQ"
     FX_ADD, FX_LOG, FX_GONE, FX_LOGSUM, FX_EPOCH = "AR", "AS", "AT", "AU", "AV"

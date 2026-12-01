@@ -15,7 +15,11 @@ substance.
 - A row counts only when it has both a type and a date. Types that carry only
   an amount (deposit, withdrawal, dividend, interest) ignore the quantity
   column; their amount goes in the price column.
-- Trades are written in date order. Inserting or deleting rows on the input
+- Trades may be written in any order. Every running value (quantity held,
+  moving-average cost, foreign cash and its won cost, the "sold out" epochs)
+  is calculated in date order; trades of the same date count in their row
+  order, the row higher on the sheet first. A trade added at the bottom with
+  an earlier date counts on its date. Inserting or deleting rows on the input
   sheet is fine: the calculation sheet reads the same row numbers.
 - A sale of more than is held only raises a warning in the row's check
   column; the calculation still includes it.
@@ -93,10 +97,19 @@ substance.
   compute it. Selling everything makes the factor 0, whose logarithm does not
   exist: each time, an "epoch" counter goes up, and only buys of the same
   epoch are summed. The foreign cash won cost uses the same method.
+- "Earlier" in those running sums is decided by one order key per row: the
+  date's serial number (any time of day dropped) times 100,000 plus the row
+  number. So the date comes
+  first and the row breaks ties within a day; up to 99,999 rows fit, and the
+  key stays at ten digits. No formula compares row numbers alone. The (date,
+  row) key cost no measurable time over the row key at 2,000 trades (#4).
+  `owlfolio build --sample --shuffle SEED` writes the sample trades in a
+  shuffled order, to see the check sheet still match.
 
 ## Where the reference model is narrower than the sheet
 
-`owlfolio.reference` is a port of the prototype's `check.py`, kept as it was;
+`owlfolio.reference` is a port of the prototype's `check.py`, kept as it was
+except that it runs the trades in (date, row) order, as the sheet does (#33);
 it covers what the sample trades exercise. On these inputs it differs from the
 rules above, and the sheet follows the rules:
 

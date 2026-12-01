@@ -31,17 +31,18 @@ def arr(body: str) -> str:
     return f"=ARRAYFORMULA({body})"
 
 
-def run(what: str, key: str, row: str, op: str = "<=") -> str:
+def run(what: str, key: str, order: str, op: str = "<=") -> str:
     """Per-key running sum of `what` up to this row (`op` "<" for before it).
 
     SUMIFS does not spread its criteria row by row inside an array formula,
-    so MAP computes one row at a time. `row` is the column of row numbers.
+    so MAP computes one row at a time. `order` is the column that says what
+    came first: a number unique to each row, smaller for earlier.
     """
-    return f'MAP({key},{row},LAMBDA(k,r,IF(k="",0,SUMIFS({what},{key},k,{row},"{op}"&r))))'
+    return f'MAP({key},{order},LAMBDA(k,r,IF(k="",0,SUMIFS({what},{key},k,{order},"{op}"&r))))'
 
 
 def run_in(
-    what: str, key: str, epoch: str, row: str, op: str = "<=", back: str | None = None
+    what: str, key: str, epoch: str, order: str, op: str = "<=", back: str | None = None
 ) -> str:
     """`run()` counting only rows of the same epoch.
 
@@ -50,8 +51,8 @@ def run_in(
     """
     want = "e-b" if back else "e"
     return (
-        f"MAP({key},{epoch},{back or epoch},{row},LAMBDA(k,e,b,r,"
-        f'IF(k="",0,SUMIFS({what},{key},k,{epoch},{want},{row},"{op}"&r))))'
+        f"MAP({key},{epoch},{back or epoch},{order},LAMBDA(k,e,b,r,"
+        f'IF(k="",0,SUMIFS({what},{key},k,{epoch},{want},{order},"{op}"&r))))'
     )
 
 

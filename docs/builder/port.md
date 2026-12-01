@@ -33,8 +33,9 @@ uv run owlfolio build --out new.xlsx --sample
 uv run python -m owlfolio.sheet.digest old-sample.xlsx new.xlsx
 ```
 
-Every sheet reports `same` except `사용법`, whose difference starts at row 70:
-the exception below.
+Every sheet reports `same` except `사용법`, whose difference starts at row 70
+(the exception below), and the three sheets changed on purpose since the port
+(the last section).
 
 ## The one deliberate difference: the guide's Apps Script sections
 
@@ -58,3 +59,15 @@ port changes no words: the guide's time-zone line ("자동 기록을 켜면 알�
 are left for the change that redesigns recording. So is the guide's "입력
 시트는 2,000줄까지 꾸며 두었고", which says 2,000 where the input sheet
 styles 1,000 rows.
+
+## Changed on purpose since the port
+
+The stored digests are the prototype's, except where a later change altered a
+sheet on purpose; that change stores the new digest and lists its cells in
+its pull request.
+
+- #33, calculation in (date, row) order: `거래 계산` (the order key in column
+  AB replaces the row number, and every running sum uses it), `입력` (the
+  "날짜가 위 줄보다 이릅니다" check and its red highlight are gone, the trade
+  table's heading no longer asks for date order) and `사용법` (two sentences
+  that asked for date order, inside the rows `old_guide_prefix.json` covers).

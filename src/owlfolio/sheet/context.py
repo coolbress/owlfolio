@@ -34,18 +34,20 @@ class Build:
     wb: Workbook
     sample: bool = False
     sheets: dict[Sheet, Worksheet] = field(default_factory=dict)
+    shuffle: int | None = None  # the seed the sample rows are shuffled with, if any
 
     def __getitem__(self, which: Sheet) -> Worksheet:
         return self.sheets[which]
 
 
-def new_build(*, sample: bool = False) -> Build:
+def new_build(*, sample: bool = False, shuffle: int | None = None) -> Build:
     """A workbook holding every sheet under its final name, empty.
 
-    The check sheet exists only in the sample build.
+    The check sheet exists only in the sample build. `shuffle` writes the
+    sample's trade rows in an order shuffled with that seed.
     """
     wb = Workbook()
-    ctx = Build(wb, sample)
+    ctx = Build(wb, sample, shuffle=shuffle)
     first = wb.active
     if not isinstance(first, Worksheet):
         msg = "a new workbook has no worksheet"

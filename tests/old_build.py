@@ -3,7 +3,9 @@
 `data/old_build_digests.json` holds, for the old builder's blank and sample
 templates, the sheet names, order and visibility and each sheet's digest
 (`owlfolio.sheet.digest`). It was made once from the prototype's output and is
-never regenerated from this package: it is the reference the port must equal.
+never regenerated wholesale from this package: it is the reference the port
+must equal. A change that alters a sheet on purpose replaces that sheet's
+digest alone and is listed in docs/builder/port.md.
 """
 
 from __future__ import annotations

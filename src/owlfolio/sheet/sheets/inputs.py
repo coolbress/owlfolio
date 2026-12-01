@@ -99,17 +99,15 @@ def _check_message() -> str:
     cash = any_of(kind, *(k(x) for x in (Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.DIVIDEND,
                                          Kind.INTEREST)))  # fmt: skip
     fx = any_of(kind, k(Kind.FX_BUY), k(Kind.FX_SELL))
-    above = f"${In.DAY}${FIRST - 1}:${In.DAY}${LAST - 1}"
     held = rows_on(Sheet.TRADES, Tx.HELD, FIRST, LAST)
     return (
         f'=ARRAYFORMULA(IF({kind}="",,IF({day}="","{t["need_date"]}",'
-        f'IF(ISNUMBER({above})*({day}<{above})>0,"{t["date_order"]}",'
         f'IF({need_code}*({code}="")>0,"{t["need_code"]}",'
         f'IF({need_qty}*({qty}="")>0,"{t["need_qty"]}",'
         f'IF({cash}*({qty}<>"")>0,"{t["no_qty"]}",'
         f'IF(({kind}<>"{k(Kind.SPLIT)}")*({price}="")>0,IF({fx},"{t["rate_in_price"]}",'
         f'IF({cash},"{t["amount_in_price"]}","{t["need_price"]}")),'
-        f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}","")))))))))'
+        f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}",""))))))))'
     )
 
 
@@ -135,11 +133,6 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     style.updown(ws, f"{Check.REALIZED_KRW}{FIRST}:{Check.REALIZED_KRW}{LAST}")
     styled = INPUT["rows_note"].format(rows=f"{layout.TRADE_ROWS:,}")
     style.note(ws, f"{In.DAY}{LAST + 1}", styled, bold=False)
-    d = In.DAY
-    late = f'AND(${d}{FIRST + 1}<>"",ISNUMBER(${d}{FIRST}),${d}{FIRST + 1}<${d}{FIRST})'
-    ws.conditional_formatting.add(
-        f"{d}{FIRST + 1}:{d}{LAST}", style.when(late, style.warn_font(), style.fill(style.WARN))
-    )
     _type_hints(ws)
     checked(ws, rows(In.DAY), "date", "36526", INPUT["date_error"])
     checked(ws, rows(In.QTY, In.RATE), "decimal", "0", INPUT["number_error"])
@@ -148,7 +141,7 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     dropdown(ws, rows(In.CLASS), '"' + ",".join(ASSET_CLASSES) + '"', strict=False)
     if ctx.sample:
         seen: set[str] = set()
-        for i, t in enumerate(sample.TRADES):
+        for i, t in enumerate(sample.rows(ctx.shuffle)):
             r = FIRST + i
             values = (t.day, t.account, kind_name(t.kind), t.code, t.currency, t.quantity,
                       t.price, t.fee, t.rate, t.memo)  # fmt: skip
