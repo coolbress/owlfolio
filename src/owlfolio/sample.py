@@ -6,7 +6,7 @@ sheet's formulas against `owlfolio.reference` run over these rows.
 
 from __future__ import annotations
 
-import random
+import hashlib
 from datetime import date
 
 from .trades import Kind, Trade
@@ -50,9 +50,11 @@ def rows(shuffle: int | None = None) -> tuple[Trade, ...]:
     """
     if shuffle is None:
         return TRADES
-    out = list(TRADES)
-    random.Random(shuffle).shuffle(out)  # noqa: S311 - a repeatable order, not a secret
-    return tuple(out)
+
+    def key(row: tuple[int, Trade]) -> bytes:  # the same seed, the same order
+        return hashlib.sha256(f"{shuffle}:{row[0]}".encode()).digest()
+
+    return tuple(trade for _, trade in sorted(enumerate(TRADES), key=key))
 
 
 #: The name written next to a code the first time it appears.

@@ -8,7 +8,7 @@ these assert to 1e-6.
 
 from __future__ import annotations
 
-import random
+import hashlib
 from datetime import date
 
 import pytest
@@ -184,7 +184,30 @@ def test_on_one_day_the_row_typed_first_counts_first() -> None:
     assert calculate([sell, buy, later]).totals.realized == pytest.approx(300 - 100)
 
 
-def _generated(rng: random.Random) -> list[Trade]:
+class Draws:
+    """Repeatable draws from a seed, by hashing: the same seed, the same trade lists."""
+
+    def __init__(self, seed: int) -> None:
+        self.seed, self.count = seed, 0
+
+    def randrange(self, start: int, stop: int | None = None) -> int:
+        low, high = (0, start) if stop is None else (start, stop)
+        self.count += 1
+        digest = hashlib.sha256(f"{self.seed}:{self.count}".encode()).digest()
+        return low + int.from_bytes(digest[:8]) % (high - low)
+
+    def choice[T](self, items: list[T]) -> T:
+        return items[self.randrange(len(items))]
+
+    def random(self) -> float:
+        return self.randrange(10**6) / 10**6
+
+    def shuffle[T](self, items: list[T]) -> None:
+        keys = [self.randrange(2**62) for _ in items]
+        items[:] = [item for _, item in sorted(zip(keys, items, strict=True), key=lambda p: p[0])]
+
+
+def _generated(rng: Draws) -> list[Trade]:
     """A random trade list over several codes and dollars, with many same-day rows."""
     days = [date(2026, 1, 1 + rng.randrange(28)) for _ in range(rng.randrange(1, 25))]
     out = [Trade(date(2025, 12, 31), "a", Kind.FX_BUY, currency="USD",
@@ -196,7 +219,7 @@ def _generated(rng: random.Random) -> list[Trade]:
         if kind is Kind.SELL:
             # Sales come after every buy, in February.
             day = date(2026, 2, 1 + rng.randrange(27))
-        # Sales up to 60 of the 100 seeded shares: some sell out and start a new epoch.
+        # Sales up to 59 shares against 20 seeded: many sell out and start a new epoch.
         qty = rng.randrange(1, 60 if kind is Kind.SELL else 10)
         price = rng.randrange(1, 500)
         if kind in (Kind.FX_BUY, Kind.FX_SELL, Kind.DEPOSIT):
@@ -205,12 +228,12 @@ def _generated(rng: random.Random) -> list[Trade]:
         rate = None if rng.random() < 0.5 else 1300 + price
         out.append(Trade(day, "a", kind, code, quantity=qty, price=price, fee=1, rate=rate))
     # Each code is bought once before anything else happens to it.
-    seed = [Trade(date(2025, 12, 31), "a", Kind.BUY, c, quantity=100, price=10, rate=1400)
+    seed = [Trade(date(2025, 12, 31), "a", Kind.BUY, c, quantity=20, price=10, rate=1400)
             for c in ("KRX:000001", "KRX:000002", "NASDAQ:X")]  # fmt: skip
     return seed + out
 
 
-def _shuffle_keeping_same_day_order(rng: random.Random, trades: list[Trade]) -> list[Trade]:
+def _shuffle_keeping_same_day_order(rng: Draws, trades: list[Trade]) -> list[Trade]:
     """Rows in a random order, rows of one date still in their relative order."""
     by_day: dict[date, list[Trade]] = {}
     for trade in trades:
@@ -222,7 +245,7 @@ def _shuffle_keeping_same_day_order(rng: random.Random, trades: list[Trade]) -> 
 
 @pytest.mark.parametrize("seed", range(200))
 def test_the_result_does_not_depend_on_row_order(seed: int) -> None:
-    rng = random.Random(seed)  # noqa: S311 - repeatable test data, not a secret
+    rng = Draws(seed)
     trades = _generated(rng)
     shuffled = _shuffle_keeping_same_day_order(rng, trades)
     assert quantities(calculate(shuffled)) == pytest.approx(
