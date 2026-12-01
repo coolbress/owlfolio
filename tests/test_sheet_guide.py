@@ -19,6 +19,7 @@ from openpyxl import load_workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
 from old_build import KINDS
+from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.digest import digest
 from owlfolio.sheet.labels import Sheet, sheet_name
@@ -44,6 +45,13 @@ def test_the_guide_above_the_apps_script_sections_equals_the_old_build(
 ) -> None:
     ws = built(kind, tmp_path)
     assert digest(ws, CUT) == PREFIX[kind]
+
+
+def test_the_last_line_is_where_layout_says(tmp_path: Path) -> None:
+    """The finalize step trims below layout.GD_LAST_ROW."""
+    ws = built("blank", tmp_path)
+    rows = [c.row for row in ws.iter_rows() for c in row if c.value is not None]
+    assert max(rows) == layout.GD_LAST_ROW
 
 
 @pytest.mark.parametrize("kind", KINDS)
