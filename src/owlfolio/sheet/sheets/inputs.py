@@ -13,9 +13,8 @@ from __future__ import annotations
 from typing import Literal
 
 from openpyxl.styles import Alignment, Font
-from openpyxl.utils import column_index_from_string, get_column_letter
+from openpyxl.utils import column_index_from_string
 from openpyxl.worksheet.datavalidation import DataValidation
-from openpyxl.worksheet.dimensions import ColumnDimension
 from openpyxl.worksheet.worksheet import Worksheet
 
 from ... import sample
@@ -276,13 +275,4 @@ def build(ctx: Build) -> None:
     _settings(ws, ctx)
     style.widths(ws, WIDTHS)
     ws.freeze_panes = f"{In.DAY}{FIRST}"
-    # Trim to the right only: two wide dark columns, the rest hidden. Rows below stay
-    # open for more trades.
-    ws.sheet_view.showGridLines = False
-    for margin in (edge + 1, edge + 2):
-        ws.column_dimensions[get_column_letter(margin)].width = 255
-        for r in range(1, LAST + 2):
-            ws.cell(r, margin).fill = style.fill(style.BG)
-    rest = get_column_letter(edge + 3)
-    ws.column_dimensions[rest] = ColumnDimension(ws, index=rest, min=edge + 3, max=16384,
-                                                 hidden=True)  # fmt: skip
+    style.trim_right(ws, edge, LAST + 1)  # rows below stay open for more trades

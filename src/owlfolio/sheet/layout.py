@@ -120,6 +120,19 @@ def settings(col: str) -> str:
     return f"{sheet(sheet_name(t.on))}${col}${t.first_row}:${col}${t.last_row}"
 
 
+# ---- Trade history: a read-only view of the trades in date order
+HISTORY_FIRST_ROW: Final = 6  # the first trade shown; the headings are on the row above
+
+
+class Hist:
+    """The trade history's columns, left to right, as its one formula spills them."""
+
+    # fmt: off
+    DAY, ACCOUNT, KIND, CODE, NAME, QTY = "B", "C", "D", "E", "F", "G"
+    PRICE, FEE, NET_KRW, REALIZED_KRW, MEMO = "H", "I", "J", "K", "L"
+    # fmt: on
+
+
 # ---- Trades calculation: the input sheet's rows, one for one
 class Tx:
     """The trades sheet's columns; the other calculation sheets and views sum them."""
@@ -304,4 +317,4 @@ HV_CLOSED: Final = Area(Sheet.HOLDINGS_VIEW, "B", 53, "N", 62)  # 10 codes sold 
 HV_LAST_ROW: Final = HV_CLOSED.last_row
 CV_TREND_FIRST: Final = 28  # the currency view's rate trends, one row per foreign currency
 CV_LAST_ROW: Final = CV_TREND_FIRST + CURRENCY_LIST.rows - 2  # less KRW, less one
-GD_LAST_ROW: Final = 68  # the guide's last line; its Apps Script sections are not ported
+GD_LAST_ROW: Final = 69  # the guide's last line; its Apps Script sections are not ported
