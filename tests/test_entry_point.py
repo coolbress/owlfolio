@@ -97,10 +97,18 @@ def test_build_with_shuffle_writes_the_sample_trades_in_another_order(tmp_path: 
     assert "검증" in load_workbook(first).sheetnames
 
 
-def test_shuffle_without_sample_is_refused(tmp_path: Path) -> None:
+def test_shuffle_without_sample_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     done = run("build", "--out", str(tmp_path / "x.xlsx"), "--shuffle", "3")
     assert done.returncode == 2
     assert "--shuffle needs --sample" in done.stderr
+    # The same in this process, so coverage sees the line that refuses it.
+    with pytest.raises(SystemExit) as stopped:
+        main(["build", "--out", str(tmp_path / "x.xlsx"), "--shuffle", "3"])
+    assert stopped.value.code == 2
+    assert "--shuffle needs --sample" in capsys.readouterr().err
+    assert not (tmp_path / "x.xlsx").exists()
 
 
 def test_what_the_command_logs_matches_the_stored_output(tmp_path: Path) -> None:
