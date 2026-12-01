@@ -171,6 +171,48 @@ INPUT_TICKER_HEADS: tuple[str, ...] = (
 INPUT_SETTINGS_HEADS: tuple[str, ...] = ("항목", "값")
 
 
+#: The rebalance sheet's own words.
+REBALANCE: dict[str, str] = {
+    "bar": "REBALANCE  리밸런싱",
+    "bar_right": "목표 비중은 입력 시트 ② , 넣을 금액은 ③ 에 적습니다  ",
+    "target_sum": "목표 비중 합계",
+    "over_100": "100% 를 넘었습니다",
+    "left": "남는 몫 (현금 목표)",
+    "left_sub": "목표를 안 적은 만큼은 현금",
+    "cash_now": "지금 현금 비중",
+    "cash_now_sub": "총자산 가운데 현금",
+    "furthest": "가장 벗어난 종목",
+    "furthest_fmt": '"목표보다 "+0.0%;"목표보다 "-0.0%',
+    "to_buy": "맞추려면 살 금액",
+    "to_sell": "팔 금액 ",
+    "new_money": "이번에 넣을 금액",
+    "new_money_none": "입력 시트 ③ 에 적으면 계산",
+    "new_money_use": "새 돈으로만 맞추기에 씀",
+    "tolerance": "허용 오차",
+    "tolerance_sub": "차이가 이 안이면 유지",
+    "by_class": "자산군별  ·  지금과 목표",
+    "cash": "현금",
+    "keep": "유지",
+    "short": "부족",
+    "over": "넘침",
+    "by_code": "종목별  ·  팔고 사서 맞추기와 새 돈으로만 맞추기",
+    "buy": "매수",
+    "sell": "매도",
+    "footer": "입력 시트 ② 와 같은 순서로 {n}종목까지 보여 줍니다. 팔고 사서 맞추기는 지금 "
+    "총자산 기준, 새 돈으로만 맞추기는 넣을 금액을 모자란 종목에 비례해 나눕니다.",
+}
+REBALANCE_CLASS_HEADS: tuple[tuple[str, str], ...] = (
+    ("B", "자산군"), ("C", "지금 비중"), ("D", "목표 비중"), ("E", "차이"), ("F:I", "지금"),
+    ("J:M", "목표"), ("N", "판단"),
+)  # fmt: skip
+REBALANCE_CODE_HEADS: tuple[tuple[str, str], ...] = (
+    ("B", "종목"), ("C", "자산군"), ("D", "평가금액\n(원)"), ("E", "지금 비중"),
+    ("F", "목표 비중"), ("G", "지금"), ("H", "목표"), ("I", "차이"), ("J", "판단"),
+    ("K", "팔고 사서\n조정 금액"), ("L", "조정 수량"), ("M", "새 돈으로\n살 금액"),
+    ("N", "살 수량"),
+)  # fmt: skip
+
+
 #: The lists sheet's own words.
 LISTS: dict[str, str] = {
     "title": "환율과 목록",
