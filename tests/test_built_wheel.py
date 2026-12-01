@@ -52,8 +52,9 @@ def test_the_installed_wheel_puts_the_command_on_path_and_it_runs(tmp_path: Path
     # Found by name on PATH, as a shell finds it, from a directory with no source.
     env = {**os.environ, "PATH": f"{scripts}{os.pathsep}{os.environ.get('PATH', '')}"}
     env.pop("VIRTUAL_ENV", None)
-    done = run(COMMAND, cwd=tmp_path, env=env)
-    assert done.stdout == "Hello, world!\n"
+    done = run(COMMAND, "build", "--out", "template.xlsx", cwd=tmp_path, env=env)
+    assert done.stdout == "template.xlsx\n"
+    assert (tmp_path / "template.xlsx").stat().st_size > 0
     logged = [json.loads(line) for line in done.stderr.splitlines() if line]
-    assert [r["message"] for r in logged] == ["started"], done.stderr
+    assert [r["message"] for r in logged] == ["built"], done.stderr
     assert run(COMMAND, "--version", cwd=tmp_path, env=env).stdout.startswith(f"{COMMAND} ")

@@ -1,21 +1,17 @@
-"""The entry point as a person runs it, in its own process:
+"""The build command as a person runs it, in its own process (the third agreed seam):
 
-    python -m <package>
+    python -m owlfolio build --out PATH [--sample]
 
-The package's own test calls `greet` in this process; nothing there runs the
-program. This test does: it exits 0, its log line says "started" and carries
-a greeting, and what it logs matches `tests/entry_point.expected` (the
-greeting's value included).
+It writes the template to PATH, prints the path on stdout and logs one JSON
+line on stderr; its log matches `tests/entry_point.expected` (the time left
+out). `--help` and `--version` print and exit 0 without logging; a wrong
+option or a missing `--out` exits 2 with the usage on stderr. What the
+workbook holds is `tests/test_workbook.py`'s to check; here, only that the
+command wrote the right one.
 
-A command line keeps its output and its logs apart (clig.dev): the result goes
-to stdout, where the next program in a pipe reads it, and the JSON log lines
-go to stderr. `--help` and `--version` print and exit 0 without logging; a
-wrong option exits 2 with the usage on stderr.
-
-When you change the entry point, change this test and that file with it, in
-the same pull request. A changed output fails here with a diff; when the change
-is intended, copy the new lines into `tests/entry_point.expected`, so the
-reviewer sees the old and the new output side by side.
+When you change the command, change this test and that file with it, in the
+same pull request. A changed log fails here with a diff; when the change is
+intended, copy the new lines into `tests/entry_point.expected`.
 """
 
 from __future__ import annotations
@@ -27,13 +23,15 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from openpyxl import load_workbook
+
 EXPECTED = Path(__file__).with_name("entry_point.expected")
 
 #: What `python -m` runs, and the name argparse prints.
 PACKAGE = "owlfolio"
 
 #: Fields that change from run to run, left out of the comparison.
-VARYING = ("time",)
+VARYING = ("time", "out")
 
 
 def run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -43,12 +41,12 @@ def run(*args: str) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         check=False,
-        timeout=60,
+        timeout=120,
     )
 
 
 def records(done: subprocess.CompletedProcess[str]) -> list[dict[str, Any]]:
-    """Each line of stderr as the JSON object the entry point logs."""
+    """Each line of stderr as the JSON object the command logs."""
     return [json.loads(line) for line in done.stderr.splitlines() if line]
 
 
@@ -57,42 +55,46 @@ def steady(record: dict[str, Any]) -> str:
     return json.dumps({k: v for k, v in record.items() if k not in VARYING}, ensure_ascii=False)
 
 
-def test_the_entry_point_runs_and_logs_that_it_started() -> None:
-    done = run()
+def test_build_writes_the_blank_template(tmp_path: Path) -> None:
+    out = tmp_path / "blank.xlsx"
+    done = run("build", "--out", str(out))
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
-    logged = records(done)
-    started = [r for r in logged if r.get("message") == "started"]
-    assert started, f"no 'started' line in what it logged:\n{done.stdout}\n{done.stderr}"
-    # Its value is the stored output's to hold, so an intended change is one file.
-    assert started[0].get("greeting"), f"the 'started' line carries no greeting: {started[0]}"
+    assert done.stdout == f"{out}\n"
+    titles = load_workbook(out).sheetnames
+    assert len(titles) == 12
+    assert "검증" not in titles
 
 
-def test_what_the_entry_point_prints_matches_the_stored_output() -> None:
-    done = run()
+def test_build_with_sample_ends_the_visible_sheets_with_the_check_sheet(tmp_path: Path) -> None:
+    """What should happen: with --sample, the last sheet is the check sheet."""
+    out = tmp_path / "sample.xlsx"
+    done = run("build", "--out", str(out), "--sample")
+    assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
+    wb = load_workbook(out)
+    visible = [ws.title for ws in wb.worksheets if ws.sheet_state == "visible"]
+    assert visible[-1] == "검증"
+    assert wb["입력"]["C5"].value == "입금"  # the first example trade
+
+
+def test_what_the_command_logs_matches_the_stored_output(tmp_path: Path) -> None:
+    done = run("build", "--out", str(tmp_path / "blank.xlsx"))
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     actual = [steady(r) for r in records(done)]
     expected = EXPECTED.read_text(encoding="utf-8").splitlines()
     diff = "\n".join(
-        difflib.unified_diff(expected, actual, str(EXPECTED.name), "printed now", lineterm="")
+        difflib.unified_diff(expected, actual, str(EXPECTED.name), "logged now", lineterm="")
     )
     assert actual == expected, (
-        f"the entry point's output changed ({', '.join(VARYING)} left out):\n{diff}\n"
+        f"the command's log changed ({', '.join(VARYING)} left out):\n{diff}\n"
         f"If the change is intended, put the new lines in tests/{EXPECTED.name}."
     )
-
-
-def test_the_result_goes_to_stdout_and_the_logs_to_stderr() -> None:
-    done = run("Ada")
-    assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
-    assert done.stdout == "Hello, Ada!\n"
-    assert [r["message"] for r in records(done)] == ["started"]
 
 
 def test_help_prints_the_usage_and_logs_nothing() -> None:
     done = run("--help")
     assert done.returncode == 0, done.stderr
     assert done.stdout.startswith(f"usage: {PACKAGE} "), done.stdout
-    assert "--version" in done.stdout
+    assert "build" in done.stdout
     assert done.stderr == ""
 
 
@@ -103,6 +105,13 @@ def test_version_prints_the_installed_version() -> None:
     assert done.returncode == 0, done.stderr
     assert done.stdout == f"{PACKAGE} {version(PACKAGE)}\n"
     assert done.stderr == ""
+
+
+def test_build_without_out_exits_2_with_the_usage_on_stderr() -> None:
+    done = run("build")
+    assert done.returncode == 2
+    assert done.stdout == ""
+    assert "--out" in done.stderr
 
 
 def test_a_wrong_option_exits_2_with_the_usage_on_stderr() -> None:
