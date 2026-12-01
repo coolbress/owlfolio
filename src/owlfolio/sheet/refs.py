@@ -8,8 +8,8 @@ from __future__ import annotations
 
 
 def sheet(name: str) -> str:
-    """The prefix that points at another sheet: `'name'!`."""
-    return f"'{name}'!"
+    """The prefix that points at another sheet: `'name'!`, a quote in it doubled."""
+    return "'" + name.replace("'", "''") + "'!"
 
 
 def down(col: str, first: int, on: str = "", last_col: str | None = None) -> str:
@@ -57,4 +57,12 @@ def run_in(
 
 def any_of(column: str, *values: str) -> str:
     """1 where `column` equals any of `values`, as one array-friendly test."""
-    return "(" + "+".join(f'({column}="{v}")' for v in values) + ">0)"
+    if not values:
+        msg = "any_of needs at least one value"
+        raise ValueError(msg)
+    return "(" + "+".join(f'({column}="{text(v)}")' for v in values) + ">0)"
+
+
+def text(value: str) -> str:
+    """`value` ready to sit between a formula's double quotes."""
+    return value.replace('"', '""')

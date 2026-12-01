@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from owlfolio.sheet.refs import any_of, arr, down, run, run_in, sheet
 
 
@@ -29,7 +31,17 @@ def test_arr() -> None:
 
 def test_run() -> None:
     assert run("Q", "L", "AB") == ('MAP(L,AB,LAMBDA(k,r,IF(k="",0,SUMIFS(Q,L,k,AB,"<="&r))))')
-    assert run("Q", "L", "AB", "<").endswith('AB,"<"&r))))')
+    assert run("Q", "L", "AB", "<") == ('MAP(L,AB,LAMBDA(k,r,IF(k="",0,SUMIFS(Q,L,k,AB,"<"&r))))')
+
+
+def test_sheet_doubles_a_quote_in_the_name() -> None:
+    assert sheet("O'Neil") == "'O''Neil'!"
+
+
+def test_any_of_doubles_a_quote_and_refuses_no_values() -> None:
+    assert any_of("C", 'a"b') == '((C="a""b")>0)'
+    with pytest.raises(ValueError, match="at least one"):
+        any_of("C")
 
 
 def test_run_in_same_epoch() -> None:
