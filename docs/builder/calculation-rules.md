@@ -23,6 +23,16 @@ substance.
   sheet is fine: the calculation sheet reads the same row numbers.
 - A sale of more than is held only raises a warning in the row's check
   column; the calculation still includes it.
+- A code left with a quantity below zero (sold, never bought: usually a buy
+  row left out) keeps that quantity and its cost in the calculation. The
+  holdings view's table and count of holdings list only quantities above
+  zero, so the code is not in them. Its value (quantity times price, below
+  zero) is still in the sums of every holding's value, which is what the
+  total stock value and total assets add up: with a price it lowers them,
+  without one it adds nothing. The dashboard's alert line and a line under
+  the holdings view's cards name the code (the first three and a count) and
+  say to look for a missing buy row on the input sheet. Short selling is not
+  a supported position.
 
 ## Codes, names and currencies
 

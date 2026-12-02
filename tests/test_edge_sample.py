@@ -165,5 +165,42 @@ def test_only_the_input_and_check_sheets_differ_from_the_first_sample(built: Wor
     assert differ == ["입력", "검증"]
 
 
+def test_a_code_below_zero_is_named_on_the_dashboard_alert_line(built: Workbook) -> None:
+    """The sale of a code never bought leaves quantity -3 (#61): the alert line counts the
+    holdings below zero, names the first three, and says where to look."""
+    warning = str(built["대시보드"]["B2"].value)
+    holdings = "'보유 계산'!$F$5:INDEX('보유 계산'!$F:$F,ROWS('보유 계산'!$F:$F))"
+    assert f'COUNTIF({holdings},"<0")>0' in warning
+    assert "FILTER('보유 계산'!$A$5:" in warning
+    assert "판 수량이 산 수량보다 많은 종목이 있습니다: " in warning
+    assert "입력 시트에서 그 종목의 매수 줄이 빠졌는지 확인" in warning
+    assert '" 외 "&(COUNTIF(' in warning  # more than three: the first three and a count
+
+
+def test_the_holdings_sheet_says_which_codes_it_leaves_out(built: Workbook) -> None:
+    ws = built["보유종목"]
+    line = str(ws["B6"].value)
+    assert "수량이 0보다 작아 아래 표와 보유 종목 수에 없는 종목: " in line
+    assert line.startswith("=IF(COUNTIF(")
+    assert '"<0")>0' in line
+    assert "입력 시트에서 그 종목의 매수 줄이 빠졌는지 확인" in line
+    assert "B6:N6" in {str(r) for r in ws.merged_cells.ranges}
+
+
+def test_a_build_with_no_code_below_zero_says_nothing_either_way() -> None:
+    """The line is an empty string unless the count is above zero, so the first sample
+    (no sale beyond a purchase) shows no new text."""
+    ws = build_workbook(lang="ko", sample=True)["보유종목"]
+    assert str(ws["B6"].value).startswith("=IF(COUNTIF(")
+    assert str(ws["B6"].value).endswith(',"")')
+
+
+def test_an_english_build_says_it_in_english() -> None:
+    wb = build_workbook(lang="en", edge=True)
+    assert "More was sold than bought" in str(wb["Dashboard"]["B2"].value)
+    assert "Quantity below zero" in str(wb["Holdings"]["B6"].value)
+    assert "입력 시트" not in str(wb["Holdings"]["B6"].value)
+
+
 def test_the_lint_finds_nothing_in_the_second_sample(built: Workbook) -> None:
     assert [str(p) for p in lint(built)] == []

@@ -11,9 +11,9 @@ from openpyxl.formatting.rule import Rule
 from openpyxl.styles import Border, Font, Side
 from openpyxl.utils import get_column_letter as col_of
 
-from .. import layout, style
+from .. import layout, short, style
 from ..context import Build
-from ..labels import DASHBOARD, Sheet, sheet_name
+from ..labels import DASHBOARD, SHORT, Sheet, sheet_name
 from ..layout import Cur, Hold, Month, Rec, Tx
 from ..refs import Later, down, sheet
 from ..style import ACCENT, ALERT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
@@ -84,7 +84,11 @@ def _top(ui: Ui) -> None:
     saved = f"SUM({hc(Hold.USING_SAVED)})"
     warning = (f'=IF({no_px}>0,"{t["no_price"]}"&{no_px}&"{t["no_price_end"]}","")'
                f'&IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")'
-               f'&IF({saved}>0,"{t["saved"]}"&{saved}&"{t["saved_end"]}","")')  # fmt: skip
+               f'&IF({saved}>0,"{t["saved"]}"&{saved}&"{t["saved_end"]}","")'
+               f'&IF({short.count()}>0,"{SHORT["dash"]}"&{short.names()}'
+               f'&IF({short.count()}>{short.NAMED},"{SHORT["more"]}"'
+               f'&({short.count()}-{short.NAMED})&"{SHORT["more_end"]}","")'
+               f'&"{SHORT["dash_end"]}","")')  # fmt: skip
     w = layout.WARNING
     ui.span(f"{w.a1}:O{w.row}", size=9, color=ALERT, bold=True, value=warning)
     ws.row_dimensions[2].height = 18

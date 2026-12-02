@@ -6,12 +6,12 @@ written here.
 
 from __future__ import annotations
 
-from .. import layout, style
+from .. import layout, short, style
 from ..context import Build
-from ..labels import HOLDINGS_VIEW, HOLDINGS_VIEW_CLOSED_HEADS, HOLDINGS_VIEW_HEADS, Sheet
+from ..labels import HOLDINGS_VIEW, HOLDINGS_VIEW_CLOSED_HEADS, HOLDINGS_VIEW_HEADS, SHORT, Sheet
 from ..layout import Hold, Tx
 from ..refs import Later
-from ..style import ACCENT, BG, F_KRW, F_LOCAL, F_QTY, MUTED, UNDER, updown
+from ..style import ACCENT, ALERT, BG, F_KRW, F_LOCAL, F_QTY, MUTED, UNDER, updown
 from ..ui import Ui
 
 t = HOLDINGS_VIEW
@@ -83,8 +83,19 @@ def build(ctx: Build) -> None:
     ui.kpi("M", "N", t["locked"], f"=SUM({tc(Tx.REALIZED_KRW)})+SUM({tc(Tx.INCOME_KRW)})",
            SIGNED_0, f'="{t["locked_sub"]}"', colored=True)  # fmt: skip
     updown(ws, "G5")
+    _short(ui)
     _held(ui)
     _closed(ui)
+
+
+def _short(ui: Ui) -> None:
+    """One line under the cards naming the codes sold beyond what was bought, which the
+    table below and the count leave out; empty when there are none."""
+    n = short.count()
+    more = f'IF({n}>{short.NAMED},"{SHORT["more"]}"&({n}-{short.NAMED})&"{SHORT["more_end"]}","")'
+    line = f'=IF({n}>0,"{SHORT["view"]}"&{short.names()}&{more}&"{SHORT["view_end"]}","")'
+    ui.span("B6:N6", size=9, color=ALERT, bold=True, value=line)
+    ui.ws.row_dimensions[6].height = 18
 
 
 def _held(ui: Ui) -> None:
