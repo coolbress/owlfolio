@@ -739,7 +739,7 @@ GUIDE_HOW: tuple[tuple[str, str], ...] = (
 
 
 #: The rebalance sheet's own words.
-REBALANCE: dict[str, str] = {
+REBALANCE = Words("REBALANCE", {
     "bar": "REBALANCE  리밸런싱",
     "bar_right": "목표 비중은 입력 시트 ② , 넣을 금액은 ③ 에 적습니다  ",
     "target_sum": "목표 비중 합계",
@@ -767,17 +767,17 @@ REBALANCE: dict[str, str] = {
     "sell": "매도",
     "footer": "거래에 처음 나온 순서로 {n}종목까지 보여 줍니다. 팔고 사서 맞추기는 지금 "
     "총자산 기준, 새 돈으로만 맞추기는 넣을 금액을 모자란 종목에 비례해 나눕니다.",
-}
-REBALANCE_CLASS_HEADS: tuple[tuple[str, str], ...] = (
-    ("B", "자산군"), ("C", "지금 비중"), ("D", "목표 비중"), ("E", "차이"), ("F:I", "지금"),
-    ("J:M", "목표"), ("N", "판단"),
-)  # fmt: skip
-REBALANCE_CODE_HEADS: tuple[tuple[str, str], ...] = (
-    ("B", "종목"), ("C", "자산군"), ("D", "평가금액\n(원)"), ("E", "지금 비중"),
-    ("F", "목표 비중"), ("G", "지금"), ("H", "목표"), ("I", "차이"), ("J", "판단"),
-    ("K", "팔고 사서\n조정 금액"), ("L", "조정 수량"), ("M", "새 돈으로\n살 금액"),
-    ("N", "살 수량"),
-)  # fmt: skip
+})  # fmt: skip
+REBALANCE_CLASS_HEADS = Words("REBALANCE_CLASS_HEADS", {
+    "B": "자산군", "C": "지금 비중", "D": "목표 비중", "E": "차이", "F:I": "지금",
+    "J:M": "목표", "N": "판단",
+})  # fmt: skip
+REBALANCE_CODE_HEADS = Words("REBALANCE_CODE_HEADS", {
+    "B": "종목", "C": "자산군", "D": "평가금액\n(원)", "E": "지금 비중",
+    "F": "목표 비중", "G": "지금", "H": "목표", "I": "차이", "J": "판단",
+    "K": "팔고 사서\n조정 금액", "L": "조정 수량", "M": "새 돈으로\n살 금액",
+    "N": "살 수량",
+})  # fmt: skip
 
 
 #: The lists sheet's own words.

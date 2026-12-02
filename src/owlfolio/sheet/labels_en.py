@@ -469,6 +469,46 @@ CURRENCY_VIEW_TREND_HEADS: dict[str, str] = {
     "B": "Currency", "C": "Now (KRW)", "D": "vs 3 months ago", "E:N": "Trend",
 }  # fmt: skip
 
+REBALANCE: dict[str, str] = {
+    "bar": "REBALANCE  Rebalance",
+    "bar_right": "Targets go in Input ②, new money in ③  ",
+    "target_sum": "Targets, total",
+    "over_100": "Over 100%",
+    "left": "Left over (cash target)",
+    "left_sub": "Untargeted is cash",
+    "cash_now": "Cash share now",
+    "cash_now_sub": "Of total assets",
+    "furthest": "Furthest off",
+    "furthest_fmt": '"Off target "+0.0%;"Off target "-0.0%',
+    "to_buy": "To buy, to rebalance",
+    "to_sell": "To sell ",
+    "new_money": "New money this time",
+    "new_money_none": "Type it in Input ③",
+    "new_money_use": "For new-money buys",
+    "tolerance": "Tolerance",
+    "tolerance_sub": "Within it, keep",
+    "by_class": "By asset class  ·  now and target",
+    "cash": "Cash",
+    "keep": "Keep",
+    "short": "Under",
+    "over": "Over",
+    "by_code": "By code  ·  rebalance by selling and buying, or with new money only",
+    "buy": "Buy",
+    "sell": "Sell",
+    "footer": "Shows up to {n} codes, in trade order. Sell and buy: at total assets now. "
+    "New money only: shared among codes under target, by what each lacks.",
+}
+REBALANCE_CLASS_HEADS: dict[str, str] = {
+    "B": "Asset class", "C": "Share now", "D": "Target", "E": "Gap", "F:I": "Now",
+    "J:M": "Target", "N": "Verdict",
+}  # fmt: skip
+REBALANCE_CODE_HEADS: dict[str, str] = {
+    "B": "Code", "C": "Asset class", "D": "Value\n(KRW)", "E": "Share now",
+    "F": "Target", "G": "Now", "H": "Target", "I": "Gap", "J": "Verdict",
+    "K": "To trade\n(KRW)", "L": "Quantity", "M": "New money\nbuy (KRW)",
+    "N": "Quantity\nto buy",
+}  # fmt: skip
+
 #: "Korean stocks" while the base currency is the won; #38 renames it with the base.
 ASSET_CLASSES: dict[str, str] = {
     "home_stocks": "Korean stocks",
