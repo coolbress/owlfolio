@@ -25,7 +25,7 @@ class Sheet(StrEnum):
     REBALANCE = "rebalance"
     PERFORMANCE = "performance"
     GUIDE = "guide"
-    CHECK = "check"  # the --sample build only
+    CHECK = "check"  # the example builds only
     TRADES = "trades"  # hidden calculation sheets from here on
     HOLDINGS = "holdings"
     CURRENCIES = "currencies"
@@ -87,9 +87,6 @@ CURRENCIES: tuple[str, ...] = ("KRW", "USD", "JPY", "EUR", "HKD", "CNY")
 
 #: The asset classes the input sheet suggests; any other name may be written.
 ASSET_CLASSES: tuple[str, ...] = ("국내주식", "해외주식", "ETF", "채권", "옵션", "기타")
-
-#: The two values of the "track cash" switch (환율과 목록 B14).
-YES, NO = "예", "아니오"
 
 #: What follows a currency code in the input sheet's manual-rate labels ("USD 수동 환율");
 #: the currency sheet looks the rate up by this text.

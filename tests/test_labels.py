@@ -33,8 +33,7 @@ def test_no_label_contains_a_quote() -> None:
         *labels.SHEET_NAMES.values(),
         *labels.KIND_NAMES.values(),
         *labels.ASSET_CLASSES,
-        labels.YES,
-        labels.NO,
+        *labels.KIND_NAMES_EN.values(),
         *labels.ORDER_NAMES.values(),
     ]
     assert not [w for w in words if "'" in w or '"' in w]

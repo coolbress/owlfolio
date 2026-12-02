@@ -1,7 +1,8 @@
-"""The invented example trades the `--sample` build writes, and their settings.
+"""The invented example trades the example builds write, and their settings.
 
-The values are the old prototype's, unchanged: the check sheet compares the
-sheet's formulas against `owlfolio.reference` run over these rows.
+`--sample` writes `TRADES`, the old prototype's values, unchanged;
+`--edge-sample` writes `EDGE_TRADES`. In each build the check sheet compares
+the sheet's formulas against `owlfolio.reference` run over its rows.
 """
 
 from __future__ import annotations
@@ -43,19 +44,63 @@ TRADES: tuple[Trade, ...] = (
 )  # fmt: skip
 
 
-def rows(shuffle: int | None = None) -> tuple[Trade, ...]:
-    """`TRADES` in their written order, or shuffled with the seed `shuffle`.
+#: The second sample, `--edge-sample`: invented rows holding the cases no import has
+#: shown (#46). No row's won value depends on today's rate, and no code's currency on
+#: Google Finance's answer where the two could differ, so the check sheet's values hold
+#: whenever it is opened. A row's memo says which case it is.
+EDGE_TRADES: tuple[Trade, ...] = (
+    Trade(date(2026, 2, 2), GENERAL, Kind.DEPOSIT, None, "KRW", None, 30000000, None, None,
+          "확인용 예시"),
+    Trade(date(2026, 2, 3), GENERAL, Kind.FX_BUY, None, "USD", 3000, 1400, None, None,
+          "확인용 예시"),
+    Trade(date(2026, 2, 10), GENERAL, Kind.BUY, "KRX:005930", None, 10, 70000, None, None,
+          "확인용 예시"),
+    Trade(date(2026, 3, 5), GENERAL, Kind.BUY, "KRX:005930", None, 10, 90000, None, None,
+          "같은 날 두 거래 1: 먼저 삼"),
+    Trade(date(2026, 3, 5), GENERAL, Kind.SELL, "KRX:005930", None, 5, 100000, None, None,
+          "같은 날 두 거래 2: 그다음 팖"),
+    # The won is written: a bare code no longer implies it, and what Google Finance
+    # answers for it is not known.
+    Trade(date(2026, 3, 12), GENERAL, Kind.BUY, "005930", "KRW", 2, 80000, None, None,
+          "여섯 자리 종목코드: KRX:005930 과 다른 종목"),
+    Trade(date(2026, 4, 1), GENERAL, Kind.FX_BUY, None, "EUR", 1000, 1600, None, None,
+          "확인용 예시"),
+    # An invented code: Google Finance knows no such ticker, so only the written
+    # currency can make it euros.
+    Trade(date(2026, 4, 6), GENERAL, Kind.BUY, "OWL:EUROFUND", None, 4, 100, None, None,
+          "통화를 안 적은 줄"),
+    Trade(date(2026, 5, 4), GENERAL, Kind.BUY, "OWL:EUROFUND", "EUR", 2, 110, None, None,
+          "아래 줄에만 적은 통화: 위 줄도 EUR"),
+    Trade(date(2026, 6, 1), GENERAL, Kind.SELL, "KRX:035720", None, 3, 50000, 100, None,
+          "산 적 없는 종목 매도"),
+    Trade(date(2026, 6, 15), GENERAL, Kind.BUY, "NASDAQ:NVDA", None, 4, 120, None, 1410,
+          "확인용 예시"),
+    Trade(date(2026, 8, 3), GENERAL, Kind.WITHDRAWAL, None, "KRW", None, 2000000, None, None,
+          "출금"),
+    # 2,520 dollars are held. No later row moves dollars, so none starts from the
+    # negative balance this leaves.
+    Trade(date(2026, 9, 1), GENERAL, Kind.FX_SELL, None, "USD", 3000, 1450, None, None,
+          "가진 달러(2,520)보다 큰 환전"),
+    # After it, no dollars are held: a split that asked for a rate would find no average.
+    Trade(date(2026, 10, 1), GENERAL, Kind.SPLIT, "NASDAQ:NVDA", None, 12, None, None, None,
+          "환율 없는 외화 분할 (가진 달러 없음)"),
+)  # fmt: skip
+
+
+def rows(shuffle: int | None = None, trades: tuple[Trade, ...] = TRADES) -> tuple[Trade, ...]:
+    """`trades` in their written order, or shuffled with the seed `shuffle`.
 
     A shuffled sample shows that the sheet calculates in date order: the
-    check sheet must still read the same numbers.
+    check sheet must still read the same numbers. Only `TRADES` is offered
+    shuffled: in the second sample, the order of one day's rows is a case.
     """
     if shuffle is None:
-        return TRADES
+        return trades
 
     def key(row: tuple[int, Trade]) -> bytes:  # the same seed, the same order
         return hashlib.sha256(f"{shuffle}:{row[0]}".encode()).digest()
 
-    return tuple(trade for _, trade in sorted(enumerate(TRADES), key=key))
+    return tuple(trade for _, trade in sorted(enumerate(trades), key=key))
 
 
 class Setting(NamedTuple):
@@ -80,3 +125,15 @@ SETTINGS: tuple[Setting, ...] = (
 
 #: The settings table's two values: the goal and the next contribution, in won.
 GOAL, NEXT_CONTRIBUTION = 50000000, 1000000
+
+
+class Example(NamedTuple):
+    """What an example build writes on the input sheet, beside the two values above."""
+
+    trades: tuple[Trade, ...]
+    settings: tuple[Setting, ...]
+
+
+#: `--sample`, the walkthrough a user reads first, and `--edge-sample`.
+WALKTHROUGH = Example(TRADES, SETTINGS)
+EDGE_CASES = Example(EDGE_TRADES, (Setting("OWL:EUROFUND", "가상 유로 펀드", manual_price=105),))

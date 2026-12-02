@@ -104,6 +104,13 @@ its pull request.
   `사용법` (the two example codes and four sentences, inside the rows
   `old_guide_prefix.json` covers). The rise and fall colours also changed;
   styles are not in the digest.
+- #36, the rebalance verdict read from the gap: `리밸런싱` (the buy and sell
+  colour on J23:J72 is one rule, the gap in I beyond the tolerance either
+  way, instead of two that compared the cell with the words "매수" and
+  "매도") and `대시보드` (C16 and D16 count the gaps in I23:I72 less those
+  within the tolerance, instead of the verdict words). Both read the
+  tolerance as `N(M4)`, so an empty or negative tolerance gives the same
+  rows and count as the verdict.
 - #36, formulas compare internal codes: `환율과 목록` (H5:I34 is the alias
   table, every language's word for each type beside its code; H14:H22 hold the
   English names, I5:I22 the codes, I4 and H4 the headings; B14 holds `yes` or
@@ -112,7 +119,5 @@ its pull request.
   codes), `입력` (N says when a type is a word no language has, and compares
   codes; the type hints on D:I look the code up through INDIRECT; the type
   drop-down warns instead of refusing), `거래 내역` (B6 shows each code as this
-  language's name), `통화 계산`, `보유 계산`, `배당`, `성과` and `대시보드`
-  (their type and switch comparisons use codes), `리밸런싱` (the buy and sell
-  colour on J23:J72 reads the gap in I against the tolerance) and `대시보드`
-  (C16 and D16 count the gaps beyond the tolerance, not the verdict words).
+  language's name), and `통화 계산`, `보유 계산`, `배당`, `성과` and
+  `대시보드` (their type and switch comparisons use codes).

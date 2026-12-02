@@ -117,7 +117,10 @@ def test_the_type_column_is_the_code_looked_up_in_the_alias_table(workbook: Work
 def type_validation(wb: Workbook) -> DataValidation:
     ws = wb[sheet_name(Sheet.INPUT)]
     first = f"{In.KIND}{layout.TRADE_FIRST_ROW}"
-    return next(dv for dv in ws.data_validations.dataValidation if first in dv.sqref)
+    found: DataValidation = next(
+        dv for dv in ws.data_validations.dataValidation if first in dv.sqref
+    )
+    return found
 
 
 def test_the_type_drop_down_offers_this_language_and_warns(workbook: Workbook) -> None:

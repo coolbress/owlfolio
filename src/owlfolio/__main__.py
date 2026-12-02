@@ -1,9 +1,11 @@
 """The command's entry point: `python -m <package>`.
 
 `main()` reads the command line with argparse: `--help`, `--version` and the
-`build` command, `owlfolio build --out PATH [--sample [--shuffle SEED]]`, which
-writes the template (blank, or with the example trades and the check sheet) to
-PATH; `--shuffle` writes the example trades in a shuffled order.
+`build` command,
+`owlfolio build --out PATH [--sample [--shuffle SEED] | --edge-sample]`, which
+writes the template (blank, or with example trades and the check sheet) to
+PATH; `--shuffle` writes `--sample`'s trades in a shuffled order;
+`--edge-sample` writes the second sample, the cases to check in Google Sheets.
 `tests/test_entry_point.py` runs this module and compares what it logs with
 `tests/entry_point.expected`: change them with it.
 
@@ -72,12 +74,19 @@ def main(argv: list[str] | None = None) -> None:
     build = commands.add_parser(
         "build",
         help="write the template to an xlsx file",
-        description="Write the template to an xlsx file: blank, or with --sample the "
-        "invented example trades and the check sheet.",
+        description="Write the template to an xlsx file: blank, or with --sample or "
+        "--edge-sample invented example trades and the check sheet.",
     )
     build.add_argument("--out", required=True, type=Path, help="the xlsx file to write")
-    build.add_argument(
+    examples = build.add_mutually_exclusive_group()
+    examples.add_argument(
         "--sample", action="store_true", help="add the example trades and the check sheet"
+    )
+    examples.add_argument(
+        "--edge-sample",
+        action="store_true",
+        help="add a second set of example trades, rare cases to check in Google Sheets, "
+        "and the check sheet",
     )
     build.add_argument(
         "--shuffle",
@@ -90,15 +99,14 @@ def main(argv: list[str] | None = None) -> None:
         build.error("--shuffle needs --sample")
     configure()
     log = logging.getLogger(__package__)
-    wb = build_workbook(sample=args.sample, shuffle=args.shuffle)
+    wb = build_workbook(sample=args.sample, shuffle=args.shuffle, edge=args.edge_sample)
     try:
         save(wb, args.out)
     except OSError as error:
         log.error("could not write", extra={"out": str(args.out), "error": str(error)})
         raise SystemExit(1) from None
-    log.info(
-        "built", extra={"out": str(args.out), "sample": args.sample, "sheets": len(wb.worksheets)}
-    )
+    example = args.sample or args.edge_sample
+    log.info("built", extra={"out": str(args.out), "sample": example, "sheets": len(wb.worksheets)})
     print(args.out)
 
 

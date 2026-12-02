@@ -1,6 +1,6 @@
 """The build command as a person runs it, in its own process (the third agreed seam):
 
-    python -m owlfolio build --out PATH [--sample]
+    python -m owlfolio build --out PATH [--sample | --edge-sample]
 
 It writes the template to PATH, prints the path on stdout and logs one JSON
 line on stderr; its log matches `tests/entry_point.expected` (the time left
@@ -109,6 +109,44 @@ def test_shuffle_without_sample_is_refused(
     assert stopped.value.code == 2
     assert "--shuffle needs --sample" in capsys.readouterr().err
     assert not (tmp_path / "x.xlsx").exists()
+
+
+def test_build_with_edge_sample_writes_the_second_sample_and_its_check_sheet(
+    tmp_path: Path,
+) -> None:
+    """What should happen: the new option writes a build whose check sheet reads it."""
+    out = tmp_path / "edge.xlsx"
+    done = run("build", "--out", str(out), "--edge-sample")
+    assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
+    assert done.stdout == f"{out}\n"
+    assert [(r["message"], r["sample"], r["sheets"]) for r in records(done)] == [
+        ("built", True, 14)
+    ]
+    wb = load_workbook(out)
+    assert wb["입력"]["D10"].value == "005930"
+    assert "모두 일치 (25개)" in str(wb["검증"]["A2"].value)
+    # The same in this process, so coverage sees `__main__`'s lines.
+    main(["build", "--out", str(tmp_path / "again.xlsx"), "--edge-sample"])
+    assert load_workbook(tmp_path / "again.xlsx")["입력"]["D10"].value == "005930"
+
+
+@pytest.mark.parametrize(
+    ("extra", "why"),
+    [
+        (("--sample",), "not allowed with argument"),
+        # Shuffled, the second sample would lose the order of its same-day pair.
+        (("--shuffle", "3"), "--shuffle needs --sample"),
+    ],
+)
+def test_edge_sample_takes_neither_sample_nor_shuffle(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], extra: tuple[str, ...], why: str
+) -> None:
+    out = tmp_path / "x.xlsx"
+    with pytest.raises(SystemExit) as stopped:
+        main(["build", "--out", str(out), "--edge-sample", *extra])
+    assert stopped.value.code == 2
+    assert why in capsys.readouterr().err
+    assert not out.exists()
 
 
 def test_what_the_command_logs_matches_the_stored_output(tmp_path: Path) -> None:
