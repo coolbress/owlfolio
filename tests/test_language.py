@@ -22,6 +22,7 @@ from owlfolio import sample
 from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.workbook import build_workbook
+from owlfolio.trades import Kind
 from test_kind_codes import formulas
 
 #: The English sheet names, in the workbook's order (the check sheet last, in a sample).
@@ -65,7 +66,7 @@ def test_an_english_build_offers_english_types_and_classes(english: Workbook) ->
 TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS, Sheet.CHECK,
               Sheet.DASHBOARD, Sheet.DIVIDENDS, Sheet.PERFORMANCE, Sheet.INPUT,
               Sheet.HISTORY, Sheet.HOLDINGS_VIEW, Sheet.CURRENCY_VIEW,
-              Sheet.REBALANCE)  # fmt: skip
+              Sheet.REBALANCE, Sheet.GUIDE)  # fmt: skip
 #: The input and history sheets read on a blank build as well.
 TRANSLATED_BLANK = (Sheet.INPUT, Sheet.HISTORY)
 HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
@@ -195,7 +196,8 @@ def test_every_english_heading_shows_whole(english: Workbook) -> None:
 
 
 #: The report sheets whose every label is measured, not only a heading row.
-REPORTS = ("Dashboard", "Dividends", "Performance", "Holdings", "Currencies", "Rebalance")
+REPORTS = ("Dashboard", "Dividends", "Performance", "Holdings", "Currencies", "Rebalance",
+           "Guide")  # fmt: skip
 #: A string in a formula that holds a space is text the sheet shows; one without is a
 #: code it compares (`dividend`, `INDEXSP:.INX`).
 LITERAL = re.compile(r'"((?:[^"]|"")*)"')
@@ -270,6 +272,22 @@ def test_every_english_label_on_the_report_sheets_shows_whole(english: Workbook)
             if not fits:
                 cut.append((name, c.coordinate, text))
     assert cut == []
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_guide_names_each_sheet_and_type_as_the_workbook_does(lang: str) -> None:
+    """The guide's sheet list names the visible sheets in order, its example's types are
+    the type list's words, and its field table's headings are the input sheet's."""
+    with labels.language(lang):
+        sheets = [name for name, _ in labels.GUIDE_SHEETS]
+        visible = [labels.sheet_name(s) for s in list(Sheet)[: list(Sheet).index(Sheet.GUIDE)]]
+        types = {row[3] for row in labels.GUIDE_EXAMPLE_ROWS}
+        kinds = {labels.kind_name(k) for k in Kind}
+        heads = [h.split("\n")[0] for h in labels.INPUT_TRADE_HEADS]
+        fields = list(labels.GUIDE_FIELD_HEADS)
+    assert sheets == visible
+    assert types <= kinds
+    assert fields == heads[2:9]
 
 
 def test_the_english_type_column_fits_its_longest_type() -> None:

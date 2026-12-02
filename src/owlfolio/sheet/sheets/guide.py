@@ -18,10 +18,8 @@ from ..context import Build
 from ..labels import (
     GUIDE,
     GUIDE_EXAMPLE_HEADS,
-    GUIDE_EXAMPLE_NOTE,
     GUIDE_EXAMPLE_ROWS,
     GUIDE_FIELD_HEADS,
-    GUIDE_FIELD_NOTE,
     GUIDE_FIELD_ROWS,
     GUIDE_GLANCE,
     GUIDE_HOW,
@@ -99,11 +97,11 @@ def build(ctx: Build) -> None:
     page.lines(GUIDE_START)
     page.title(GUIDE["example"])
     page.table(GUIDE_EXAMPLE_HEADS, GUIDE_EXAMPLE_ROWS, first_bold=False)
-    page.line("", GUIDE_EXAMPLE_NOTE, muted=True)
+    page.line("", GUIDE["example_note"], muted=True)
     page.title(GUIDE["fields"])
     fields = [(", ".join(kind_name(k) for k in kinds), *cells) for kinds, cells in GUIDE_FIELD_ROWS]
     page.table(GUIDE_FIELD_HEADS, fields)
-    page.line("", GUIDE_FIELD_NOTE, muted=True)
+    page.line("", GUIDE["field_note"], muted=True)
     page.title(GUIDE["sheets"])
     page.lines(GUIDE_SHEETS)
     page.title(GUIDE["stuck"])
