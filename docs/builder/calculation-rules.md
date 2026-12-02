@@ -3,7 +3,7 @@
 How the template turns the trades written on the input sheet into holdings,
 costs, cash and gains. The sheet's formulas follow these rules, and so does
 `owlfolio.reference`, an independent Python model of them. The check sheet of
-the `--sample` build sets the two side by side; both implementing the same
+an example build (`--sample`, `--edge-sample`) sets the two side by side; both implementing the same
 rules apart is the evidence that the formulas are right.
 
 Carried over from the earlier private prototype's README, unchanged in
@@ -133,7 +133,8 @@ never bought, and needs no rate for a split (#32). What remains different:
 - A dividend of a code never bought or sold adds no position; the sheet lists
   the code with nothing held.
 
-None of these occurs in the sample trades.
+None of these occurs in the trades of either sample (`--sample`,
+`--edge-sample`).
 
 ## What breaks on import into Google Sheets
 
