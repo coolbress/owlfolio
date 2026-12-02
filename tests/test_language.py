@@ -18,6 +18,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.cell_range import CellRange
 from openpyxl.worksheet.worksheet import Worksheet
 
+from owlfolio import sample
 from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.workbook import build_workbook
@@ -62,9 +63,9 @@ def test_an_english_build_offers_english_types_and_classes(english: Workbook) ->
 
 #: The sheets whose words are English so far; each later piece adds its own.
 TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS, Sheet.CHECK,
-              Sheet.DASHBOARD, Sheet.DIVIDENDS, Sheet.PERFORMANCE)  # fmt: skip
-#: Translated too, but the sample's example rows on them stay Korean until the
-#: English sample data: they are read on a blank build.
+              Sheet.DASHBOARD, Sheet.DIVIDENDS, Sheet.PERFORMANCE, Sheet.INPUT,
+              Sheet.HISTORY)  # fmt: skip
+#: The input and history sheets read on a blank build as well.
 TRANSLATED_BLANK = (Sheet.INPUT, Sheet.HISTORY)
 HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
 
@@ -95,6 +96,42 @@ def test_the_translated_sheets_of_an_english_build_hold_no_korean(english: Workb
 
 def test_the_translated_input_and_history_of_a_blank_english_build_hold_no_korean() -> None:
     assert korean_in(build_workbook(lang="en"), TRANSLATED_BLANK) == []
+
+
+def test_the_second_sample_in_english_holds_no_korean() -> None:
+    edge = build_workbook(lang="en", edge=True)
+    assert korean_in(edge, (Sheet.INPUT, Sheet.HISTORY, Sheet.CHECK)) == []
+
+
+def test_each_english_sample_word_is_no_wider_than_its_korean_one() -> None:
+    """The Korean sample was seen in Google Sheets; a Hangul syllable is about two
+    characters wide. A name or an account also shows, through formulas, on narrow
+    tiles, so it is no wider; a memo shows only in the input's 18-wide memo column, so
+    it may be wider when it still fits there, two characters to spare."""
+    examples = (sample.WALKTHROUGH, sample.EDGE_CASES)
+    memos = {t.memo for e in examples for t in e.trades}
+    wider = [(ko, en) for ko, en in sample.ENGLISH.items()
+             if len(en) > len(ko) + len(HANGUL.findall(ko))
+             and not (ko in memos and len(en) + 2 <= 18)]  # fmt: skip
+    assert wider == []
+
+
+@pytest.mark.parametrize("edge", [False, True])
+def test_both_languages_check_the_same_quantities_against_the_same_values(edge: bool) -> None:
+    """The check sheet's worked-out values (column B) and the input sheet's numbers and
+    dates are the same in both languages: only words were translated."""
+
+    def values(lang: str, sheets: tuple[str, str]) -> tuple[list[object], list[object]]:
+        wb = build_workbook(lang=lang, edge=edge, sample=True)
+        check, inputs = (wb[name] for name in sheets)
+        worked: list[object] = [r[1].value for r in check.iter_rows(min_row=5) if r[0].value]
+        rows: list[object] = [c.value for row in inputs.iter_rows(min_row=5, max_col=9)
+                              for c in row if not isinstance(c.value, str)]  # fmt: skip
+        return worked, rows
+
+    english, korean = values("en", ("Check", "Input")), values("ko", ("검증", "입력"))
+    assert english == korean
+    assert len(english[0]) == (25 if edge else 26)
 
 
 #: A bold heading's word fits a column three characters wider than it: seen in Google

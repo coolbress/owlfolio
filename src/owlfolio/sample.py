@@ -8,6 +8,7 @@ the sheet's formulas against `owlfolio.reference` run over its rows.
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 from datetime import date
 from typing import NamedTuple
 
@@ -137,3 +138,42 @@ class Example(NamedTuple):
 #: `--sample`, the walkthrough a user reads first, and `--edge-sample`.
 WALKTHROUGH = Example(TRADES, SETTINGS)
 EDGE_CASES = Example(EDGE_TRADES, (Setting("OWL:EUROFUND", "가상 유로 펀드", manual_price=105),))
+
+#: Every Korean word of the samples, as an English build writes it (#36): the accounts,
+#: the memos and the names. No number changes, so both languages check the same values.
+ENGLISH: dict[str, str] = {
+    GENERAL: "General",
+    PENSION: "Pension",
+    "예시 (파란 칸을 지우고 씁니다)": "Example (clear the blue cells)",
+    "예시": "Example",
+    "예시: 5,000달러를 1,450원에 삼": "Example: 5,000 USD at 1,450",
+    "예시: 뗀 세금은 수수료·세금 칸": "Example: tax withheld in Fees",
+    "예시: 500달러를 1,462원에 팖": "Example: 500 USD at 1,462",
+    "예시: 예탁금 이자": "Example: interest",
+    "확인용 예시": "Check row",
+    "같은 날 두 거래 1: 먼저 삼": "Same day 1 of 2: buy first",
+    "같은 날 두 거래 2: 그다음 팖": "Same day 2 of 2: then sell",
+    "여섯 자리 종목코드: KRX:005930 과 다른 종목": "Six-digit code, not KRX:005930",
+    "통화를 안 적은 줄": "No currency typed",
+    "아래 줄에만 적은 통화: 위 줄도 EUR": "Currency on the row below: EUR",
+    "산 적 없는 종목 매도": "Sold, never bought",
+    "출금": "Withdrawal",
+    "가진 달러(2,520)보다 큰 환전": "More than the 2,520 USD held",
+    "환율 없는 외화 분할 (가진 달러 없음)": "Foreign split, no rate (no USD held)",
+    "삼성전자": "Samsung",
+    "엔비디아": "NVIDIA",
+    "SK하이닉스": "SK hynix",
+    "슈왑 미국 배당 ETF": "Schwab US Div ETF",
+    "가상 유로 펀드": "Euro test fund",
+}
+
+
+def in_english(example: Example) -> Example:
+    """`example` with its accounts, memos and names in English."""
+
+    def word(text: str | None) -> str | None:
+        return ENGLISH.get(text, text) if text else text
+
+    trades = tuple(replace(t, account=word(t.account) or t.account, memo=word(t.memo))
+                   for t in example.trades)  # fmt: skip
+    return Example(trades, tuple(s._replace(name=word(s.name)) for s in example.settings))
