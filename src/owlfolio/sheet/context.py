@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
+from .. import sample as examples
 from . import style
 from .labels import Sheet, sheet_name
 
@@ -36,19 +37,23 @@ class Build:
     sample: bool = False
     sheets: dict[Sheet, Worksheet] = field(default_factory=dict)
     shuffle: int | None = None  # the seed the sample rows are shuffled with, if any
+    example: examples.Example = examples.WALKTHROUGH  # what a sample build writes
 
     def __getitem__(self, which: Sheet) -> Worksheet:
         return self.sheets[which]
 
 
-def new_build(*, sample: bool = False, shuffle: int | None = None) -> Build:
+def new_build(*, sample: bool = False, shuffle: int | None = None, edge: bool = False) -> Build:
     """A workbook holding every sheet under its final name, empty.
 
-    The check sheet exists only in the sample build. `shuffle` writes the
-    sample's trade rows in an order shuffled with that seed.
+    The check sheet exists only in a sample build. `shuffle` writes the
+    sample's trade rows in an order shuffled with that seed. `edge` makes the
+    build a sample build of the second sample (`sample.EDGE_CASES`).
     """
     wb = Workbook()
-    ctx = Build(wb, sample, shuffle=shuffle)
+    sample = sample or edge
+    example = examples.EDGE_CASES if edge else examples.WALKTHROUGH
+    ctx = Build(wb, sample, shuffle=shuffle, example=example)
     first = wb.active
     if not isinstance(first, Worksheet):
         msg = "a new workbook has no worksheet"

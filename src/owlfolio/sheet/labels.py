@@ -25,7 +25,7 @@ class Sheet(StrEnum):
     REBALANCE = "rebalance"
     PERFORMANCE = "performance"
     GUIDE = "guide"
-    CHECK = "check"  # the --sample build only
+    CHECK = "check"  # the example builds only
     TRADES = "trades"  # hidden calculation sheets from here on
     HOLDINGS = "holdings"
     CURRENCIES = "currencies"
