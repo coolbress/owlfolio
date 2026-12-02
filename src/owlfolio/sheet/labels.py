@@ -140,8 +140,8 @@ INPUT: dict[str, str] = {
     "어둡게 바뀝니다. 오른쪽으로 가면 ② 종목 설정, ③ 설정이 있습니다.",
     "trades": "① 거래 (한 줄씩, 순서는 상관없습니다)",
     "check": "자동 확인",
-    "rows_note": "여기까지 {rows}줄을 꾸며 두었습니다. 더 필요하면 아래에 줄을 추가하면 되고, "
-    "계산은 줄 수와 상관없이 됩니다.",
+    "rows_note": "줄이 더 필요하면 {last}행을 오른쪽 클릭 → '아래에 행 1개 삽입' "
+    "(꾸밈·검사 따라옴)",
     "need_date": "날짜 필요",
     "bare_code_end": " 처럼 적기 (코스닥은 KOSDAQ:)",  # after "KRX:" and the six digits typed
     "need_code": "종목코드 필요",
