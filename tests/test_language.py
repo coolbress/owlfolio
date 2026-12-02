@@ -62,28 +62,23 @@ def test_an_english_build_offers_english_types_and_classes(english: Workbook) ->
     assert '"Korean stocks,Foreign stocks,ETF,Bonds,Options,Other"' in lists
 
 
-#: The sheets whose words are English so far; each later piece adds its own.
-TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS, Sheet.CHECK,
-              Sheet.DASHBOARD, Sheet.DIVIDENDS, Sheet.PERFORMANCE, Sheet.INPUT,
-              Sheet.HISTORY, Sheet.HOLDINGS_VIEW, Sheet.CURRENCY_VIEW,
-              Sheet.REBALANCE, Sheet.GUIDE)  # fmt: skip
-#: The input and history sheets read on a blank build as well.
-TRANSLATED_BLANK = (Sheet.INPUT, Sheet.HISTORY)
 HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
 
 
-def korean_in(book: Workbook, sheets: tuple[Sheet, ...]) -> list[tuple[str, str, str]]:
-    """Each cell value or formula, number format, validation list or message and
-    conditional-format formula holding Hangul. The alias table keeps every language's
-    type words, so that a type typed in Korean in an English sheet still finds its code."""
+def korean_in(book: Workbook) -> list[tuple[str, str, str]]:
+    """Each sheet name, cell value or formula, number format, validation list or message
+    and conditional-format formula holding Hangul, on every sheet. The alias table keeps
+    every language's type words, so that a type typed in Korean in an English sheet
+    still finds its code."""
     aliases = layout.KIND_ALIASES
     kept = {f"{c}{r}" for c in "HI" for r in range(aliases.first_row, aliases.last_row + 1)}
-    found = []
-    for name in (labels_en.SHEET_NAMES[s] for s in sheets):
-        ws = book[name]
+    found = [(name, "sheet name", name) for name in book.sheetnames if HANGUL.search(name)]
+    for ws in book.worksheets:
+        name = ws.title
         texts = [(c.coordinate, f"{c.value or ''} {c.number_format}")
                  for row in ws.iter_rows() for c in row]  # fmt: skip
-        texts += [(str(v.sqref), f"{v.formula1} {v.error} {v.prompt}")
+        texts += [(str(v.sqref), " ".join(str(t) for t in (v.formula1, v.error, v.errorTitle,
+                                                             v.prompt, v.promptTitle)))
                   for v in ws.data_validations.dataValidation]  # fmt: skip
         texts += [(str(cf.sqref), f) for cf in ws.conditional_formatting
                   for rule in cf.rules for f in rule.formula]  # fmt: skip
@@ -92,17 +87,18 @@ def korean_in(book: Workbook, sheets: tuple[Sheet, ...]) -> list[tuple[str, str,
     return found
 
 
-def test_the_translated_sheets_of_an_english_build_hold_no_korean(english: Workbook) -> None:
-    assert korean_in(english, TRANSLATED) == []
+@pytest.mark.parametrize("kind", [{}, {"sample": True}, {"edge": True}], ids=str)
+def test_no_part_of_an_english_build_holds_korean(kind: dict[str, bool]) -> None:
+    """The whole workbook, blank and both samples: sheet names, cells, number formats,
+    validations and conditional formats (#36's first criterion)."""
+    assert korean_in(build_workbook(lang="en", **kind)) == []
 
 
-def test_the_translated_input_and_history_of_a_blank_english_build_hold_no_korean() -> None:
-    assert korean_in(build_workbook(lang="en"), TRANSLATED_BLANK) == []
-
-
-def test_the_second_sample_in_english_holds_no_korean() -> None:
-    edge = build_workbook(lang="en", edge=True)
-    assert korean_in(edge, (Sheet.INPUT, Sheet.HISTORY, Sheet.CHECK)) == []
+def test_the_korean_check_finds_korean_anywhere_but_the_alias_table() -> None:
+    book = build_workbook(lang="en")
+    book["Guide"]["Z99"] = "사용법"
+    book["Trade calc"].title = "거래"
+    assert [(n, at) for n, at, _ in korean_in(book)] == [("거래", "sheet name"), ("Guide", "Z99")]
 
 
 def test_each_english_sample_word_is_no_wider_than_its_korean_one() -> None:
