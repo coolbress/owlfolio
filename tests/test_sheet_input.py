@@ -118,6 +118,22 @@ def test_the_rows_note_names_the_way_that_keeps_the_look_and_rules_of_the_last_r
     assert "아래에 행 1개 삽입" in note
 
 
+def test_the_last_trade_row_holds_one_unseen_value_so_google_keeps_every_styled_row() -> None:
+    """Seen in Google Sheets: with no value on the last styled row, the import cut the sheet
+    to 1,000 rows and left rows 222-1000 unstyled; a value on row 1004 kept them all (a guess
+    at the cause: Google keeps styled empty rows only above a row that holds a value).
+    """
+    ctx = new_build()
+    inputs.build(ctx)
+    ws = ctx[Sheet.INPUT]
+    last = layout.TRADE_LAST_ROW
+    filled = [c for c in ws[last] if c.value is not None]
+    assert [c.coordinate for c in filled] == [f"{inputs.ANCHOR}{last}"]
+    cell = filled[0]
+    assert cell.font.color is not None
+    assert cell.font.color.rgb[-6:] == cell.fill.fgColor.rgb[-6:]  # same colour as its ground
+
+
 def test_nothing_sits_below_the_last_trade_row() -> None:
     """A row added at the bottom takes the look and rules of the row above it, not a note's."""
     ctx = new_build(sample=True)

@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from openpyxl.styles import Alignment, Font
+from openpyxl.styles import Alignment, Border, Font
 from openpyxl.utils import column_index_from_string
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
@@ -48,6 +48,11 @@ FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.PRICE: F_LOCAL,
            In.FEE: F_LOCAL, In.RATE: F_FX}  # fmt: skip
 CHECK_FORMATS = ((Check.NAME, None), (Check.NET_KRW, F_KRW),
                  (Check.REALIZED_KRW, '+#,##0;-#,##0;"-"'), (Check.MESSAGE, None))  # fmt: skip
+
+
+#: The spacer column between the check and the ticker table. Its last-trade-row cell holds
+#: one value drawn in the ground's own colour, so an import keeps every styled row above it.
+ANCHOR = "O"
 
 
 def k(kind: Kind) -> str:
@@ -135,6 +140,8 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, f"{Check.NAME}3", INPUT["check"])
     style.header(ws, 4, 1, INPUT_TRADE_HEADS, height=56)
     _trade_cells(ws)
+    anchor = put(ws, f"{ANCHOR}{LAST}", ".", color=style.BG, border=Border())
+    anchor.fill = style.fill(style.BG)
     # Not under the last row: a row added at the bottom takes that row's look and rules,
     # so nothing else may sit there.
     style.note(ws, f"{In.CODE}3", INPUT["rows_note"].format(last=f"{LAST:,}"), bold=False)
