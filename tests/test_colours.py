@@ -101,9 +101,10 @@ def test_the_in_cell_charts_draw_a_rise_green_and_a_fall_red(wb: Workbook) -> No
 def test_buy_and_sell_share_the_accent_colour(wb: Workbook) -> None:
     """The owner's call: both mark a row to act on; red stays for falls and warnings."""
     assert style.TRADE_CALL == style.ACCENT == AMBER
+    # A gap beyond the tolerance either way, not the verdict's word (#36); an empty
+    # tolerance is 0, as the verdict reads it.
     assert font_rules(wb, Sheet.REBALANCE, layout.RB_VERDICT.a1) == [
-        ('"매수"', AMBER),
-        ('"매도"', AMBER),
+        ("AND(ISNUMBER($I23),ABS($I23)>N($M$4))", AMBER),
     ]
 
 
@@ -131,7 +132,7 @@ def test_a_row_with_nothing_to_do_is_dim(wb: Workbook) -> None:
         if str(cf.sqref) == verdicts.a1
         for rule in cf.rules
     ]
-    assert [bool(rule.dxf.font.bold) for rule in rules] == [True, True]
+    assert [bool(rule.dxf.font.bold) for rule in rules] == [True]
 
 
 def test_a_warning_has_its_own_red_not_a_data_colour(wb: Workbook) -> None:

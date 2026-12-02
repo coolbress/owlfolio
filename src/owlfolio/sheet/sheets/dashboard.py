@@ -13,7 +13,7 @@ from openpyxl.utils import get_column_letter as col_of
 
 from .. import layout, style
 from ..context import Build
-from ..labels import DASHBOARD, REBALANCE, YES, Sheet, sheet_name
+from ..labels import DASHBOARD, YES, Sheet, sheet_name
 from ..layout import Cur, Hold, Month, Rec, Tx
 from ..refs import down, sheet
 from ..style import ACCENT, ALERT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
@@ -168,9 +168,10 @@ def _signals(ui: Ui) -> None:
     warn, note, good = t["warn"], t["note"], t["good"]
     track, usdkrw, dd = layout.TRACK_CASH.ref(), layout.USDKRW.ref(), layout.FROM_PEAK.ref()
     top_share = f"IF({TOTAL}=0,0,{top(1, Hold.VALUE_KRW)}/{TOTAL})"
-    verdicts = layout.RB_VERDICT.ref()
-    buy, sell = REBALANCE["buy"], REBALANCE["sell"]  # the rebalance sheet's verdict words
-    off_band = f'(COUNTIF({verdicts},"{buy}")+COUNTIF({verdicts},"{sell}"))'
+    # Buys and sells: every gap less those the verdict keeps, ABS(gap)<=tolerance, with
+    # the tolerance read as the verdict reads it (empty is 0, negative keeps none).
+    gaps, tol = layout.RB_GAP.ref(), f"N({layout.RB_TOLERANCE.ref()})"
+    off_band = f'(COUNT({gaps})-COUNTIFS({gaps},">="&-{tol},{gaps},"<="&{tol}))'
     target_sum = layout.RB_TARGET_SUM.ref()
     curs = down(
         Cur.CODE, layout.CURRENCY_FIRST_ROW, sheet(sheet_name(Sheet.CURRENCIES)), Cur.VS_BUY
