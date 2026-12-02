@@ -204,6 +204,11 @@ LITERAL = re.compile(r'"((?:[^"]|"")*)"')
 PULLED = {"'Holding calc'!$D": max(labels_en.ASSET_CLASSES.values(), key=len),
           "'Rates and lists'!J": max(labels_en.ASSET_CLASSES.values(), key=len),
           "'Holding calc'!$C": "KRW"}  # fmt: skip
+#: Room unwrapped text needs beyond its characters, in column-width units: seen in Google
+#: Sheets, `Foreign stocks` (bold, 10pt) lost a letter in width 16 and `Foreign stocks ·
+#: USD` (9pt) both ends in width 20, two to spare each; `FX gain: realized + cash`
+#: (bold, 9pt) and `Buys - sells - dividends` (9pt) showed whole in 24, 2.4 to spare (#36).
+SPARE = 2.4
 
 
 def shown_in(value: str, number: bool = False) -> list[str]:
@@ -239,7 +244,7 @@ def room_of(ws: Worksheet, c: Cell | MergedCell) -> float:
 
 def test_every_english_label_on_the_report_sheets_shows_whole(english: Workbook) -> None:
     """Each text, or a formula's longest shown string, fits at its font size: unwrapped,
-    with two characters to spare on each of its lines, and the row tall enough for them;
+    with `SPARE` to spare on each of its lines, and the row tall enough for them;
     wrapped, as a heading does."""
     cut = []
     for name in REPORTS:
@@ -258,7 +263,7 @@ def test_every_english_label_on_the_report_sheets_shows_whole(english: Workbook)
                 )
             else:
                 lines = text.split("\n")
-                fits = max(map(len, lines)) * scale + 2 <= room_of(ws, c) and (
+                fits = max(map(len, lines)) * scale + SPARE <= room_of(ws, c) and (
                     len(lines) == 1 or len(lines) * LINE_HEIGHT * scale <= height
                 )
             if not fits:

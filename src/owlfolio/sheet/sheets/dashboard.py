@@ -26,7 +26,7 @@ MARKETS = (("KOSPI", "KRX:KOSPI"), ("S&P 500", "INDEXSP:.INX"),
            ("NASDAQ", "INDEXNASDAQ:.IXIC"), ("USD/KRW", "CURRENCY:USDKRW"))  # fmt: skip
 
 #: In English, the asset-class tiles' labels (B23 down) need `Foreign stocks` whole (#36).
-WIDTHS_EN = {"B": 16}
+WIDTHS_EN = {"B": 18}
 
 t = DASHBOARD
 hc = layout.holdings

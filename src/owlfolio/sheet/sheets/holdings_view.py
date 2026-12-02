@@ -30,7 +30,7 @@ STOCK = Later(lambda: f"SUM({hc(Hold.VALUE_KRW)})")
 COST = Later(lambda: f"SUM({hc(Hold.COST_KRW)})")
 HELPER = "P"  # each row's holdings-sheet row, black on black (not hidden)
 #: In English, `Foreign stocks · KRW` (C) and the heading `Quantity` (D) need room (#36).
-WIDTHS_EN = {"C": 20, "D": 11}
+WIDTHS_EN = {"C": 22, "D": 11}
 
 
 def build(ctx: Build) -> None:
