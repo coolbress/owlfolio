@@ -8,7 +8,14 @@ from __future__ import annotations
 
 from .. import layout, short, style
 from ..context import Build
-from ..labels import HOLDINGS_VIEW, HOLDINGS_VIEW_CLOSED_HEADS, HOLDINGS_VIEW_HEADS, SHORT, Sheet
+from ..labels import (
+    HOLDINGS_VIEW,
+    HOLDINGS_VIEW_CLOSED_HEADS,
+    HOLDINGS_VIEW_HEADS,
+    SHORT,
+    Sheet,
+    english,
+)
 from ..layout import Hold, Tx
 from ..refs import Later
 from ..style import ACCENT, ALERT, BG, F_KRW, F_LOCAL, F_QTY, MUTED, UNDER, updown
@@ -22,13 +29,16 @@ SIGNED_0 = "+#,##0;-#,##0;0"
 STOCK = Later(lambda: f"SUM({hc(Hold.VALUE_KRW)})")
 COST = Later(lambda: f"SUM({hc(Hold.COST_KRW)})")
 HELPER = "P"  # each row's holdings-sheet row, black on black (not hidden)
+#: In English, `Foreign stocks · KRW` (C) and the heading `Quantity` (D) need room (#36).
+WIDTHS_EN = {"C": 20, "D": 11}
 
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.HOLDINGS_VIEW]
     ui = Ui(ws)
     style.paint(ws, 70, 18)
-    style.widths(ws, [2, 24, 13, 9, 14, 16, 9, 12, 14, 12, 14, 10, 12, 12, 2, 8])
+    widths = [2, 24, 13, 9, 14, 16, 9, 12, 14, 12, 14, 10, 12, 12, 2, 8]
+    style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
     first = layout.HV_HELD.first_row
     usdkrw = layout.USDKRW.ref()
     ui.bar(t["bar"], t["bar_right"])
@@ -101,7 +111,7 @@ def _short(ui: Ui) -> None:
 def _held(ui: Ui) -> None:
     first, last = layout.HV_HELD.first_row, layout.HV_HELD.last_row
     ui.section(first - 2, t["held"])
-    ui.head(first - 1, HOLDINGS_VIEW_HEADS)
+    ui.head(first - 1, list(HOLDINGS_VIEW_HEADS.items()))
     ui.cell(f"{HELPER}{first - 1}", t["helper"], size=8, color=BG, align="center")
     biggest_pl = f"MAX(MAX($K${first}:$K${last}),-MIN($K${first}:$K${last}),1)"
     spark = {k: layout.SPARK[k].ref() for k in ("muted", "acc", "up", "down", "line")}
@@ -147,7 +157,7 @@ def _held(ui: Ui) -> None:
 def _closed(ui: Ui) -> None:
     first, last = layout.HV_CLOSED.first_row, layout.HV_CLOSED.last_row
     ui.section(first - 2, t["closed"], "B", "N")
-    ui.head(first - 1, HOLDINGS_VIEW_CLOSED_HEADS)
+    ui.head(first - 1, list(HOLDINGS_VIEW_CLOSED_HEADS.items()))
     for k in range(1, last - first + 2):
         r = first + k - 1
         off = f"${HELPER}{r}=0"

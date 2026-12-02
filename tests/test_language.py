@@ -64,7 +64,7 @@ def test_an_english_build_offers_english_types_and_classes(english: Workbook) ->
 #: The sheets whose words are English so far; each later piece adds its own.
 TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS, Sheet.CHECK,
               Sheet.DASHBOARD, Sheet.DIVIDENDS, Sheet.PERFORMANCE, Sheet.INPUT,
-              Sheet.HISTORY)  # fmt: skip
+              Sheet.HISTORY, Sheet.HOLDINGS_VIEW, Sheet.CURRENCY_VIEW)  # fmt: skip
 #: The input and history sheets read on a blank build as well.
 TRANSLATED_BLANK = (Sheet.INPUT, Sheet.HISTORY)
 HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
@@ -194,17 +194,28 @@ def test_every_english_heading_shows_whole(english: Workbook) -> None:
 
 
 #: The report sheets whose every label is measured, not only a heading row.
-REPORTS = ("Dashboard", "Dividends", "Performance")
+REPORTS = ("Dashboard", "Dividends", "Performance", "Holdings", "Currencies")
 #: A string in a formula that holds a space is text the sheet shows; one without is a
 #: code it compares (`dividend`, `INDEXSP:.INX`).
 LITERAL = re.compile(r'"((?:[^"]|"")*)"')
+#: Columns whose words a formula shows from elsewhere, and the longest such word: the
+#: asset class (the holdings calculation's column D, the lists sheet's column J) and the
+#: currency (the holdings calculation's column C).
+PULLED = {"'Holding calc'!$D": max(labels_en.ASSET_CLASSES.values(), key=len),
+          "'Rates and lists'!J": max(labels_en.ASSET_CLASSES.values(), key=len),
+          "'Holding calc'!$C": "KRW"}  # fmt: skip
 
 
-def shown_in(value: str) -> list[str]:
-    """The text a cell shows: itself, or a formula's strings that hold a space."""
+def shown_in(value: str, number: bool = False) -> list[str]:
+    """The text a cell shows: itself, or a formula's strings that hold a space. A formula
+    that shows words from elsewhere, in a cell not formatted as a number, shows at the
+    longest those words and its strings with a space joined."""
     if not value.startswith("="):
         return [value] if value else []
-    return [s for s in LITERAL.findall(value) if " " in s.strip()]
+    shown = [s for s in LITERAL.findall(value) if " " in s.strip()]
+    pulled = [word for source, word in PULLED.items() if source in value and not number]
+    joins = [s for s in LITERAL.findall(value) if " " in s]
+    return [*shown, "".join(pulled + joins)] if pulled else shown
 
 
 def room_of(ws: Worksheet, c: Cell | MergedCell) -> float:
@@ -234,7 +245,8 @@ def test_every_english_label_on_the_report_sheets_shows_whole(english: Workbook)
     for name in REPORTS:
         ws = english[name]
         for c in (c for row in ws.iter_rows() for c in row):
-            shown = shown_in(c.value if isinstance(c.value, str) else "")
+            number = any(d in c.number_format for d in "0#")
+            shown = shown_in(c.value if isinstance(c.value, str) else "", number)
             if not shown:
                 continue
             text, scale = max(shown, key=len), (c.font.sz or 10) / 10

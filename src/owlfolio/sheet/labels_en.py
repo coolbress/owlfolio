@@ -395,6 +395,80 @@ PERFORMANCE_RECORD_HEADS: dict[str, str] = {
     "J:N": "Note",
 }  # fmt: skip
 
+HOLDINGS_VIEW: dict[str, str] = {
+    "bar": "HOLDINGS  Codes held",
+    "bar_right": "Largest value first  ",
+    "count": "Codes held",
+    "count_sub": "Held right now",
+    "value": "Stock value",
+    "in_usd": "In USD ",
+    "cost": "Cost",
+    "cost_sub": "Of the codes held",
+    "pl": "Unrealized gain",
+    "pl_fmt": '"Return "+0.0%;"Return "-0.0%;"Return 0.0%"',
+    "today": "Today",
+    "today_sub": "Price moves today",
+    "largest": "Largest code",
+    "largest_fmt": '0.0%" of stocks"',
+    "locked": "Locked in (to date)",
+    "locked_sub": "Realized, div., interest",
+    "held": "Codes held now",
+    "helper": "Row",
+    "held_note": "Shows up to {n} codes. Average cost and price are in the currency of the code; "
+    "value and gain are in KRW (FX moves included).",
+    "closed": "Sold out  ·  codes traded but no longer held",
+}
+HOLDINGS_VIEW_HEADS: dict[str, str] = {
+    "B": "Code", "C": "Class · currency", "D": "Quantity", "E": "Average cost", "F": "Price",
+    "G": "Today", "H": "52-week\nlow → high", "I": "Value (KRW)", "J": "Share",
+    "K": "Gain (KRW)", "L": "Return", "M": "Gain bar", "N": "Last 3 months",
+}  # fmt: skip
+HOLDINGS_VIEW_CLOSED_HEADS: dict[str, str] = {
+    "B": "Code", "C:D": "Realized gain (KRW)", "E:F": "Dividends (KRW)", "G:H": "Total (KRW)",
+    "I:N": "",
+}  # fmt: skip
+
+CURRENCY_VIEW: dict[str, str] = {
+    "bar": "CURRENCY  Currencies and exchanges",
+    "bar_right": "The same assets in KRW and in USD  ",
+    "total": "Total assets (KRW)",
+    "total_sub": "Stocks + cash",
+    "total_usd": "Total assets (USD)",
+    "total_usd_sub": "At the rate today",
+    "krw": "KRW assets",
+    "foreign": "Foreign assets",
+    "won": " KRW",
+    "usdkrw": "USD/KRW now",
+    "usdkrw_sub": "Google Finance rate",
+    "avg": "My average USD rate",
+    "no_fx": "No exchanges yet",
+    "avg_fmt": '"Now "+0.0%;"Now "-0.0%;"Now the same"',
+    "fx_gain": "FX gain: realized + cash",
+    "fx_gain_sub": "Made by rate moves",
+    "negative": "Cash in a currency is below zero. Check the Input sheet for a missing deposit or "
+    "exchange.",
+    "by_currency": "Assets by currency  ·  stocks + cash",
+    "sum": "Total",
+    "exchanges": "Exchanges  ·  what each currency was bought and sold at",
+    "exchanges_note": "Realized FX gain is taken when foreign cash is spent (a stock buy) or "
+    "sold for KRW, against its average cost so far. Cash gain values the foreign cash left "
+    "at the rate today.",
+    "trend": "Rates  ·  last 3 months",
+}
+CURRENCY_VIEW_HEADS: dict[str, str] = {
+    "B": "Currency", "C:D": "Stocks (in it)", "E:F": "Cash (in it)", "G": "Rate (KRW)",
+    "H:I": "In KRW", "J:K": "In USD", "L": "Share", "M:N": "",
+}  # fmt: skip
+CURRENCY_VIEW_FX_HEADS: dict[str, str] = {
+    "B": "Currency", "C": "Bought", "D": "KRW spent", "E": "Average\nbuy rate", "F": "Sold",
+    "G": "KRW got", "H": "Average\nsell rate", "I": "Rate now",
+    "J": "Now vs\nbuy rate", "K": "Realized\ngain (KRW)", "L": "Foreign\ncash left",
+    "M": "Cash\ngain (KRW)", "N": "",
+}  # fmt: skip
+CURRENCY_VIEW_TREND_HEADS: dict[str, str] = {
+    "B": "Currency", "C": "Now (KRW)", "D": "vs 3 months ago", "E:N": "Trend",
+}  # fmt: skip
+
 #: "Korean stocks" while the base currency is the won; #38 renames it with the base.
 ASSET_CLASSES: dict[str, str] = {
     "home_stocks": "Korean stocks",
