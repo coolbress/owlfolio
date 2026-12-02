@@ -93,7 +93,7 @@ def _cards(ui: Ui) -> None:
 
 def _by_currency(ui: Ui) -> None:
     ui.section(7, t["by_currency"])
-    ui.head(8, CURRENCY_VIEW_HEADS)
+    ui.head(8, list(CURRENCY_VIEW_HEADS.items()))
     for i in range(LISTED):
         r, s = 9 + i, FIRST + i
         ui.td(f"B{r}", f"={cur(Cur.CODE, s)}", bold=True, align="center")
@@ -125,7 +125,7 @@ def _by_currency(ui: Ui) -> None:
 def _exchanges(ui: Ui) -> None:
     """How each foreign currency was bought and sold (the rows after KRW)."""
     ui.section(17, t["exchanges"])
-    ui.head(18, CURRENCY_VIEW_FX_HEADS)
+    ui.head(18, list(CURRENCY_VIEW_FX_HEADS.items()))
     columns: tuple[tuple[str, str, dict[str, object]], ...] = (
                (Cur.BOUGHT, F_LOCAL, {}), (Cur.SPENT, F_KRW, {}),
                (Cur.AVG_BUY, F_FX, {"bold": True}), (Cur.SOLD, F_LOCAL, {}), (Cur.GOT, F_KRW, {}),
@@ -147,7 +147,7 @@ def _exchanges(ui: Ui) -> None:
 
 def _trends(ui: Ui) -> None:
     ui.section(26, t["trend"])
-    ui.head(27, CURRENCY_VIEW_TREND_HEADS)
+    ui.head(27, list(CURRENCY_VIEW_TREND_HEADS.items()))
     line = layout.SPARK["line"].ref()
     for i in range(FOREIGN):
         r = layout.CV_TREND_FIRST + i

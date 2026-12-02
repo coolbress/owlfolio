@@ -503,7 +503,7 @@ SHORT = Words("SHORT", {
 })  # fmt: skip
 
 #: The holdings view's own words.
-HOLDINGS_VIEW: dict[str, str] = {
+HOLDINGS_VIEW = Words("HOLDINGS_VIEW", {
     "bar": "HOLDINGS  보유종목",
     "bar_right": "평가금액 큰 순서  ",
     "count": "보유 종목 수",
@@ -525,20 +525,19 @@ HOLDINGS_VIEW: dict[str, str] = {
     "held_note": "{n}종목까지 보여 줍니다. 평균단가와 현재가는 그 종목의 통화 기준, 평가금액과 "
     "손익은 원화 기준(환율 변동 포함)입니다.",
     "closed": "다 판 종목  ·  지금은 없지만 거래가 있었던 종목",
-}
-HOLDINGS_VIEW_HEADS: tuple[tuple[str, str], ...] = (
-    ("B", "종목"), ("C", "자산군 · 통화"), ("D", "수량"), ("E", "평균단가"), ("F", "현재가"),
-    ("G", "오늘"), ("H", "52주 위치\n(저점 ← → 고점)"), ("I", "평가금액 (원)"), ("J", "비중"),
-    ("K", "평가손익 (원)"), ("L", "수익률"), ("M", "손익"), ("N", "최근 3개월"),
-)  # fmt: skip
-HOLDINGS_VIEW_CLOSED_HEADS: tuple[tuple[str, str], ...] = (
-    ("B", "종목"), ("C:D", "실현손익 (원)"), ("E:F", "받은 배당 (원)"), ("G:H", "합계 (원)"),
-    ("I:N", ""),
-)  # fmt: skip
+})  # fmt: skip
+HOLDINGS_VIEW_HEADS = Words("HOLDINGS_VIEW_HEADS", {
+    "B": "종목", "C": "자산군 · 통화", "D": "수량", "E": "평균단가", "F": "현재가",
+    "G": "오늘", "H": "52주 위치\n(저점 ← → 고점)", "I": "평가금액 (원)", "J": "비중",
+    "K": "평가손익 (원)", "L": "수익률", "M": "손익", "N": "최근 3개월",
+})  # fmt: skip
+HOLDINGS_VIEW_CLOSED_HEADS = Words("HOLDINGS_VIEW_CLOSED_HEADS", {
+    "B": "종목", "C:D": "실현손익 (원)", "E:F": "받은 배당 (원)", "G:H": "합계 (원)", "I:N": "",
+})  # fmt: skip
 
 
 #: The currency view's own words.
-CURRENCY_VIEW: dict[str, str] = {
+CURRENCY_VIEW = Words("CURRENCY_VIEW", {
     "bar": "CURRENCY  통화와 환전",
     "bar_right": "같은 자산을 원화와 달러 두 가지로 봅니다  ",
     "total": "총자산 (원)",
@@ -563,20 +562,20 @@ CURRENCY_VIEW: dict[str, str] = {
     "exchanges_note": "실현 환차익은 외화를 쓰거나(주식 매수) 원화로 되팔 때 그때까지의 평균 "
     "원가와 견주어 잡습니다. 현금 평가손익은 남은 외화 현금을 오늘 환율로 본 것입니다.",
     "trend": "환율 흐름  ·  최근 3개월",
-}
-CURRENCY_VIEW_HEADS: tuple[tuple[str, str], ...] = (
-    ("B", "통화"), ("C:D", "주식 (그 통화)"), ("E:F", "현금 (그 통화)"), ("G", "환율 (원)"),
-    ("H:I", "원화 평가"), ("J:K", "달러 평가"), ("L", "비중"), ("M:N", ""),
-)  # fmt: skip
-CURRENCY_VIEW_FX_HEADS: tuple[tuple[str, str], ...] = (
-    ("B", "통화"), ("C", "산 외화"), ("D", "쓴 원화"), ("E", "평균\n산 환율"), ("F", "판 외화"),
-    ("G", "받은 원화"), ("H", "평균\n판 환율"), ("I", "지금 환율"),
-    ("J", "지금 환율이\n산 환율보다"), ("K", "실현 환차익\n(원)"), ("L", "남은 외화\n현금"),
-    ("M", "현금\n평가손익 (원)"), ("N", ""),
-)  # fmt: skip
-CURRENCY_VIEW_TREND_HEADS: tuple[tuple[str, str], ...] = (
-    ("B", "통화"), ("C", "지금 (원)"), ("D", "3개월 전보다"), ("E:N", "흐름"),
-)  # fmt: skip
+})  # fmt: skip
+CURRENCY_VIEW_HEADS = Words("CURRENCY_VIEW_HEADS", {
+    "B": "통화", "C:D": "주식 (그 통화)", "E:F": "현금 (그 통화)", "G": "환율 (원)",
+    "H:I": "원화 평가", "J:K": "달러 평가", "L": "비중", "M:N": "",
+})  # fmt: skip
+CURRENCY_VIEW_FX_HEADS = Words("CURRENCY_VIEW_FX_HEADS", {
+    "B": "통화", "C": "산 외화", "D": "쓴 원화", "E": "평균\n산 환율", "F": "판 외화",
+    "G": "받은 원화", "H": "평균\n판 환율", "I": "지금 환율",
+    "J": "지금 환율이\n산 환율보다", "K": "실현 환차익\n(원)", "L": "남은 외화\n현금",
+    "M": "현금\n평가손익 (원)", "N": "",
+})  # fmt: skip
+CURRENCY_VIEW_TREND_HEADS = Words("CURRENCY_VIEW_TREND_HEADS", {
+    "B": "통화", "C": "지금 (원)", "D": "3개월 전보다", "E:N": "흐름",
+})  # fmt: skip
 
 
 #: The check sheet's own words.

@@ -13,7 +13,7 @@ from openpyxl.utils import get_column_letter as col_of
 
 from .. import layout, short, style
 from ..context import Build
-from ..labels import DASHBOARD, SHORT, Sheet, sheet_name
+from ..labels import DASHBOARD, SHORT, Sheet, english, sheet_name
 from ..layout import Cur, Hold, Month, Rec, Tx
 from ..refs import Later, down, sheet
 from ..style import ACCENT, ALERT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
@@ -24,6 +24,9 @@ SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 #: Markets shown along the top: name and Google Finance ticker.
 MARKETS = (("KOSPI", "KRX:KOSPI"), ("S&P 500", "INDEXSP:.INX"),
            ("NASDAQ", "INDEXNASDAQ:.IXIC"), ("USD/KRW", "CURRENCY:USDKRW"))  # fmt: skip
+
+#: In English, the asset-class tiles' labels (B23 down) need `Foreign stocks` whole (#36).
+WIDTHS_EN = {"B": 18}
 
 t = DASHBOARD
 hc = layout.holdings
@@ -57,7 +60,8 @@ def build(ctx: Build) -> None:
     ws = ctx[Sheet.DASHBOARD]
     ui = Ui(ws, wrap=None)
     style.paint(ws, 60, 20)
-    style.widths(ws, [2] + [12] * 14 + [2])
+    widths = [2] + [12] * 14 + [2]
+    style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
     _top(ui)
     _cards(ui)
     _goal(ui)

@@ -64,7 +64,7 @@ def test_an_english_build_offers_english_types_and_classes(english: Workbook) ->
 #: The sheets whose words are English so far; each later piece adds its own.
 TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS, Sheet.CHECK,
               Sheet.DASHBOARD, Sheet.DIVIDENDS, Sheet.PERFORMANCE, Sheet.INPUT,
-              Sheet.HISTORY)  # fmt: skip
+              Sheet.HISTORY, Sheet.HOLDINGS_VIEW, Sheet.CURRENCY_VIEW)  # fmt: skip
 #: The input and history sheets read on a blank build as well.
 TRANSLATED_BLANK = (Sheet.INPUT, Sheet.HISTORY)
 HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
@@ -194,17 +194,33 @@ def test_every_english_heading_shows_whole(english: Workbook) -> None:
 
 
 #: The report sheets whose every label is measured, not only a heading row.
-REPORTS = ("Dashboard", "Dividends", "Performance")
+REPORTS = ("Dashboard", "Dividends", "Performance", "Holdings", "Currencies")
 #: A string in a formula that holds a space is text the sheet shows; one without is a
 #: code it compares (`dividend`, `INDEXSP:.INX`).
 LITERAL = re.compile(r'"((?:[^"]|"")*)"')
+#: Columns whose words a formula shows from elsewhere, and the longest such word: the
+#: asset class (the holdings calculation's column D, the lists sheet's column J) and the
+#: currency (the holdings calculation's column C).
+PULLED = {"'Holding calc'!$D": max(labels_en.ASSET_CLASSES.values(), key=len),
+          "'Rates and lists'!J": max(labels_en.ASSET_CLASSES.values(), key=len),
+          "'Holding calc'!$C": "KRW"}  # fmt: skip
+#: Room unwrapped text needs beyond its characters, in column-width units: seen in Google
+#: Sheets, `Foreign stocks` (bold, 10pt) lost a letter in width 16 and `Foreign stocks ·
+#: USD` (9pt) both ends in width 20, two to spare each; `FX gain: realized + cash`
+#: (bold, 9pt) and `Buys - sells - dividends` (9pt) showed whole in 24, 2.4 to spare (#36).
+SPARE = 2.4
 
 
-def shown_in(value: str) -> list[str]:
-    """The text a cell shows: itself, or a formula's strings that hold a space."""
+def shown_in(value: str, number: bool = False) -> list[str]:
+    """The text a cell shows: itself, or a formula's strings that hold a space. A formula
+    that shows words from elsewhere, in a cell not formatted as a number, shows at the
+    longest those words and its strings with a space joined."""
     if not value.startswith("="):
         return [value] if value else []
-    return [s for s in LITERAL.findall(value) if " " in s.strip()]
+    shown = [s for s in LITERAL.findall(value) if " " in s.strip()]
+    pulled = [word for source, word in PULLED.items() if source in value and not number]
+    joins = [s for s in LITERAL.findall(value) if " " in s]
+    return [*shown, "".join(pulled + joins)] if pulled else shown
 
 
 def room_of(ws: Worksheet, c: Cell | MergedCell) -> float:
@@ -228,13 +244,14 @@ def room_of(ws: Worksheet, c: Cell | MergedCell) -> float:
 
 def test_every_english_label_on_the_report_sheets_shows_whole(english: Workbook) -> None:
     """Each text, or a formula's longest shown string, fits at its font size: unwrapped,
-    with two characters to spare on each of its lines, and the row tall enough for them;
+    with `SPARE` to spare on each of its lines, and the row tall enough for them;
     wrapped, as a heading does."""
     cut = []
     for name in REPORTS:
         ws = english[name]
         for c in (c for row in ws.iter_rows() for c in row):
-            shown = shown_in(c.value if isinstance(c.value, str) else "")
+            number = any(d in c.number_format for d in "0#")
+            shown = shown_in(c.value if isinstance(c.value, str) else "", number)
             if not shown:
                 continue
             text, scale = max(shown, key=len), (c.font.sz or 10) / 10
@@ -246,7 +263,7 @@ def test_every_english_label_on_the_report_sheets_shows_whole(english: Workbook)
                 )
             else:
                 lines = text.split("\n")
-                fits = max(map(len, lines)) * scale + 2 <= room_of(ws, c) and (
+                fits = max(map(len, lines)) * scale + SPARE <= room_of(ws, c) and (
                     len(lines) == 1 or len(lines) * LINE_HEIGHT * scale <= height
                 )
             if not fits:
