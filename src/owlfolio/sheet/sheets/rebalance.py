@@ -12,7 +12,14 @@ from openpyxl.styles import Font
 
 from .. import layout
 from ..context import Build
-from ..labels import REBALANCE, REBALANCE_CLASS_HEADS, REBALANCE_CODE_HEADS, Sheet, sheet_name
+from ..labels import (
+    REBALANCE,
+    REBALANCE_CLASS_HEADS,
+    REBALANCE_CODE_HEADS,
+    Sheet,
+    english,
+    sheet_name,
+)
 from ..layout import Hold
 from ..refs import sheet
 from ..style import (
@@ -25,6 +32,7 @@ from ..style import (
     TRADE_CALL,
     UNDER,
     cell_is,
+    changed,
     paint,
     when,
     widths,
@@ -38,6 +46,8 @@ OFFSET = FIRST - layout.HOLDING_FIRST_ROW  # this sheet's row less the holdings 
 CLASS_ROWS = 10  # asset classes listed, then one row for cash
 SIGNED = '+#,##0;-#,##0;"-"'
 PP = '+0.0%;-0.0%;"-"'
+#: In English, the code table's asset class (C23 down) needs `Foreign stocks` whole (#36).
+WIDTHS_EN = {"C": 16}
 
 
 def build(ctx: Build) -> None:
@@ -45,7 +55,8 @@ def build(ctx: Build) -> None:
     ui = Ui(ws)
     paint(ws, 80, 18)
     ws.freeze_panes = None
-    widths(ws, [2, 24] + [12] * 12 + [2, 12, 12])
+    sizes = [2, 24] + [12] * 12 + [2, 12, 12]
+    widths(ws, changed(sizes, WIDTHS_EN) if english() else sizes)
     total = layout.TOTAL_KRW.ref()
     new = f"N({layout.CONTRIBUTION.ref()})"
     tol = f"${layout.RB_TOLERANCE.col}${layout.RB_TOLERANCE.row}"  # the tolerance card's value
@@ -111,7 +122,7 @@ def _by_class(ui: Ui, total: str, tol: str, targets: str) -> None:
     held_value, held_class = layout.holdings(Hold.VALUE_KRW), layout.holdings(Hold.CLASS)
     classes = sheet(sheet_name(layout.CLASS_LIST.on))
     ui.section(7, t["by_class"])
-    ui.head(8, REBALANCE_CLASS_HEADS)
+    ui.head(8, list(REBALANCE_CLASS_HEADS.items()))
     for i in range(CLASS_ROWS + 1):
         r = 9 + i
         if i < CLASS_ROWS:
@@ -144,7 +155,7 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
     t = REBALANCE
     hs = sheet(sheet_name(Sheet.HOLDINGS))
     ui.section(21, t["by_code"])
-    ui.head(22, REBALANCE_CODE_HEADS)
+    ui.head(22, list(REBALANCE_CODE_HEADS.items()))
     need = f"SUM($P${FIRST}:$P${LAST})"
     for r in range(FIRST, LAST + 1):
         h = r - OFFSET

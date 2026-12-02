@@ -64,7 +64,8 @@ def test_an_english_build_offers_english_types_and_classes(english: Workbook) ->
 #: The sheets whose words are English so far; each later piece adds its own.
 TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS, Sheet.CHECK,
               Sheet.DASHBOARD, Sheet.DIVIDENDS, Sheet.PERFORMANCE, Sheet.INPUT,
-              Sheet.HISTORY, Sheet.HOLDINGS_VIEW, Sheet.CURRENCY_VIEW)  # fmt: skip
+              Sheet.HISTORY, Sheet.HOLDINGS_VIEW, Sheet.CURRENCY_VIEW,
+              Sheet.REBALANCE)  # fmt: skip
 #: The input and history sheets read on a blank build as well.
 TRANSLATED_BLANK = (Sheet.INPUT, Sheet.HISTORY)
 HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
@@ -194,7 +195,7 @@ def test_every_english_heading_shows_whole(english: Workbook) -> None:
 
 
 #: The report sheets whose every label is measured, not only a heading row.
-REPORTS = ("Dashboard", "Dividends", "Performance", "Holdings", "Currencies")
+REPORTS = ("Dashboard", "Dividends", "Performance", "Holdings", "Currencies", "Rebalance")
 #: A string in a formula that holds a space is text the sheet shows; one without is a
 #: code it compares (`dividend`, `INDEXSP:.INX`).
 LITERAL = re.compile(r'"((?:[^"]|"")*)"')
