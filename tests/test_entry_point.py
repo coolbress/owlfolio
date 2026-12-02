@@ -20,6 +20,7 @@ import difflib
 import json
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +53,26 @@ def run(*args: str) -> subprocess.CompletedProcess[str]:
     )
 
 
+@pytest.fixture(scope="module")
+def run_once(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> Callable[..., tuple[subprocess.CompletedProcess[str], Path]]:
+    """`run` of a build, once per set of options, with the file it wrote.
+
+    Tests that only read what a build wrote share it; a test whose point is the
+    second run, or a file already in the way, calls `run` itself.
+    """
+    runs: dict[tuple[str, ...], tuple[subprocess.CompletedProcess[str], Path]] = {}
+
+    def once(*extra: str) -> tuple[subprocess.CompletedProcess[str], Path]:
+        if extra not in runs:
+            out = tmp_path_factory.mktemp("build") / "template.xlsx"
+            runs[extra] = (run(*KO, "--out", str(out), *extra), out)
+        return runs[extra]
+
+    return once
+
+
 def records(done: subprocess.CompletedProcess[str]) -> list[dict[str, Any]]:
     """Each line of stderr as the JSON object the command logs."""
     return [json.loads(line) for line in done.stderr.splitlines() if line]
@@ -62,9 +83,8 @@ def steady(record: dict[str, Any]) -> str:
     return json.dumps({k: v for k, v in record.items() if k not in VARYING}, ensure_ascii=False)
 
 
-def test_build_writes_the_blank_template(tmp_path: Path) -> None:
-    out = tmp_path / "blank.xlsx"
-    done = run(*KO, "--out", str(out))
+def test_build_writes_the_blank_template(run_once: Callable[..., Any]) -> None:
+    done, out = run_once()
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     assert done.stdout == f"{out}\n"
     titles = load_workbook(out).sheetnames
@@ -72,10 +92,11 @@ def test_build_writes_the_blank_template(tmp_path: Path) -> None:
     assert "검증" not in titles
 
 
-def test_build_with_sample_ends_the_visible_sheets_with_the_check_sheet(tmp_path: Path) -> None:
+def test_build_with_sample_ends_the_visible_sheets_with_the_check_sheet(
+    run_once: Callable[..., Any],
+) -> None:
     """What should happen: with --sample, the last sheet is the check sheet."""
-    out = tmp_path / "sample.xlsx"
-    done = run(*KO, "--out", str(out), "--sample")
+    done, out = run_once("--sample")
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     wb = load_workbook(out)
     visible = [ws.title for ws in wb.worksheets if ws.sheet_state == "visible"]
@@ -88,11 +109,17 @@ def _days(path: Path) -> list[object]:
     return [ws[f"A{r}"].value for r in range(5, 5 + len(sample.TRADES))]
 
 
-def test_build_with_shuffle_writes_the_sample_trades_in_another_order(tmp_path: Path) -> None:
+def test_build_with_shuffle_writes_the_sample_trades_in_another_order(
+    tmp_path: Path, run_once: Callable[..., Any]
+) -> None:
     """The same rows, shuffled with a fixed seed: the same seed, the same order."""
-    written, first, again = (tmp_path / f"{n}.xlsx" for n in ("written", "first", "again"))
-    for out, extra in ((written, ()), (first, ("--shuffle", "3")), (again, ("--shuffle", "3"))):
-        done = run(*KO, "--out", str(out), "--sample", *extra)
+    # The unshuffled sample is the build the test above reads; the two shuffled
+    # runs stay two runs, since the same seed giving the same order is the point.
+    done, written = run_once("--sample")
+    assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
+    first, again = (tmp_path / f"{n}.xlsx" for n in ("first", "again"))
+    for out in (first, again):
+        done = run(*KO, "--out", str(out), "--sample", "--shuffle", "3")
         assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     assert _days(first) != _days(written)
     assert sorted(_days(first)) == sorted(_days(written))  # type: ignore[type-var]
@@ -152,8 +179,8 @@ def test_edge_sample_takes_neither_sample_nor_shuffle(
     assert not out.exists()
 
 
-def test_what_the_command_logs_matches_the_stored_output(tmp_path: Path) -> None:
-    done = run(*KO, "--out", str(tmp_path / "blank.xlsx"))
+def test_what_the_command_logs_matches_the_stored_output(run_once: Callable[..., Any]) -> None:
+    done, _ = run_once()
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     actual = [steady(r) for r in records(done)]
     expected = EXPECTED.read_text(encoding="utf-8").splitlines()
