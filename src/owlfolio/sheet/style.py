@@ -8,12 +8,15 @@ the xlsx then carries no named styles, and Google Sheets imports it the same.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, Literal
+from functools import cache
+from typing import TYPE_CHECKING, Literal, TypeVar
 
+from openpyxl import Workbook
 from openpyxl.cell.cell import Cell
 from openpyxl.formatting.rule import CellIsRule, ColorScaleRule, FormulaRule, Rule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.utils.indexed_list import IndexedList
 from openpyxl.worksheet.dimensions import ColumnDimension
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -21,6 +24,8 @@ from .refs import arr
 
 if TYPE_CHECKING:
     from openpyxl.cell import _CellSetValue
+
+_T = TypeVar("_T")
 
 FONT = "Roboto Mono"
 BG = "000000"  # background
@@ -72,12 +77,54 @@ _FILL: dict[Kind, str] = {"calc": PANEL, "input": INPUT_BG, "plain": BG, "help":
 _COLOR: dict[Kind, str] = {"calc": TEXT, "input": INPUT_FG, "plain": TEXT, "help": MUTED}
 
 
+#: Fonts, fills and alignments are made once per set of arguments and shared by
+#: every cell that uses them (a build sets tens of thousands). Never change one in place.
+@cache
 def font(*, size: float = 10, color: str = TEXT, bold: bool = False) -> Font:
     return Font(name=FONT, size=size, color=color, bold=bold)
 
 
+@cache
 def fill(color: str) -> PatternFill:
     return PatternFill("solid", start_color=color, end_color=color)
+
+
+@cache
+def aligned(horizontal: str | None, wrap: bool | None = None) -> Alignment:
+    """Aligned `horizontal`, centred vertically, wrapped as `wrap` says (unset when None)."""
+    return Alignment(horizontal=horizontal, vertical="center", wrap_text=wrap)
+
+
+class _Remembering(IndexedList[_T]):
+    """A workbook's list of one kind of style that knows the objects it was given.
+
+    Setting a cell's style looks it up in this list, and openpyxl hashes the
+    style object again, field by field, on every lookup: most of a build's time.
+    An object given before is found by identity instead. Any other goes through
+    openpyxl's own lookup, so every index, and the saved file, is the same.
+    """
+
+    def __init__(self, items: IndexedList[_T]) -> None:
+        super().__init__(items)
+        self._seen: dict[int, tuple[_T, int]] = {}  # the object is kept, so its id stays its own
+
+    def add(self, value: _T) -> int:
+        seen = self._seen.get(id(value))
+        if seen is not None and seen[0] is value:
+            return seen[1]
+        index = super().add(value)
+        self._seen[id(value)] = (value, index)
+        return index
+
+
+#: The workbook's style lists a cell's style is looked up in (openpyxl's own names).
+STYLE_LISTS = ("_fonts", "_fills", "_borders", "_alignments", "_protections")
+
+
+def remember_styles(wb: Workbook) -> None:
+    """Make setting a style on `wb`'s cells fast; what `wb` saves is unchanged."""
+    for name in STYLE_LISTS:
+        setattr(wb, name, _Remembering(getattr(wb, name)))
 
 
 def warn_font() -> Font:
@@ -116,7 +163,7 @@ def header(ws: Worksheet, row: int, col: int, labels: Sequence[str], height: flo
         c = ws.cell(row, col + i, text)
         c.font = font(bold=True, color=ACCENT)
         c.fill = fill(HEAD)
-        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        c.alignment = aligned("center", wrap=True)
         c.border = BOX
     ws.row_dimensions[row].height = height
 
@@ -161,7 +208,7 @@ def put(
     if fmt:
         c.number_format = fmt
     if align:
-        c.alignment = Alignment(horizontal=align, vertical="center")
+        c.alignment = aligned(align)
     return c
 
 
@@ -174,7 +221,7 @@ def heads(ws: Worksheet, labels: Mapping[str, str], row: int = 4) -> None:
     """Column headings of a calculation sheet, keyed by column letter."""
     for col, text in labels.items():
         c = put(ws, f"{col}{row}", text, kind="help", bold=True)
-        c.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        c.alignment = aligned("center", wrap=True)
         ws.column_dimensions[col].width = 14
     ws.row_dimensions[row].height = 44
 
