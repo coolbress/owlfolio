@@ -30,8 +30,11 @@ def test_kind_order_is_the_drop_down_order() -> None:
 
 
 def english_words(table: dict[object, str] | tuple[str, ...]) -> list[str]:
-    """A table's words: a dict's values, or a row of headings."""
-    return list(table.values()) if isinstance(table, dict) else list(table)
+    """A table's words: a dict's values, or a row of headings. A number format (`*_fmt`)
+    quotes its text by rule and never enters a formula, so it is left out."""
+    if isinstance(table, dict):
+        return [w for k, w in table.items() if not str(k).endswith("_fmt")]
+    return list(table)
 
 
 def test_no_label_contains_a_quote() -> None:

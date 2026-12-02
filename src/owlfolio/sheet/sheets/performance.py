@@ -16,6 +16,7 @@ from ..labels import (
     PERFORMANCE_FLOWS,
     PERFORMANCE_RECORD_HEADS,
     Sheet,
+    english,
     sheet_name,
 )  # fmt: skip
 from ..layout import Hold, Rec, Tx
@@ -29,13 +30,16 @@ SIGNED = '+#,##0;-#,##0;"-"'
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 FLOW_COLS = ("C:D", "E:F", "G:H", "I:J", "K:L", "M:N")
 FIRST, LAST = layout.RECORD.first_row, layout.RECORD.last_row
+#: In English, column B holds `FX gain (realized + FX cash)` whole, and the asset
+#: record's heading row the three lines of `Total assets (KRW)` (#36).
+NAME_WIDTH_EN, RECORD_HEAD_HEIGHT_EN = 32, 42
 
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.PERFORMANCE]
     ui = Ui(ws)
     style.paint(ws, 560, 16)
-    style.widths(ws, [2, 24] + [13] * 12 + [2])
+    style.widths(ws, [2, NAME_WIDTH_EN if english() else 24] + [13] * 12 + [2])
     _cards(ui)
     _parts(ui)
     _flows(ui)
@@ -225,7 +229,9 @@ def _best_and_worst(ui: Ui) -> None:
 def _record(ui: Ui) -> None:
     """One row a day. The script writes day, total and net deposits; a person may too."""
     ui.section(FIRST - 2, t["record"])
-    ui.head(FIRST - 1, PERFORMANCE_RECORD_HEADS)
+    ui.head(FIRST - 1, list(PERFORMANCE_RECORD_HEADS.items()))
+    if english():
+        ui.ws.row_dimensions[FIRST - 1].height = RECORD_HEAD_HEIGHT_EN
     r_ = Rec
     for p in range(FIRST, LAST + 1):
         ui.td(f"{r_.DAY}{p}", None, "yyyy-mm-dd", align="center")
