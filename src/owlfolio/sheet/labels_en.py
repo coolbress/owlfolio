@@ -24,6 +24,7 @@ SHEET_NAMES: dict[str, str] = {
     "holdings": "Holding calc",
     "currencies": "Currency calc",
     "lists": "Rates and lists",
+    "contract": "App contract",
 }
 
 KIND_NAMES: dict[Kind, str] = {

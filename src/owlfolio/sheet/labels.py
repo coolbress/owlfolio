@@ -120,6 +120,7 @@ class Sheet(StrEnum):
     HOLDINGS = "holdings"
     CURRENCIES = "currencies"
     LISTS = "lists"
+    CONTRACT = "contract"  # what the app reads and writes, by name (#37)
 
 
 SHEET_NAMES: dict[Sheet, str] = {
@@ -137,6 +138,7 @@ SHEET_NAMES: dict[Sheet, str] = {
     Sheet.HOLDINGS: "보유 계산",
     Sheet.CURRENCIES: "통화 계산",
     Sheet.LISTS: "환율과 목록",
+    Sheet.CONTRACT: "앱 계약",
 }
 
 KIND_NAMES: dict[Kind, str] = {
