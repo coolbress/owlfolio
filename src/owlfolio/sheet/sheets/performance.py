@@ -16,7 +16,6 @@ from ..labels import (
     PERFORMANCE_FLOWS,
     PERFORMANCE_RECORD_HEADS,
     Sheet,
-    kind_name,
     sheet_name,
 )  # fmt: skip
 from ..layout import Hold, Rec, Tx
@@ -149,7 +148,7 @@ def _flow_cells(ui: Ui, r: int, key_range: str | None, key: str | None) -> None:
     blank = f'{key}=""' if key_range else "FALSE"
 
     def by(kind_: Kind) -> str:
-        return f'SUMIFS({net_krw},{kind},"{kind_name(kind_)}"{k})'
+        return f'SUMIFS({net_krw},{kind},"{kind_.value}"{k})'
 
     def total(col: str) -> str:
         return f"SUMIFS({tc(col)}{k})" if key_range else f"SUM({tc(col)})"

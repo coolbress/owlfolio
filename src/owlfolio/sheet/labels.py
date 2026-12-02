@@ -60,15 +60,33 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.FX_SELL: "환전(외화→원)",
     Kind.SPLIT: "분할",
 }
+#: The English names, read by the alias table until the English build's own table (#36).
+KIND_NAMES_EN: dict[Kind, str] = {
+    Kind.DEPOSIT: "Deposit",
+    Kind.WITHDRAWAL: "Withdrawal",
+    Kind.BUY: "Buy",
+    Kind.SELL: "Sell",
+    Kind.DIVIDEND: "Dividend",
+    Kind.INTEREST: "Interest",
+    Kind.FX_BUY: "Buy currency",
+    Kind.FX_SELL: "Sell currency",
+    Kind.SPLIT: "Split",
+}
+#: Words a person may still type for a type besides its names: a renamed type's old
+#: name goes here (#47 keeps the old exchange names), in any language.
+KIND_OLD_NAMES: dict[Kind, tuple[str, ...]] = {}
+
+#: Every word typed in a trade row that means each type, in every language: the
+#: lists sheet's alias table holds them, and the formulas turn a typed word into its code.
+KIND_ALIASES: dict[Kind, tuple[str, ...]] = {
+    kind: (KIND_NAMES[kind], KIND_NAMES_EN[kind], *KIND_OLD_NAMES.get(kind, ())) for kind in Kind
+}
 
 #: The currencies the input sheet's drop-down offers. Codes, not translated.
 CURRENCIES: tuple[str, ...] = ("KRW", "USD", "JPY", "EUR", "HKD", "CNY")
 
 #: The asset classes the input sheet suggests; any other name may be written.
 ASSET_CLASSES: tuple[str, ...] = ("국내주식", "해외주식", "ETF", "채권", "옵션", "기타")
-
-#: The two values of the "track cash" switch (환율과 목록 B14).
-YES, NO = "예", "아니오"
 
 #: What follows a currency code in the input sheet's manual-rate labels ("USD 수동 환율");
 #: the currency sheet looks the rate up by this text.
@@ -142,6 +160,10 @@ INPUT: dict[str, str] = {
     "check": "자동 확인",
     "rows_note": "줄이 더 필요하면 {last}행을 오른쪽 클릭 → '아래에 행 1개 삽입' "
     "(꾸밈·검사 따라옴)",
+    "unknown_kind": "모르는 구분: 목록에서 고르기",
+    "kind_warning": "목록에 없는 구분입니다. 다른 언어의 구분은 그대로 계산되고, 모르는 낱말이면 "
+    "확인 칸에 안내가 나옵니다.",
+    "currency_warning": "목록에 없는 통화입니다. 다른 통화도 적을 수 있습니다.",
     "need_date": "날짜 필요",
     "bare_code_end": " 처럼 적기 (코스닥은 KOSDAQ:)",  # after "KRX:" and the six digits typed
     "need_code": "종목코드 필요",
@@ -664,7 +686,8 @@ LISTS: dict[str, str] = {
     "sub": "다른 시트가 같이 쓰는 값을 모아 둔 곳입니다. 여기는 고치지 않습니다.",
     "h_currency": "통화\n(선택 목록)",
     "h_account": "계좌\n(거래에서)",
-    "h_kind": "구분",
+    "h_kind": "구분\n(모든 언어)",
+    "h_code": "코드",
     "h_class": "자산군\n(보유에서)",
     "h_option": "그래프 옵션",
     "h_value": "값",

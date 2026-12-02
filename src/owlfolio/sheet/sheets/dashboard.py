@@ -13,7 +13,7 @@ from openpyxl.utils import get_column_letter as col_of
 
 from .. import layout, style
 from ..context import Build
-from ..labels import DASHBOARD, YES, Sheet, sheet_name
+from ..labels import DASHBOARD, Sheet, sheet_name
 from ..layout import Cur, Hold, Month, Rec, Tx
 from ..refs import down, sheet
 from ..style import ACCENT, ALERT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
@@ -107,13 +107,13 @@ def _top(ui: Ui) -> None:
 
 
 def _cards(ui: Ui) -> None:
-    track = layout.TRACK_CASH.ref()
+    tracked = f'{layout.TRACK_CASH.ref()}="{layout.TRACKED}"'
     kospi = f'=IFERROR("{t["kospi"]}"&TEXT({layout.KOSPI.ref()},"+0.0%;-0.0%;0.0%"),"")'
     cards = [
         ("B", "E", t["total"], f"={TOTAL}", F_KRW,
          f'="{t["in_usd"]}"&TEXT({layout.TOTAL_USD.ref()},"$#,##0")', None, False, 24, ACCENT),
         ("F", "G", t["net_in"], f"={layout.NET_IN.ref()}", F_KRW,
-         f'=IF({track}="{YES}","{t["net_in_cash"]}","{t["net_in_stock"]}")', None, False, 15,
+         f'=IF({tracked},"{t["net_in_cash"]}","{t["net_in_stock"]}")', None, False, 15,
          style.TEXT),
         ("H", "I", t["made"], "=B7-F7", SIGNED, '=IF(F7<=0,"",H7/F7)', t["made_fmt"], True, 15,
          style.TEXT),
@@ -187,9 +187,9 @@ def _signals(ui: Ui) -> None:
          f'=IF({target_sum}=0,"{t["targets_unset"]}",IF({off_band}=0,"{t["targets_ok"]}",'
          f'{off_band}&"{t["targets_off"]}"&{layout.RB_FURTHEST.ref()}&" ("&'
          f'TEXT({layout.RB_FURTHEST_GAP.ref()},"+0.0%;-0.0%")&"{t["targets_end"]}"))'),
-        (t["cash"], f'=IF({track}<>"{YES}","{note}",IF({CASH}<0,"{warn}",'
+        (t["cash"], f'=IF({track}<>"{layout.TRACKED}","{note}",IF({CASH}<0,"{warn}",'
                     f'IF({CASH_SHARE}>0.3,"{note}","{good}")))',
-         f'=IF({track}<>"{YES}","{t["cash_untracked"]}",IF({CASH}<0,"{t["cash_negative"]}",'
+         f'=IF({track}<>"{layout.TRACKED}","{t["cash_untracked"]}",IF({CASH}<0,"{t["cash_negative"]}",'
          f'"{t["cash_is"]}"&TEXT({CASH},"#,##0")&"{t["cash_share"]}"&TEXT({CASH_SHARE},"0.0%")'
          f'&"{t["is"]}"))'),
         (t["fx"], f'=IF({usd_avg}=0,"{note}",IF({usdkrw}/{usd_avg}-1<-0.05,"{note}","{good}"))',

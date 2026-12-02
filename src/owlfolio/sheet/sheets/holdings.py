@@ -12,7 +12,7 @@ from __future__ import annotations
 from ...trades import Kind
 from .. import layout
 from ..context import Build
-from ..labels import ASSET_CLASSES, HOLDINGS_CALC, HOLDINGS_CALC_HEADS, Sheet, kind_name
+from ..labels import ASSET_CLASSES, HOLDINGS_CALC, HOLDINGS_CALC_HEADS, Sheet
 from ..layout import Cur, Hold, Set, Tx
 from ..refs import down, normal_code
 from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, F_USD, heads, paint, put, put_arr, title
@@ -73,7 +73,7 @@ def _columns() -> list[tuple[str, str, str | None]]:
     rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
     rate_at = layout.nth(Cur.CODE, Cur.RATE)
     usdkrw, row, pl = layout.USDKRW.ref(), h(Hold.ROW), h(Hold.PL_KRW)
-    dividend = kind_name(Kind.DIVIDEND)
+    dividend = Kind.DIVIDEND.value
     return [
         (Hold.ROW, f"ROW({a})", "0"),
         (Hold.NAME, _each(f'IF({h(Hold.NAME_SET)}<>"",{h(Hold.NAME_SET)},'

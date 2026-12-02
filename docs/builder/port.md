@@ -111,3 +111,16 @@ its pull request.
   within the tolerance, instead of the verdict words). Both read the
   tolerance as `N(M4)`, so an empty or negative tolerance gives the same
   rows and count as the verdict.
+- #36, formulas compare internal codes: `환율과 목록` (H5:I34 is the alias
+  table, every language's word for each type beside its code; H14:H22 hold the
+  English names, I5:I22 the codes, I4 and H4 the headings; B14 holds `yes` or
+  `no`; T5:T16 sum deposits and withdrawals by code), `거래 계산` (C turns the
+  typed type into its code; every column that branches on a type compares
+  codes), `입력` (N says when a type is a word no language has, and compares
+  codes; the type hints on D:I look the code up through INDIRECT; the type
+  and currency drop-downs warn instead of refusing, and both write their
+  lists into the rule, since Google Sheets drops a list rule that
+  reads another sheet), `거래 내역` (B6 shows each code as this language's
+  name; a row whose type no language has is no longer listed, where it was
+  listed with that word), and `통화 계산`, `보유 계산`, `배당`, `성과` and
+  `대시보드` (their type and switch comparisons use codes).

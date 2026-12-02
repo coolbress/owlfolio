@@ -67,7 +67,12 @@ def _list() -> str:
     SORT could read as a column number.
     """
     dates, kinds = layout.trades(Tx.DAY), layout.trades(Tx.KIND)
-    names = {Tx.DAY: "dates", Tx.KIND: "kinds"}
+    # The type column holds codes; the list shows each as this language's name, the
+    # alias table's first row for that code.
+    aliases = layout.KIND_ALIASES
+    words, codes = (layout.column_area(aliases, col) for col in (aliases.first_col,
+                                                                  aliases.last_col))  # fmt: skip
+    names = {Tx.DAY: "dates", Tx.KIND: f"IFNA(XLOOKUP(kinds,{codes},{words}),kinds)"}
     shown = ",".join(names.get(col) or layout.trades(col) for col in SOURCES)
     # The word in the cell becomes its internal value; anything else reads as newest.
     words = ",".join(f'"{word}","{order}"' for order, word in ORDER_NAMES.items())

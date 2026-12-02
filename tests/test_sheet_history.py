@@ -13,6 +13,7 @@ from openpyxl import load_workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
 from old_build import KINDS, built_digest, stored_digest
+from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import TRADES_CALC_HEADS, Sheet, sheet_name
 from owlfolio.sheet.sheets import history
@@ -107,7 +108,10 @@ def test_each_column_shows_the_calculation_column_of_its_heading(tmp_path: Path)
     """The date, ticker code and so on, in the heading order; ranges grow with the input."""
     text = formula(built(tmp_path))
     day, kind = calc("A"), calc("C")
-    shown = ["dates", calc("B"), "kinds", calc("D"), calc("K"), calc("F"), calc("G"), calc("H"),
+    area = layout.KIND_ALIASES  # the type's code shown as its name (#36)
+    words, codes = (layout.column_area(area, c) for c in (area.first_col, area.last_col))
+    name = f"IFNA(XLOOKUP(kinds,{codes},{words}),kinds)"
+    shown = ["dates", calc("B"), name, calc("D"), calc("K"), calc("F"), calc("G"), calc("H"),
              calc("P"), calc("T"), calc("J")]  # fmt: skip
     assert f"LET(dates,{day},kinds,{kind}," in text
     assert f"HSTACK({','.join(shown)},INT(dates),ROW(dates)),keep)" in text

@@ -10,7 +10,7 @@ from __future__ import annotations
 from ...trades import Kind
 from .. import layout
 from ..context import Build
-from ..labels import CURRENCY_CALC, CURRENCY_CALC_HEADS, MANUAL_FX_SUFFIX, YES, Sheet, kind_name
+from ..labels import CURRENCY_CALC, CURRENCY_CALC_HEADS, MANUAL_FX_SUFFIX, Sheet
 from ..layout import Cur, Hold, Tx
 from ..refs import down
 from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, F_USD, heads, paint, put, put_arr, title
@@ -34,7 +34,7 @@ def _abs(cell: layout.Cell) -> str:
 
 def _by_currency(what: str, kind: Kind, sign: str = "") -> str:
     """Per currency, the sum of a trades column over one exchange type."""
-    rows = f'SUMIFS({tc(what)},{tc(Tx.KIND)},"{kind_name(kind)}",{tc(Tx.CUR)},k)'
+    rows = f'SUMIFS({tc(what)},{tc(Tx.KIND)},"{kind.value}",{tc(Tx.CUR)},k)'
     return f'MAP({u(Cur.CODE)},LAMBDA(k,IF(k="",,{sign}{rows})))'
 
 
@@ -53,13 +53,13 @@ def build(ctx: Build) -> None:
     )
     columns = [
         (Cur.STOCK, _each(f"SUMIF({hc(Hold.CUR)},{code},{hc(Hold.VALUE)})"), F_LOCAL),
-        (Cur.CASH, _each(f'IF({track}="{YES}",SUMIF({lc},{code},{tc(Tx.CASH)})'
+        (Cur.CASH, _each(f'IF({track}="{layout.TRACKED}",SUMIF({lc},{code},{tc(Tx.CASH)})'
                          f'+IF({code}="KRW",SUM({tc(Tx.KRW_FX)}),0),0)'), F_LOCAL),
         (Cur.SUM, _each(f"{u(Cur.STOCK)}+{cash}"), F_LOCAL),
         (Cur.KRW, _each(f"{u(Cur.SUM)}*{rate}"), F_KRW),
         (Cur.USD, _each(f"IF({usdkrw}=0,0,{krw}/{usdkrw})"), F_USD),
         (Cur.SHARE, _each(f"IF({total}=0,0,{krw}/{total})"), F_PCT),
-        (Cur.FX_OPEN, _each(f'IF(({code}="KRW")+({track}<>"{YES}")>0,0,'
+        (Cur.FX_OPEN, _each(f'IF(({code}="KRW")+({track}<>"{layout.TRACKED}")>0,0,'
                             f'{cash}*{rate}-SUMIF({lc},{code},{tc(Tx.FX_COST_CHANGE)}))'), F_KRW),
         (Cur.BOUGHT, _by_currency(Tx.QTY, Kind.FX_BUY), F_LOCAL),
         (Cur.SPENT, _by_currency(Tx.KRW_FX, Kind.FX_BUY, "-"), F_KRW),
