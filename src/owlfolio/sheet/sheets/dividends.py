@@ -14,7 +14,7 @@ from openpyxl.utils import get_column_letter as col_of
 from ...trades import Kind
 from .. import layout, style
 from ..context import Build
-from ..labels import DIVIDENDS, Sheet
+from ..labels import DIVIDENDS, Sheet, english
 from ..layout import Hold, Tx
 from ..refs import Later
 from ..style import ACCENT, BG, F_KRW, MUTED, TEXT, UNDER, updown
@@ -29,13 +29,16 @@ SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 MONTH_COLS = [col_of(2 + m) for m in range(1, 13)]  # C to N
 INCOME, DAY, KIND, CODE = (Later(partial(tc, c)) for c in (Tx.INCOME_KRW, Tx.DAY, Tx.KIND, Tx.CODE))
 DIV, INT = Kind.DIVIDEND.value, Kind.INTEREST.value  # codes, as the trades sheet holds them
+#: In English, the helper heading `Holding` / `row` needs a wider column W (#36).
+WIDTHS_EN = {"W": 9}
 
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.DIVIDENDS]
     ui = Ui(ws, wrap=None)
     style.paint(ws, 40, 24)
-    style.widths(ws, [2, 24] + [9] * 12 + [13, 13, 10, 11, 8, 12, 14, 2, 6, 14])
+    widths = [2, 24] + [9] * 12 + [13, 13, 10, 11, 8, 12, 14, 2, 6, 14]
+    style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
     for c in range(2, 22):
         ui.cell(f"{col_of(c)}1", bg=ACCENT)
     ui.cell("B1", t["bar"], size=11, color="000000", bold=True, bg=ACCENT)

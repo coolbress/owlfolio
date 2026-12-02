@@ -312,7 +312,7 @@ HISTORY_HEADS = Heads("HISTORY_HEADS", (
 
 
 #: The dashboard's own words; sentence pieces are joined by its formulas.
-DASHBOARD: dict[str, str] = {
+DASHBOARD = Words("DASHBOARD", {
     "bar": "PORTFOLIO  내 포트폴리오",
     "no_price": "시세를 못 가져온 종목이 ",
     "no_price_end": "개 있어 합계가 실제보다 작습니다. 입력 시트 ② 의 확인 칸을 보세요.  ",
@@ -389,11 +389,11 @@ DASHBOARD: dict[str, str] = {
     "income": "배당·이자",
     "fx_gain": "환차익",
     "sum": "합계",
-}
+})  # fmt: skip
 
 
 #: The dividends sheet's own words.
-DIVIDENDS: dict[str, str] = {
+DIVIDENDS = Words("DIVIDENDS", {
     "bar": "DIVIDEND  배당·이자",
     "bar_right": "세금 뺀 금액, 원화 환산  ",
     "ytd": "올해 받은 돈",
@@ -432,11 +432,11 @@ DIVIDENDS: dict[str, str] = {
     "interest": "이자 (종목 없음)",
     "footer": "누적 배당이 큰 순서로 {n}종목까지 보여 줍니다. 배당은 입력 시트 ① 에 구분을 "
     "배당으로 적은 줄에서 자동으로 모입니다 (단가 칸에 받은 금액, 수수료·세금 칸에 뗀 세금).",
-}
+})  # fmt: skip
 
 
 #: The performance sheet's own words.
-PERFORMANCE: dict[str, str] = {
+PERFORMANCE = Words("PERFORMANCE", {
     "bar": "PERFORMANCE  성과",
     "bar_right": "넣은 돈과 지금 자산을 견줍니다  ",
     "net_in": "넣은 돈",
@@ -479,15 +479,16 @@ PERFORMANCE: dict[str, str] = {
     "code": "종목",
     "total_pl": "총손익 (원)",
     "record": "자산 기록  ·  하루 한 줄. 사용법 시트의 자동 기록을 켜면 알아서 쌓입니다",
-}
+})  # fmt: skip
 #: The by-year and by-account tables' columns: net deposits, buys, sells, realised, income, FX.
-PERFORMANCE_FLOWS: tuple[str, ...] = (
+PERFORMANCE_FLOWS = Heads("PERFORMANCE_FLOWS", (
     "넣은 돈 (입금 - 출금)", "매수", "매도", "실현손익", "배당·이자", "실현 환차익",
-)  # fmt: skip
-PERFORMANCE_RECORD_HEADS: tuple[tuple[str, str], ...] = (
-    ("B", "날짜"), ("C", "총자산 (원)"), ("D", "넣은 돈 (원)"), ("E", "번 돈 (원)"),
-    ("F", "기간 수익률"), ("G", "누적 지수"), ("H", "지수 고점"), ("I", "낙폭"), ("J:N", "메모"),
-)  # fmt: skip
+))  # fmt: skip
+#: The asset record's headings, by column.
+PERFORMANCE_RECORD_HEADS = Words("PERFORMANCE_RECORD_HEADS", {
+    "B": "날짜", "C": "총자산 (원)", "D": "넣은 돈 (원)", "E": "번 돈 (원)", "F": "기간 수익률",
+    "G": "누적 지수", "H": "지수 고점", "I": "낙폭", "J:N": "메모",
+})  # fmt: skip
 
 
 #: What the dashboard and the holdings view say of a code sold beyond what was bought (its

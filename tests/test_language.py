@@ -61,7 +61,8 @@ def test_an_english_build_offers_english_types_and_classes(english: Workbook) ->
 
 
 #: The sheets whose words are English so far; each later piece adds its own.
-TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS, Sheet.CHECK)
+TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS, Sheet.CHECK,
+              Sheet.DASHBOARD, Sheet.DIVIDENDS, Sheet.PERFORMANCE)  # fmt: skip
 #: Translated too, but the sample's example rows on them stay Korean until the
 #: English sample data: they are read on a blank build.
 TRANSLATED_BLANK = (Sheet.INPUT, Sheet.HISTORY)
@@ -69,15 +70,16 @@ HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
 
 
 def korean_in(book: Workbook, sheets: tuple[Sheet, ...]) -> list[tuple[str, str, str]]:
-    """Each cell value or formula, validation list or message and conditional-format
-    formula holding Hangul. The alias table keeps every language's type words, so that
-    a type typed in Korean in an English sheet still finds its code."""
+    """Each cell value or formula, number format, validation list or message and
+    conditional-format formula holding Hangul. The alias table keeps every language's
+    type words, so that a type typed in Korean in an English sheet still finds its code."""
     aliases = layout.KIND_ALIASES
     kept = {f"{c}{r}" for c in "HI" for r in range(aliases.first_row, aliases.last_row + 1)}
     found = []
     for name in (labels_en.SHEET_NAMES[s] for s in sheets):
         ws = book[name]
-        texts = [(c.coordinate, str(c.value or "")) for row in ws.iter_rows() for c in row]
+        texts = [(c.coordinate, f"{c.value or ''} {c.number_format}")
+                 for row in ws.iter_rows() for c in row]  # fmt: skip
         texts += [(str(v.sqref), f"{v.formula1} {v.error} {v.prompt}")
                   for v in ws.data_validations.dataValidation]  # fmt: skip
         texts += [(str(cf.sqref), f) for cf in ws.conditional_formatting
@@ -151,6 +153,67 @@ def test_every_english_heading_shows_whole(english: Workbook) -> None:
             for rng in dv.sqref.ranges:
                 width = width_of(ws, ws.cell(rng.min_row, rng.min_col))
                 cut += [(name, str(rng), width, 0, w) for w in choices if len(w) + ARROW > width]
+    assert cut == []
+
+
+#: The report sheets whose every label is measured, not only a heading row.
+REPORTS = ("Dashboard", "Dividends", "Performance")
+#: A string in a formula that holds a space is text the sheet shows; one without is a
+#: code it compares (`dividend`, `INDEXSP:.INX`).
+LITERAL = re.compile(r'"((?:[^"]|"")*)"')
+
+
+def shown_in(value: str) -> list[str]:
+    """The text a cell shows: itself, or a formula's strings that hold a space."""
+    if not value.startswith("="):
+        return [value] if value else []
+    return [s for s in LITERAL.findall(value) if " " in s.strip()]
+
+
+def room_of(ws: Worksheet, c: Cell | MergedCell) -> float:
+    """The width an unwrapped text has: its merged span's, or its own and the empty
+    columns it runs on over, away from its alignment."""
+    if any(c.coordinate in m for m in ws.merged_cells.ranges):
+        return width_of(ws, c)
+
+    def free(step: int) -> float:
+        room, col = 0.0, (c.column or 1) + step
+        while col >= 1 and (w := ws.column_dimensions[get_column_letter(col)].width) and w < 100:
+            n = ws.cell(c.row or 1, col)
+            if n.value or any(n.coordinate in m for m in ws.merged_cells.ranges):
+                break
+            room, col = room + w, col + step
+        return room
+
+    side = {"right": free(-1), "center": 2 * min(free(1), free(-1))}
+    return width_of(ws, c) + side.get(c.alignment.horizontal or "left", free(1))
+
+
+def test_every_english_label_on_the_report_sheets_shows_whole(english: Workbook) -> None:
+    """Each text, or a formula's longest shown string, fits at its font size: unwrapped,
+    with two characters to spare on each of its lines, and the row tall enough for them;
+    wrapped, as a heading does."""
+    cut = []
+    for name in REPORTS:
+        ws = english[name]
+        for c in (c for row in ws.iter_rows() for c in row):
+            shown = shown_in(c.value if isinstance(c.value, str) else "")
+            if not shown:
+                continue
+            text, scale = max(shown, key=len), (c.font.sz or 10) / 10
+            height = ws.row_dimensions[c.row or 1].height or 15
+            if c.alignment.wrap_text:
+                width = width_of(ws, c) / scale
+                fits = max(map(len, text.split())) + WORD_MARGIN <= width and (
+                    lines_at(text, width) * LINE_HEIGHT * scale <= height
+                )
+            else:
+                lines = text.split("\n")
+                fits = max(map(len, lines)) * scale + 2 <= room_of(ws, c) and (
+                    len(lines) == 1 or len(lines) * LINE_HEIGHT * scale <= height
+                )
+            if not fits:
+                cut.append((name, c.coordinate, text))
     assert cut == []
 
 
