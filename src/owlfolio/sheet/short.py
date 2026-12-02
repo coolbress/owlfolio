@@ -1,7 +1,8 @@
 """Codes whose quantity is below zero: sold more than was bought, usually a buy row left out.
 
-The totals leave such a code out (its value is not counted), so the dashboard and
-the holdings view name it instead of letting the position vanish silently.
+The holdings view's table and count leave such a code out (its value, below zero when
+it has a price, stays in the totals), so the dashboard and the holdings view name it
+instead of letting the position vanish silently.
 """
 
 from __future__ import annotations
