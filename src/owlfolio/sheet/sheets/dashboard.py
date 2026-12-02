@@ -168,8 +168,10 @@ def _signals(ui: Ui) -> None:
     warn, note, good = t["warn"], t["note"], t["good"]
     track, usdkrw, dd = layout.TRACK_CASH.ref(), layout.USDKRW.ref(), layout.FROM_PEAK.ref()
     top_share = f"IF({TOTAL}=0,0,{top(1, Hold.VALUE_KRW)}/{TOTAL})"
-    gaps, tol = layout.RB_GAP.ref(), layout.RB_TOLERANCE.ref()
-    off_band = f'(COUNTIF({gaps},">"&{tol})+COUNTIF({gaps},"<"&-{tol}))'  # buys and sells
+    # Buys and sells: every gap less those the verdict keeps, ABS(gap)<=tolerance, with
+    # the tolerance read as the verdict reads it (empty is 0, negative keeps none).
+    gaps, tol = layout.RB_GAP.ref(), f"N({layout.RB_TOLERANCE.ref()})"
+    off_band = f'(COUNT({gaps})-COUNTIFS({gaps},">="&-{tol},{gaps},"<="&{tol}))'
     target_sum = layout.RB_TARGET_SUM.ref()
     curs = down(
         Cur.CODE, layout.CURRENCY_FIRST_ROW, sheet(sheet_name(Sheet.CURRENCIES)), Cur.VS_BUY

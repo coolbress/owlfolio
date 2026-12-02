@@ -21,13 +21,16 @@ def test_dashboard_equals_the_old_build(kind: str, tmp_path: Path) -> None:
 
 def test_the_rebalance_signal_counts_gaps_not_verdict_words() -> None:
     """A gap beyond the tolerance either way is a code to trade; the verdict's words are
-    for reading, so renaming them cannot change the count (#36)."""
+    for reading, so renaming them cannot change the count (#36). The count is every
+    gap less those the verdict keeps (ABS(gap)<=tolerance), with an empty tolerance
+    read as 0 and a negative one keeping none, as the verdict reads them."""
     ctx = new_build()
     dashboard.build(ctx)
     ws = ctx[Sheet.DASHBOARD]
     signals = [str(ws[f"{col}{r}"].value) for col in "CD" for r in range(1, ws.max_row + 1)]
-    gaps, tol = layout.RB_GAP.ref(), layout.RB_TOLERANCE.ref()
-    counted = f'(COUNTIF({gaps},">"&{tol})+COUNTIF({gaps},"<"&-{tol}))'
+    gaps = "'리밸런싱'!$I$23:$I$72"
+    tol = "N('리밸런싱'!$M$4)"
+    counted = f'(COUNT({gaps})-COUNTIFS({gaps},">="&-{tol},{gaps},"<="&{tol}))'
     assert [s for s in signals if counted in s]
     words = (REBALANCE["buy"], REBALANCE["sell"], REBALANCE["keep"])
     assert [s for s in signals if layout.RB_VERDICT.ref() in s] == []
