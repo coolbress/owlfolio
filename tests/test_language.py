@@ -13,6 +13,10 @@ from pathlib import Path
 
 import pytest
 from openpyxl import Workbook, load_workbook
+from openpyxl.cell import Cell, MergedCell
+from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.cell_range import CellRange
+from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet
@@ -57,24 +61,105 @@ def test_an_english_build_offers_english_types_and_classes(english: Workbook) ->
 
 
 #: The sheets whose words are English so far; each later piece adds its own.
-TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS)
+TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS, Sheet.CHECK)
+#: Translated too, but the sample's example rows on them stay Korean until the
+#: English sample data: they are read on a blank build.
+TRANSLATED_BLANK = (Sheet.INPUT, Sheet.HISTORY)
 HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
 
 
-def test_the_translated_sheets_of_an_english_build_hold_no_korean(english: Workbook) -> None:
-    """Cell values and formulas alike. The alias table keeps every language's type words,
-    so that a type typed in Korean in an English sheet still finds its code."""
+def korean_in(book: Workbook, sheets: tuple[Sheet, ...]) -> list[tuple[str, str, str]]:
+    """Each cell value or formula, validation list or message and conditional-format
+    formula holding Hangul. The alias table keeps every language's type words, so that
+    a type typed in Korean in an English sheet still finds its code."""
     aliases = layout.KIND_ALIASES
     kept = {f"{c}{r}" for c in "HI" for r in range(aliases.first_row, aliases.last_row + 1)}
-    found = [
-        (name, c.coordinate, c.value)
-        for name in (labels_en.SHEET_NAMES[s] for s in TRANSLATED)
-        for row in english[name].iter_rows()
-        for c in row
-        if HANGUL.search(str(c.value or ""))
-        and not (name == "Rates and lists" and c.coordinate in kept)
-    ]
-    assert found == []
+    found = []
+    for name in (labels_en.SHEET_NAMES[s] for s in sheets):
+        ws = book[name]
+        texts = [(c.coordinate, str(c.value or "")) for row in ws.iter_rows() for c in row]
+        texts += [(str(v.sqref), f"{v.formula1} {v.error} {v.prompt}")
+                  for v in ws.data_validations.dataValidation]  # fmt: skip
+        texts += [(str(cf.sqref), f) for cf in ws.conditional_formatting
+                  for rule in cf.rules for f in rule.formula]  # fmt: skip
+        found += [(name, at, text) for at, text in texts if HANGUL.search(text)
+                  and not (name == "Rates and lists" and at in kept)]  # fmt: skip
+    return found
+
+
+def test_the_translated_sheets_of_an_english_build_hold_no_korean(english: Workbook) -> None:
+    assert korean_in(english, TRANSLATED) == []
+
+
+def test_the_translated_input_and_history_of_a_blank_english_build_hold_no_korean() -> None:
+    assert korean_in(build_workbook(lang="en"), TRANSLATED_BLANK) == []
+
+
+#: A bold heading's word fits a column three characters wider than it: seen in Google
+#: Sheets, `Account` showed whole at width 10 and `Quantity` broke there (#36).
+WORD_MARGIN = 3
+#: Points a wrapped heading line takes.
+LINE_HEIGHT = 15
+#: The heading row of each sheet whose headings are checked.
+HEAD_ROWS = {"Input": 4, "Trade history": 5, "Check": 4}
+
+
+def lines_at(text: str, width: float) -> int:
+    """How many lines `text` takes when wrapped at a column `width` characters wide."""
+    room, lines = width - WORD_MARGIN, 0
+    for part in text.split("\n"):
+        used = None
+        for word in part.split():
+            used = (
+                len(word) if used is None or used + 1 + len(word) > room else used + 1 + len(word)
+            )
+            lines += used == len(word)
+    return lines
+
+
+#: Characters a drop-down's arrow takes beside its choice, on one line.
+ARROW = 6
+
+
+def width_of(ws: Worksheet, c: Cell | MergedCell) -> float:
+    """A cell's width in characters, its merged columns summed."""
+    span = next((m for m in ws.merged_cells.ranges if c.coordinate in m), CellRange(c.coordinate))
+    cols = range(span.min_col, span.max_col + 1)
+    return sum((ws.column_dimensions[get_column_letter(i)].width for i in cols), 0.0)
+
+
+def test_every_english_heading_shows_whole(english: Workbook) -> None:
+    """No word of a heading is broken across lines, and the row is tall enough for all its
+    lines; each choice of a drop-down written as a list shows on one line beside its arrow.
+    Headings written by a formula are not read."""
+    cut = []
+    for name, row in HEAD_ROWS.items():
+        ws = english[name]
+        for c in ws[row]:
+            if not isinstance(c.value, str) or not c.value or c.value.startswith("="):
+                continue
+            width, height = width_of(ws, c), ws.row_dimensions[row].height
+            longest = max(map(len, c.value.split()))
+            if longest + WORD_MARGIN > width or lines_at(c.value, width) * LINE_HEIGHT > height:
+                cut.append((name, c.coordinate, width, height, c.value))
+    for name in HEAD_ROWS:
+        ws = english[name]
+        for dv in ws.data_validations.dataValidation:
+            if dv.type != "list" or not str(dv.formula1).startswith('"'):
+                continue
+            choices = str(dv.formula1).strip('"').split(",")
+            for rng in dv.sqref.ranges:
+                width = width_of(ws, ws.cell(rng.min_row, rng.min_col))
+                cut += [(name, str(rng), width, 0, w) for w in choices if len(w) + ARROW > width]
+    assert cut == []
+
+
+def test_the_english_type_column_fits_its_longest_type() -> None:
+    """The drop-down's arrow takes about six characters of the column (#36: `Sell
+    currency` was cut off). A Korean build keeps its width; its digest says so."""
+    longest = max(map(len, labels_en.KIND_NAMES.values()))
+    width = build_workbook(lang="en")["Input"].column_dimensions["C"].width
+    assert width >= longest + 6
 
 
 def test_a_korean_build_is_still_korean() -> None:
@@ -92,7 +177,7 @@ def english_tables() -> list[str]:
 
 @pytest.mark.parametrize("name", english_tables())
 def test_each_english_table_has_the_korean_tables_keys(name: str) -> None:
-    assert set(getattr(labels_en, name)) == set(getattr(labels, name))
+    assert labels.keys_of(getattr(labels_en, name)) == labels.keys_of(getattr(labels, name))
 
 
 def test_an_english_table_with_no_korean_table_stops_the_build(

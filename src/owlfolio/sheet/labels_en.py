@@ -136,6 +136,89 @@ LISTS: dict[str, str] = {
     "max_drawdown": "Max drawdown (records)",
 }
 
+INPUT: dict[str, str] = {
+    "title": "Input",
+    "sub": "This is the only sheet you type in. Pick a type, and the cells to fill turn bright "
+    "and the ones to leave turn dark. To the right are ② Code settings and ③ Settings.",
+    "trades": "① Trades (one per row, in any order)",
+    "check": "Automatic check",
+    "rows_note": "Need more rows? Right-click row {last} → Insert 1 row below "
+    "(formats and checks follow)",
+    "unknown_kind": "Unknown type: pick one from the list",
+    "kind_warning": "Not a type on the list. A type in the other language is calculated as "
+    "it is; an unknown word gets a note in the check column.",
+    "currency_warning": "Not a currency on the list. Other currencies can be typed too.",
+    "need_date": "Date needed",
+    "bare_code_end": " is how to write it (KOSDAQ: for KOSDAQ codes)",
+    "need_code": "Code needed",
+    "need_qty": "Quantity needed",
+    "no_qty": "Leave the quantity empty",
+    "rate_in_price": "Rate goes in Price",
+    "amount_in_price": "Amount goes in Price",
+    "need_price": "Price needed",
+    "short": "Not enough held",
+    "retry": "Please type it again",
+    "date_error": "Write the date like 2026-01-05.",
+    "number_error": "Write a number of 0 or more.",
+    "tickers": "② Code settings (only if you want: type a code and fill only the cells you need)",
+    "found": "Codes in your trades (automatic)",
+    "no_quote": "No price: type a manual price",
+    "not_traded": "Code not in your trades",
+    "twice": "Same code twice",
+    "settings": "③ Settings (only if you want)",
+    "goal": "Target assets (KRW)",
+    "contribution": "Amount to add now (KRW)",
+    "manual_fx": "Only when Google has no rate",
+}
+INPUT_TRADE_HEADS: tuple[str, ...] = (
+    "Date", "Account", "Type", "Code\n(stock trades only)",
+    "Currency\n(cash in or out,\nexchange)", "Quantity\n(exchange:\nforeign amount)",
+    "Price\n(exchange: the rate;\ncash and dividends:\nthe amount)", "Fees and tax",
+    "Trade rate\n(optional)", "Note", "Name", "Settled\n(KRW)", "Realized gain\n(KRW)", "Check",
+)  # fmt: skip
+INPUT_TICKER_HEADS: tuple[str, ...] = (
+    "Code", "Name\n(to change it)", "Asset class\n(to change it)", "Target weight\n(optional)",
+    "Manual price\n(when no quote)", "Check",
+)  # fmt: skip
+INPUT_FOUND_HEADS: tuple[str, ...] = ("Code", "Check")
+INPUT_SETTINGS_HEADS: tuple[str, ...] = ("Item", "Value")
+
+HISTORY: dict[str, str] = {
+    "bar": "HISTORY  Trade history",
+    "bar_right": "Read in date order  ",
+    "view_only": "View only. Trades are typed and changed on the Input sheet.",
+    "order": "Order",
+}
+ORDER_NAMES: dict[str, str] = {"newest": "Newest first", "oldest": "Oldest first"}
+HISTORY_HEADS: tuple[str, ...] = (
+    "Date", "Account", "Type", "Code", "Name", "Quantity", "Price", "Fees and tax",
+    "Settled\n(KRW)", "Realized gain\n(KRW)", "Note", "Input\nrow",
+)  # fmt: skip
+
+CHECK: dict[str, str] = {
+    "title": "Check",
+    "sub": "Compares the example trades, worked out separately in Python, with the values of "
+    "the sheet formulas. Every item should say Match. Changing the example trades makes them "
+    "differ.",
+    "match": "Match",
+    "differ": "Differs",
+    "missing": "Missing",
+    "all_match": "All match ({n})",
+    "some_differ": "Items that differ: ",
+    "count": "",
+    "net_in": "Money in (KRW)",
+    "realized": "Realized gain, total (KRW)",
+    "income": "Dividends and interest, total (KRW)",
+    "tax": "Tax withheld, total (KRW)",
+    "fx_gain": "Realized FX gain, total (KRW)",
+    "cash": "Cash {cur}",
+    "fx_cost": "Foreign cash cost {cur} (KRW)",
+    "qty": "{code} quantity",
+    "cost": "{code} cost",
+    "cost_krw": "{code} cost (KRW)",
+}
+CHECK_HEADS: tuple[str, ...] = ("Item", "Worked out separately", "Sheet value", "Verdict")
+
 #: "Korean stocks" while the base currency is the won; #38 renames it with the base.
 ASSET_CLASSES: dict[str, str] = {
     "home_stocks": "Korean stocks",

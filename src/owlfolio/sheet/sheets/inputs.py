@@ -33,6 +33,7 @@ from ..labels import (
     AssetClass,
     Sheet,
     class_name,
+    english,
     kind_name,
     sheet_name,
 )  # fmt: skip
@@ -45,6 +46,11 @@ SLOT_LAST = layout.HOLDING_LAST_ROW
 TICKER_LAST = layout.TICKER_LAST_ROW
 WIDTHS = (13, 10, 15, 16, 9, 10, 17, 11, 11, 18, 18, 13, 12, 36, 2, 16, 18, 11, 10, 13, 18, 2,
           16, 26, 2, 26, 14)  # fmt: skip
+#: Wider columns in English, so that a heading's words and a drop-down's choice
+#: (`Sell currency`, `Foreign stocks`) with its arrow show whole (#36); the heading
+#: row is taller for its four lines.
+WIDTHS_EN = {"C": 20, "E": 12, "F": 13, "G": 23, "I": 13, "R": 20, "S": 13}
+HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros.
 FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.PRICE: F_LOCAL,
            In.FEE: F_LOCAL, In.RATE: F_FX}  # fmt: skip
@@ -307,6 +313,8 @@ def build(ctx: Build) -> None:
     _trades(ws, ctx)
     _tickers(ws, ctx)
     _settings(ws, ctx)
-    style.widths(ws, WIDTHS)
+    style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
+    if english():
+        ws.row_dimensions[4].height = HEAD_HEIGHT_EN
     ws.freeze_panes = f"{In.DAY}{FIRST}"
     style.trim_right(ws, edge, LAST)  # rows below stay open for more trades

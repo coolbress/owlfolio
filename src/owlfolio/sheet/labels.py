@@ -8,10 +8,11 @@ tables, not the sheets.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from enum import StrEnum
+from typing import overload
 
 from ..trades import Kind
 from . import labels_en as en
@@ -29,8 +30,7 @@ def language(lang: str) -> Iterator[None]:
         msg = f"unknown language {lang!r}: use {' or '.join(LANGS)}"
         raise ValueError(msg)
     for name in (n for n in vars(en) if n.isupper()):
-        korean = globals().get(name, ())
-        if set(getattr(en, name)) != set(korean.korean if isinstance(korean, Words) else korean):
+        if keys_of(getattr(en, name)) != keys_of(globals().get(name, ())):
             msg = f"labels_en.{name} has not the same keys as labels.{name}"
             raise ValueError(msg)
     token = _lang.set(lang)
@@ -63,6 +63,36 @@ class Words(Mapping[str, str]):
 
     def __len__(self) -> int:
         return len(self.table())
+
+
+class Heads(Sequence[str]):
+    """A row of headings, in the language being built: the Korean given here, the
+    English from `labels_en`'s tuple of the same name."""
+
+    def __init__(self, name: str, korean: tuple[str, ...]) -> None:
+        self.name, self.korean = name, korean
+
+    def table(self) -> tuple[str, ...]:
+        translated: tuple[str, ...] = getattr(en, self.name)
+        return translated if english() else self.korean
+
+    @overload
+    def __getitem__(self, i: int) -> str: ...
+    @overload
+    def __getitem__(self, i: slice) -> tuple[str, ...]: ...
+    def __getitem__(self, i: int | slice) -> str | tuple[str, ...]:
+        return self.table()[i]
+
+    def __len__(self) -> int:
+        return len(self.table())
+
+
+def keys_of(table: Collection[object]) -> set[object]:
+    """A table's keys, its Korean words' for one that follows the language: a row of
+    headings is keyed by position, so the two languages must have as many."""
+    if isinstance(table, Words | Heads):
+        table = table.korean
+    return set(table) if isinstance(table, Mapping) else set(range(len(table)))
 
 
 class Sheet(StrEnum):
@@ -211,7 +241,7 @@ CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
 
 
 #: The input sheet's own words.
-INPUT: dict[str, str] = {
+INPUT = Words("INPUT", {
     "title": "입력",
     "sub": "적는 곳은 이 시트 하나입니다. 구분을 고르면 적어야 할 빈칸은 밝게, 안 적는 칸은 "
     "어둡게 바뀝니다. 오른쪽으로 가면 ② 종목 설정, ③ 설정이 있습니다.",
@@ -244,27 +274,27 @@ INPUT: dict[str, str] = {
     "goal": "목표 자산 (원)",
     "contribution": "이번에 넣을 금액 (원)",
     "manual_fx": "구글 환율이 안 나올 때만",
-}
-INPUT_TRADE_HEADS: tuple[str, ...] = (
+})  # fmt: skip
+INPUT_TRADE_HEADS = Heads("INPUT_TRADE_HEADS", (
     "날짜", "계좌", "구분", "종목코드\n(주식 거래만)", "통화\n(입출금·환전)",
     "수량\n(환전은 외화 금액)", "단가\n(환전은 환율,\n입출금·배당은 금액)", "수수료·세금",
     "거래 환율\n(선택)", "메모", "종목명", "정산금액\n(원)", "실현손익\n(원)", "확인",
-)  # fmt: skip
-INPUT_TICKER_HEADS: tuple[str, ...] = (
+))  # fmt: skip
+INPUT_TICKER_HEADS = Heads("INPUT_TICKER_HEADS", (
     "종목코드", "종목명\n(바꿀 때만)", "자산군\n(바꿀 때만)", "목표 비중\n(선택)",
     "수동 현재가\n(시세 없을 때)", "확인",
-)  # fmt: skip
-INPUT_FOUND_HEADS: tuple[str, ...] = ("종목코드", "확인")
-INPUT_SETTINGS_HEADS: tuple[str, ...] = ("항목", "값")
+))  # fmt: skip
+INPUT_FOUND_HEADS = Heads("INPUT_FOUND_HEADS", ("종목코드", "확인"))
+INPUT_SETTINGS_HEADS = Heads("INPUT_SETTINGS_HEADS", ("항목", "값"))
 
 
 #: The trade history sheet's own words.
-HISTORY: dict[str, str] = {
+HISTORY = Words("HISTORY", {
     "bar": "HISTORY  거래 내역",
     "bar_right": "날짜순으로 읽는 곳입니다  ",
     "view_only": "보기 전용입니다. 거래를 적고 고치는 곳은 입력 시트입니다.",
     "order": "정렬",
-}
+})  # fmt: skip
 
 
 class Order(StrEnum):
@@ -274,11 +304,11 @@ class Order(StrEnum):
     OLDEST = "oldest"
 
 
-ORDER_NAMES: dict[Order, str] = {Order.NEWEST: "최신순", Order.OLDEST: "오래된순"}
-HISTORY_HEADS: tuple[str, ...] = (
+ORDER_NAMES = Words("ORDER_NAMES", {Order.NEWEST.value: "최신순", Order.OLDEST.value: "오래된순"})
+HISTORY_HEADS = Heads("HISTORY_HEADS", (
     "날짜", "계좌", "구분", "종목코드", "종목명", "수량", "단가", "수수료·세금",
     "정산금액\n(원)", "실현손익\n(원)", "메모", "입력\n행",
-)  # fmt: skip
+))  # fmt: skip
 
 
 #: The dashboard's own words; sentence pieces are joined by its formulas.
@@ -549,7 +579,7 @@ CURRENCY_VIEW_TREND_HEADS: tuple[tuple[str, str], ...] = (
 
 
 #: The check sheet's own words.
-CHECK: dict[str, str] = {
+CHECK = Words("CHECK", {
     "title": "검증",
     "sub": "예시 거래를 파이썬으로 따로 계산한 값과 시트 수식의 값을 견줍니다. 모두 '일치' 여야 "
     "합니다. 예시 거래를 고치면 맞지 않게 됩니다.",
@@ -569,8 +599,8 @@ CHECK: dict[str, str] = {
     "qty": "{code} 수량",
     "cost": "{code} 원가",
     "cost_krw": "{code} 원가 (원)",
-}
-CHECK_HEADS: tuple[str, ...] = ("항목", "따로 계산한 값", "시트의 값", "판정")
+})  # fmt: skip
+CHECK_HEADS = Heads("CHECK_HEADS", ("항목", "따로 계산한 값", "시트의 값", "판정"))
 
 
 #: The guide sheet's words. A line is (label, text, muted); a table is (headers, rows).

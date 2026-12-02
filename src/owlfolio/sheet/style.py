@@ -206,6 +206,11 @@ def updown(ws: Worksheet, rng: str) -> None:
         ws.conditional_formatting.add(rng, cell_is(op, "0", Font(color=color)))
 
 
+def changed(values: Sequence[float], by_letter: Mapping[str, float]) -> tuple[float, ...]:
+    """Column widths from column A on, some of them changed by column letter."""
+    return tuple(by_letter.get(get_column_letter(i), w) for i, w in enumerate(values, start=1))
+
+
 def widths(ws: Worksheet, values: Sequence[float]) -> None:
     """Column widths from column A on."""
     for i, w in enumerate(values, start=1):

@@ -10,7 +10,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 
 from .. import layout, style
 from ..context import Build
-from ..labels import HISTORY, HISTORY_HEADS, ORDER_NAMES, Order, Sheet
+from ..labels import HISTORY, HISTORY_HEADS, ORDER_NAMES, Order, Sheet, english
 from ..layout import Hist, Tx
 from ..refs import arr
 from ..style import F_KRW, F_LOCAL, F_QTY
@@ -20,6 +20,8 @@ HEAD_ROW = layout.HISTORY_FIRST_ROW - 1
 #: The rows formatted for trades, as many as the input sheet styles.
 LAST_ROW = layout.HISTORY_FIRST_ROW + layout.TRADE_ROWS - 1
 WIDTHS = (2, 13, 10, 15, 16, 18, 10, 13, 12, 13, 13, 26, 7)  # from column A
+#: Wider columns in English, so that each heading shows whole in its two lines (#36).
+WIDTHS_EN = {"G": 11, "K": 16, "M": 8}
 FORMATS = {Hist.DAY: "yyyy-mm-dd", Hist.QTY: F_QTY, Hist.PRICE: F_LOCAL, Hist.FEE: F_LOCAL,
            Hist.NET_KRW: F_KRW, Hist.REALIZED_KRW: '+#,##0;-#,##0;"-"',
            Hist.INPUT_ROW: "0"}  # fmt: skip
@@ -35,7 +37,7 @@ def build(ctx: Build) -> None:
     ws = ctx[Sheet.HISTORY]
     edge = column_index_from_string(Hist.INPUT_ROW)  # the last column in use
     style.paint(ws, LAST_ROW, edge)
-    style.widths(ws, WIDTHS)
+    style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
     ui = Ui(ws)
     ui.bar(HISTORY["bar"], HISTORY["bar_right"], Hist.DAY, Hist.INPUT_ROW)
     _order_choice(ui)
@@ -93,8 +95,12 @@ def _order_choice(ui: Ui) -> None:
     """The one cell a reader changes here: newest or oldest first."""
     ui.cell(f"{Hist.DAY}{ORDER_ROW}", HISTORY["order"], bold=True, color=style.ACCENT,
             align="right")  # fmt: skip
-    ui.cell(ORDER_CELL, ORDER_NAMES[Order.NEWEST], bold=True, bg=style.HEAD, align="center",
-            border=style.BOX)  # fmt: skip
+    if english():  # `Newest first` and its arrow need the next column too (#36)
+        ui.span(f"{ORDER_CELL}:{Hist.KIND}{ORDER_ROW}", value=ORDER_NAMES[Order.NEWEST],
+                bold=True, bg=style.HEAD, align="center", border=style.BOX)  # fmt: skip
+    else:
+        ui.cell(ORDER_CELL, ORDER_NAMES[Order.NEWEST], bold=True, bg=style.HEAD, align="center",
+                border=style.BOX)  # fmt: skip
     choices = DataValidation(type="list", formula1='"' + ",".join(ORDER_NAMES.values()) + '"')
     choices.showErrorMessage = True
     choices.add(ORDER_CELL)
