@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 from openpyxl import Workbook, load_workbook
+from openpyxl.utils import get_column_letter
 
 from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet
@@ -89,6 +90,48 @@ def test_the_translated_sheets_of_an_english_build_hold_no_korean(english: Workb
 
 def test_the_translated_input_and_history_of_a_blank_english_build_hold_no_korean() -> None:
     assert korean_in(build_workbook(lang="en"), TRANSLATED_BLANK) == []
+
+
+#: A bold heading's word fits a column three characters wider than it: seen in Google
+#: Sheets, `Account` showed whole at width 10 and `Quantity` broke there (#36).
+WORD_MARGIN = 3
+#: Points a wrapped heading line takes.
+LINE_HEIGHT = 15
+#: The heading row of each sheet whose headings are checked.
+HEAD_ROWS = {"Input": 4, "Trade history": 5, "Check": 4}
+
+
+def lines_at(text: str, width: float) -> int:
+    """How many lines `text` takes when wrapped at a column `width` characters wide."""
+    room, lines = width - WORD_MARGIN, 0
+    for part in text.split("\n"):
+        used = None
+        for word in part.split():
+            used = (
+                len(word) if used is None or used + 1 + len(word) > room else used + 1 + len(word)
+            )
+            lines += used == len(word)
+    return lines
+
+
+def test_every_english_heading_shows_whole(english: Workbook) -> None:
+    """No word of a heading is broken across lines, and the row is tall enough for all its
+    lines. Headings written by a formula are not read."""
+    cut = []
+    for name, row in HEAD_ROWS.items():
+        ws = english[name]
+        merged = {m.min_col: m for m in ws.merged_cells.ranges if m.min_row <= row <= m.max_row}
+        for c in ws[row]:
+            if not isinstance(c.value, str) or not c.value or c.value.startswith("="):
+                continue
+            span = merged.get(c.column)
+            cols = range(span.min_col, span.max_col + 1) if span else [c.column]
+            width = sum(ws.column_dimensions[get_column_letter(i)].width for i in cols)
+            longest = max(map(len, c.value.split()))
+            height = ws.row_dimensions[row].height
+            if longest + WORD_MARGIN > width or lines_at(c.value, width) * LINE_HEIGHT > height:
+                cut.append((name, c.coordinate, width, height, c.value))
+    assert cut == []
 
 
 def test_the_english_type_column_fits_its_longest_type() -> None:
