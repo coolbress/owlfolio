@@ -1,11 +1,6 @@
-"""Formulas branch on internal codes, never on a word the sheet shows (#36).
-
-A transaction type typed in a trade row is turned into its code through the
-alias table on the lists sheet, which holds every language's word for every
-type; the formulas then compare that code. Google Sheets is not run here: the
-tests read the built workbook's cells, formulas, validations and conditional
-formats.
-"""
+"""Formulas branch on internal codes, never on a word the sheet shows (#36): a typed
+type becomes its code through the lists sheet's alias table. Google Sheets is not run:
+the tests read the built workbook's cells, formulas, validations and formats."""
 
 from __future__ import annotations
 
@@ -15,7 +10,6 @@ from pathlib import Path
 
 import pytest
 from openpyxl import Workbook, load_workbook
-from openpyxl.worksheet.datavalidation import DataValidation
 
 from owlfolio.sheet import labels, layout
 from owlfolio.sheet.labels import Sheet, sheet_name
@@ -72,13 +66,9 @@ def test_no_formula_contains_a_type_word_or_a_switch_word(workbook: Workbook) ->
 
 def alias_table(wb: Workbook) -> list[tuple[str, str]]:
     """The lists sheet's alias rows as (word, code), empty rows left out."""
-    area = layout.KIND_ALIASES
-    ws = wb[sheet_name(area.on)]
-    rows = (
-        (ws[f"{area.first_col}{r}"].value, ws[f"{area.last_col}{r}"].value)
-        for r in range(area.first_row, area.last_row + 1)
-    )
-    return [(str(w), str(c)) for w, c in rows if w is not None]
+    a = layout.KIND_ALIASES
+    rows = wb[sheet_name(a.on)][f"{a.first_col}{a.first_row}:{a.last_col}{a.last_row}"]
+    return [(str(w.value), str(c.value)) for w, c in rows if w.value is not None]
 
 
 def lookup(table: list[tuple[str, str]], typed: str) -> str:
@@ -114,22 +104,21 @@ def test_the_type_column_is_the_code_looked_up_in_the_alias_table(workbook: Work
     assert f"VLOOKUP(TRIM({typed}),{layout.KIND_ALIASES.ref()},2,FALSE)" in str(head)
 
 
-def type_validation(wb: Workbook) -> DataValidation:
-    ws = wb[sheet_name(Sheet.INPUT)]
-    first = f"{In.KIND}{layout.TRADE_FIRST_ROW}"
-    found: DataValidation = next(
-        dv for dv in ws.data_validations.dataValidation if first in dv.sqref
-    )
-    return found
-
-
 def test_the_type_drop_down_offers_this_language_and_warns(workbook: Workbook) -> None:
     """Another language's word is kept, with a warning, so it can be calculated."""
-    dv = type_validation(workbook)
-    assert dv.formula1 == "=" + layout.KIND_LIST.ref()
-    assert layout.KIND_LIST.rows == len(Kind)
+    first = f"{In.KIND}{layout.TRADE_FIRST_ROW}"
+    rules = workbook[sheet_name(Sheet.INPUT)].data_validations.dataValidation
+    dv = next(dv for dv in rules if first in dv.sqref)
+    assert dv.formula1 == '"입금,출금,매수,매도,배당,이자,환전(원→외화),환전(외화→원),분할"'
     assert (dv.showErrorMessage, dv.errorStyle) == (True, "warning")
     assert dv.error == labels.INPUT["kind_warning"]
+
+
+def test_no_drop_down_reads_another_sheet(workbook: Workbook) -> None:
+    """Google Sheets drops, on import, a list validation whose source is another sheet's
+    range (seen on the type and currency drop-downs), so every list is written in."""
+    rules = [dv for ws in workbook.worksheets for dv in ws.data_validations.dataValidation]
+    assert [dv.formula1 for dv in rules if dv.type == "list" and "!" in str(dv.formula1)] == []
 
 
 def test_a_word_no_language_has_is_named_in_the_check_column(workbook: Workbook) -> None:

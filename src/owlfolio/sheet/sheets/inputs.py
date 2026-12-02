@@ -10,6 +10,7 @@ so a sort of the data rows leaves their formulas in place.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Literal
 
 from openpyxl.styles import Alignment, Font
@@ -75,6 +76,12 @@ def box(col: str) -> str:
 
 def rows_on(on: Sheet, col: str, first: int, last: int) -> str:
     return f"{sheet(sheet_name(on))}${col}${first}:${col}${last}"
+
+
+def written(words: Iterable[str]) -> str:
+    """A drop-down's list written into the rule: Google Sheets drops, on import, a list
+    rule whose source is another sheet's range."""
+    return '"' + ",".join(words) + '"'
 
 
 def dropdown(
@@ -147,8 +154,8 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     checked(ws, rows(In.DAY), "date", "36526", INPUT["date_error"])
     checked(ws, rows(In.QTY, In.RATE), "decimal", "0", INPUT["number_error"])
     # Another language's word for a type is kept and calculated, so it only warns.
-    dropdown(ws, rows(In.KIND), f"={layout.KIND_LIST.ref()}", warn=INPUT["kind_warning"])
-    dropdown(ws, rows(In.CUR), f"={layout.CURRENCY_LIST.ref()}")
+    dropdown(ws, rows(In.KIND), written(map(kind_name, Kind)), warn=INPUT["kind_warning"])
+    dropdown(ws, rows(In.CUR), written(CURRENCIES))
     if ctx.sample:
         _sample_trades(ws, ctx)
 
@@ -225,7 +232,7 @@ def _tickers(ws: Worksheet, ctx: Build) -> None:
             put(ws, f"{col}{r}", None, SETTING_FORMATS.get(col), kind="input", align=centre)
         put(ws, f"{Set.CHECK}{r}", None, color=ALERT, bold=True)
     classes = f"{Set.CLASS}{FIRST}:{Set.CLASS}{TICKER_LAST}"
-    dropdown(ws, classes, '"' + ",".join(ASSET_CLASSES) + '"', strict=False)
+    dropdown(ws, classes, written(ASSET_CLASSES), strict=False)
     headed(ws, Set.CHECK, _setting_check())
     if ctx.sample:
         for i, setting in enumerate(ctx.example.settings):
