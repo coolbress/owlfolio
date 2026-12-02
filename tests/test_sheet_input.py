@@ -6,6 +6,7 @@ formats; the sample build adds the example trades, names, targets and settings.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -63,12 +64,12 @@ def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
     ctx = new_build()
     inputs.build(ctx)
     formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
-    code = "TRIM($D$5:$D$1004)"
+    code = "TRIM($D$5:INDEX($D:$D,ROWS($D:$D)))"
     assert (
         '"날짜 필요",'
         f'IF(REGEXMATCH({code}&"","^[0-9]{{6}}$"),'
         f'"KRX:"&{code}&" 처럼 적기 (코스닥은 KOSDAQ:)",'
-        'IF((($C$5:$C$1004="매수")'
+        'IF((($C$5:INDEX($C:$C,ROWS($C:$C))="매수")'
     ) in formula
 
 
@@ -80,3 +81,74 @@ def test_a_date_earlier_than_the_row_above_is_not_flagged() -> None:
     assert above not in ws[f"{Check.MESSAGE}{inputs.FIRST - 1}"].value
     for rng in ws.conditional_formatting:
         assert not str(rng.sqref).startswith(f"{In.DAY}{inputs.FIRST + 1}:"), rng.sqref
+
+
+#: A range that stops at a fixed row, such as `$D$5:$D$1004` or `'거래 계산'!$X$5:$X$1004`.
+CLOSED_RANGE = re.compile(r"\$?[A-Z]{1,3}\$?\d+:\$?[A-Z]{1,3}\$?\d+")
+
+
+@pytest.mark.parametrize("col", [Check.NAME, Check.NET_KRW, Check.REALIZED_KRW, Check.MESSAGE])
+def test_a_trade_below_the_styled_rows_reaches_the_automatic_columns(col: str) -> None:
+    """#53: a trade typed in a row added below row 1004 gets its name, amount, gain and check.
+
+    The formulas are read as text (no spreadsheet engine runs here), so what this shows is
+    that none of them stops at a fixed row: each range runs to the end of its sheet.
+    """
+    ctx = new_build()
+    inputs.build(ctx)
+    formula = str(ctx[Sheet.INPUT][f"{col}{inputs.FIRST - 1}"].value)
+    assert CLOSED_RANGE.findall(formula) == []
+    assert "INDEX(" in formula
+
+
+def test_the_check_finds_a_short_position_by_the_input_row_not_by_sheet_height() -> None:
+    """The calculation sheet may be shorter than the input sheet: its value is looked up by row."""
+    ctx = new_build()
+    inputs.build(ctx)
+    formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
+    assert "XLOOKUP(ROW(" in formula
+
+
+def test_the_rows_note_names_the_way_that_keeps_the_look_and_rules_of_the_last_row() -> None:
+    """Seen in Google Sheets: inserting a row below row 1004 carries its look and rules."""
+    ctx = new_build()
+    inputs.build(ctx)
+    note = str(ctx[Sheet.INPUT][f"{In.CODE}3"].value)
+    assert f"{layout.TRADE_LAST_ROW:,}행" in note
+    assert "아래에 행 1개 삽입" in note
+
+
+def test_the_last_trade_row_holds_one_unseen_value_so_google_keeps_every_styled_row() -> None:
+    """Seen in Google Sheets: with no value on the last styled row, the import cut the sheet
+    to 1,000 rows and left rows 222-1000 unstyled; a value on row 1004 kept them all (a guess
+    at the cause: Google keeps styled empty rows only above a row that holds a value).
+    """
+    ctx = new_build()
+    inputs.build(ctx)
+    ws = ctx[Sheet.INPUT]
+    last = layout.TRADE_LAST_ROW
+    filled = [c for c in ws[last] if c.value is not None]
+    assert [c.coordinate for c in filled] == [f"{inputs.ANCHOR}{last}"]
+    cell = filled[0]
+    assert cell.font.color is not None
+    assert cell.font.color.rgb[-6:] == cell.fill.fgColor.rgb[-6:]  # same colour as its ground
+
+
+def test_nothing_sits_below_the_last_trade_row() -> None:
+    """A row added at the bottom takes the look and rules of the row above it, not a note's."""
+    ctx = new_build(sample=True)
+    inputs.build(ctx)
+    ws = ctx[Sheet.INPUT]
+    assert ws.max_row == layout.TRADE_LAST_ROW
+    below = ws.iter_rows(min_row=layout.TRADE_LAST_ROW + 1)
+    assert [c.coordinate for row in below for c in row if c.value is not None] == []
+
+
+def test_the_choices_and_highlights_still_end_at_the_last_styled_row() -> None:
+    """The limit the note names: validations and conditional formats cannot be open-ended."""
+    ctx = new_build()
+    inputs.build(ctx)
+    ws = ctx[Sheet.INPUT]
+    last = layout.TRADE_LAST_ROW
+    ranges = {str(dv.sqref) for dv in ws.data_validations.dataValidation}
+    assert {f"A5:A{last}", f"C5:C{last}", f"E5:E{last}", f"F5:I{last}"} <= ranges
