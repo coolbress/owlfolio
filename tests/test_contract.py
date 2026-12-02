@@ -28,11 +28,12 @@ CORE_CELLS = [
     layout.TRACK_CASH, layout.TOTAL, layout.NET_IN, layout.XIRR, layout.SP500, layout.KOSPI,
     layout.FROM_PEAK, layout.FIRST_DAY, layout.TWR, layout.MAX_DRAWDOWN, layout.USDKRW,
 ]  # fmt: skip
-#: What the old scripts wrote, and the live rates the record script read to save them.
+#: What the old scripts wrote (of the manual rates, the rates alone, not their labels), and
+#: the live rates the record script read to save them.
 WRITTEN: list[Cell | Area] = [
     layout.TRADE_COLS, layout.TICKER_SETTINGS, layout.GOAL, layout.CONTRIBUTION,
-    layout.MANUAL_FX, layout.HOLDING_SAVED, layout.CURRENCY_SAVED, layout.RECORD,
-    layout.HOLDING_READ, layout.CURRENCY_READ,
+    Area(Sheet.INPUT, "AA", 9, "AA", 13), layout.HOLDING_SAVED, layout.CURRENCY_SAVED,
+    layout.RECORD, layout.HOLDING_READ, layout.CURRENCY_READ,
     Area(Sheet.CURRENCIES, layout.CURRENCY_LIVE, 5, layout.CURRENCY_LIVE, 16),
 ]  # fmt: skip
 #: The dashboard's six verdicts: 1 warn, 2 note, 3 good.
@@ -76,10 +77,13 @@ def _source(wb: Workbook, name: str) -> str:
     return match.group(1)
 
 
-def test_every_position_the_old_scripts_used_has_a_name(books: dict[str, Workbook]) -> None:
+def test_the_names_hold_exactly_the_positions_the_old_scripts_used(
+    books: dict[str, Workbook],
+) -> None:
     wb = books["ko"]
     held = {_source(wb, name) for name in _names(wb) if name not in OWN}
     assert [pos for pos in REQUIRED if pos.ref() not in held] == []
+    assert held - {pos.ref() for pos in REQUIRED} == set()
 
 
 def _in_english(text: str) -> str:

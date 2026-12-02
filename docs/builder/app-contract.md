@@ -16,7 +16,8 @@ uv run owlfolio layout --json
 - `owl_contract_version` holds the contract's version; `owl_language` holds
   the build's language, `ko` or `en`.
 - Each verdict the app reads (`owl_verdict_*`) holds a code, 1 warn, 2 note,
-  3 good: the app reads it with `UNFORMATTED_VALUE`, and turns a trade type
+  3 good, or nothing when there is nothing to judge: the app reads it with
+  `UNFORMATTED_VALUE`, and turns a trade type
   word into its code with its own table of every language's words.
 
 ## When the version goes up

@@ -110,7 +110,7 @@ def main(argv: list[str] | None = None) -> None:
     shown.add_argument("--json", required=True, action="store_true", help="as JSON")
     args = parser.parse_args(argv)
     if args.command == "layout":
-        print(json.dumps(contract_json(), indent=2))
+        print(json.dumps(contract.describe(), indent=2))
         return
     if args.shuffle is not None and not args.sample:
         build.error("--shuffle needs --sample")
@@ -128,18 +128,6 @@ def main(argv: list[str] | None = None) -> None:
     built = {"lang": args.lang, "sample": example, "sheets": len(wb.worksheets)}
     log.info("built", extra={"out": str(args.out), **built})
     print(args.out)
-
-
-def contract_json() -> dict[str, Any]:
-    """The contract's version and each name's description, access and size."""
-    names: dict[str, Any] = {
-        name: {"about": about, "app": "read", "rows": 1, "cols": 1}
-        for name, about in contract.OWN.items()
-    }
-    for e in contract.ENTRIES:
-        rows, cols = e.shape
-        names[e.name] = {"about": e.about, "app": e.app, "rows": rows, "cols": cols}
-    return {"version": contract.CONTRACT_VERSION, "names": names}
 
 
 def save(wb: Workbook, out: Path) -> None:

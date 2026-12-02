@@ -78,6 +78,9 @@ GOAL: Final = Cell(Sheet.INPUT, "AA", 5)  # target assets (won)
 CONTRIBUTION: Final = Cell(Sheet.INPUT, "AA", 6)  # next amount to put in (won)
 MANUAL_FX: Final = Area(Sheet.INPUT, "Z", 9, "AA", 13)  # "<CUR> 수동 환율" and its rate
 MANUAL_USD: Final = Cell(Sheet.INPUT, "AA", 9)
+#: MANUAL_FX's rates alone, one per currency after KRW in the currency list's order; the app
+#: writes them, never the labels beside them.
+MANUAL_RATES: Final = Area(Sheet.INPUT, "AA", 9, "AA", 13)
 SETTINGS_LABEL_COL: Final = "Z"  # beside GOAL, CONTRIBUTION and MANUAL_FX's rates
 #: The ticker settings table: code, name, asset class, target weight, manual price. The app
 #: writes it; every reader looks a setting up by the code in its first column.
@@ -190,6 +193,8 @@ CURRENCY_SLOTS: Final = 12
 CURRENCY_LAST_ROW: Final = CURRENCY_FIRST_ROW + CURRENCY_SLOTS - 1
 CURRENCY_READ: Final = Area(Sheet.CURRENCIES, "A", CURRENCY_FIRST_ROW, "H", CURRENCY_LAST_ROW)
 CURRENCY_LIVE: Final = "W"  # live rate
+LIVE_RATES: Final = Area(Sheet.CURRENCIES, CURRENCY_LIVE, CURRENCY_FIRST_ROW, CURRENCY_LIVE,
+                         CURRENCY_LAST_ROW)  # fmt: skip
 CURRENCY_SAVED: Final = Area(Sheet.CURRENCIES, "X", CURRENCY_FIRST_ROW, "Y", CURRENCY_LAST_ROW)
 TOTAL_KRW: Final = Cell(Sheet.CURRENCIES, "F", 3)
 TOTAL_USD: Final = Cell(Sheet.CURRENCIES, "G", 3)
@@ -329,6 +334,10 @@ RB_LAST_ROW: Final = RB_VERDICT.last_row + 1  # the footnote; the finalize step 
 # ---- Dashboard and dividends cells the app reads
 WARNING: Final = Cell(Sheet.DASHBOARD, "B", 2)
 SIGNALS: Final = Area(Sheet.DASHBOARD, "B", 15, "D", 20)
+#: Each signal's verdict code (1 warn, 2 note, 3 good), one row per key below, in this order:
+#: the app reads each by its key's name, so a row moved or added changes the contract.
+SIGNAL_CODES: Final = Area(Sheet.DASHBOARD, "C", 15, "C", 20)
+SIGNAL_KEYS: Final = ("focus", "targets", "cash", "fx", "dividends", "drawdown")
 PARTS: Final = Area(Sheet.DASHBOARD, "B", 38, "D", 41)
 DIV_YTD: Final = Cell(Sheet.DIVIDENDS, "B", 4)
 DIV_TTM: Final = Cell(Sheet.DIVIDENDS, "C", 4)

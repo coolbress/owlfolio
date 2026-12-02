@@ -13,7 +13,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from openpyxl.utils import column_index_from_string, get_column_letter
+from openpyxl.utils import get_column_letter
 from openpyxl.workbook.defined_name import DefinedName
 
 from .. import layout
@@ -42,13 +42,11 @@ class Entry:
 
 
 def _verdict(i: int, key: str) -> Entry:
-    status = get_column_letter(column_index_from_string(layout.SIGNALS.first_col) + 1)
-    return Entry(f"owl_verdict_{key}", Cell(Sheet.DASHBOARD, status, layout.SIGNALS.first_row + i),
-                 "read", f"the dashboard's {key} verdict: 1 warn, 2 note, 3 good")  # fmt: skip
+    codes = layout.SIGNAL_CODES
+    return Entry(f"owl_verdict_{key}", Cell(codes.on, codes.first_col, codes.first_row + i),
+                 "read", f"the dashboard's {key} verdict: 1 warn, 2 note, 3 good; "
+                 "empty when there is nothing to judge")  # fmt: skip
 
-
-CURRENCY_LIVE: Final = Area(Sheet.CURRENCIES, layout.CURRENCY_LIVE, layout.CURRENCY_FIRST_ROW,
-                            layout.CURRENCY_LIVE, layout.CURRENCY_LAST_ROW)  # fmt: skip
 
 # fmt: off
 ENTRIES: Final[tuple[Entry, ...]] = (
@@ -71,15 +69,14 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_warning", layout.WARNING, "read", "the dashboard's warning line; empty when none"),
     Entry("owl_signals", layout.SIGNALS, "read",
           "six rows: the verdict's label, its code (1 warn, 2 note, 3 good), its sentence"),
-    *(_verdict(i, key) for i, key in enumerate(
-        ("focus", "targets", "cash", "fx", "dividends", "drawdown"))),
+    *(_verdict(i, key) for i, key in enumerate(layout.SIGNAL_KEYS)),
     Entry("owl_parts", layout.PARTS, "read",
           "four rows: where the gain came from (label, then its won amount in the third column)"),
     Entry("owl_holdings", layout.HOLDING_READ, "read",
           "the holdings calculation, one code per row, columns A to AL of that sheet"),
     Entry("owl_currencies", layout.CURRENCY_READ, "read",
           "one currency per row: code, stock, cash, sum, rate, won, dollars, share"),
-    Entry("owl_currency_live", CURRENCY_LIVE, "read",
+    Entry("owl_currency_live", layout.LIVE_RATES, "read",
           "each currency row's live rate, beside owl_currencies' rows"),
     Entry("owl_months", layout.MONTHS, "read",
           "the last 12 months: month, money put in, realised gain, income"),
@@ -92,8 +89,8 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "one code per row: code, name, asset class, target weight, manual price"),
     Entry("owl_goal", layout.GOAL, "write", "the target assets, in won"),
     Entry("owl_contribution", layout.CONTRIBUTION, "write", "the next amount to put in, in won"),
-    Entry("owl_manual_fx", layout.MANUAL_FX, "write",
-          "one currency per row: its label (not written), then a manual rate or empty"),
+    Entry("owl_manual_fx", layout.MANUAL_RATES, "write",
+          "a manual rate per currency after KRW, in owl_currency_list's order; empty: live"),
     Entry("owl_saved_prices", layout.HOLDING_SAVED, "write",
           "beside each holdings row: the saved price, the day saved, the code"),
     Entry("owl_saved_rates", layout.CURRENCY_SAVED, "write",
@@ -108,6 +105,17 @@ OWN: Final = {
     VERSION_NAME: "the contract's version; it goes up when a name is removed or changes meaning",
     LANGUAGE_NAME: 'the language the template was built in: "ko" or "en"',
 }
+
+
+def describe() -> dict[str, object]:
+    """What `owlfolio layout --json` prints: the version, and each name's description,
+    whether the app reads or writes it, and its rows and columns."""
+    names = {name: {"about": about, "app": "read", "rows": 1, "cols": 1}
+             for name, about in OWN.items()}  # fmt: skip
+    for e in ENTRIES:
+        rows, cols = e.shape
+        names[e.name] = {"about": e.about, "app": e.app, "rows": rows, "cols": cols}
+    return {"version": CONTRACT_VERSION, "names": names}
 
 
 def places() -> dict[str, Area]:
