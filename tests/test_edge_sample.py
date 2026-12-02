@@ -85,7 +85,7 @@ def test_no_dollars_are_held_when_the_split_comes() -> None:
 
 @pytest.fixture(scope="module")
 def built() -> Workbook:
-    return build_workbook(edge=True)
+    return build_workbook(lang="ko", edge=True)
 
 
 #: The check sheet's rows from row 5: (label, the value it compares the sheet against).
@@ -159,7 +159,7 @@ def test_its_settings_price_the_invented_code(built: Workbook) -> None:
 
 def test_only_the_input_and_check_sheets_differ_from_the_first_sample(built: Workbook) -> None:
     """The same formulas read other rows: what the stored digests pin stays pinned."""
-    first = build_workbook(sample=True)
+    first = build_workbook(lang="ko", sample=True)
     assert built.sheetnames == first.sheetnames
     differ = [t for t in built.sheetnames if digest(built[t]) != digest(first[t])]
     assert differ == ["입력", "검증"]

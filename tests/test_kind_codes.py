@@ -11,9 +11,10 @@ from pathlib import Path
 import pytest
 from openpyxl import Workbook, load_workbook
 
-from owlfolio.sheet import labels, layout
+from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Check, Hist, In, Tx
+from owlfolio.sheet.sheets import lists
 from owlfolio.sheet.workbook import build_workbook
 from owlfolio.trades import Kind
 
@@ -26,7 +27,7 @@ SWITCH_WORDS = ["예", "아니오"]
 @pytest.fixture(scope="module", params=["blank", "sample"])
 def workbook(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Workbook:
     path = Path(tmp_path_factory.mktemp("wb")) / f"{request.param}.xlsx"
-    build_workbook(sample=request.param == "sample").save(path)
+    build_workbook(lang="ko", sample=request.param == "sample").save(path)
     return load_workbook(path)
 
 
@@ -98,6 +99,17 @@ def test_the_alias_table_holds_every_word_once_names_first(workbook: Workbook) -
     assert table[: len(Kind)] == [(labels.kind_name(k), k.value) for k in Kind]
 
 
+def test_more_words_than_the_alias_table_holds_stop_the_build(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A word left out would leave a typed type with no code, so the build stops."""
+    room = layout.KIND_ALIASES.rows
+    too_many = {kind: tuple(f"{kind.value} {i}" for i in range(room)) for kind in Kind}
+    monkeypatch.setattr(lists, "KIND_ALIASES", too_many)
+    with pytest.raises(ValueError, match=f"do not fit the alias table's {room} rows"):
+        lists.alias_rows()
+
+
 def test_the_type_column_is_the_code_looked_up_in_the_alias_table(workbook: Workbook) -> None:
     head = workbook[sheet_name(Sheet.TRADES)][f"{Tx.KIND}{layout.TRADE_FIRST_ROW}"].value
     typed = layout.column(Sheet.INPUT, In.KIND, layout.TRADE_FIRST_ROW)
@@ -158,7 +170,7 @@ def test_no_formula_compares_with_an_asset_class_word(workbook: Workbook) -> Non
     compared = [
         (where, word)
         for where, formula in formulas(workbook)
-        for word in labels.ASSET_CLASSES
+        for word in [*labels.ASSET_CLASSES.values(), *labels_en.ASSET_CLASSES.values()]
         if re.search(rf'(=|<>)"{re.escape(word)}"|"{re.escape(word)}"(=|<>)', formula)
     ]
     assert compared == []

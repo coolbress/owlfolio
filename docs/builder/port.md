@@ -19,7 +19,7 @@ validations and the conditional formats identical.
 
 ## Building and comparing
 
-`owlfolio build --out PATH [--sample]` writes the template
+`owlfolio build --lang ko --out PATH [--sample]` writes the template
 (`owlfolio.sheet.workbook.build_workbook`: every sheet module, then the
 finalize step that hides the calculation sheets and trims the views).
 `tests/test_workbook.py` checks the whole workbook against the prototype's for
@@ -29,7 +29,7 @@ lint that finds nothing); `tests/test_entry_point.py` runs the command itself.
 To compare a build with the prototype's file by hand:
 
 ```bash
-uv run owlfolio build --out new.xlsx --sample
+uv run owlfolio build --lang ko --out new.xlsx --sample
 uv run python -m owlfolio.sheet.digest old-sample.xlsx new.xlsx
 ```
 

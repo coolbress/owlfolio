@@ -6,6 +6,22 @@ range is written (the sheet name on both halves, say) holds in one place.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
+
+class Later:
+    """Formula text made where it is used, not when its module loads: it names other
+    sheets, and their names are those of the language being built (#36)."""
+
+    def __init__(self, make: Callable[[], str]) -> None:
+        self.make = make
+
+    def __str__(self) -> str:
+        return self.make()
+
+    def __format__(self, spec: str) -> str:
+        return format(self.make(), spec)
+
 
 def sheet(name: str) -> str:
     """The prefix that points at another sheet: `'name'!`, a quote in it doubled."""

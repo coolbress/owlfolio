@@ -16,11 +16,15 @@ uv run pytest      # 2. tests
 ## Building the spreadsheet
 
 ```bash
-uv run owlfolio build --out portfolio.xlsx            # the blank template
-uv run owlfolio build --out example.xlsx --sample     # with example trades and a check sheet
-uv run owlfolio build --out shuffled.xlsx --sample --shuffle 7  # the same trades, rows shuffled
-uv run owlfolio build --out edge.xlsx --edge-sample   # a second example of rare cases
+uv run owlfolio build --lang ko --out portfolio.xlsx            # the blank template
+uv run owlfolio build --lang ko --out example.xlsx --sample     # with example trades and a check sheet
+uv run owlfolio build --lang ko --out shuffled.xlsx --sample --shuffle 7  # the same trades, rows shuffled
+uv run owlfolio build --lang ko --out edge.xlsx --edge-sample   # a second example of rare cases
 ```
+
+`--lang` is `ko` (Korean) or `en` (English), and has no default: a template in
+a language nobody chose would be a silent mistake. The English template is
+still partly Korean while its words are being translated (#36).
 
 Import the file into Google Sheets (File > Import > Upload). With `--sample`,
 the last visible sheet ("검증") compares the sheet's formulas with an

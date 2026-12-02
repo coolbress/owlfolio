@@ -2,9 +2,10 @@
 
 `main()` reads the command line with argparse: `--help`, `--version` and the
 `build` command,
-`owlfolio build --out PATH [--sample [--shuffle SEED] | --edge-sample]`, which
-writes the template (blank, or with example trades and the check sheet) to
-PATH; `--shuffle` writes `--sample`'s trades in a shuffled order;
+`owlfolio build --lang {ko,en} --out PATH [--sample [--shuffle SEED] | --edge-sample]`,
+which writes the template in that language (blank, or with example trades and
+the check sheet) to PATH; `--lang` has no default (#36); `--shuffle` writes
+`--sample`'s trades in a shuffled order;
 `--edge-sample` writes the second sample, the cases to check in Google Sheets.
 `tests/test_entry_point.py` runs this module and compares what it logs with
 `tests/entry_point.expected`: change them with it.
@@ -27,6 +28,7 @@ from typing import Any
 
 from openpyxl import Workbook
 
+from .sheet.labels import LANGS
 from .sheet.workbook import build_workbook
 
 # The fields every LogRecord carries. Anything else came in through
@@ -77,6 +79,9 @@ def main(argv: list[str] | None = None) -> None:
         description="Write the template to an xlsx file: blank, or with --sample or "
         "--edge-sample invented example trades and the check sheet.",
     )
+    build.add_argument(
+        "--lang", required=True, choices=LANGS, help="the language of the template: ko or en"
+    )
     build.add_argument("--out", required=True, type=Path, help="the xlsx file to write")
     examples = build.add_mutually_exclusive_group()
     examples.add_argument(
@@ -99,14 +104,17 @@ def main(argv: list[str] | None = None) -> None:
         build.error("--shuffle needs --sample")
     configure()
     log = logging.getLogger(__package__)
-    wb = build_workbook(sample=args.sample, shuffle=args.shuffle, edge=args.edge_sample)
+    wb = build_workbook(
+        lang=args.lang, sample=args.sample, shuffle=args.shuffle, edge=args.edge_sample
+    )
     try:
         save(wb, args.out)
     except OSError as error:
         log.error("could not write", extra={"out": str(args.out), "error": str(error)})
         raise SystemExit(1) from None
     example = args.sample or args.edge_sample
-    log.info("built", extra={"out": str(args.out), "sample": example, "sheets": len(wb.worksheets)})
+    built = {"lang": args.lang, "sample": example, "sheets": len(wb.worksheets)}
+    log.info("built", extra={"out": str(args.out), **built})
     print(args.out)
 
 

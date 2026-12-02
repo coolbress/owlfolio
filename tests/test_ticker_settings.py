@@ -60,7 +60,7 @@ def _formulas(wb: Workbook) -> dict[tuple[str, str], str]:
 
 def test_every_setting_is_read_by_a_lookup_on_the_code() -> None:
     """No formula pairs a setting with a ticker by row: each goes through the code's match."""
-    formulas = _formulas(build_workbook(sample=True))
+    formulas = _formulas(build_workbook(lang="ko", sample=True))
     holdings = sheet_name(Sheet.HOLDINGS)
     readers = {
         where

@@ -20,14 +20,14 @@ from ..labels import (
     sheet_name,
 )  # fmt: skip
 from ..layout import Cur, Tx
-from ..refs import down, sheet
+from ..refs import Later, down, sheet
 from ..style import ACCENT, ALERT, F_FX, F_KRW, F_LOCAL, F_USD, MUTED, UNDER, updown
 from ..ui import Ui
 
 t = CURRENCY_VIEW
 SIGNED = '+#,##0;-#,##0;"-"'
 SIGNED_PCT = '+0.0%;-0.0%;"-"'
-CUR = sheet(sheet_name(Sheet.CURRENCIES))
+CUR = Later(lambda: sheet(sheet_name(Sheet.CURRENCIES)))
 FIRST = layout.CURRENCY_FIRST_ROW  # KRW; foreign currencies follow
 LISTED = layout.CURRENCY_LIST.rows  # currencies shown: KRW and the foreign ones after it
 FOREIGN = LISTED - 1
@@ -52,7 +52,7 @@ def build(ctx: Build) -> None:
 def _cards(ui: Ui) -> None:
     total, total_usd, usdkrw = layout.TOTAL_KRW.ref(), layout.TOTAL_USD.ref(), layout.USDKRW.ref()
     krw, foreign = layout.KRW_ASSETS, layout.FOREIGN_ASSETS
-    table = down(Cur.CODE, FIRST, CUR, Cur.VS_BUY)
+    table = down(Cur.CODE, FIRST, str(CUR), Cur.VS_BUY)
 
     def usd(col: str) -> str:
         """The dollar row's value in column `col` of the currency sheet."""
