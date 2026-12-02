@@ -5,7 +5,7 @@ the tests read the built workbook's cells, formulas, validations and formats."""
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -15,7 +15,6 @@ from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Check, Hist, In, Tx
 from owlfolio.sheet.sheets import lists
-from owlfolio.sheet.workbook import build_workbook
 from owlfolio.trades import Kind
 
 #: The words a formula must not compare with: every type's name in every
@@ -25,10 +24,10 @@ SWITCH_WORDS = ["예", "아니오"]
 
 
 @pytest.fixture(scope="module", params=["blank", "sample"])
-def workbook(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Workbook:
-    path = Path(tmp_path_factory.mktemp("wb")) / f"{request.param}.xlsx"
-    build_workbook(lang="ko", sample=request.param == "sample").save(path)
-    return load_workbook(path)
+def workbook(
+    request: pytest.FixtureRequest, saved_korean_workbook: Callable[[str], Path]
+) -> Workbook:
+    return load_workbook(saved_korean_workbook(str(request.param)))
 
 
 def formulas(wb: Workbook) -> Iterator[tuple[str, str]]:
