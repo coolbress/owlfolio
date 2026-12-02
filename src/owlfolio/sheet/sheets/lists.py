@@ -6,6 +6,8 @@ the dashboard, the performance sheet and the scripts.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
+
 from ...trades import Kind
 from .. import layout
 from ..context import Build
@@ -40,7 +42,7 @@ def _bench(tick: str) -> str:
     )
 
 
-def _core(t: dict[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
+def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
     total, rec_g, rec_i = (
         layout.TOTAL_KRW.ref(),
         layout.record(Rec.INDEX),

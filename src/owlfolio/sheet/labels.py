@@ -8,7 +8,7 @@ tables, not the sheets.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from enum import StrEnum
@@ -29,7 +29,8 @@ def language(lang: str) -> Iterator[None]:
         msg = f"unknown language {lang!r}: use {' or '.join(LANGS)}"
         raise ValueError(msg)
     for name in (n for n in vars(en) if n.isupper()):
-        if set(getattr(en, name)) != set(globals().get(name, ())):
+        korean = globals().get(name, ())
+        if set(getattr(en, name)) != set(korean.korean if isinstance(korean, Words) else korean):
             msg = f"labels_en.{name} has not the same keys as labels.{name}"
             raise ValueError(msg)
     token = _lang.set(lang)
@@ -41,6 +42,27 @@ def language(lang: str) -> Iterator[None]:
 
 def english() -> bool:
     return _lang.get() == "en"
+
+
+class Words(Mapping[str, str]):
+    """A table of words by id, in the language being built: the Korean given here, the
+    English from `labels_en`'s table of the same name."""
+
+    def __init__(self, name: str, korean: dict[str, str]) -> None:
+        self.name, self.korean = name, korean
+
+    def table(self) -> Mapping[str, str]:
+        translated: Mapping[str, str] = getattr(en, self.name)
+        return translated if english() else self.korean
+
+    def __getitem__(self, key: str) -> str:
+        return self.table()[key]
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self.table())
+
+    def __len__(self) -> int:
+        return len(self.table())
 
 
 class Sheet(StrEnum):
@@ -127,21 +149,21 @@ ASSET_CLASSES: dict[AssetClass, str] = {
 
 #: What follows a currency code in the input sheet's manual-rate labels ("USD 수동 환율");
 #: the currency sheet looks the rate up by this text.
-MANUAL_FX_SUFFIX = " 수동 환율"
+MANUAL_FX = Words("MANUAL_FX", {"suffix": " 수동 환율"})
 
 #: The holdings calculation sheet's own words.
-HOLDINGS_CALC: dict[str, str] = {
+HOLDINGS_CALC = Words("HOLDINGS_CALC", {
     "title": "보유 계산",
     "sub": "종목마다 수량, 원가, 평가금액을 계산하는 곳입니다. 여기는 고치지 않습니다.",
-}
+})  # fmt: skip
 #: The trades calculation sheet's own words.
-TRADES_CALC: dict[str, str] = {
+TRADES_CALC = Words("TRADES_CALC", {
     "title": "거래 계산",
     "sub": "입력 시트의 거래를 받아 와 계산하는 곳입니다. 여기는 고치지 않습니다. "
     "5행의 수식 하나가 열 전체를 채웁니다.",
     "unknown_code": "미등록 종목",
-}
-TRADES_CALC_HEADS: dict[str, str] = {
+})  # fmt: skip
+TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "A": "날짜", "B": "계좌", "C": "구분", "D": "종목코드", "E": "통화\n(입력)", "F": "수량",
     "G": "단가", "H": "수수료·세금", "I": "거래 환율\n(입력)", "J": "메모", "K": "종목명",
     "L": "통화", "M": "적용 환율", "N": "거래금액", "O": "정산금액", "P": "정산금액\n(원)",
@@ -157,8 +179,8 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "BD": "로그 누적", "BE": "회차", "BF": "가중 원가", "BG": "가중 원가\n(원)",
     "BH": "원가\n(거래 전)", "BI": "원가\n(원, 거래 전)", "BJ": "원가 변화",
     "BK": "원가 변화\n(원)", "BL": "외화 원가 변화\n(원)",
-}  # fmt: skip
-HOLDINGS_CALC_HEADS: dict[str, str] = {
+})  # fmt: skip
+HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",
     "F": "보유수량", "G": "평균단가", "H": "현재가", "I": "오늘 등락", "J": "52주 위치",
     "K": "매입원가", "L": "평가금액", "M": "평가손익", "N": "수익률", "O": "환율",
@@ -171,21 +193,21 @@ HOLDINGS_CALC_HEADS: dict[str, str] = {
     "AP": "다 판 순번", "AQ": "구글 금융\n이름", "AR": "구글 금융\n통화", "AS": "적은 이름",
     "AT": "적은 자산군", "AU": "적은 통화", "AV": "종목 설정\n줄", "AW": "목표 비중",
     "BA": "줄 번호",
-}  # fmt: skip
+})  # fmt: skip
 
 #: The currency calculation sheet's own words; `heads` maps its column headings.
-CURRENCY_CALC: dict[str, str] = {
+CURRENCY_CALC = Words("CURRENCY_CALC", {
     "title": "통화 계산",
     "sub": "통화마다 주식과 현금을 모으고 원화·달러로 평가하는 곳입니다. 여기는 고치지 않습니다.",
     "total": "합계",
-}
-CURRENCY_CALC_HEADS: dict[str, str] = {
+})  # fmt: skip
+CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
     "A": "통화", "B": "주식", "C": "현금", "D": "합계", "E": "환율 (원)", "F": "원화 평가",
     "G": "달러 평가", "H": "비중", "J": "현금\n환평가손익", "L": "원화 자산", "M": "외화 자산",
     "N": "산 외화", "O": "쓴 원화", "P": "평균 산 환율", "Q": "판 외화", "R": "받은 원화",
     "S": "평균 판 환율", "T": "실현 환차익", "U": "지금 환율", "V": "지금이\n산 환율보다",
     "W": "실시간 환율", "X": "저장된 환율\n(스크립트)", "Y": "저장 통화\n(스크립트)",
-}  # fmt: skip
+})  # fmt: skip
 
 
 #: The input sheet's own words.
@@ -718,7 +740,7 @@ REBALANCE_CODE_HEADS: tuple[tuple[str, str], ...] = (
 
 
 #: The lists sheet's own words.
-LISTS: dict[str, str] = {
+LISTS = Words("LISTS", {
     "title": "환율과 목록",
     "sub": "다른 시트가 같이 쓰는 값을 모아 둔 곳입니다. 여기는 고치지 않습니다.",
     "h_currency": "통화\n(선택 목록)",
@@ -744,7 +766,7 @@ LISTS: dict[str, str] = {
     "first_day": "첫 거래일",
     "twr": "시간가중 수익률 (기록 기준)",
     "max_drawdown": "최대 낙폭 (기록 기준)",
-}
+})  # fmt: skip
 
 
 def sheet_name(sheet: Sheet) -> str:
