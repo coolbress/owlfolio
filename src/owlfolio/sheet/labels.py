@@ -460,6 +460,17 @@ PERFORMANCE_RECORD_HEADS: tuple[tuple[str, str], ...] = (
 )  # fmt: skip
 
 
+#: What the dashboard and the holdings view say of a code sold beyond what was bought (its
+#: quantity is below zero, usually a forgotten buy row); sentence pieces joined by formulas.
+SHORT = Words("SHORT", {
+    "dash": "판 수량이 산 수량보다 많은 종목이 있습니다: ",
+    "dash_end": ". 입력 시트에서 그 종목의 매수 줄이 빠졌는지 확인하세요.  ",
+    "more": " 외 ",
+    "more_end": "개",
+    "view": "수량이 0보다 작아 아래 표와 보유 종목 수에 없는 종목: ",
+    "view_end": ". 입력 시트에서 그 종목의 매수 줄이 빠졌는지 확인하세요.",
+})  # fmt: skip
+
 #: The holdings view's own words.
 HOLDINGS_VIEW: dict[str, str] = {
     "bar": "HOLDINGS  보유종목",

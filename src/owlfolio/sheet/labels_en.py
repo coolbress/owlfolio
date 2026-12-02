@@ -100,6 +100,14 @@ CURRENCY_CALC_HEADS: dict[str, str] = {
     "V": "Now vs\nbuy rate", "W": "Live rate", "X": "Saved rate\n(script)",
     "Y": "Saved currency\n(script)",
 }  # fmt: skip
+SHORT: dict[str, str] = {
+    "dash": "More was sold than bought of some tickers: ",
+    "dash_end": ". Check the input sheet for a missing buy row of each.  ",
+    "more": " and ",
+    "more_end": " more",
+    "view": "Quantity below zero, so not in the table below or the count of holdings: ",
+    "view_end": ". Check the input sheet for a missing buy row of each.",
+}
 LISTS: dict[str, str] = {
     "title": "Rates and lists",
     "sub": "Values the other sheets share. Nothing here is edited.",

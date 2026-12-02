@@ -124,6 +124,11 @@ its pull request.
   name; a row whose type no language has is no longer listed, where it was
   listed with that word), and `통화 계산`, `보유 계산`, `배당`, `성과` and
   `대시보드` (their type and switch comparisons use codes).
+- #61, a code below zero named: `대시보드` (B2, the alert line, gains a last
+  part that counts the holdings with a quantity below zero, names the first
+  three and says to look for a missing buy row) and `보유종목` (B6:N6 is a new
+  merged line under the cards with the same words, empty when no code is below
+  zero). The guide has no new row, so `GD_LAST_ROW` stays 69.
 - #58, each trade's input row on the history: `거래 내역` (M is a new last
   column, headed `입력 행`, that shows the input sheet's row number of each
   listed trade: B6's formula now ends with the row key, column 13, which it
