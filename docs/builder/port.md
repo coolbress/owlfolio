@@ -124,3 +124,9 @@ its pull request.
   name; a row whose type no language has is no longer listed, where it was
   listed with that word), and `통화 계산`, `보유 계산`, `배당`, `성과` and
   `대시보드` (their type and switch comparisons use codes).
+- #58, each trade's input row on the history: `거래 내역` (M is a new last
+  column, headed `입력 행`, that shows the input sheet's row number of each
+  listed trade: B6's formula now ends with the row key, column 13, which it
+  already sorted by; M5 holds the heading, and the bar's right text moves from
+  L1 to M1 with the wider bar). The number is plain, not a link: a link needs
+  the input sheet's id, which the builder does not know before conversion.

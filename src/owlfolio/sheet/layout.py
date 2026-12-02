@@ -130,7 +130,7 @@ class Hist:
 
     # fmt: off
     DAY, ACCOUNT, KIND, CODE, NAME, QTY = "B", "C", "D", "E", "F", "G"
-    PRICE, FEE, NET_KRW, REALIZED_KRW, MEMO = "H", "I", "J", "K", "L"
+    PRICE, FEE, NET_KRW, REALIZED_KRW, MEMO, INPUT_ROW = "H", "I", "J", "K", "L", "M"
     # fmt: on
 
 

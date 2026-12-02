@@ -255,7 +255,7 @@ class Order(StrEnum):
 ORDER_NAMES: dict[Order, str] = {Order.NEWEST: "최신순", Order.OLDEST: "오래된순"}
 HISTORY_HEADS: tuple[str, ...] = (
     "날짜", "계좌", "구분", "종목코드", "종목명", "수량", "단가", "수수료·세금",
-    "정산금액\n(원)", "실현손익\n(원)", "메모",
+    "정산금액\n(원)", "실현손익\n(원)", "메모", "입력\n행",
 )  # fmt: skip
 
 

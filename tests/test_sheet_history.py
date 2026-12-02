@@ -21,7 +21,7 @@ from owlfolio.sheet.sheets import history
 #: The columns a reader wants, as the heading row shows them, from column B.
 HEADINGS = [
     "날짜", "계좌", "구분", "종목코드", "종목명", "수량", "단가", "수수료·세금",
-    "정산금액\n(원)", "실현손익\n(원)", "메모",
+    "정산금액\n(원)", "실현손익\n(원)", "메모", "입력\n행",
 ]  # fmt: skip
 
 
@@ -62,7 +62,7 @@ def test_a_new_sheet_shows_newest_first_and_offers_two_orders(tmp_path: Path) ->
 
 def test_the_headings_are_the_columns_a_reader_wants(tmp_path: Path) -> None:
     ws = built(tmp_path)
-    assert [c.value for c in ws[5]][1:12] == HEADINGS
+    assert [c.value for c in ws[5]][1:13] == HEADINGS
 
 
 def test_the_rows_are_formatted_and_nothing_below_them_is_hidden(tmp_path: Path) -> None:
@@ -74,8 +74,8 @@ def test_the_rows_are_formatted_and_nothing_below_them_is_hidden(tmp_path: Path)
     assert ws.freeze_panes == "A6"  # the choice and the headings stay in view
     assert not ws.sheet_format.zeroHeight
     assert not [r for r, d in ws.row_dimensions.items() if d.hidden]
-    assert ws.column_dimensions["O"].hidden  # trimmed to the right, past two dark margins
-    assert [ws.column_dimensions[c].width for c in "MN"] == [255, 255]
+    assert ws.column_dimensions["P"].hidden  # trimmed to the right, past two dark margins
+    assert [ws.column_dimensions[c].width for c in "NO"] == [255, 255]
 
 
 def formula(ws: Worksheet) -> str:
@@ -117,9 +117,10 @@ def test_each_column_shows_the_calculation_column_of_its_heading(tmp_path: Path)
     assert f"HSTACK({','.join(shown)},INT(dates),ROW(dates)),keep)" in text
     assert "=ARRAYFORMULA(LET(" in text
     assert ",CHOOSECOLS(SORT(" in text
-    assert text.endswith(",1,2,3,4,5,6,7,8,9,10,11))))")  # the two key columns are not shown
+    # the date key (12) is not shown; the input row key (13) is, as the last column
+    assert text.endswith(",1,2,3,4,5,6,7,8,9,10,11,13))))")
     named = [TRADES_CALC_HEADS[c] for c in "ABCDKFGHPTJ"]
-    assert named == HEADINGS  # the letters above are the columns the headings name
+    assert named == HEADINGS[:-1]  # the letters above are the columns the headings name
 
 
 def test_only_rows_with_a_date_and_a_type_appear(tmp_path: Path) -> None:
@@ -141,6 +142,21 @@ def test_the_formula_reads_the_choice_as_an_internal_value(tmp_path: Path) -> No
     text = formula(built(tmp_path))
     assert 'way,SWITCH($C$3,"최신순","newest","오래된순","oldest","newest"),' in text
     assert text.count("최신순") == text.count("오래된순") == 1  # only where it is translated
+
+
+def test_the_last_column_shows_the_input_row_of_each_trade(tmp_path: Path) -> None:
+    """The row key that orders same-day trades is also the number a reader looks for.
+
+    The calculation sheet holds the input rows one for one, from the same first row, so
+    its row number is the input sheet's.
+    """
+    ws = built(tmp_path)
+    assert layout.TRADE_FIRST_ROW == 5  # the calculation's first row is the input's
+    assert ws["M5"].value == "입력\n행"
+    assert [ws[f"M{r}"].number_format for r in (6, 1005)] == ["0", "0"]
+    assert "INT(dates),ROW(dates)),keep)" in formula(ws)  # the row is the list's own key
+    assert (ws.column_dimensions["M"].width or 0) < 10  # a narrow column
+    assert ws["M6"].value is None  # filled by the one formula, nothing typed there
 
 
 def test_with_no_trades_it_shows_nothing_rather_than_an_error(tmp_path: Path) -> None:
