@@ -57,24 +57,46 @@ def test_an_english_build_offers_english_types_and_classes(english: Workbook) ->
 
 
 #: The sheets whose words are English so far; each later piece adds its own.
-TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS)
+TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS, Sheet.CHECK)
+#: Translated too, but the sample's example rows on them stay Korean until the
+#: English sample data: they are read on a blank build.
+TRANSLATED_BLANK = (Sheet.INPUT, Sheet.HISTORY)
 HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
 
 
-def test_the_translated_sheets_of_an_english_build_hold_no_korean(english: Workbook) -> None:
-    """Cell values and formulas alike. The alias table keeps every language's type words,
-    so that a type typed in Korean in an English sheet still finds its code."""
+def korean_in(book: Workbook, sheets: tuple[Sheet, ...]) -> list[tuple[str, str, str]]:
+    """Each cell value or formula, validation list or message and conditional-format
+    formula holding Hangul. The alias table keeps every language's type words, so that
+    a type typed in Korean in an English sheet still finds its code."""
     aliases = layout.KIND_ALIASES
     kept = {f"{c}{r}" for c in "HI" for r in range(aliases.first_row, aliases.last_row + 1)}
-    found = [
-        (name, c.coordinate, c.value)
-        for name in (labels_en.SHEET_NAMES[s] for s in TRANSLATED)
-        for row in english[name].iter_rows()
-        for c in row
-        if HANGUL.search(str(c.value or ""))
-        and not (name == "Rates and lists" and c.coordinate in kept)
-    ]
-    assert found == []
+    found = []
+    for name in (labels_en.SHEET_NAMES[s] for s in sheets):
+        ws = book[name]
+        texts = [(c.coordinate, str(c.value or "")) for row in ws.iter_rows() for c in row]
+        texts += [(str(v.sqref), f"{v.formula1} {v.error} {v.prompt}")
+                  for v in ws.data_validations.dataValidation]  # fmt: skip
+        texts += [(str(cf.sqref), f) for cf in ws.conditional_formatting
+                  for rule in cf.rules for f in rule.formula]  # fmt: skip
+        found += [(name, at, text) for at, text in texts if HANGUL.search(text)
+                  and not (name == "Rates and lists" and at in kept)]  # fmt: skip
+    return found
+
+
+def test_the_translated_sheets_of_an_english_build_hold_no_korean(english: Workbook) -> None:
+    assert korean_in(english, TRANSLATED) == []
+
+
+def test_the_translated_input_and_history_of_a_blank_english_build_hold_no_korean() -> None:
+    assert korean_in(build_workbook(lang="en"), TRANSLATED_BLANK) == []
+
+
+def test_the_english_type_column_fits_its_longest_type() -> None:
+    """The drop-down's arrow takes about six characters of the column (#36: `Sell
+    currency` was cut off). A Korean build keeps its width; its digest says so."""
+    longest = max(map(len, labels_en.KIND_NAMES.values()))
+    width = build_workbook(lang="en")["Input"].column_dimensions["C"].width
+    assert width >= longest + 6
 
 
 def test_a_korean_build_is_still_korean() -> None:
@@ -92,7 +114,7 @@ def english_tables() -> list[str]:
 
 @pytest.mark.parametrize("name", english_tables())
 def test_each_english_table_has_the_korean_tables_keys(name: str) -> None:
-    assert set(getattr(labels_en, name)) == set(getattr(labels, name))
+    assert labels.keys_of(getattr(labels_en, name)) == labels.keys_of(getattr(labels, name))
 
 
 def test_an_english_table_with_no_korean_table_stops_the_build(

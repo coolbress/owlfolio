@@ -29,13 +29,18 @@ def test_kind_order_is_the_drop_down_order() -> None:
     ]  # fmt: skip
 
 
+def english_words(table: dict[object, str] | tuple[str, ...]) -> list[str]:
+    """A table's words: a dict's values, or a row of headings."""
+    return list(table.values()) if isinstance(table, dict) else list(table)
+
+
 def test_no_label_contains_a_quote() -> None:
     """A quote would need escaping inside formulas and sheet prefixes."""
     words = [
         *labels.SHEET_NAMES.values(),
         *labels.KIND_NAMES.values(),
         *labels.ASSET_CLASSES.values(),
-        *(w for name in ENGLISH for w in getattr(labels_en, name).values()),
+        *(w for name in ENGLISH for w in english_words(getattr(labels_en, name))),
         *labels.ORDER_NAMES.values(),
     ]
     assert not [w for w in words if "'" in w or '"' in w]
