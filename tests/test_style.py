@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import pytest
 from openpyxl import Workbook
-from openpyxl.styles import PatternFill
+from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import style
+from owlfolio.sheet.context import new_build
 
 
 @pytest.fixture
@@ -15,6 +16,39 @@ def ws() -> Worksheet:
     sheet = Workbook().active
     assert isinstance(sheet, Worksheet)
     return sheet
+
+
+def test_font_and_fill_give_one_object_per_set_of_arguments() -> None:
+    assert style.font(bold=True, color=style.ACCENT) is style.font(bold=True, color=style.ACCENT)
+    assert style.fill(style.BG) is style.fill(style.BG)
+    assert style.font(bold=True) is not style.font()
+    assert style.aligned("left", wrap=True) is style.aligned("left", wrap=True)
+    assert style.aligned(None) == Alignment(vertical="center")
+
+
+def test_every_build_starts_from_a_remembering_workbook() -> None:
+    wb = new_build().wb
+    for name in style.STYLE_LISTS:
+        assert type(getattr(wb, name)).__name__ == "_Remembering", name
+
+
+def test_a_remembering_workbook_indexes_styles_as_openpyxl_does() -> None:
+    """Remembering a style object changes no index: an equal new object gets the first's."""
+    plain, remembering = Workbook(), Workbook()
+    style.remember_styles(remembering)
+    fonts = [style.font(), Font(name=style.FONT, size=10, color=style.TEXT), style.font(bold=True)]
+    for wb in (plain, remembering):
+        sheet = wb.active
+        assert isinstance(sheet, Worksheet)
+        for row, f in enumerate([*fonts, fonts[0], fonts[2]], start=1):
+            sheet.cell(row, 1).font = f
+            sheet.cell(row, 1).fill = style.fill(style.PANEL if row % 2 else style.BG)
+            sheet.cell(row, 1).border = style.BOX
+            sheet.cell(row, 1).alignment = Alignment(horizontal="center")
+    for one, other in zip(plain["Sheet"]["A"], remembering["Sheet"]["A"], strict=True):
+        assert list(one._style) == list(other._style)
+    for name in style.STYLE_LISTS:
+        assert list(getattr(plain, name)) == list(getattr(remembering, name)), name
 
 
 def test_put_styles_by_kind_and_keeps_value_when_none(ws: Worksheet) -> None:

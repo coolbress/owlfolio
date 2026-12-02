@@ -51,6 +51,7 @@ def new_build(*, sample: bool = False, shuffle: int | None = None, edge: bool = 
     build a sample build of the second sample (`sample.EDGE_CASES`).
     """
     wb = Workbook()
+    style.remember_styles(wb)
     sample = sample or edge
     example = examples.EDGE_CASES if edge else examples.WALKTHROUGH
     example = examples.in_english(example) if english() else example

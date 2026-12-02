@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from openpyxl.cell.cell import Cell, MergedCell
-from openpyxl.styles import Alignment, Border, Side
+from openpyxl.styles import Border, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
     from openpyxl.cell import _CellSetValue
 
 from . import layout
-from .style import ACCENT, BG, MUTED, PANEL, TEXT, UNDER, fill, font, updown
+from .style import ACCENT, BG, MUTED, PANEL, TEXT, UNDER, aligned, fill, font, updown
 
 NO_BORDER = Border()
 
@@ -57,7 +57,7 @@ class Ui:
         if fmt:
             c.number_format = fmt
         wrap = self.wrap if wrap is None else wrap
-        c.alignment = Alignment(horizontal=align, vertical="center", wrap_text=wrap)
+        c.alignment = aligned(align, wrap)
         return c
 
     def td(
