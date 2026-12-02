@@ -19,9 +19,10 @@ from ..ui import Ui
 HEAD_ROW = layout.HISTORY_FIRST_ROW - 1
 #: The rows formatted for trades, as many as the input sheet styles.
 LAST_ROW = layout.HISTORY_FIRST_ROW + layout.TRADE_ROWS - 1
-WIDTHS = (2, 13, 10, 15, 16, 18, 10, 13, 12, 13, 13, 26)  # from column A
+WIDTHS = (2, 13, 10, 15, 16, 18, 10, 13, 12, 13, 13, 26, 7)  # from column A
 FORMATS = {Hist.DAY: "yyyy-mm-dd", Hist.QTY: F_QTY, Hist.PRICE: F_LOCAL, Hist.FEE: F_LOCAL,
-           Hist.NET_KRW: F_KRW, Hist.REALIZED_KRW: '+#,##0;-#,##0;"-"'}  # fmt: skip
+           Hist.NET_KRW: F_KRW, Hist.REALIZED_KRW: '+#,##0;-#,##0;"-"',
+           Hist.INPUT_ROW: "0"}  # fmt: skip
 ORDER_ROW = 3
 ORDER_CELL = f"{Hist.ACCOUNT}{ORDER_ROW}"  # the reader's choice of order
 #: The trades calculation column each history column shows, left to right. That sheet
@@ -32,11 +33,11 @@ SOURCES = (Tx.DAY, Tx.ACCOUNT, Tx.KIND, Tx.CODE, Tx.NAME, Tx.QTY, Tx.PRICE, Tx.F
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.HISTORY]
-    edge = column_index_from_string(Hist.MEMO)  # the last column in use
+    edge = column_index_from_string(Hist.INPUT_ROW)  # the last column in use
     style.paint(ws, LAST_ROW, edge)
     style.widths(ws, WIDTHS)
     ui = Ui(ws)
-    ui.bar(HISTORY["bar"], HISTORY["bar_right"], Hist.DAY, Hist.MEMO)
+    ui.bar(HISTORY["bar"], HISTORY["bar_right"], Hist.DAY, Hist.INPUT_ROW)
     _order_choice(ui)
     ui.cell(f"{Hist.DAY}4", HISTORY["view_only"], color=style.MUTED)
     ui.head(HEAD_ROW, list(zip(_columns(), HISTORY_HEADS, strict=True)))
@@ -62,9 +63,11 @@ def _list() -> str:
     the calculation's own order within a day, written out so that no tie is left to
     the sort. Not QUERY, which blanks the minority type of a mixed column.
 
-    The two keys ride along as the last columns, named by number and then left out:
-    given as ranges of their own, one trade would make each a single value, which
-    SORT could read as a column number.
+    The two keys ride along as the last columns, named by number: given as ranges of
+    their own, one trade would make each a single value, which SORT could read as a
+    column number. The date key is then left out; the row key is shown as the last
+    column, since the trades calculation holds the input rows one for one from the
+    same first row: its row number is the row to correct on the input sheet.
     """
     dates, kinds = layout.trades(Tx.DAY), layout.trades(Tx.KIND)
     # The type column holds codes; the list shows each as this language's name, the
@@ -78,7 +81,7 @@ def _list() -> str:
     words = ",".join(f'"{word}","{order}"' for order, word in ORDER_NAMES.items())
     choice = f'SWITCH(${Hist.ACCOUNT}${ORDER_ROW},{words},"{Order.NEWEST}")'
     day_key, row_key = len(SOURCES) + 1, len(SOURCES) + 2
-    visible = ",".join(str(n) for n in range(1, len(SOURCES) + 1))
+    visible = ",".join([*(str(n) for n in range(1, len(SOURCES) + 1)), str(row_key)])
     return arr(
         f'LET(dates,{dates},kinds,{kinds},keep,((dates<>"")*(kinds<>""))>0,way,{choice},'
         f"IF(SUM(--keep)=0,,CHOOSECOLS(SORT(FILTER(HSTACK({shown},INT(dates),ROW(dates)),keep),"
