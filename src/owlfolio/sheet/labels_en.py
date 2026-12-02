@@ -37,6 +37,9 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.FX_SELL: "Sell currency",
     Kind.SPLIT: "Split",
 }
+#: English words a person may still type for a type besides its name: a renamed
+#: type's old English name goes here.
+KIND_OLD_NAMES: dict[Kind, tuple[str, ...]] = {}
 
 #: The input sheet's manual-rate labels end with this ("USD manual rate"); the currency
 #: calculation looks the rate up by it.
@@ -113,7 +116,7 @@ LISTS: dict[str, str] = {
     "sub": "Values the other sheets share. Nothing here is edited.",
     "h_currency": "Currency\n(drop-down)",
     "h_account": "Account\n(from trades)",
-    "h_kind": "Type\n(any language)",
+    "h_kind": "Type\n(as typed)",
     "h_code": "Code",
     "h_class": "Asset class\n(from holdings)",
     "h_option": "Chart option",
@@ -145,8 +148,8 @@ INPUT: dict[str, str] = {
     "rows_note": "Need more rows? Right-click row {last} → Insert 1 row below "
     "(formats and checks follow)",
     "unknown_kind": "Unknown type: pick one from the list",
-    "kind_warning": "Not a type on the list. A type in the other language is calculated as "
-    "it is; an unknown word gets a note in the check column.",
+    "kind_warning": "Not a type on the list: pick one from it. An unknown word gets a note "
+    "in the check column.",
     "currency_warning": "Not a currency on the list. Other currencies can be typed too.",
     "need_date": "Date needed",
     "bare_code_end": " is how to write it (KOSDAQ: for KOSDAQ codes)",

@@ -150,15 +150,19 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.FX_SELL: "환전(외화→원)",
     Kind.SPLIT: "분할",
 }
-#: Words a person may still type for a type besides its names: a renamed type's old
-#: name goes here (#47 keeps the old exchange names), in any language.
+#: Korean words a person may still type for a type besides its name: a renamed type's
+#: old Korean name goes here; `labels_en.KIND_OLD_NAMES` holds the English ones.
 KIND_OLD_NAMES: dict[Kind, tuple[str, ...]] = {}
 
-#: Every word typed in a trade row that means each type, in every language: the
-#: lists sheet's alias table holds them, and the formulas turn a typed word into its code.
-KIND_ALIASES: dict[Kind, tuple[str, ...]] = {
-    kind: (KIND_NAMES[kind], en.KIND_NAMES[kind], *KIND_OLD_NAMES.get(kind, ())) for kind in Kind
-}
+
+def kind_words(kind: Kind) -> tuple[str, ...]:
+    """The words a trade row may hold for `kind` in the language being built: its name,
+    then its old names. A build holds one language, so another language's word is an
+    unknown type there (#36, revised 2026-12-03); the lists sheet's alias table holds
+    these, and the formulas turn a typed word into its code."""
+    old = en.KIND_OLD_NAMES if english() else KIND_OLD_NAMES
+    return (kind_name(kind), *old.get(kind, ()))
+
 
 #: The currencies the input sheet's drop-down offers. Codes, not translated.
 CURRENCIES: tuple[str, ...] = ("KRW", "USD", "JPY", "EUR", "HKD", "CNY")
@@ -258,8 +262,8 @@ INPUT = Words("INPUT", {
     "rows_note": "줄이 더 필요하면 {last}행을 오른쪽 클릭 → '아래에 행 1개 삽입' "
     "(꾸밈·검사 따라옴)",
     "unknown_kind": "모르는 구분: 목록에서 고르기",
-    "kind_warning": "목록에 없는 구분입니다. 다른 언어의 구분은 그대로 계산되고, 모르는 낱말이면 "
-    "확인 칸에 안내가 나옵니다.",
+    "kind_warning": "목록에 없는 구분입니다. 목록에서 고르세요. 모르는 낱말이면 확인 칸에 안내가 "
+    "나옵니다.",
     "currency_warning": "목록에 없는 통화입니다. 다른 통화도 적을 수 있습니다.",
     "need_date": "날짜 필요",
     "bare_code_end": " 처럼 적기 (코스닥은 KOSDAQ:)",  # after "KRX:" and the six digits typed
@@ -794,7 +798,7 @@ LISTS = Words("LISTS", {
     "sub": "다른 시트가 같이 쓰는 값을 모아 둔 곳입니다. 여기는 고치지 않습니다.",
     "h_currency": "통화\n(선택 목록)",
     "h_account": "계좌\n(거래에서)",
-    "h_kind": "구분\n(모든 언어)",
+    "h_kind": "구분\n(적는 낱말)",
     "h_code": "코드",
     "h_class": "자산군\n(보유에서)",
     "h_option": "그래프 옵션",

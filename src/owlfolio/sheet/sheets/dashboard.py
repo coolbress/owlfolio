@@ -172,8 +172,13 @@ def _goal(ui: Ui) -> None:
 
 
 def _signals(ui: Ui) -> None:
-    """Each sheet's conclusion as one sentence, with a status: warn, note or good."""
-    warn, note, good = t["warn"], t["note"], t["good"]
+    """Each sheet's conclusion as one sentence, with a status: warn, note or good.
+
+    The status is a code, 1 warn, 2 note, 3 good; the cell's number format shows it as
+    this language's word and the colours compare the number, so the words can change
+    without touching a formula (#36)."""
+    warn, note, good = 1, 2, 3
+    shown = f'[=1]"{t["warn"]}";[=2]"{t["note"]}";"{t["good"]}"'
     track, usdkrw, dd = layout.TRACK_CASH.ref(), layout.USDKRW.ref(), layout.FROM_PEAK.ref()
     top_share = f"IF({TOTAL}=0,0,{top(1, Hold.VALUE_KRW)}/{TOTAL})"
     # Buys and sells: every gap less those the verdict keeps, ABS(gap)<=tolerance, with
@@ -187,27 +192,27 @@ def _signals(ui: Ui) -> None:
     usd_avg = f'IFERROR(VLOOKUP("USD",{curs},{layout.nth(Cur.CODE, Cur.AVG_BUY)},FALSE),0)'
     fx_share = f"IF({TOTAL}=0,0,{layout.FOREIGN_ASSETS.ref()}/{TOTAL})"
     signals = [
-        (t["focus"], f'=IF({has(1)},IF({top_share}>0.2,"{warn}","{good}"),"")',
+        (t["focus"], f'=IF({has(1)},IF({top_share}>0.2,{warn},{good}),"")',
          f'=IF({has(1)},"{t["focus_top"]}"&{top(1, Hold.NAME)}&"{t["focus_share"]}"&'
          f'TEXT({top_share},"0.0%")&"{t["is"]}"&IF({top_share}>0.2,"{t["focus_over"]}",""),'
          f'"{t["focus_none"]}")'),
-        (t["targets"], f'=IF({target_sum}=0,"{note}",IF({off_band}=0,"{good}","{note}"))',
+        (t["targets"], f'=IF({target_sum}=0,{note},IF({off_band}=0,{good},{note}))',
          f'=IF({target_sum}=0,"{t["targets_unset"]}",IF({off_band}=0,"{t["targets_ok"]}",'
          f'{off_band}&"{t["targets_off"]}"&{layout.RB_FURTHEST.ref()}&" ("&'
          f'TEXT({layout.RB_FURTHEST_GAP.ref()},"+0.0%;-0.0%")&"{t["targets_end"]}"))'),
-        (t["cash"], f'=IF({track}<>"{layout.TRACKED}","{note}",IF({CASH}<0,"{warn}",'
-                    f'IF({CASH_SHARE}>0.3,"{note}","{good}")))',
+        (t["cash"], f'=IF({track}<>"{layout.TRACKED}",{note},IF({CASH}<0,{warn},'
+                    f'IF({CASH_SHARE}>0.3,{note},{good})))',
          f'=IF({track}<>"{layout.TRACKED}","{t["cash_untracked"]}",IF({CASH}<0,"{t["cash_negative"]}",'
          f'"{t["cash_is"]}"&TEXT({CASH},"#,##0")&"{t["cash_share"]}"&TEXT({CASH_SHARE},"0.0%")'
          f'&"{t["is"]}"))'),
-        (t["fx"], f'=IF({usd_avg}=0,"{note}",IF({usdkrw}/{usd_avg}-1<-0.05,"{note}","{good}"))',
+        (t["fx"], f'=IF({usd_avg}=0,{note},IF({usdkrw}/{usd_avg}-1<-0.05,{note},{good}))',
          f'="{t["fx_share"]}"&TEXT({fx_share},"0.0%")&"{t["is"]}"&IF({usd_avg}=0,"",'
          f'"{t["fx_bought"]}"&TEXT({usd_avg},"#,##0.0")&"{t["fx_now"]}"&TEXT({usdkrw},"#,##0.0")'
          f'&"{t["won_open"]}"&TEXT({usdkrw}/{usd_avg}-1,"+0.0%;-0.0%")&"{t["fx_end"]}")'),
-        (t["div"], f'="{note}"',
+        (t["div"], f'={note}',
          f'="{t["div_year"]}"&TEXT({layout.DIV_YTD.ref()},"#,##0")&"{t["div_12"]}"&'
          f'TEXT({layout.DIV_TTM.ref()},"#,##0")&"{t["div_end"]}"'),
-        (t["drawdown"], f'=IF({dd}="","{note}",IF({dd}<-0.1,"{warn}","{good}"))',
+        (t["drawdown"], f'=IF({dd}="",{note},IF({dd}<-0.1,{warn},{good}))',
          f'=IF({dd}="","{t["dd_wait"]}",IF({dd}>=0,"{t["dd_peak"]}","{t["dd_below"]}"&'
          f'TEXT({dd},"0.0%")&"{t["dd_end"]}")&"{t["dd_link"]}")'),
     ]  # fmt: skip
@@ -216,11 +221,11 @@ def _signals(ui: Ui) -> None:
     for i, (label, status, text) in enumerate(signals):
         r = sig.first_row + i
         ui.td(f"B{r}", label, size=9, color=MUTED, bold=True)
-        ui.td(f"C{r}", status, bold=True, align="center")
+        ui.td(f"C{r}", status, shown, bold=True, align="center")
         ui.span(f"D{r}:O{r}", value=text, border=UNDER)
         ui.ws.row_dimensions[r].height = 22
-    for word, color in ((warn, ALERT), (note, ACCENT), (good, GOOD)):
-        rule = style.cell_is("equal", f'"{word}"', Font(color=color, bold=True))
+    for code, color in ((warn, ALERT), (note, ACCENT), (good, GOOD)):
+        rule = style.cell_is("equal", str(code), Font(color=color, bold=True))
         ui.ws.conditional_formatting.add(f"C{sig.first_row}:C{sig.last_row}", rule)
     ui.ws.row_dimensions[sig.last_row + 1].height = 10
 

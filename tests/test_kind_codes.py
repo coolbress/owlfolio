@@ -17,10 +17,16 @@ from owlfolio.sheet.layout import Check, Hist, In, Tx
 from owlfolio.sheet.sheets import lists
 from owlfolio.trades import Kind
 
-#: The words a formula must not compare with: every type's name in every
+#: The words a formula must not compare with: every type's name and old name in each
 #: language, and the old values of the "track cash" switch.
-TYPE_WORDS = sorted({w for words in labels.KIND_ALIASES.values() for w in words})
+TYPE_WORDS = sorted({*labels.KIND_NAMES.values(), *labels_en.KIND_NAMES.values(),
+                     *(w for t in (labels.KIND_OLD_NAMES, labels_en.KIND_OLD_NAMES)
+                       for ws in t.values() for w in ws)})  # fmt: skip
 SWITCH_WORDS = ["예", "아니오"]
+#: The dashboard's verdict words in each language: the cells hold codes 1 to 3.
+VERDICT_WORDS = [
+    t[k] for t in (labels.DASHBOARD, labels_en.DASHBOARD) for k in ("warn", "note", "good")
+]
 
 
 @pytest.fixture(scope="module", params=["blank", "sample"])
@@ -58,16 +64,19 @@ def test_no_formula_contains_a_type_word_or_a_switch_word(workbook: Workbook) ->
         (where, word)
         for where, formula in formulas(workbook)
         if where not in VERDICTS
-        for word in [*TYPE_WORDS, *SWITCH_WORDS]
+        for word in [*TYPE_WORDS, *SWITCH_WORDS, *VERDICT_WORDS]
         if f'"{word}"' in formula
     ]
     assert found == []
 
 
-def alias_table(wb: Workbook) -> list[tuple[str, str]]:
-    """The lists sheet's alias rows as (word, code), empty rows left out."""
+def alias_table(wb: Workbook, lists_sheet: str | None = None) -> list[tuple[str, str]]:
+    """The lists sheet's alias rows as (word, code), empty rows left out; the sheet is
+    found by its Korean name unless another is given."""
     a = layout.KIND_ALIASES
-    rows = wb[sheet_name(a.on)][f"{a.first_col}{a.first_row}:{a.last_col}{a.last_row}"]
+    rows = wb[lists_sheet or sheet_name(a.on)][
+        f"{a.first_col}{a.first_row}:{a.last_col}{a.last_row}"
+    ]
     return [(str(w.value), str(c.value)) for w, c in rows if w.value is not None]
 
 
@@ -80,13 +89,14 @@ def lookup(table: list[tuple[str, str]], typed: str) -> str:
 
 @pytest.mark.parametrize(
     ("typed", "code"),
-    [("매수", "buy"), ("Buy", "buy"), ("  매도 ", "sell"), ("SELL CURRENCY", "fx_sell"),
-     ("환전(원→외화)", "fx_buy"), ("Split", "split"), ("사다", ""), ("", "")],
+    [("매수", "buy"), ("  매도 ", "sell"), ("환전(원→외화)", "fx_buy"), ("분할", "split"),
+     ("Buy", ""), ("SELL CURRENCY", ""), ("사다", ""), ("", "")],
 )  # fmt: skip
-def test_a_type_typed_in_either_language_finds_its_code(
+def test_a_type_typed_in_this_language_finds_its_code_and_another_none(
     workbook: Workbook, typed: str, code: str
 ) -> None:
-    """When "매수" is typed as a trade's type in an English sheet, the trade is a buy."""
+    """A Korean build holds Korean alone (#36, revised 2026-12-03): "Buy" typed in it is
+    an unknown type, which the check column names."""
     assert lookup(alias_table(workbook), typed) == code
 
 
@@ -94,7 +104,7 @@ def test_the_alias_table_holds_every_word_once_names_first(workbook: Workbook) -
     table = alias_table(workbook)
     words = [w.casefold() for w, _ in table]
     assert len(words) == len(set(words))
-    assert {(w, k.value) for k, ws in labels.KIND_ALIASES.items() for w in ws} == set(table)
+    assert {(w, k.value) for k in Kind for w in labels.kind_words(k)} == set(table)
     assert table[: len(Kind)] == [(labels.kind_name(k), k.value) for k in Kind]
 
 
@@ -103,8 +113,11 @@ def test_more_words_than_the_alias_table_holds_stop_the_build(
 ) -> None:
     """A word left out would leave a typed type with no code, so the build stops."""
     room = layout.KIND_ALIASES.rows
-    too_many = {kind: tuple(f"{kind.value} {i}" for i in range(room)) for kind in Kind}
-    monkeypatch.setattr(lists, "KIND_ALIASES", too_many)
+
+    def too_many(kind: Kind) -> tuple[str, ...]:
+        return tuple(f"{kind.value} {i}" for i in range(room))
+
+    monkeypatch.setattr(lists, "kind_words", too_many)
     with pytest.raises(ValueError, match=f"do not fit the alias table's {room} rows"):
         lists.alias_rows()
 
@@ -116,7 +129,7 @@ def test_the_type_column_is_the_code_looked_up_in_the_alias_table(workbook: Work
 
 
 def test_the_type_drop_down_offers_this_language_and_warns(workbook: Workbook) -> None:
-    """Another language's word is kept, with a warning, so it can be calculated."""
+    """A word not on the list is kept, with a warning; the check column names it."""
     first = f"{In.KIND}{layout.TRADE_FIRST_ROW}"
     rules = workbook[sheet_name(Sheet.INPUT)].data_validations.dataValidation
     dv = next(dv for dv in rules if first in dv.sqref)

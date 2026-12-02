@@ -5,11 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from openpyxl.cell import Cell
+from openpyxl.worksheet.worksheet import Worksheet
 
 from old_build import KINDS, built_digest, stored_digest
-from owlfolio.sheet import layout
+from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.context import new_build
-from owlfolio.sheet.labels import REBALANCE, Sheet
+from owlfolio.sheet.labels import DASHBOARD, REBALANCE, Sheet, language
 from owlfolio.sheet.sheets import dashboard
 
 
@@ -35,3 +37,61 @@ def test_the_rebalance_signal_counts_gaps_not_verdict_words() -> None:
     words = (REBALANCE["buy"], REBALANCE["sell"], REBALANCE["keep"])
     assert [s for s in signals if layout.RB_VERDICT.ref() in s] == []
     assert [s for s in signals if any(f'"{w}"' in s for w in words)] == []
+
+
+def verdicts(lang: str) -> Worksheet:
+    """The dashboard of a `lang` build."""
+    with language(lang):
+        ctx = new_build()
+        dashboard.build(ctx)
+        return ctx[Sheet.DASHBOARD]
+
+
+def verdict_cells(ws: Worksheet) -> list[Cell]:
+    sig = layout.SIGNALS
+    return [ws[f"C{r}"] for r in range(sig.first_row, sig.last_row + 1)]
+
+
+def colour_rules(ws: Worksheet) -> list[tuple[str, list[str], str | None]]:
+    sig = f"C{layout.SIGNALS.first_row}:C{layout.SIGNALS.last_row}"
+    return [(rule.operator, list(rule.formula), rule.dxf.font.color.rgb)
+            for cf in ws.conditional_formatting if str(cf.sqref) == sig
+            for rule in cf.rules]  # fmt: skip
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_a_verdict_cell_holds_a_code_its_number_format_shows_as_a_word(lang: str) -> None:
+    """1 is caution, 2 note, 3 good (#36, revised 2026-12-03): the formula writes a
+    number, the format shows this language's word, and no formula holds the word."""
+    ws = verdicts(lang)
+    with language(lang):
+        warn, note, good = DASHBOARD["warn"], DASHBOARD["note"], DASHBOARD["good"]
+    assert [c.number_format for c in verdict_cells(ws)] == [
+        f'[=1]"{warn}";[=2]"{note}";"{good}"'
+    ] * len(verdict_cells(ws))
+    words = {f'"{w}"' for t in (labels.DASHBOARD, labels_en.DASHBOARD)
+             for w in (t["warn"], t["note"], t["good"])}  # fmt: skip
+    assert [c.coordinate for c in verdict_cells(ws) if any(w in str(c.value) for w in words)] == []
+    assert [r for r in colour_rules(ws) if r[0] != "equal"] == []
+    assert sorted(r[1][0] for r in colour_rules(ws)) == ["1", "2", "3"]
+
+
+def test_switching_the_verdict_words_keeps_each_colour() -> None:
+    """A Korean and an English dashboard differ in the verdict cells' format alone: the
+    formulas (once each sheet name is the other language's) and the colour rules are the
+    same, so the words can change and each verdict keeps its colour."""
+    ko, en = verdicts("ko"), verdicts("en")
+
+    def in_english(formula: object) -> str:
+        text = str(formula)
+        for s in Sheet:
+            text = text.replace(f"'{labels.SHEET_NAMES[s]}'!", f"'{labels_en.SHEET_NAMES[s]}'!")
+        return text
+
+    assert [in_english(c.value) for c in verdict_cells(ko)] == [
+        str(c.value) for c in verdict_cells(en)
+    ]
+    assert colour_rules(ko) == colour_rules(en)
+    assert [c.number_format for c in verdict_cells(ko)] != [
+        c.number_format for c in verdict_cells(en)
+    ]
