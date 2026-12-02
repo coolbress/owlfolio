@@ -95,8 +95,12 @@ def _order_choice(ui: Ui) -> None:
     """The one cell a reader changes here: newest or oldest first."""
     ui.cell(f"{Hist.DAY}{ORDER_ROW}", HISTORY["order"], bold=True, color=style.ACCENT,
             align="right")  # fmt: skip
-    ui.cell(ORDER_CELL, ORDER_NAMES[Order.NEWEST], bold=True, bg=style.HEAD, align="center",
-            border=style.BOX)  # fmt: skip
+    if english():  # `Newest first` and its arrow need the next column too (#36)
+        ui.span(f"{ORDER_CELL}:{Hist.KIND}{ORDER_ROW}", value=ORDER_NAMES[Order.NEWEST],
+                bold=True, bg=style.HEAD, align="center", border=style.BOX)  # fmt: skip
+    else:
+        ui.cell(ORDER_CELL, ORDER_NAMES[Order.NEWEST], bold=True, bg=style.HEAD, align="center",
+                border=style.BOX)  # fmt: skip
     choices = DataValidation(type="list", formula1='"' + ",".join(ORDER_NAMES.values()) + '"')
     choices.showErrorMessage = True
     choices.add(ORDER_CELL)

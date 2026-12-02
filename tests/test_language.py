@@ -13,7 +13,9 @@ from pathlib import Path
 
 import pytest
 from openpyxl import Workbook, load_workbook
+from openpyxl.cell import Cell
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet
@@ -114,23 +116,35 @@ def lines_at(text: str, width: float) -> int:
     return lines
 
 
+#: Characters a drop-down's arrow takes beside its choice, on one line.
+ARROW = 6
+
+
+def width_of(ws: Worksheet, c: Cell) -> float:
+    """A cell's width in characters, its merged columns summed."""
+    span = next((m for m in ws.merged_cells.ranges if c.coordinate in m), None)
+    cols = range(span.min_col, span.max_col + 1) if span else [c.column]
+    return sum(ws.column_dimensions[get_column_letter(i)].width for i in cols)
+
+
 def test_every_english_heading_shows_whole(english: Workbook) -> None:
     """No word of a heading is broken across lines, and the row is tall enough for all its
-    lines. Headings written by a formula are not read."""
+    lines; the history's sort choices show on one line beside their arrow. Headings
+    written by a formula are not read."""
     cut = []
     for name, row in HEAD_ROWS.items():
         ws = english[name]
-        merged = {m.min_col: m for m in ws.merged_cells.ranges if m.min_row <= row <= m.max_row}
         for c in ws[row]:
             if not isinstance(c.value, str) or not c.value or c.value.startswith("="):
                 continue
-            span = merged.get(c.column)
-            cols = range(span.min_col, span.max_col + 1) if span else [c.column]
-            width = sum(ws.column_dimensions[get_column_letter(i)].width for i in cols)
+            width, height = width_of(ws, c), ws.row_dimensions[row].height
             longest = max(map(len, c.value.split()))
-            height = ws.row_dimensions[row].height
             if longest + WORD_MARGIN > width or lines_at(c.value, width) * LINE_HEIGHT > height:
                 cut.append((name, c.coordinate, width, height, c.value))
+    ws = english["Trade history"]
+    order = width_of(ws, ws["C3"])
+    cut += [("Trade history", "C3", order, 0, w) for w in labels_en.ORDER_NAMES.values()
+            if len(w) + ARROW > order]  # fmt: skip
     assert cut == []
 
 
