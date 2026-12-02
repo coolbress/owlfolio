@@ -18,7 +18,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.cell_range import CellRange
 from openpyxl.worksheet.worksheet import Worksheet
 
-from owlfolio.sheet import labels, labels_en, layout, style
+from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.workbook import build_workbook
 from test_kind_codes import formulas
@@ -191,26 +191,27 @@ def room_of(ws: Worksheet, c: Cell | MergedCell) -> float:
 
 def test_every_english_label_on_the_report_sheets_shows_whole(english: Workbook) -> None:
     """Each text, or a formula's longest shown string, fits at its font size: unwrapped,
-    with two characters to spare; wrapped, as a heading does. Text in the background's
-    colour (a helper's heading) is not read."""
+    with two characters to spare on each of its lines, and the row tall enough for them;
+    wrapped, as a heading does."""
     cut = []
     for name in REPORTS:
         ws = english[name]
         for c in (c for row in ws.iter_rows() for c in row):
             shown = shown_in(c.value if isinstance(c.value, str) else "")
-            if not shown or (c.font.color and c.font.color.rgb == f"00{style.BG}"):
+            if not shown:
                 continue
             text, scale = max(shown, key=len), (c.font.sz or 10) / 10
+            height = ws.row_dimensions[c.row or 1].height or 15
             if c.alignment.wrap_text:
-                width, height = (
-                    width_of(ws, c) / scale,
-                    (ws.row_dimensions[c.row or 1].height or 15),
-                )
+                width = width_of(ws, c) / scale
                 fits = max(map(len, text.split())) + WORD_MARGIN <= width and (
                     lines_at(text, width) * LINE_HEIGHT * scale <= height
                 )
             else:
-                fits = max(map(len, text.split("\n"))) * scale + 2 <= room_of(ws, c)
+                lines = text.split("\n")
+                fits = max(map(len, lines)) * scale + 2 <= room_of(ws, c) and (
+                    len(lines) == 1 or len(lines) * LINE_HEIGHT * scale <= height
+                )
             if not fits:
                 cut.append((name, c.coordinate, text))
     assert cut == []
