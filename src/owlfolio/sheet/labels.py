@@ -163,6 +163,7 @@ INPUT: dict[str, str] = {
     "unknown_kind": "모르는 구분: 목록에서 고르기",
     "kind_warning": "목록에 없는 구분입니다. 다른 언어의 구분은 그대로 계산되고, 모르는 낱말이면 "
     "확인 칸에 안내가 나옵니다.",
+    "currency_warning": "목록에 없는 통화입니다. 다른 통화도 적을 수 있습니다.",
     "need_date": "날짜 필요",
     "bare_code_end": " 처럼 적기 (코스닥은 KOSDAQ:)",  # after "KRX:" and the six digits typed
     "need_code": "종목코드 필요",

@@ -112,6 +112,9 @@ def test_the_type_drop_down_offers_this_language_and_warns(workbook: Workbook) -
     assert dv.formula1 == '"입금,출금,매수,매도,배당,이자,환전(원→외화),환전(외화→원),분할"'
     assert (dv.showErrorMessage, dv.errorStyle) == (True, "warning")
     assert dv.error == labels.INPUT["kind_warning"]
+    # Any currency may be written (#38): the list suggests, another code is kept.
+    cur = next(dv for dv in rules if f"{In.CUR}{layout.TRADE_FIRST_ROW}" in dv.sqref)
+    assert (cur.errorStyle, cur.error) == ("warning", labels.INPUT["currency_warning"])
 
 
 def test_no_drop_down_reads_another_sheet(workbook: Workbook) -> None:

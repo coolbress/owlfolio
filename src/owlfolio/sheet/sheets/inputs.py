@@ -155,7 +155,7 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     checked(ws, rows(In.QTY, In.RATE), "decimal", "0", INPUT["number_error"])
     # Another language's word for a type is kept and calculated, so it only warns.
     dropdown(ws, rows(In.KIND), written(map(kind_name, Kind)), warn=INPUT["kind_warning"])
-    dropdown(ws, rows(In.CUR), written(CURRENCIES))
+    dropdown(ws, rows(In.CUR), written(CURRENCIES), warn=INPUT["currency_warning"])
     if ctx.sample:
         _sample_trades(ws, ctx)
 

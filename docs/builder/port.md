@@ -118,8 +118,8 @@ its pull request.
   typed type into its code; every column that branches on a type compares
   codes), `입력` (N says when a type is a word no language has, and compares
   codes; the type hints on D:I look the code up through INDIRECT; the type
-  drop-down warns instead of refusing, and both it and the currency drop-down
-  write their lists into the rule, since Google Sheets drops a list rule that
+  and currency drop-downs warn instead of refusing, and both write their
+  lists into the rule, since Google Sheets drops a list rule that
   reads another sheet), `거래 내역` (B6 shows each code as this language's
   name; a row whose type no language has is no longer listed, where it was
   listed with that word), and `통화 계산`, `보유 계산`, `배당`, `성과` and
