@@ -110,7 +110,7 @@ def test_each_column_shows_the_calculation_column_of_its_heading(tmp_path: Path)
     day, kind = calc("A"), calc("C")
     area = layout.KIND_ALIASES  # the type's code shown as its name (#36)
     words, codes = (layout.column_area(area, c) for c in (area.first_col, area.last_col))
-    name = f"XLOOKUP(kinds,{codes},{words},kinds)"
+    name = f"IFNA(XLOOKUP(kinds,{codes},{words}),kinds)"
     shown = ["dates", calc("B"), name, calc("D"), calc("K"), calc("F"), calc("G"), calc("H"),
              calc("P"), calc("T"), calc("J")]  # fmt: skip
     assert f"LET(dates,{day},kinds,{kind}," in text

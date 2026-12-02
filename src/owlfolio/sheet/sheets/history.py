@@ -72,7 +72,7 @@ def _list() -> str:
     aliases = layout.KIND_ALIASES
     words, codes = (layout.column_area(aliases, col) for col in (aliases.first_col,
                                                                   aliases.last_col))  # fmt: skip
-    names = {Tx.DAY: "dates", Tx.KIND: f"XLOOKUP(kinds,{codes},{words},kinds)"}
+    names = {Tx.DAY: "dates", Tx.KIND: f"IFNA(XLOOKUP(kinds,{codes},{words}),kinds)"}
     shown = ",".join(names.get(col) or layout.trades(col) for col in SOURCES)
     # The word in the cell becomes its internal value; anything else reads as newest.
     words = ",".join(f'"{word}","{order}"' for order, word in ORDER_NAMES.items())

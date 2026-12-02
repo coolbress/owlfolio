@@ -147,7 +147,7 @@ def test_the_history_shows_each_code_as_this_languages_name(workbook: Workbook) 
     listed = str(ws[f"{Hist.DAY}{layout.HISTORY_FIRST_ROW}"].value)
     area = layout.KIND_ALIASES
     words, codes = (layout.column_area(area, c) for c in (area.first_col, area.last_col))
-    assert f"XLOOKUP(kinds,{codes},{words},kinds)" in listed
+    assert f"IFNA(XLOOKUP(kinds,{codes},{words}),kinds)" in listed
 
 
 def test_no_formula_compares_with_an_asset_class_word(workbook: Workbook) -> None:
