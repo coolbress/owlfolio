@@ -65,22 +65,22 @@ class Words(Mapping[str, str]):
         return len(self.table())
 
 
-class Heads(Sequence[str]):
-    """A row of headings, in the language being built: the Korean given here, the
-    English from `labels_en`'s tuple of the same name."""
+class Heads[T](Sequence[T]):
+    """A row of headings, or of lines, in the language being built: the Korean given
+    here, the English from `labels_en`'s tuple of the same name."""
 
-    def __init__(self, name: str, korean: tuple[str, ...]) -> None:
+    def __init__(self, name: str, korean: tuple[T, ...]) -> None:
         self.name, self.korean = name, korean
 
-    def table(self) -> tuple[str, ...]:
-        translated: tuple[str, ...] = getattr(en, self.name)
+    def table(self) -> tuple[T, ...]:
+        translated: tuple[T, ...] = getattr(en, self.name)
         return translated if english() else self.korean
 
     @overload
-    def __getitem__(self, i: int) -> str: ...
+    def __getitem__(self, i: int) -> T: ...
     @overload
-    def __getitem__(self, i: slice) -> tuple[str, ...]: ...
-    def __getitem__(self, i: int | slice) -> str | tuple[str, ...]:
+    def __getitem__(self, i: slice) -> tuple[T, ...]: ...
+    def __getitem__(self, i: int | slice) -> T | tuple[T, ...]:
         return self.table()[i]
 
     def __len__(self) -> int:
@@ -88,11 +88,19 @@ class Heads(Sequence[str]):
 
 
 def keys_of(table: Collection[object]) -> set[object]:
-    """A table's keys, its Korean words' for one that follows the language: a row of
-    headings is keyed by position, so the two languages must have as many."""
+    """A table's keys, its Korean words' for one that follows the language: a row is
+    keyed by position, and a row that is itself a tuple by its shape too (the lengths of
+    its tuples, at every depth), so the two languages must lay out the same cells."""
     if isinstance(table, Words | Heads):
         table = table.korean
-    return set(table) if isinstance(table, Mapping) else set(range(len(table)))
+    if isinstance(table, Mapping):
+        return set(table)
+    return {(i, _shape(row)) if isinstance(row, tuple) else i for i, row in enumerate(table)}
+
+
+def _shape(row: object) -> object:
+    """A tuple's lengths at every depth, its other values left out."""
+    return tuple(_shape(cell) for cell in row) if isinstance(row, tuple) else None
 
 
 class Sheet(StrEnum):
@@ -604,7 +612,7 @@ CHECK_HEADS = Heads("CHECK_HEADS", ("항목", "따로 계산한 값", "시트의
 
 
 #: The guide sheet's words. A line is (label, text, muted); a table is (headers, rows).
-GUIDE: dict[str, str] = {
+GUIDE = Words("GUIDE", {
     "bar": "GUIDE  사용법",
     "bar_right": "적는 곳은 입력 시트 하나입니다  ",
     "start": "처음 시작하기",
@@ -614,16 +622,21 @@ GUIDE: dict[str, str] = {
     "stuck": "막힐 때",
     "how": "계산 방식",
     "empty": "비움",  # a cell the type leaves empty, shown muted
-}
-GUIDE_GLANCE: tuple[tuple[str, str, bool], ...] = (
+    "example_note": "종목코드: 미국은 티커만 (AAPL), 다른 시장은 거래소를 붙입니다 (KRX:005930, "
+    "코스닥은 KOSDAQ:). 종목명은 구글 금융에서 가져오며, 바꾸려면 입력 시트 ② 종목 설정에 "
+    "적습니다.",
+    "field_note": "구분을 고르면 적어야 할 빈칸은 밝게, 안 적는 칸은 어둡게 바뀝니다. 빠진 것이 "
+    "있으면 확인 칸에 빨간 글씨로 나옵니다.",
+})  # fmt: skip
+GUIDE_GLANCE = Heads[tuple[str, str, bool]]("GUIDE_GLANCE", (
     ("이 파일은", "증권 계좌에서 한 거래를 한 줄씩 적으면, 지금 얼마를 들고 있고 얼마를 "
      "벌었는지 알아서 계산해 보여 줍니다.", False),
     ("적는 곳", "입력 시트 하나뿐입니다. 파란 글씨 칸만 적습니다. 다른 시트는 보기만 합니다.",
      False),
     ("자동인 것", "주가, 환율, 종목명, 통화, 자산군, 계좌 목록, 평균단가, 손익, 배당 합계, "
      "리밸런싱 계산.", False),
-)  # fmt: skip
-GUIDE_START: tuple[tuple[str, str, bool], ...] = (
+))  # fmt: skip
+GUIDE_START = Heads[tuple[str, str, bool]]("GUIDE_START", (
     ("1", "입력 시트 ① 의 첫 줄에 증권 계좌에 넣은 돈을 적습니다. 구분은 입금, 단가 칸에 금액.",
      False),
     ("2", "산 주식을 한 줄씩 적습니다. 구분은 매수, 종목코드, 수량, 단가. 순서는 "
@@ -636,11 +649,11 @@ GUIDE_START: tuple[tuple[str, str, bool], ...] = (
      "하루 늦게 나올 수 있습니다.", True),
     ("5", "원하면 입력 시트 ② 종목 설정에 종목코드와 목표 비중을, ③ 에 목표 자산과 넣을 금액을 "
      "적습니다. 안 적어도 됩니다.", False),
-)  # fmt: skip
-GUIDE_EXAMPLE_HEADS: tuple[str, ...] = (
+))  # fmt: skip
+GUIDE_EXAMPLE_HEADS = Heads("GUIDE_EXAMPLE_HEADS", (
     "무엇을 했나", "날짜", "계좌", "구분", "종목코드", "통화", "수량", "단가", "수수료·세금",
-)  # fmt: skip
-GUIDE_EXAMPLE_ROWS: tuple[tuple[str, ...], ...] = (
+))  # fmt: skip
+GUIDE_EXAMPLE_ROWS = Heads[tuple[str, ...]]("GUIDE_EXAMPLE_ROWS", (
     ("계좌에 1,000만 원 입금", "2026-01-05", "일반", "입금", "", "", "", "10,000,000", ""),
     ("삼성전자 10주를 71,000원에 삼", "2026-01-06", "일반", "매수", "KRX:005930", "", "10",
      "71,000", "150"),
@@ -651,16 +664,12 @@ GUIDE_EXAMPLE_ROWS: tuple[tuple[str, ...], ...] = (
      "0.12"),
     ("삼성전자 5주를 80,000원에 팖", "2026-05-20", "일반", "매도", "KRX:005930", "", "5",
      "80,000", "920"),
-)  # fmt: skip
-GUIDE_EXAMPLE_NOTE = (
-    "종목코드: 미국은 티커만 (AAPL), 다른 시장은 거래소를 붙입니다 (KRX:005930, 코스닥은 KOSDAQ:). "
-    "종목명은 구글 금융에서 가져오며, 바꾸려면 입력 시트 ② 종목 설정에 적습니다."
-)
-GUIDE_FIELD_HEADS: tuple[str, ...] = (
+))  # fmt: skip
+GUIDE_FIELD_HEADS = Heads("GUIDE_FIELD_HEADS", (
     "구분", "종목코드", "통화", "수량", "단가", "수수료·세금", "거래 환율",
-)  # fmt: skip
+))  # fmt: skip
 #: Per type (or pair of types, joined with ", "), what each input column takes.
-GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
+GUIDE_FIELD_ROWS = Heads[tuple[tuple[Kind, ...], tuple[str, ...]]]("GUIDE_FIELD_ROWS", (
     ((Kind.DEPOSIT, Kind.WITHDRAWAL),
      ("비움", "외화일 때만", "비움", "금액", "비움", "선택")),
     ((Kind.BUY, Kind.SELL),
@@ -672,31 +681,30 @@ GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
     ((Kind.FX_SELL,),
      ("비움", "판 외화", "판 외화 금액", "환율 (원)", "환전 수수료 (원)", "비움")),
     ((Kind.SPLIT,), ("적음", "비움", "늘어난 주식 수", "비움", "비움", "비움")),
-)  # fmt: skip
-GUIDE_FIELD_NOTE = (
-    "구분을 고르면 적어야 할 빈칸은 밝게, 안 적는 칸은 어둡게 바뀝니다. 빠진 것이 있으면 확인 칸에 "
-    "빨간 글씨로 나옵니다."
-)
-GUIDE_SHEETS: tuple[tuple[str, str], ...] = (
-    ("대시보드", "지금 내 자산은 얼마이고, 넣은 돈보다 얼마나 불었나? 오늘은 어땠나?"),
+))  # fmt: skip
+GUIDE_SHEETS = Heads[tuple[str, str]](
+    "GUIDE_SHEETS",
     (
-        "입력",
-        "(적는 곳) ① 거래, ② 종목 설정 (목표 비중, 수동 현재가, 종목명, 자산군), ③ 목표 "
-        "자산과 넣을 금액.",
+        ("대시보드", "지금 내 자산은 얼마이고, 넣은 돈보다 얼마나 불었나? 오늘은 어땠나?"),
+        (
+            "입력",
+            "(적는 곳) ① 거래, ② 종목 설정 (목표 비중, 수동 현재가, 종목명, 자산군), ③ 목표 "
+            "자산과 넣을 금액.",
+        ),
+        (
+            "거래 내역",
+            "거래를 날짜순으로 보면? 최신순과 오래된순을 맨 위에서 고릅니다 (보기 전용, "
+            "적고 고치는 곳은 입력 시트).",
+        ),
+        ("보유종목", "무엇을 얼마나 들고 있고, 종목마다 얼마나 벌고 있나?"),
+        ("통화·환전", "원화 자산과 달러 자산은 각각 얼마인가? 환전은 잘했나?"),
+        ("배당", "배당을 한 해에 얼마 받고, 어느 종목이 몇 월에 주나?"),
+        ("리밸런싱", "목표 비중에 맞추려면 무엇을 얼마나 사고팔아야 하나?"),
+        ("성과", "번 돈은 어디서 왔고, 시장보다 잘했나? 해마다 어땠나?"),
     ),
-    (
-        "거래 내역",
-        "거래를 날짜순으로 보면? 최신순과 오래된순을 맨 위에서 고릅니다 (보기 전용, "
-        "적고 고치는 곳은 입력 시트).",
-    ),
-    ("보유종목", "무엇을 얼마나 들고 있고, 종목마다 얼마나 벌고 있나?"),
-    ("통화·환전", "원화 자산과 달러 자산은 각각 얼마인가? 환전은 잘했나?"),
-    ("배당", "배당을 한 해에 얼마 받고, 어느 종목이 몇 월에 주나?"),
-    ("리밸런싱", "목표 비중에 맞추려면 무엇을 얼마나 사고팔아야 하나?"),
-    ("성과", "번 돈은 어디서 왔고, 시장보다 잘했나? 해마다 어땠나?"),
 )
-GUIDE_STUCK_HEADS: tuple[str, ...] = ("이런 일이 생기면", "이렇게 합니다")
-GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
+GUIDE_STUCK_HEADS = Heads("GUIDE_STUCK_HEADS", ("이런 일이 생기면", "이렇게 합니다"))
+GUIDE_STUCK_ROWS = Heads[tuple[str, str]]("GUIDE_STUCK_ROWS", (
     ("확인 칸에 빨간 글씨가 뜬다", "글씨가 빠진 것을 알려 줍니다. 예: 수량 필요, 금액을 단가 칸에, "
      "보유수량 부족."),
     ("종목의 현재가가 0 이다", "먼저 거래소를 확인합니다 (KRX:, 코스닥은 KOSDAQ:). 구글 금융에 "
@@ -716,8 +724,8 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "서울로 바꿉니다."),
     ("같은 종목이 두 줄로 나온다", "종목코드를 다르게 적은 것입니다 (AAPL 과 NASDAQ:AAPL). 한 "
      "종목은 늘 같은 모양으로 적습니다. 005930 과 KRX:005930 도 서로 다른 종목입니다."),
-)  # fmt: skip
-GUIDE_HOW: tuple[tuple[str, str], ...] = (
+))  # fmt: skip
+GUIDE_HOW = Heads[tuple[str, str]]("GUIDE_HOW", (
     ("평균단가", "이동평균법이고 종목코드별로 계산합니다 (계좌를 나누지 않습니다). 매수 수수료는 "
      "원가에 더합니다."),
     ("실현손익", "판 금액에서 수수료·세금과 평균 원가를 뺀 값입니다."),
@@ -735,7 +743,7 @@ GUIDE_HOW: tuple[tuple[str, str], ...] = (
      "표시에서 열 수 있습니다."),
     ("시간대", "파일을 가져온 직후에는 시간대가 한국이 아닐 수 있습니다. 파일 > 설정 > 시간대를 "
      "서울로 바꿉니다 (자동 기록을 켜면 알아서 바뀝니다)."),
-)  # fmt: skip
+))  # fmt: skip
 
 
 #: The rebalance sheet's own words.

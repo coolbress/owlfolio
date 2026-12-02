@@ -469,6 +469,132 @@ CURRENCY_VIEW_TREND_HEADS: dict[str, str] = {
     "B": "Currency", "C": "Now (KRW)", "D": "vs 3 months ago", "E:N": "Trend",
 }  # fmt: skip
 
+GUIDE: dict[str, str] = {
+    "bar": "GUIDE  How to use",
+    "bar_right": "The Input sheet is the only place you type  ",
+    "start": "Getting started",
+    "example": "How to write it  ·  examples for ① on the Input sheet",
+    "fields": "The cells each type takes",
+    "sheets": "The question each sheet answers",
+    "stuck": "When stuck",
+    "how": "How it calculates",
+    "empty": "Empty",
+    "example_note": "Code: a US ticker alone (AAPL); elsewhere add the exchange (KRX:005930, "
+    "KOSDAQ: for KOSDAQ). Rename a code in Input ②.",
+    "field_note": "Pick a type: the cells to fill turn light, the rest dark. Anything missing "
+    "shows in red in the Check column.",
+}
+GUIDE_GLANCE: tuple[tuple[str, str, bool], ...] = (
+    ("This file", "Write each trade from your brokerage account on one row, and it works out "
+     "what you hold now and what you have made.", False),
+    ("Where to type", "Only the Input sheet, and only its blue cells. The other sheets are for "
+     "reading.", False),
+    ("Automatic", "Prices, rates, names, currencies, asset classes, accounts, average cost, "
+     "gains, dividend totals, rebalancing.", False),
+)  # fmt: skip
+GUIDE_START: tuple[tuple[str, str, bool], ...] = (
+    ("1", "On the first row of ① on the Input sheet, write the money you put in: type Deposit, "
+     "the amount in Price.", False),
+    ("2", "Write each stock you bought on its own row: type Buy, code, quantity, price. Any "
+     "order: rows are calculated by date.", False),
+    ("3", "If you changed won into dollars, pick Buy currency: the dollar amount in Quantity, "
+     "the rate in Price.", False),
+    ("4", "Open the Dashboard sheet. When numbers show, you are done. Prices and rates come from "
+     "Google Finance, up to 20 min late.", False),
+    ("", "Once: set File > Settings > Time zone to (GMT+09:00) Seoul. Otherwise today may show as "
+     "yesterday.", True),
+    ("5", "If you like, write codes and target weights in ② on the Input sheet, and target assets "
+     "and new money in ③. Optional.", False),
+)  # fmt: skip
+GUIDE_EXAMPLE_HEADS: tuple[str, ...] = (
+    "What happened", "Date", "Account", "Type", "Code", "Currency", "Quantity", "Price",
+    "Fees and tax",
+)  # fmt: skip
+GUIDE_EXAMPLE_ROWS: tuple[tuple[str, ...], ...] = (
+    ("Put 10,000,000 KRW in", "2026-01-05", "General", "Deposit", "", "", "", "10,000,000", ""),
+    ("Bought 10 Samsung at 71,000", "2026-01-06", "General", "Buy", "KRX:005930", "", "10",
+     "71,000", "150"),
+    ("Changed 1,000 USD at 1,450", "2026-01-07", "General", "Buy currency", "", "USD", "1,000",
+     "1,450", ""),
+    ("Bought 3 Apple at 228.5 USD", "2026-01-08", "General", "Buy", "AAPL", "", "3", "228.5",
+     "0.1"),
+    ("Apple dividend, tax 0.12", "2026-04-15", "General", "Dividend", "AAPL", "", "",
+     "0.78", "0.12"),
+    ("Sold 5 Samsung at 80,000", "2026-05-20", "General", "Sell", "KRX:005930", "", "5",
+     "80,000", "920"),
+)  # fmt: skip
+GUIDE_FIELD_HEADS: tuple[str, ...] = (
+    "Type", "Code", "Currency", "Quantity", "Price", "Fees and tax", "Trade rate",
+)  # fmt: skip
+GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
+    ((Kind.DEPOSIT, Kind.WITHDRAWAL),
+     ("Empty", "If foreign", "Empty", "Amount", "Empty", "Optional")),
+    ((Kind.BUY, Kind.SELL),
+     ("Required", "Optional", "Shares", "One share", "Fees and tax", "Optional")),
+    ((Kind.DIVIDEND,),
+     ("Required", "Empty", "Empty", "Pre-tax amount", "Tax withheld", "Optional")),
+    ((Kind.INTEREST,), ("Empty", "If foreign", "Empty", "Amount", "Tax withheld", "Optional")),
+    ((Kind.FX_BUY,),
+     ("Empty", "Its currency", "Amount bought", "Rate (KRW)", "Fee (KRW)", "Empty")),
+    ((Kind.FX_SELL,),
+     ("Empty", "Its currency", "Amount sold", "Rate (KRW)", "Fee (KRW)", "Empty")),
+    ((Kind.SPLIT,), ("Required", "Empty", "Shares added", "Empty", "Empty", "Empty")),
+)  # fmt: skip
+GUIDE_SHEETS: tuple[tuple[str, str], ...] = (
+    ("Dashboard", "What are my assets worth, and how much have they grown over the money put in? "
+     "How did today go?"),
+    ("Input", "(where you type) ① trades, ② code settings (target weight, manual price, name, "
+     "asset class), ③ target assets, new money."),
+    ("Trade history", "The trades by date: newest or oldest first, picked at the top (read only; "
+     "type and fix on the Input sheet)."),
+    ("Holdings", "What do I hold, how much, and what is each code making?"),
+    ("Currencies", "How much is in KRW and how much in USD? Did my exchanges go well?"),
+    ("Dividends", "How much do dividends pay a year, and which code pays in which month?"),
+    ("Rebalance", "What to buy or sell, and how much, to reach the target weights?"),
+    ("Performance", "Where did the gain come from, and did I beat the market? How was each year?"),
+)  # fmt: skip
+GUIDE_STUCK_HEADS: tuple[str, ...] = ("If this happens", "Do this")
+GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
+    ("Red text in a Check cell", "It names what is missing, for example a quantity, an amount "
+     "in Price, or too few shares held."),
+    ("A code shows a price of 0", "First check the exchange (KRX:, KOSDAQ: for KOSDAQ). If Google "
+     "Finance does not know the code, give it a manual price in ② on the Input sheet."),
+    ("A name shows wrong", "Write the code in ② on the Input sheet and the name you want in its "
+     "Name cell."),
+    ("An asset class is wrong", "Write the code in ② on the Input sheet and pick its asset class. "
+     "Left empty, it is guessed from the name and currency."),
+    ("Cash shows below zero", "A deposit or an exchange is missing. To follow stocks only, write "
+     "no deposits or exchanges at all."),
+    ("A rate shows 0", "Type a manual rate in ③ on the Input sheet."),
+    ("I added an old trade", "It is recalculated by date. Code settings such as target weights "
+     "stay with the code."),
+    ("Numbers do not change", "Prices and rates are up to 20 min late, and Google Finance "
+     "sometimes gives no value for a while."),
+    ("Today shows as yesterday", "The time zone is not Korea: set File > Settings > Time zone to "
+     "(GMT+09:00) Seoul."),
+    ("One code shows on two rows", "It was written two ways (AAPL and NASDAQ:AAPL): always write "
+     "a code the same way. 005930 and KRX:005930 are different codes too."),
+)  # fmt: skip
+GUIDE_HOW: tuple[tuple[str, str], ...] = (
+    ("Average cost", "Moving average, per code (not per account). Buy fees are added to the "
+     "cost."),
+    ("Realized gain", "What a sale brought, less its fees and tax and its average cost."),
+    ("KRW and USD", "Average cost and price are in the currency of the code; value and gain in "
+     "KRW (FX moves included)."),
+    ("Trade rate", "Left empty, the average rate of the foreign cash held is used; the rate today "
+     "only if no exchange exists."),
+    ("FX gain", "Taken against the average cost when foreign cash is spent or sold for KRW; the "
+     "foreign cash left is valued today."),
+    ("Cash", "With any deposit or exchange, cash is counted too; with none, only stocks are."),
+    ("Colors", "Up is green, down is red. Blue text cells are only on the Input sheet."),
+    ("Limits", "Trade rows have no limit (Input is formatted to 2,000; add rows below). Up to 200 "
+     "codes priced, 500 asset records."),
+    ("Hidden sheets", "Trade calc, Holding calc, Currency calc and Rates and lists calculate. Open "
+     "them from View > Hidden sheets."),
+    ("Time zone", "Right after an import the time zone may not be Korea: set File > Settings > "
+     "Time zone to Seoul."),
+)  # fmt: skip
+
 REBALANCE: dict[str, str] = {
     "bar": "REBALANCE  Rebalance",
     "bar_right": "Targets go in Input ②, new money in ③  ",
