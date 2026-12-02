@@ -9,6 +9,7 @@ pieces that translate it.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -22,7 +23,7 @@ from owlfolio import sample
 from owlfolio.sheet import labels, labels_en
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.workbook import build_workbook
-from owlfolio.trades import Kind
+from owlfolio.trades import Kind, Trade
 from test_kind_codes import formulas
 
 #: The English sheet names, in the workbook's order (the check sheet last, in a sample).
@@ -265,6 +266,40 @@ def test_every_english_label_on_the_report_sheets_shows_whole(english: Workbook)
                 )
             if not fits:
                 cut.append((name, c.coordinate, text))
+    assert cut == []
+
+
+def shown_amount(value: float, number_format: str) -> str:
+    """An amount as its number format shows it: two decimals after `#,##0.00`, none after
+    `#,##0`, with thousands separators."""
+    return f"{abs(value):,.2f}" if ".00" in number_format else f"{abs(value):,.0f}"
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_trade_history_amount_columns_show_the_widest_sample_amount(lang: str) -> None:
+    """The price, fee and won amount columns of the trade history hold the widest amount
+    the samples put in them whole, at the column's number format and font (#84: a
+    deposit of 20,000,000 showed as `20,000,000.`)."""
+    ws = build_workbook(lang=lang)["거래 내역" if lang == "ko" else "Trade history"]
+    amounts: dict[str, Callable[[Trade], float | None]] = {
+        "H": lambda t: t.price,
+        "I": lambda t: t.fee,
+        "J": lambda t: (t.quantity or 1) * (t.price or 0) * (t.rate or 1),
+    }
+    cut = []
+    for col, amount in amounts.items():
+        cell = ws[f"{col}6"]
+        widest = max(
+            (
+                len(shown_amount(v, cell.number_format))
+                for t in (*sample.TRADES, *sample.EDGE_TRADES)
+                if (v := amount(t))
+            ),
+            default=0,
+        )
+        need = widest * (cell.font.sz or 10) / 10 + SPARE
+        if need > ws.column_dimensions[col].width:
+            cut.append((col, widest, ws.column_dimensions[col].width))
     assert cut == []
 
 
