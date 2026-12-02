@@ -8,12 +8,13 @@ pieces that translate it.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
 from openpyxl import Workbook, load_workbook
 
-from owlfolio.sheet import labels, labels_en
+from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.workbook import build_workbook
 from test_kind_codes import formulas
@@ -53,6 +54,27 @@ def test_an_english_build_offers_english_types_and_classes(english: Workbook) ->
         '"Deposit,Withdrawal,Buy,Sell,Dividend,Interest,Buy currency,Sell currency,Split"' in lists
     )
     assert '"Korean stocks,Foreign stocks,ETF,Bonds,Options,Other"' in lists
+
+
+#: The sheets whose words are English so far; each later piece adds its own.
+TRANSLATED = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS)
+HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
+
+
+def test_the_translated_sheets_of_an_english_build_hold_no_korean(english: Workbook) -> None:
+    """Cell values and formulas alike. The alias table keeps every language's type words,
+    so that a type typed in Korean in an English sheet still finds its code."""
+    aliases = layout.KIND_ALIASES
+    kept = {f"{c}{r}" for c in "HI" for r in range(aliases.first_row, aliases.last_row + 1)}
+    found = [
+        (name, c.coordinate, c.value)
+        for name in (labels_en.SHEET_NAMES[s] for s in TRANSLATED)
+        for row in english[name].iter_rows()
+        for c in row
+        if HANGUL.search(str(c.value or ""))
+        and not (name == "Rates and lists" and c.coordinate in kept)
+    ]
+    assert found == []
 
 
 def test_a_korean_build_is_still_korean() -> None:

@@ -29,7 +29,7 @@ from ..labels import (
     INPUT_SETTINGS_HEADS,
     INPUT_TICKER_HEADS,
     INPUT_TRADE_HEADS,
-    MANUAL_FX_SUFFIX,
+    MANUAL_FX,
     AssetClass,
     Sheet,
     class_name,
@@ -295,7 +295,7 @@ def _settings(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, f"{label}{layout.MANUAL_FX.first_row - 1}", INPUT["manual_fx"])
     for i, cur in enumerate(CURRENCIES[1:]):  # won is always 1
         r = layout.MANUAL_FX.first_row + i
-        put(ws, f"{label}{r}", f"{cur}{MANUAL_FX_SUFFIX}")  # the currency sheet looks this up
+        put(ws, f"{label}{r}", f"{cur}{MANUAL_FX['suffix']}")  # the currency sheet looks this up
         put(ws, f"{layout.MANUAL_FX.last_col}{r}", None, F_FX, kind="input")
 
 

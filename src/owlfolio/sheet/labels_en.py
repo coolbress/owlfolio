@@ -38,6 +38,96 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.SPLIT: "Split",
 }
 
+#: The input sheet's manual-rate labels end with this ("USD manual rate"); the currency
+#: calculation looks the rate up by it.
+MANUAL_FX: dict[str, str] = {"suffix": " manual rate"}
+
+HOLDINGS_CALC: dict[str, str] = {
+    "title": "Holding calc",
+    "sub": "Works out the quantity, cost and value of each code. Nothing here is edited.",
+}
+TRADES_CALC: dict[str, str] = {
+    "title": "Trade calc",
+    "sub": "Takes the trades from the input sheet and works them out. Nothing here is edited. "
+    "One formula in row 5 fills each whole column.",
+    "unknown_code": "Unknown code",
+}
+TRADES_CALC_HEADS: dict[str, str] = {
+    "A": "Date", "B": "Account", "C": "Type", "D": "Code", "E": "Currency\n(typed)",
+    "F": "Quantity", "G": "Price", "H": "Fees and tax", "I": "Trade rate\n(typed)",
+    "J": "Note", "K": "Name", "L": "Currency", "M": "Rate used", "N": "Amount",
+    "O": "Settled", "P": "Settled\n(KRW)", "Q": "Cash change",
+    "R": "KRW cash change\n(exchange)", "S": "Realized gain", "T": "Realized gain\n(KRW)",
+    "U": "Dividends and interest\n(KRW)", "V": "Realized FX gain\n(KRW)",
+    "W": "Money in or out\n(KRW)", "X": "Held\n(after)", "Y": "Cost\n(after)",
+    "Z": "Cost\n(KRW, after)", "AA": "Month", "AB": "Order\n(date, row)",
+    "AC": "FX balance\n(before)", "AD": "FX balance\n(after)", "AE": "FX cost\n(KRW, after)",
+    "AM": "Tax withheld\n(KRW)", "AN": "Month (number)", "AO": "Date\nfor returns",
+    "AQ": "Year", "AR": "FX cost added", "AS": "FX ratio log", "AT": "FX all spent",
+    "AU": "FX log sum", "AV": "FX round", "AW": "FX weighted cost",
+    "AX": "FX cost\n(KRW, before)", "AY": "Quantity change", "AZ": "Held\n(before)",
+    "BA": "Ratio kept", "BB": "Ratio log", "BC": "All sold", "BD": "Log sum", "BE": "Round",
+    "BF": "Weighted cost", "BG": "Weighted cost\n(KRW)", "BH": "Cost\n(before)",
+    "BI": "Cost\n(KRW, before)", "BJ": "Cost change", "BK": "Cost change\n(KRW)",
+    "BL": "FX cost change\n(KRW)",
+}  # fmt: skip
+HOLDINGS_CALC_HEADS: dict[str, str] = {
+    "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",
+    "F": "Quantity", "G": "Average price", "H": "Price", "I": "Today", "J": "52-week position",
+    "K": "Cost", "L": "Value", "M": "Gain", "N": "Return", "O": "Rate", "P": "Cost\n(KRW)",
+    "Q": "Value\n(KRW)", "R": "Gain\n(KRW)", "S": "Return\n(KRW)", "T": "Value\n(USD)",
+    "U": "Weight", "W": "Today\n(KRW)", "X": "Realized gain\n(KRW)", "Y": "Dividends\n(KRW)",
+    "Z": "Total gain\n(KRW)", "AB": "Value\nrank", "AC": "52-week low", "AD": "52-week high",
+    "AE": "Quote code", "AF": "Live price", "AG": "Saved price\n(script)",
+    "AH": "Saved on\n(script)", "AI": "Saved code\n(script)", "AJ": "Saved price\nin use",
+    "AL": "Dividends\nlast 12 months", "AM": "Dividend rank", "AN": "Total gain rank",
+    "AO": "Held order", "AP": "Sold-out order", "AQ": "Google Finance\nname",
+    "AR": "Google Finance\ncurrency", "AS": "Name written", "AT": "Class written",
+    "AU": "Currency written", "AV": "Settings\nrow", "AW": "Target weight", "BA": "Row number",
+}  # fmt: skip
+CURRENCY_CALC: dict[str, str] = {
+    "title": "Currency calc",
+    "sub": "Adds up stocks and cash per currency and values them in KRW and USD. "
+    "Nothing here is edited.",
+    "total": "Total",
+}
+CURRENCY_CALC_HEADS: dict[str, str] = {
+    "A": "Currency", "B": "Stocks", "C": "Cash", "D": "Total", "E": "Rate (KRW)",
+    "F": "Value in KRW", "G": "Value in USD", "H": "Weight", "J": "Cash\nFX gain",
+    "L": "KRW assets", "M": "Foreign assets", "N": "Foreign bought", "O": "KRW spent",
+    "P": "Average buy rate", "Q": "Foreign sold", "R": "KRW received",
+    "S": "Average sell rate", "T": "Realized FX gain", "U": "Rate now",
+    "V": "Now vs\nbuy rate", "W": "Live rate", "X": "Saved rate\n(script)",
+    "Y": "Saved currency\n(script)",
+}  # fmt: skip
+LISTS: dict[str, str] = {
+    "title": "Rates and lists",
+    "sub": "Values the other sheets share. Nothing here is edited.",
+    "h_currency": "Currency\n(drop-down)",
+    "h_account": "Account\n(from trades)",
+    "h_kind": "Type\n(any language)",
+    "h_code": "Code",
+    "h_class": "Asset class\n(from holdings)",
+    "h_option": "Chart option",
+    "h_value": "Value",
+    "h_rank": "Rank",
+    "h_rank_row": "Holding calc\nrow",
+    "h_month": "Month",
+    "h_in": "Money in",
+    "h_realized": "Realized gain",
+    "h_income": "Dividends and interest",
+    "track_cash": "Track cash",
+    "total": "Total assets (KRW)",
+    "net_in": "Money in (net deposits, KRW)",
+    "xirr": "Annualized return (XIRR)",
+    "sp500": "S&P 500, same period",
+    "kospi": "KOSPI, same period",
+    "from_peak": "From peak (records)",
+    "first_day": "First trade",
+    "twr": "Time-weighted return (records)",
+    "max_drawdown": "Max drawdown (records)",
+}
+
 #: "Korean stocks" while the base currency is the won; #38 renames it with the base.
 ASSET_CLASSES: dict[str, str] = {
     "home_stocks": "Korean stocks",

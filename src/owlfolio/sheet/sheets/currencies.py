@@ -10,7 +10,7 @@ from __future__ import annotations
 from ...trades import Kind
 from .. import layout
 from ..context import Build
-from ..labels import CURRENCY_CALC, CURRENCY_CALC_HEADS, MANUAL_FX_SUFFIX, Sheet
+from ..labels import CURRENCY_CALC, CURRENCY_CALC_HEADS, MANUAL_FX, Sheet
 from ..layout import Cur, Hold, Tx
 from ..refs import down
 from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, F_USD, heads, paint, put, put_arr, title
@@ -80,7 +80,7 @@ def build(ctx: Build) -> None:
     live, saved, saved_code = layout.CURRENCY_LIVE, Cur.SAVED, Cur.SAVED_CODE
     for r in range(FIRST, FIRST + layout.CURRENCY_SLOTS):
         a = f"${Cur.CODE}{r}"
-        manual = f'IFERROR(VLOOKUP({a}&"{MANUAL_FX_SUFFIX}",{manual_table},2,FALSE),"")'
+        manual = f'IFERROR(VLOOKUP({a}&"{MANUAL_FX["suffix"]}",{manual_table},2,FALSE),"")'
         put(
             ws,
             f"{live}{r}",
