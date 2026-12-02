@@ -127,7 +127,7 @@ def test_no_drop_down_reads_another_sheet(workbook: Workbook) -> None:
 def test_a_word_no_language_has_is_named_in_the_check_column(workbook: Workbook) -> None:
     ws = workbook[sheet_name(Sheet.INPUT)]
     message = str(ws[f"{Check.MESSAGE}{layout.TRADE_FIRST_ROW - 1}"].value)
-    kind = f"${In.KIND}${layout.TRADE_FIRST_ROW}:${In.KIND}${layout.TRADE_LAST_ROW}"
+    kind = "$C$5:INDEX($C:$C,ROWS($C:$C))"  # the type column, to the sheet's end
     code = f'IFERROR(VLOOKUP(TRIM({kind}),{layout.KIND_ALIASES.ref()},2,FALSE),"")'
     assert f"LET(kc,{code}," in message
     assert f'IF(kc="","{labels.INPUT["unknown_kind"]}",' in message

@@ -13,7 +13,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Literal
 
-from openpyxl.styles import Alignment, Font
+from openpyxl.styles import Alignment, Border, Font
 from openpyxl.utils import column_index_from_string
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
@@ -36,7 +36,7 @@ from ..labels import (
     sheet_name,
 )  # fmt: skip
 from ..layout import Check, Found, Hold, In, Set, Tx
-from ..refs import any_of, arr, normal_code, sheet, text
+from ..refs import any_of, arr, down, normal_code, sheet, text
 from ..style import ALERT, F_FX, F_KRW, F_LOCAL, F_QTY, INPUT_FG, put
 
 FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
@@ -49,6 +49,11 @@ FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.PRICE: F_LOCAL,
            In.FEE: F_LOCAL, In.RATE: F_FX}  # fmt: skip
 CHECK_FORMATS = ((Check.NAME, None), (Check.NET_KRW, F_KRW),
                  (Check.REALIZED_KRW, '+#,##0;-#,##0;"-"'), (Check.MESSAGE, None))  # fmt: skip
+
+
+#: The spacer column between the check and the ticker table. Its last-trade-row cell holds
+#: one value drawn in the ground's own colour, so an import keeps every styled row above it.
+ANCHOR = "O"
 
 
 def k(kind: Kind) -> str:
@@ -70,8 +75,8 @@ def rows(col: str, last_col: str | None = None) -> str:
 
 
 def box(col: str) -> str:
-    """This sheet's column over the styled trade rows."""
-    return f"${col}${FIRST}:${col}${LAST}"
+    """This sheet's column from the first trade row to its end, so added rows are read too."""
+    return down(col, FIRST)
 
 
 def rows_on(on: Sheet, col: str, first: int, last: int) -> str:
@@ -128,7 +133,10 @@ def _check_message() -> str:
     cash = any_of(kc, *(k(x) for x in (Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.DIVIDEND,
                                        Kind.INTEREST)))  # fmt: skip
     fx = any_of(kc, k(Kind.FX_BUY), k(Kind.FX_SELL))
-    held = rows_on(Sheet.TRADES, Tx.HELD, FIRST, LAST)
+    # The calculation sheet may be shorter than this one once rows are added here, and
+    # arrays of different heights do not combine: its value is looked up by row instead.
+    held_col = layout.column(Sheet.TRADES, Tx.HELD, FIRST)
+    held = f'XLOOKUP(ROW({kind}),ROW({held_col}),{held_col},"")'
     typed = f"TRIM({code})"
     return (
         f"=ARRAYFORMULA(LET({kc},{layout.kind_code(kind)},"
@@ -148,8 +156,11 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, f"{Check.NAME}3", INPUT["check"])
     style.header(ws, 4, 1, INPUT_TRADE_HEADS, height=56)
     _trade_cells(ws)
-    styled = INPUT["rows_note"].format(rows=f"{layout.TRADE_ROWS:,}")
-    style.note(ws, f"{In.DAY}{LAST + 1}", styled, bold=False)
+    anchor = put(ws, f"{ANCHOR}{LAST}", ".", color=style.BG, border=Border())
+    anchor.fill = style.fill(style.BG)
+    # Not under the last row: a row added at the bottom takes that row's look and rules,
+    # so nothing else may sit there.
+    style.note(ws, f"{In.CODE}3", INPUT["rows_note"].format(last=f"{LAST:,}"), bold=False)
     _type_hints(ws)
     checked(ws, rows(In.DAY), "date", "36526", INPUT["date_error"])
     checked(ws, rows(In.QTY, In.RATE), "decimal", "0", INPUT["number_error"])
@@ -171,11 +182,12 @@ def _trade_cells(ws: Worksheet) -> None:
         for col, fmt in CHECK_FORMATS:
             message = col == Check.MESSAGE
             put(ws, f"{col}{r}", None, fmt, color=ALERT if message else None, bold=message)
-    code, kind = box(In.CODE), box(In.KIND)
-    for col, when, source in ((Check.NAME, code, Tx.NAME), (Check.NET_KRW, kind, Tx.NET_KRW),
-                              (Check.REALIZED_KRW, kind, Tx.REALIZED_KRW)):  # fmt: skip
-        tx = rows_on(Sheet.TRADES, source, FIRST, LAST)
-        headed(ws, col, arr(f'IF({when}="",,{tx})'))
+    # Each reads the calculation sheet only: its code and type are blank for a row that
+    # is not a trade yet, so no array of this sheet's height meets one of that sheet's.
+    for col, when, source in ((Check.NAME, Tx.CODE, Tx.NAME), (Check.NET_KRW, Tx.KIND, Tx.NET_KRW),
+                              (Check.REALIZED_KRW, Tx.KIND, Tx.REALIZED_KRW)):  # fmt: skip
+        on, tx = (layout.column(Sheet.TRADES, c, FIRST) for c in (when, source))
+        headed(ws, col, arr(f'IF({on}="",,{tx})'))
     headed(ws, Check.MESSAGE, _check_message())
     style.updown(ws, f"{Check.REALIZED_KRW}{FIRST}:{Check.REALIZED_KRW}{LAST}")
 
@@ -289,11 +301,11 @@ def _settings(ws: Worksheet, ctx: Build) -> None:
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.INPUT]
     edge = column_index_from_string(layout.MANUAL_FX.last_col)  # the last column in use
-    style.paint(ws, LAST + 1, edge + 1)
+    style.paint(ws, LAST, edge + 1)
     style.title(ws, INPUT["title"], INPUT["sub"])
     _trades(ws, ctx)
     _tickers(ws, ctx)
     _settings(ws, ctx)
     style.widths(ws, WIDTHS)
     ws.freeze_panes = f"{In.DAY}{FIRST}"
-    style.trim_right(ws, edge, LAST + 1)  # rows below stay open for more trades
+    style.trim_right(ws, edge, LAST)  # rows below stay open for more trades
