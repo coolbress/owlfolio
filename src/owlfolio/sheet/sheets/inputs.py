@@ -23,7 +23,6 @@ from ...trades import Kind
 from .. import layout, style
 from ..context import Build
 from ..labels import (
-    ASSET_CLASSES,
     CURRENCIES,
     INPUT,
     INPUT_FOUND_HEADS,
@@ -31,7 +30,9 @@ from ..labels import (
     INPUT_TICKER_HEADS,
     INPUT_TRADE_HEADS,
     MANUAL_FX_SUFFIX,
+    AssetClass,
     Sheet,
+    class_name,
     kind_name,
     sheet_name,
 )  # fmt: skip
@@ -244,7 +245,7 @@ def _tickers(ws: Worksheet, ctx: Build) -> None:
             put(ws, f"{col}{r}", None, SETTING_FORMATS.get(col), kind="input", align=centre)
         put(ws, f"{Set.CHECK}{r}", None, color=ALERT, bold=True)
     classes = f"{Set.CLASS}{FIRST}:{Set.CLASS}{TICKER_LAST}"
-    dropdown(ws, classes, written(ASSET_CLASSES), strict=False)
+    dropdown(ws, classes, written(map(class_name, AssetClass)), strict=False)
     headed(ws, Set.CHECK, _setting_check())
     if ctx.sample:
         for i, setting in enumerate(ctx.example.settings):

@@ -10,6 +10,7 @@ from .. import layout, style
 from ..context import Build
 from ..labels import HOLDINGS_VIEW, HOLDINGS_VIEW_CLOSED_HEADS, HOLDINGS_VIEW_HEADS, Sheet
 from ..layout import Hold, Tx
+from ..refs import Later
 from ..style import ACCENT, BG, F_KRW, F_LOCAL, F_QTY, MUTED, UNDER, updown
 from ..ui import Ui
 
@@ -18,7 +19,8 @@ tc, hc = layout.trades, layout.holdings
 SIGNED = '+#,##0;-#,##0;"-"'
 SIGNED_PCT = '+0.0%;-0.0%;"-"'
 SIGNED_0 = "+#,##0;-#,##0;0"
-STOCK, COST = f"SUM({hc(Hold.VALUE_KRW)})", f"SUM({hc(Hold.COST_KRW)})"
+STOCK = Later(lambda: f"SUM({hc(Hold.VALUE_KRW)})")
+COST = Later(lambda: f"SUM({hc(Hold.COST_KRW)})")
 HELPER = "P"  # each row's holdings-sheet row, black on black (not hidden)
 
 

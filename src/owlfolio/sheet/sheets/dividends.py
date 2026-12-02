@@ -7,6 +7,8 @@ paid most, month by month over the last twelve months.
 
 from __future__ import annotations
 
+from functools import partial
+
 from openpyxl.utils import get_column_letter as col_of
 
 from ...trades import Kind
@@ -14,6 +16,7 @@ from .. import layout, style
 from ..context import Build
 from ..labels import DIVIDENDS, Sheet
 from ..layout import Hold, Tx
+from ..refs import Later
 from ..style import ACCENT, BG, F_KRW, MUTED, TEXT, UNDER, updown
 from ..ui import Ui
 
@@ -24,7 +27,7 @@ HEAT_ZERO = '#,##0;-#,##0;"·"'
 PCT2 = '0.00%;-0.00%;"-"'
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 MONTH_COLS = [col_of(2 + m) for m in range(1, 13)]  # C to N
-INCOME, DAY, KIND, CODE = tc(Tx.INCOME_KRW), tc(Tx.DAY), tc(Tx.KIND), tc(Tx.CODE)
+INCOME, DAY, KIND, CODE = (Later(partial(tc, c)) for c in (Tx.INCOME_KRW, Tx.DAY, Tx.KIND, Tx.CODE))
 DIV, INT = Kind.DIVIDEND.value, Kind.INTEREST.value  # codes, as the trades sheet holds them
 
 

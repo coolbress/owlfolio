@@ -26,7 +26,7 @@ OLD = ("FF433D", "4C8DFF", "9E1F1B", "4D1513", "1747A6", "112A5C")
 @pytest.fixture(scope="module", params=KINDS)
 def wb(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Workbook:
     path: Path = tmp_path_factory.mktemp("colours") / f"{request.param}.xlsx"
-    build_workbook(sample=request.param == "sample").save(path)
+    build_workbook(lang="ko", sample=request.param == "sample").save(path)
     return load_workbook(path)
 
 

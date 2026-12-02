@@ -1,6 +1,6 @@
 """The build command as a person runs it, in its own process (the third agreed seam):
 
-    python -m owlfolio build --out PATH [--sample | --edge-sample]
+    python -m owlfolio build --lang {ko,en} --out PATH [--sample | --edge-sample]
 
 It writes the template to PATH, prints the path on stdout and logs one JSON
 line on stderr; its log matches `tests/entry_point.expected` (the time left
@@ -34,6 +34,9 @@ EXPECTED = Path(__file__).with_name("entry_point.expected")
 #: What `python -m` runs, and the name argparse prints.
 PACKAGE = "owlfolio"
 
+#: The build command in Korean; the language must be written (#36).
+KO = ("build", "--lang", "ko")
+
 #: Fields that change from run to run, left out of the comparison.
 VARYING = ("time", "out")
 
@@ -61,7 +64,7 @@ def steady(record: dict[str, Any]) -> str:
 
 def test_build_writes_the_blank_template(tmp_path: Path) -> None:
     out = tmp_path / "blank.xlsx"
-    done = run("build", "--out", str(out))
+    done = run(*KO, "--out", str(out))
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     assert done.stdout == f"{out}\n"
     titles = load_workbook(out).sheetnames
@@ -72,7 +75,7 @@ def test_build_writes_the_blank_template(tmp_path: Path) -> None:
 def test_build_with_sample_ends_the_visible_sheets_with_the_check_sheet(tmp_path: Path) -> None:
     """What should happen: with --sample, the last sheet is the check sheet."""
     out = tmp_path / "sample.xlsx"
-    done = run("build", "--out", str(out), "--sample")
+    done = run(*KO, "--out", str(out), "--sample")
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     wb = load_workbook(out)
     visible = [ws.title for ws in wb.worksheets if ws.sheet_state == "visible"]
@@ -89,7 +92,7 @@ def test_build_with_shuffle_writes_the_sample_trades_in_another_order(tmp_path: 
     """The same rows, shuffled with a fixed seed: the same seed, the same order."""
     written, first, again = (tmp_path / f"{n}.xlsx" for n in ("written", "first", "again"))
     for out, extra in ((written, ()), (first, ("--shuffle", "3")), (again, ("--shuffle", "3"))):
-        done = run("build", "--out", str(out), "--sample", *extra)
+        done = run(*KO, "--out", str(out), "--sample", *extra)
         assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     assert _days(first) != _days(written)
     assert sorted(_days(first)) == sorted(_days(written))  # type: ignore[type-var]
@@ -100,12 +103,12 @@ def test_build_with_shuffle_writes_the_sample_trades_in_another_order(tmp_path: 
 def test_shuffle_without_sample_is_refused(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    done = run("build", "--out", str(tmp_path / "x.xlsx"), "--shuffle", "3")
+    done = run(*KO, "--out", str(tmp_path / "x.xlsx"), "--shuffle", "3")
     assert done.returncode == 2
     assert "--shuffle needs --sample" in done.stderr
     # The same in this process, so coverage sees the line that refuses it.
     with pytest.raises(SystemExit) as stopped:
-        main(["build", "--out", str(tmp_path / "x.xlsx"), "--shuffle", "3"])
+        main([*KO, "--out", str(tmp_path / "x.xlsx"), "--shuffle", "3"])
     assert stopped.value.code == 2
     assert "--shuffle needs --sample" in capsys.readouterr().err
     assert not (tmp_path / "x.xlsx").exists()
@@ -116,7 +119,7 @@ def test_build_with_edge_sample_writes_the_second_sample_and_its_check_sheet(
 ) -> None:
     """What should happen: the new option writes a build whose check sheet reads it."""
     out = tmp_path / "edge.xlsx"
-    done = run("build", "--out", str(out), "--edge-sample")
+    done = run(*KO, "--out", str(out), "--edge-sample")
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     assert done.stdout == f"{out}\n"
     assert [(r["message"], r["sample"], r["sheets"]) for r in records(done)] == [
@@ -126,7 +129,7 @@ def test_build_with_edge_sample_writes_the_second_sample_and_its_check_sheet(
     assert wb["입력"]["D10"].value == "005930"
     assert "모두 일치 (25개)" in str(wb["검증"]["A2"].value)
     # The same in this process, so coverage sees `__main__`'s lines.
-    main(["build", "--out", str(tmp_path / "again.xlsx"), "--edge-sample"])
+    main([*KO, "--out", str(tmp_path / "again.xlsx"), "--edge-sample"])
     assert load_workbook(tmp_path / "again.xlsx")["입력"]["D10"].value == "005930"
 
 
@@ -143,14 +146,14 @@ def test_edge_sample_takes_neither_sample_nor_shuffle(
 ) -> None:
     out = tmp_path / "x.xlsx"
     with pytest.raises(SystemExit) as stopped:
-        main(["build", "--out", str(out), "--edge-sample", *extra])
+        main([*KO, "--out", str(out), "--edge-sample", *extra])
     assert stopped.value.code == 2
     assert why in capsys.readouterr().err
     assert not out.exists()
 
 
 def test_what_the_command_logs_matches_the_stored_output(tmp_path: Path) -> None:
-    done = run("build", "--out", str(tmp_path / "blank.xlsx"))
+    done = run(*KO, "--out", str(tmp_path / "blank.xlsx"))
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     actual = [steady(r) for r in records(done)]
     expected = EXPECTED.read_text(encoding="utf-8").splitlines()
@@ -168,11 +171,11 @@ def test_main_in_process_builds_and_reports_a_path_it_cannot_write(
 ) -> None:
     """The same command run in this process, so coverage sees `__main__`'s lines."""
     out = tmp_path / "sample.xlsx"
-    main(["build", "--out", str(out), "--sample"])
+    main([*KO, "--out", str(out), "--sample"])
     assert capsys.readouterr().out == f"{out}\n"
     assert len(load_workbook(out).sheetnames) == 14
     with pytest.raises(SystemExit) as stopped:
-        main(["build", "--out", str(tmp_path / "missing" / "x.xlsx")])
+        main([*KO, "--out", str(tmp_path / "missing" / "x.xlsx")])
     assert stopped.value.code == 1
     assert [p.name for p in tmp_path.iterdir()] == ["sample.xlsx"]
 
@@ -196,7 +199,7 @@ def test_version_prints_the_installed_version() -> None:
 
 def test_a_path_that_cannot_be_written_exits_1_with_one_logged_line(tmp_path: Path) -> None:
     out = tmp_path / "no-such-folder" / "x.xlsx"
-    done = run("build", "--out", str(out))
+    done = run(*KO, "--out", str(out))
     assert done.returncode == 1
     assert done.stdout == ""
     assert "Traceback" not in done.stderr
@@ -208,17 +211,34 @@ def test_a_path_that_cannot_be_written_exits_1_with_one_logged_line(tmp_path: Pa
 def test_rebuilding_over_an_existing_file_replaces_it_whole(tmp_path: Path) -> None:
     out = tmp_path / "template.xlsx"
     out.write_text("an older file")
-    done = run("build", "--out", str(out))
+    done = run(*KO, "--out", str(out))
     assert done.returncode == 0, done.stderr
     assert len(load_workbook(out).sheetnames) == 13
     assert [p.name for p in tmp_path.iterdir()] == ["template.xlsx"]  # no temporary file left
 
 
 def test_build_without_out_exits_2_with_the_usage_on_stderr() -> None:
-    done = run("build")
+    done = run(*KO)
     assert done.returncode == 2
     assert done.stdout == ""
     assert "--out" in done.stderr
+
+
+def test_build_without_lang_exits_2_naming_both_languages(tmp_path: Path) -> None:
+    """#36: no default language, so no template is built in a language nobody chose."""
+    out = tmp_path / "x.xlsx"
+    done = run("build", "--out", str(out))
+    assert done.returncode == 2
+    assert "--lang {ko,en}" in done.stderr
+    assert not out.exists()
+
+
+def test_build_in_english_names_the_sheets_in_english(tmp_path: Path) -> None:
+    out = tmp_path / "en.xlsx"
+    done = run("build", "--lang", "en", "--out", str(out))
+    assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
+    assert [r["lang"] for r in records(done)] == ["en"]
+    assert load_workbook(out).sheetnames[:2] == ["Dashboard", "Input"]
 
 
 def test_a_wrong_option_exits_2_with_the_usage_on_stderr() -> None:

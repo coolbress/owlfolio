@@ -8,6 +8,7 @@ from openpyxl import Workbook
 
 from .context import Build, new_build
 from .finalize import finalize
+from .labels import language
 from .sheets import (
     check,
     currencies,
@@ -35,15 +36,17 @@ SHEETS: tuple[Callable[[Build], None], ...] = (
 
 
 def build_workbook(
-    *, sample: bool = False, shuffle: int | None = None, edge: bool = False
+    *, lang: str, sample: bool = False, shuffle: int | None = None, edge: bool = False
 ) -> Workbook:
-    """The blank template, or with `sample` the example trades and the check sheet.
+    """The blank template in `lang` ("ko" or "en"), or with `sample` the example trades
+    and the check sheet.
 
     With `shuffle`, the example trades are written in an order shuffled with
     that seed. With `edge`, the second sample's trades and its check sheet.
     """
-    ctx = new_build(sample=sample, shuffle=shuffle, edge=edge)
-    for build in SHEETS:
-        build(ctx)
-    finalize(ctx)
+    with language(lang):
+        ctx = new_build(sample=sample, shuffle=shuffle, edge=edge)
+        for build in SHEETS:
+            build(ctx)
+        finalize(ctx)
     return ctx.wb

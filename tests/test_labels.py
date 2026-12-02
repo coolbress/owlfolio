@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from owlfolio.sheet import labels
+from owlfolio.sheet import labels, labels_en
 from owlfolio.sheet.labels import Sheet
 from owlfolio.trades import Kind
+
+ENGLISH = [name for name in vars(labels_en) if name.isupper()]
 
 
 def test_every_sheet_and_kind_has_one_distinct_name() -> None:
@@ -32,8 +34,8 @@ def test_no_label_contains_a_quote() -> None:
     words = [
         *labels.SHEET_NAMES.values(),
         *labels.KIND_NAMES.values(),
-        *labels.ASSET_CLASSES,
-        *labels.KIND_NAMES_EN.values(),
+        *labels.ASSET_CLASSES.values(),
+        *(w for name in ENGLISH for w in getattr(labels_en, name).values()),
         *labels.ORDER_NAMES.values(),
     ]
     assert not [w for w in words if "'" in w or '"' in w]

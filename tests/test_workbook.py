@@ -32,7 +32,7 @@ def built(
 ) -> tuple[str, Workbook]:
     kind = str(request.param)
     path = tmp_path_factory.mktemp(kind) / f"{kind}.xlsx"
-    build_workbook(sample=kind == "sample").save(path)
+    build_workbook(lang="ko", sample=kind == "sample").save(path)
     return kind, load_workbook(path)
 
 

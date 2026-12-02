@@ -1,16 +1,46 @@
 """Every user-visible string the sheets share, keyed by an internal id.
 
-Still Korean only. The sheet modules look words up here instead of writing
-them inline, so a language later changes this table, not the sheets. Strings
-that only one sheet writes (its notes and headings) join this table with that
-sheet's module.
+The Korean words; `labels_en` holds the English ones with the same keys, and a
+build reads the language it was asked for (`language`). The sheet modules look
+words up here instead of writing them inline, so a language changes these
+tables, not the sheets.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from enum import StrEnum
 
 from ..trades import Kind
+from . import labels_en as en
+
+#: The languages a template is built in. A build names one; there is no default (#36).
+LANGS = ("ko", "en")
+#: The language being built; Korean for a sheet module run alone, as the tests do.
+_lang: ContextVar[str] = ContextVar("lang", default="ko")
+
+
+@contextmanager
+def language(lang: str) -> Iterator[None]:
+    """Build in `lang` inside this block, after checking that its tables are whole."""
+    if lang not in LANGS:
+        msg = f"unknown language {lang!r}: use {' or '.join(LANGS)}"
+        raise ValueError(msg)
+    for name in (n for n in vars(en) if n.isupper()):
+        if set(getattr(en, name)) != set(globals().get(name, ())):
+            msg = f"labels_en.{name} has not the same keys as labels.{name}"
+            raise ValueError(msg)
+    token = _lang.set(lang)
+    try:
+        yield
+    finally:
+        _lang.reset(token)
+
+
+def english() -> bool:
+    return _lang.get() == "en"
 
 
 class Sheet(StrEnum):
@@ -60,18 +90,6 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.FX_SELL: "환전(외화→원)",
     Kind.SPLIT: "분할",
 }
-#: The English names, read by the alias table until the English build's own table (#36).
-KIND_NAMES_EN: dict[Kind, str] = {
-    Kind.DEPOSIT: "Deposit",
-    Kind.WITHDRAWAL: "Withdrawal",
-    Kind.BUY: "Buy",
-    Kind.SELL: "Sell",
-    Kind.DIVIDEND: "Dividend",
-    Kind.INTEREST: "Interest",
-    Kind.FX_BUY: "Buy currency",
-    Kind.FX_SELL: "Sell currency",
-    Kind.SPLIT: "Split",
-}
 #: Words a person may still type for a type besides its names: a renamed type's old
 #: name goes here (#47 keeps the old exchange names), in any language.
 KIND_OLD_NAMES: dict[Kind, tuple[str, ...]] = {}
@@ -79,14 +97,33 @@ KIND_OLD_NAMES: dict[Kind, tuple[str, ...]] = {}
 #: Every word typed in a trade row that means each type, in every language: the
 #: lists sheet's alias table holds them, and the formulas turn a typed word into its code.
 KIND_ALIASES: dict[Kind, tuple[str, ...]] = {
-    kind: (KIND_NAMES[kind], KIND_NAMES_EN[kind], *KIND_OLD_NAMES.get(kind, ())) for kind in Kind
+    kind: (KIND_NAMES[kind], en.KIND_NAMES[kind], *KIND_OLD_NAMES.get(kind, ())) for kind in Kind
 }
 
 #: The currencies the input sheet's drop-down offers. Codes, not translated.
 CURRENCIES: tuple[str, ...] = ("KRW", "USD", "JPY", "EUR", "HKD", "CNY")
 
-#: The asset classes the input sheet suggests; any other name may be written.
-ASSET_CLASSES: tuple[str, ...] = ("국내주식", "해외주식", "ETF", "채권", "옵션", "기타")
+
+class AssetClass(StrEnum):
+    """The asset classes the input sheet suggests; any other name may be written. The
+    codes name no country, so the names can follow the base currency (#38)."""
+
+    HOME_STOCKS = "home_stocks"
+    FOREIGN_STOCKS = "foreign_stocks"
+    ETF = "etf"
+    BONDS = "bonds"
+    OPTIONS = "options"
+    OTHER = "other"
+
+
+ASSET_CLASSES: dict[AssetClass, str] = {
+    AssetClass.HOME_STOCKS: "국내주식",
+    AssetClass.FOREIGN_STOCKS: "해외주식",
+    AssetClass.ETF: "ETF",
+    AssetClass.BONDS: "채권",
+    AssetClass.OPTIONS: "옵션",
+    AssetClass.OTHER: "기타",
+}
 
 #: What follows a currency code in the input sheet's manual-rate labels ("USD 수동 환율");
 #: the currency sheet looks the rate up by this text.
@@ -711,8 +748,12 @@ LISTS: dict[str, str] = {
 
 
 def sheet_name(sheet: Sheet) -> str:
-    return SHEET_NAMES[sheet]
+    return en.SHEET_NAMES[sheet] if english() else SHEET_NAMES[sheet]
 
 
 def kind_name(kind: Kind) -> str:
-    return KIND_NAMES[kind]
+    return en.KIND_NAMES[kind] if english() else KIND_NAMES[kind]
+
+
+def class_name(cls: AssetClass) -> str:
+    return en.ASSET_CLASSES[cls] if english() else ASSET_CLASSES[cls]

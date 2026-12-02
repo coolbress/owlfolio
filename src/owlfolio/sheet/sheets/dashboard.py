@@ -15,7 +15,7 @@ from .. import layout, style
 from ..context import Build
 from ..labels import DASHBOARD, Sheet, sheet_name
 from ..layout import Cur, Hold, Month, Rec, Tx
-from ..refs import down, sheet
+from ..refs import Later, down, sheet
 from ..style import ACCENT, ALERT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
 from ..ui import Ui
 
@@ -27,10 +27,10 @@ MARKETS = (("KOSPI", "KRX:KOSPI"), ("S&P 500", "INDEXSP:.INX"),
 
 t = DASHBOARD
 hc = layout.holdings
-TOTAL = layout.TOTAL_KRW.ref()
-STOCK = f"SUM({hc(Hold.VALUE_KRW)})"
-CASH = f"({TOTAL}-{STOCK})"
-CASH_SHARE = f"IF({TOTAL}=0,0,{CASH}/{TOTAL})"
+TOTAL = Later(layout.TOTAL_KRW.ref)
+STOCK = Later(lambda: f"SUM({hc(Hold.VALUE_KRW)})")
+CASH = Later(lambda: f"({TOTAL}-{STOCK})")
+CASH_SHARE = Later(lambda: f"IF({TOTAL}=0,0,{CASH}/{TOTAL})")
 
 
 def on(which: Sheet, col: str, row: int) -> str:
