@@ -229,9 +229,7 @@ def test_build_without_lang_exits_2_naming_both_languages(tmp_path: Path) -> Non
     out = tmp_path / "x.xlsx"
     done = run("build", "--out", str(out))
     assert done.returncode == 2
-    assert "--lang" in done.stderr
-    assert "ko" in done.stderr
-    assert "en" in done.stderr
+    assert "--lang {ko,en}" in done.stderr
     assert not out.exists()
 
 

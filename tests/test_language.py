@@ -73,6 +73,14 @@ def test_each_english_table_has_the_korean_tables_keys(name: str) -> None:
     assert set(getattr(labels_en, name)) == set(getattr(labels, name))
 
 
+def test_an_english_table_with_no_korean_table_stops_the_build(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(labels_en, "NO_SUCH_TABLE", {"x": "y"}, raising=False)
+    with pytest.raises(ValueError, match="NO_SUCH_TABLE"):
+        build_workbook(lang="en")
+
+
 def test_a_missing_english_word_stops_the_build(monkeypatch: pytest.MonkeyPatch) -> None:
     short = {k: v for k, v in labels_en.SHEET_NAMES.items() if k != Sheet.GUIDE}
     monkeypatch.setattr(labels_en, "SHEET_NAMES", short)

@@ -29,7 +29,7 @@ def language(lang: str) -> Iterator[None]:
         msg = f"unknown language {lang!r}: use {' or '.join(LANGS)}"
         raise ValueError(msg)
     for name in (n for n in vars(en) if n.isupper()):
-        if set(getattr(en, name)) != set(globals()[name]):
+        if set(getattr(en, name)) != set(globals().get(name, ())):
             msg = f"labels_en.{name} has not the same keys as labels.{name}"
             raise ValueError(msg)
     token = _lang.set(lang)
