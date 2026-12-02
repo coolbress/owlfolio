@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 from openpyxl import Workbook, load_workbook
-from openpyxl.cell import Cell
+from openpyxl.cell import Cell, MergedCell
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -120,7 +120,7 @@ def lines_at(text: str, width: float) -> int:
 ARROW = 6
 
 
-def width_of(ws: Worksheet, c: Cell) -> float:
+def width_of(ws: Worksheet, c: Cell | MergedCell) -> float:
     """A cell's width in characters, its merged columns summed."""
     span = next((m for m in ws.merged_cells.ranges if c.coordinate in m), None)
     cols = range(span.min_col, span.max_col + 1) if span else [c.column]
@@ -129,8 +129,8 @@ def width_of(ws: Worksheet, c: Cell) -> float:
 
 def test_every_english_heading_shows_whole(english: Workbook) -> None:
     """No word of a heading is broken across lines, and the row is tall enough for all its
-    lines; the history's sort choices show on one line beside their arrow. Headings
-    written by a formula are not read."""
+    lines; each choice of a drop-down written as a list shows on one line beside its arrow.
+    Headings written by a formula are not read."""
     cut = []
     for name, row in HEAD_ROWS.items():
         ws = english[name]
@@ -141,10 +141,15 @@ def test_every_english_heading_shows_whole(english: Workbook) -> None:
             longest = max(map(len, c.value.split()))
             if longest + WORD_MARGIN > width or lines_at(c.value, width) * LINE_HEIGHT > height:
                 cut.append((name, c.coordinate, width, height, c.value))
-    ws = english["Trade history"]
-    order = width_of(ws, ws["C3"])
-    cut += [("Trade history", "C3", order, 0, w) for w in labels_en.ORDER_NAMES.values()
-            if len(w) + ARROW > order]  # fmt: skip
+    for name in HEAD_ROWS:
+        ws = english[name]
+        for dv in ws.data_validations.dataValidation:
+            if dv.type != "list" or not str(dv.formula1).startswith('"'):
+                continue
+            choices = str(dv.formula1).strip('"').split(",")
+            for rng in dv.sqref.ranges:
+                width = width_of(ws, ws.cell(rng.min_row, rng.min_col))
+                cut += [(name, str(rng), width, 0, w) for w in choices if len(w) + ARROW > width]
     assert cut == []
 
 
