@@ -15,6 +15,7 @@ import pytest
 from openpyxl import Workbook, load_workbook
 from openpyxl.cell import Cell, MergedCell
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.cell_range import CellRange
 from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import labels, labels_en, layout
@@ -122,9 +123,9 @@ ARROW = 6
 
 def width_of(ws: Worksheet, c: Cell | MergedCell) -> float:
     """A cell's width in characters, its merged columns summed."""
-    span = next((m for m in ws.merged_cells.ranges if c.coordinate in m), None)
-    cols = range(span.min_col, span.max_col + 1) if span else [c.column]
-    return sum(ws.column_dimensions[get_column_letter(i)].width for i in cols)
+    span = next((m for m in ws.merged_cells.ranges if c.coordinate in m), CellRange(c.coordinate))
+    cols = range(span.min_col, span.max_col + 1)
+    return sum((ws.column_dimensions[get_column_letter(i)].width for i in cols), 0.0)
 
 
 def test_every_english_heading_shows_whole(english: Workbook) -> None:
