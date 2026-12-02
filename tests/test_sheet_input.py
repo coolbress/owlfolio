@@ -84,7 +84,7 @@ def test_a_date_earlier_than_the_row_above_is_not_flagged() -> None:
 
 
 #: A range that stops at a fixed row, such as `$D$5:$D$1004` or `'거래 계산'!$X$5:$X$1004`.
-CLOSED_RANGE = re.compile(r"\$[A-Z]{1,3}\$\d+:\$[A-Z]{1,3}\$\d+")
+CLOSED_RANGE = re.compile(r"\$?[A-Z]{1,3}\$?\d+:\$?[A-Z]{1,3}\$?\d+")
 
 
 @pytest.mark.parametrize("col", [Check.NAME, Check.NET_KRW, Check.REALIZED_KRW, Check.MESSAGE])
@@ -96,13 +96,9 @@ def test_a_trade_below_the_styled_rows_reaches_the_automatic_columns(col: str) -
     """
     ctx = new_build()
     inputs.build(ctx)
-    ws = ctx[Sheet.INPUT]
-    below = layout.TRADE_LAST_ROW + 2  # a row added under the note that closes the styled rows
-    ws[f"{In.DAY}{below}"], ws[f"{In.KIND}{below}"] = "2026-01-02", "매수"
-    formula = str(ws[f"{col}{inputs.FIRST - 1}"].value)
+    formula = str(ctx[Sheet.INPUT][f"{col}{inputs.FIRST - 1}"].value)
     assert CLOSED_RANGE.findall(formula) == []
     assert "INDEX(" in formula
-    assert ws.max_row >= below
 
 
 def test_the_check_finds_a_short_position_by_the_input_row_not_by_sheet_height() -> None:
