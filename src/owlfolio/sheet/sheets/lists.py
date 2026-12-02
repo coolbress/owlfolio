@@ -9,7 +9,7 @@ from __future__ import annotations
 from ...trades import Kind
 from .. import layout
 from ..context import Build
-from ..labels import CURRENCIES, LISTS, NO, YES, Sheet, kind_name
+from ..labels import CURRENCIES, KIND_ALIASES, LISTS, Sheet, kind_name
 from ..layout import Hold, Month, Rec, Tx
 from ..style import F_FX, F_KRW, heads, paint, put, title
 
@@ -17,6 +17,18 @@ SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 
 
 tc, hc = layout.trades, layout.holdings
+
+
+def alias_rows() -> list[tuple[str, Kind]]:
+    """The alias table's rows: this language's names in drop-down order, then every
+    other word for each type."""
+    names = [(kind_name(kind), kind) for kind in Kind]
+    others = [(w, kind) for kind in Kind for w in KIND_ALIASES[kind] if w != kind_name(kind)]
+    rows = names + others
+    if len(rows) > layout.KIND_ALIASES.rows:
+        msg = f"{len(rows)} type words do not fit the alias table's {layout.KIND_ALIASES.rows} rows"
+        raise ValueError(msg)
+    return rows
 
 
 def _bench(tick: str) -> str:
@@ -76,13 +88,15 @@ def build(ctx: Build) -> None:
     ws, t = ctx[Sheet.LISTS], LISTS
     paint(ws, 60, 20)
     title(ws, t["title"], t["sub"])
-    columns = {"A": "h_currency", "F": "h_account", "H": "h_kind", "J": "h_class",
+    columns = {"A": "h_currency", "F": "h_account", "H": "h_kind", "I": "h_code", "J": "h_class",
                "L": "h_option", "M": "h_value", "Q": "h_rank", "R": "h_rank_row"}  # fmt: skip
     heads(ws, {col: t[key] for col, key in columns.items()})
     for i, cur in enumerate(CURRENCIES):
         put(ws, f"A{layout.CURRENCY_LIST.first_row + i}", cur, kind="help")
-    for i, kind in enumerate(Kind):
-        put(ws, f"H{layout.KIND_LIST.first_row + i}", kind_name(kind), kind="help")
+    aliases = layout.KIND_ALIASES
+    for i, (word, kind) in enumerate(alias_rows()):
+        put(ws, f"{aliases.first_col}{aliases.first_row + i}", word, kind="help")
+        put(ws, f"{aliases.last_col}{aliases.first_row + i}", kind.value, kind="help")
     accounts = f"{layout.ACCOUNT_LIST.first_col}{layout.ACCOUNT_LIST.first_row}"
     account = tc(Tx.ACCOUNT)
     put(ws, accounts, f'=IFERROR(UNIQUE(FILTER({account},{account}<>"")),)', kind="help")
@@ -90,11 +104,11 @@ def build(ctx: Build) -> None:
     classes = f'=IFERROR(UNIQUE(FILTER({held_class},{held_class}<>"")),)'
     put(ws, layout.CLASS_LIST.a1, classes, kind="help")
 
-    deposit, fx_buy = kind_name(Kind.DEPOSIT), kind_name(Kind.FX_BUY)
+    deposit, fx_buy = Kind.DEPOSIT.value, Kind.FX_BUY.value
     track = layout.TRACK_CASH
     put(ws, f"A{track.row}", t["track_cash"], kind="help", bold=True)
     put(ws, track.a1, f'=IF(COUNTIF({tc(Tx.KIND)},"{deposit}")+COUNTIF({tc(Tx.KIND)},"{fx_buy}")>0,'
-                      f'"{YES}","{NO}")', kind="help")  # fmt: skip
+                      f'"{layout.TRACKED}","{layout.UNTRACKED}")', kind="help")  # fmt: skip
     usd, fx = layout.USDKRW, layout.column(Sheet.CURRENCIES, "A", layout.CURRENCY_FIRST_ROW, "E")
     manual = layout.MANUAL_USD.ref()
     put(ws, f"A{usd.row}", "USD/KRW", kind="help", bold=True)
@@ -117,7 +131,7 @@ def build(ctx: Build) -> None:
     m = Month
     heads(ws, {m.MONTH: t["h_month"], m.NET_IN: t["h_in"], m.REALIZED: t["h_realized"],
                m.INCOME: t["h_income"]})  # fmt: skip
-    withdrawal = kind_name(Kind.WITHDRAWAL)
+    withdrawal = Kind.WITHDRAWAL.value
     net_krw, month, kind_col = tc(Tx.NET_KRW), tc(Tx.MONTH), tc(Tx.KIND)
     realized, income = tc(Tx.REALIZED_KRW), tc(Tx.INCOME_KRW)
     for k in range(1, layout.MONTHS.rows + 1):

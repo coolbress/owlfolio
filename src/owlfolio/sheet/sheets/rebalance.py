@@ -26,13 +26,14 @@ from ..style import (
     UNDER,
     cell_is,
     paint,
+    when,
     widths,
 )  # fmt: skip
 from ..ui import Ui
 
 FIRST, LAST = layout.RB_VERDICT.first_row, layout.RB_VERDICT.last_row
 SHOWN = layout.RB_VERDICT.rows  # codes shown, in the ticker table's order
-VERDICT = layout.RB_VERDICT.first_col  # buy, sell or keep, per code; the dashboard counts them
+VERDICT = layout.RB_VERDICT.first_col  # buy, sell or keep, per code, as words
 OFFSET = FIRST - layout.HOLDING_FIRST_ROW  # this sheet's row less the holdings row
 CLASS_ROWS = 10  # asset classes listed, then one row for cash
 SIGNED = '+#,##0;-#,##0;"-"'
@@ -176,8 +177,9 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
         # money is shared in proportion to it.
         ui.cell(f"P{r}", f"=IF({off},0,MAX(0,F{r}*({total}+{new})-D{r}))", F_KRW, size=8, color=BG)
         ui.cell(f"Q{r}", f"=IF({off},0,ABS(I{r}))", "0.000", size=8, color=BG)
-    for word in (t["buy"], t["sell"]):
-        rule = cell_is("equal", f'"{word}"', Font(color=TRADE_CALL, bold=True))
-        ui.ws.conditional_formatting.add(layout.RB_VERDICT.a1, rule)
+    # A buy or a sell, read from the gap rather than from the verdict's word.
+    gap = f"${layout.RB_GAP.first_col}{layout.RB_GAP.first_row}"
+    rule = when(f"ABS(N({gap}))>{tol}", Font(color=TRADE_CALL, bold=True))
+    ui.ws.conditional_formatting.add(layout.RB_VERDICT.a1, rule)
     foot = layout.RB_LAST_ROW
     ui.span(f"B{foot}:N{foot}", size=8, color=MUTED, value=t["footer"].format(n=SHOWN))

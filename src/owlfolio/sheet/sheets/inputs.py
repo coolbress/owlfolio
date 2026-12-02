@@ -51,7 +51,8 @@ CHECK_FORMATS = ((Check.NAME, None), (Check.NET_KRW, F_KRW),
 
 
 def k(kind: Kind) -> str:
-    return kind_name(kind)
+    """The code a typed type word is compared as."""
+    return kind.value
 
 
 #: The trade columns a person writes, in order (`layout.TRADE_COLS`).
@@ -76,9 +77,15 @@ def rows_on(on: Sheet, col: str, first: int, last: int) -> str:
     return f"{sheet(sheet_name(on))}${col}${first}:${col}${last}"
 
 
-def dropdown(ws: Worksheet, rng: str, source: str, *, strict: bool = True) -> None:
+def dropdown(
+    ws: Worksheet, rng: str, source: str, *, strict: bool = True, warn: str | None = None
+) -> None:
+    """A drop-down list: refusing other values (`strict`), warning with `warn` and keeping
+    them, or saying nothing."""
     dv = DataValidation(type="list", formula1=source, allow_blank=True)
-    dv.showErrorMessage = strict
+    dv.showErrorMessage = strict or warn is not None
+    if warn is not None:
+        dv.errorStyle, dv.error = "warning", warn
     dv.add(rng)
     ws.add_data_validation(dv)
 
@@ -107,23 +114,25 @@ def _check_message() -> str:
     """The first problem with a trade row, as words in its check column."""
     t = INPUT
     day, kind, code, qty, price = (box(c) for c in (In.DAY, In.KIND, In.CODE, In.QTY, In.PRICE))
-    need_code = any_of(kind, k(Kind.BUY), k(Kind.SELL), k(Kind.DIVIDEND), k(Kind.SPLIT))
-    need_qty = any_of(kind, *(k(x) for x in (Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL,
-                                             Kind.SPLIT)))  # fmt: skip
-    cash = any_of(kind, *(k(x) for x in (Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.DIVIDEND,
-                                         Kind.INTEREST)))  # fmt: skip
-    fx = any_of(kind, k(Kind.FX_BUY), k(Kind.FX_SELL))
+    kc = "kc"  # the row's type as its code, named by the LET below
+    need_code = any_of(kc, k(Kind.BUY), k(Kind.SELL), k(Kind.DIVIDEND), k(Kind.SPLIT))
+    need_qty = any_of(kc, *(k(x) for x in (Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL,
+                                           Kind.SPLIT)))  # fmt: skip
+    cash = any_of(kc, *(k(x) for x in (Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.DIVIDEND,
+                                       Kind.INTEREST)))  # fmt: skip
+    fx = any_of(kc, k(Kind.FX_BUY), k(Kind.FX_SELL))
     held = rows_on(Sheet.TRADES, Tx.HELD, FIRST, LAST)
     typed = f"TRIM({code})"
     return (
-        f'=ARRAYFORMULA(IF({kind}="",,IF({day}="","{t["need_date"]}",'
+        f"=ARRAYFORMULA(LET({kc},{layout.kind_code(kind)},"
+        f'IF({kind}="",,IF({kc}="","{t["unknown_kind"]}",IF({day}="","{t["need_date"]}",'
         f'IF(REGEXMATCH({typed}&"","^[0-9]{{6}}$"),"KRX:"&{typed}&"{t["bare_code_end"]}",'
         f'IF({need_code}*({code}="")>0,"{t["need_code"]}",'
         f'IF({need_qty}*({qty}="")>0,"{t["need_qty"]}",'
         f'IF({cash}*({qty}<>"")>0,"{t["no_qty"]}",'
-        f'IF(({kind}<>"{k(Kind.SPLIT)}")*({price}="")>0,IF({fx},"{t["rate_in_price"]}",'
+        f'IF(({kc}<>"{k(Kind.SPLIT)}")*({price}="")>0,IF({fx},"{t["rate_in_price"]}",'
         f'IF({cash},"{t["amount_in_price"]}","{t["need_price"]}")),'
-        f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}","")))))))))'
+        f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}","")))))))))))'
     )
 
 
@@ -137,7 +146,8 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     _type_hints(ws)
     checked(ws, rows(In.DAY), "date", "36526", INPUT["date_error"])
     checked(ws, rows(In.QTY, In.RATE), "decimal", "0", INPUT["number_error"])
-    dropdown(ws, rows(In.KIND), f"={layout.KIND_LIST.ref()}")
+    # Another language's word for a type is kept and calculated, so it only warns.
+    dropdown(ws, rows(In.KIND), f"={layout.KIND_LIST.ref()}", warn=INPUT["kind_warning"])
     dropdown(ws, rows(In.CUR), f"={layout.CURRENCY_LIST.ref()}")
     if ctx.sample:
         _sample_trades(ws, ctx)
@@ -177,9 +187,11 @@ def _sample_trades(ws: Worksheet, ctx: Build) -> None:
 def _type_hints(ws: Worksheet) -> None:
     """Brighten the cells a row's type needs while empty; dim those it does not use."""
     c5 = f"${In.KIND}{FIRST}"
+    # A conditional format reaches another sheet only through INDIRECT.
+    code5 = layout.kind_code(c5, f'INDIRECT("{text(layout.KIND_ALIASES.ref())}")')
 
     def is_(*kinds: Kind) -> str:
-        return "OR(" + ",".join(f'{c5}="{k(x)}"' for x in kinds) + ")"
+        return "OR(" + ",".join(f'{code5}="{k(x)}"' for x in kinds) + ")"
 
     not_stock = is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.INTEREST, Kind.FX_BUY, Kind.FX_SELL)
     dim = (Font(color=style.DIM_FG), style.fill(style.DIM_BG))
@@ -190,7 +202,7 @@ def _type_hints(ws: Worksheet) -> None:
         (In.CUR, is_(Kind.SPLIT), None),
         (In.QTY, is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.DIVIDEND, Kind.INTEREST),
          is_(Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT)),
-        (In.PRICE, is_(Kind.SPLIT), f'AND({c5}<>"",{c5}<>"{k(Kind.SPLIT)}")'),
+        (In.PRICE, is_(Kind.SPLIT), f'AND({c5}<>"",{code5}<>"{k(Kind.SPLIT)}")'),
         (In.FEE, is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.SPLIT), None),
         (In.RATE, is_(Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT), None),
     ]  # fmt: skip

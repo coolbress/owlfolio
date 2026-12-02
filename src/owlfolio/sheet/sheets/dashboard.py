@@ -13,7 +13,7 @@ from openpyxl.utils import get_column_letter as col_of
 
 from .. import layout, style
 from ..context import Build
-from ..labels import DASHBOARD, REBALANCE, YES, Sheet, sheet_name
+from ..labels import DASHBOARD, Sheet, sheet_name
 from ..layout import Cur, Hold, Month, Rec, Tx
 from ..refs import down, sheet
 from ..style import ACCENT, ALERT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
@@ -107,13 +107,13 @@ def _top(ui: Ui) -> None:
 
 
 def _cards(ui: Ui) -> None:
-    track = layout.TRACK_CASH.ref()
+    tracked = f'{layout.TRACK_CASH.ref()}="{layout.TRACKED}"'
     kospi = f'=IFERROR("{t["kospi"]}"&TEXT({layout.KOSPI.ref()},"+0.0%;-0.0%;0.0%"),"")'
     cards = [
         ("B", "E", t["total"], f"={TOTAL}", F_KRW,
          f'="{t["in_usd"]}"&TEXT({layout.TOTAL_USD.ref()},"$#,##0")', None, False, 24, ACCENT),
         ("F", "G", t["net_in"], f"={layout.NET_IN.ref()}", F_KRW,
-         f'=IF({track}="{YES}","{t["net_in_cash"]}","{t["net_in_stock"]}")', None, False, 15,
+         f'=IF({tracked},"{t["net_in_cash"]}","{t["net_in_stock"]}")', None, False, 15,
          style.TEXT),
         ("H", "I", t["made"], "=B7-F7", SIGNED, '=IF(F7<=0,"",H7/F7)', t["made_fmt"], True, 15,
          style.TEXT),
@@ -168,9 +168,8 @@ def _signals(ui: Ui) -> None:
     warn, note, good = t["warn"], t["note"], t["good"]
     track, usdkrw, dd = layout.TRACK_CASH.ref(), layout.USDKRW.ref(), layout.FROM_PEAK.ref()
     top_share = f"IF({TOTAL}=0,0,{top(1, Hold.VALUE_KRW)}/{TOTAL})"
-    verdicts = layout.RB_VERDICT.ref()
-    buy, sell = REBALANCE["buy"], REBALANCE["sell"]  # the rebalance sheet's verdict words
-    off_band = f'(COUNTIF({verdicts},"{buy}")+COUNTIF({verdicts},"{sell}"))'
+    gaps, tol = layout.RB_GAP.ref(), layout.RB_TOLERANCE.ref()
+    off_band = f'(COUNTIF({gaps},">"&{tol})+COUNTIF({gaps},"<"&-{tol}))'  # buys and sells
     target_sum = layout.RB_TARGET_SUM.ref()
     curs = down(
         Cur.CODE, layout.CURRENCY_FIRST_ROW, sheet(sheet_name(Sheet.CURRENCIES)), Cur.VS_BUY
@@ -186,9 +185,9 @@ def _signals(ui: Ui) -> None:
          f'=IF({target_sum}=0,"{t["targets_unset"]}",IF({off_band}=0,"{t["targets_ok"]}",'
          f'{off_band}&"{t["targets_off"]}"&{layout.RB_FURTHEST.ref()}&" ("&'
          f'TEXT({layout.RB_FURTHEST_GAP.ref()},"+0.0%;-0.0%")&"{t["targets_end"]}"))'),
-        (t["cash"], f'=IF({track}<>"{YES}","{note}",IF({CASH}<0,"{warn}",'
+        (t["cash"], f'=IF({track}<>"{layout.TRACKED}","{note}",IF({CASH}<0,"{warn}",'
                     f'IF({CASH_SHARE}>0.3,"{note}","{good}")))',
-         f'=IF({track}<>"{YES}","{t["cash_untracked"]}",IF({CASH}<0,"{t["cash_negative"]}",'
+         f'=IF({track}<>"{layout.TRACKED}","{t["cash_untracked"]}",IF({CASH}<0,"{t["cash_negative"]}",'
          f'"{t["cash_is"]}"&TEXT({CASH},"#,##0")&"{t["cash_share"]}"&TEXT({CASH_SHARE},"0.0%")'
          f'&"{t["is"]}"))'),
         (t["fx"], f'=IF({usd_avg}=0,"{note}",IF({usdkrw}/{usd_avg}-1<-0.05,"{note}","{good}"))',

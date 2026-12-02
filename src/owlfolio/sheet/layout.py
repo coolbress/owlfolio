@@ -212,9 +212,28 @@ class Cur:
 CURRENCY_LIST: Final = Area(Sheet.LISTS, "A", 5, "A", 10)
 ACCOUNT_LIST: Final = Area(Sheet.LISTS, "F", 5, "F", 14)  # the app reads ten
 CLASS_LIST: Final = Cell(Sheet.LISTS, "J", 5)  # asset classes spill down; the dashboard reads
-KIND_LIST: Final = Area(Sheet.LISTS, "H", 5, "H", 13)
+KIND_LIST: Final = Area(Sheet.LISTS, "H", 5, "H", 13)  # the drop-down: this language's names
+#: Every word for a type (H) and its code (I), this language's names first, in
+#: `KIND_LIST`'s order; the rows left over stay empty for words added later.
+KIND_ALIASES: Final = Area(Sheet.LISTS, "H", 5, "I", 34)
 CORE: Final = Area(Sheet.LISTS, "B", 14, "B", 25)  # the app reads the whole column
-TRACK_CASH: Final = Cell(Sheet.LISTS, "B", 14)  # 예 / 아니오
+TRACK_CASH: Final = Cell(Sheet.LISTS, "B", 14)  # TRACKED or UNTRACKED
+TRACKED, UNTRACKED = "yes", "no"  # codes: the app reads them, no formula shows them
+
+
+def column_area(area: Area, col: str) -> str:
+    """One column of a fixed area, as an absolute reference from another sheet."""
+    prefix = sheet(sheet_name(area.on))
+    return f"{prefix}${col}${area.first_row}:${col}${area.last_row}"
+
+
+def kind_code(typed: str, table: str | None = None) -> str:
+    """The code of the type word `typed` (a cell or a range in an array formula), in
+    any language, or "" for a word no language has. `table` replaces the alias table's
+    reference where a plain one cannot be used (a conditional format's INDIRECT)."""
+    return f'IFERROR(VLOOKUP(TRIM({typed}),{table or KIND_ALIASES.ref()},2,FALSE),"")'
+
+
 TOTAL: Final = Cell(Sheet.LISTS, "B", 16)  # total assets (won); the record script reads
 NET_IN: Final = Cell(Sheet.LISTS, "B", 17)  # net deposits (won); the record script reads
 XIRR: Final = Cell(Sheet.LISTS, "B", 18)
@@ -298,6 +317,9 @@ def record(col: str) -> str:
 
 # ---- Rebalance: the cards and the per-code verdicts the dashboard reads
 RB_VERDICT: Final = Area(Sheet.REBALANCE, "J", 23, "J", 72)  # 50 codes, ticker-table order
+#: Each code's weight minus its target; beyond the tolerance either way is a buy or a
+#: sell. The dashboard counts these, not the verdict's words.
+RB_GAP: Final = Area(Sheet.REBALANCE, "I", 23, "I", 72)
 RB_TARGET_SUM: Final = Cell(Sheet.REBALANCE, "B", 4)
 RB_FURTHEST: Final = Cell(Sheet.REBALANCE, "G", 4)  # the code furthest from its target
 RB_FURTHEST_GAP: Final = Cell(Sheet.REBALANCE, "G", 5)

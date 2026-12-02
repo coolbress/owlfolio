@@ -104,3 +104,15 @@ its pull request.
   `사용법` (the two example codes and four sentences, inside the rows
   `old_guide_prefix.json` covers). The rise and fall colours also changed;
   styles are not in the digest.
+- #36, formulas compare internal codes: `환율과 목록` (H5:I34 is the alias
+  table, every language's word for each type beside its code; H14:H22 hold the
+  English names, I5:I22 the codes, I4 and H4 the headings; B14 holds `yes` or
+  `no`; T5:T16 sum deposits and withdrawals by code), `거래 계산` (C turns the
+  typed type into its code; every column that branches on a type compares
+  codes), `입력` (N says when a type is a word no language has, and compares
+  codes; the type hints on D:I look the code up through INDIRECT; the type
+  drop-down warns instead of refusing), `거래 내역` (B6 shows each code as this
+  language's name), `통화 계산`, `보유 계산`, `배당`, `성과` and `대시보드`
+  (their type and switch comparisons use codes), `리밸런싱` (the buy and sell
+  colour on J23:J72 reads the gap in I against the tolerance) and `대시보드`
+  (C16 and D16 count the gaps beyond the tolerance, not the verdict words).
