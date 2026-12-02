@@ -14,7 +14,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from .. import sample as examples
 from . import style
-from .labels import Sheet, sheet_name
+from .labels import Sheet, english, sheet_name
 
 #: Tab colours; the calculation sheets and the guide share the muted one.
 TAB_COLORS: dict[Sheet, str] = {
@@ -53,6 +53,7 @@ def new_build(*, sample: bool = False, shuffle: int | None = None, edge: bool = 
     wb = Workbook()
     sample = sample or edge
     example = examples.EDGE_CASES if edge else examples.WALKTHROUGH
+    example = examples.in_english(example) if english() else example
     ctx = Build(wb, sample, shuffle=shuffle, example=example)
     first = wb.active
     if not isinstance(first, Worksheet):
