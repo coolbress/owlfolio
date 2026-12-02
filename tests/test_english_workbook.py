@@ -13,7 +13,14 @@ import english_digests
 from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.lint import lint
-from test_kind_codes import SWITCH_WORDS, TYPE_WORDS, formulas
+from test_kind_codes import (
+    SWITCH_WORDS,
+    TYPE_WORDS,
+    VERDICT_WORDS,
+    alias_table,
+    formulas,
+    lookup,
+)
 
 
 @pytest.fixture(scope="module", params=english_digests.KINDS)
@@ -86,7 +93,22 @@ def test_no_english_formula_compares_a_type_switch_or_class_word(
     are matched in any case."""
     _, wb = built
     found = [(where, word) for where, formula in formulas(wb) if where not in VERDICTS
-             for word in [*TYPE_WORDS, *SWITCH_WORDS] if f'"{word}"' in formula]  # fmt: skip
+             for word in [*TYPE_WORDS, *SWITCH_WORDS, *VERDICT_WORDS]
+             if f'"{word}"' in formula]  # fmt: skip
     found += [(where, word) for where, formula in formulas(wb) for word in CLASS_WORDS
               if re.search(COMPARED.format(w=re.escape(word)), formula, re.IGNORECASE)]  # fmt: skip
     assert found == []
+
+
+@pytest.mark.parametrize(
+    ("typed", "code"),
+    [("Buy", "buy"), ("  sell ", "sell"), ("SELL CURRENCY", "fx_sell"), ("Split", "split"),
+     ("매수", ""), ("환전(원→외화)", ""), ("Purchase", "")],
+)  # fmt: skip
+def test_an_english_build_finds_english_types_and_no_korean_one(
+    built: tuple[str, Workbook], typed: str, code: str
+) -> None:
+    """A Korean type word typed in an English sheet is an unknown type, which the check
+    column names (#36, revised 2026-12-03)."""
+    _, wb = built
+    assert lookup(alias_table(wb, labels_en.SHEET_NAMES[Sheet.LISTS]), typed) == code

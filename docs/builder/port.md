@@ -135,3 +135,10 @@ its pull request.
   already sorted by; M5 holds the heading, and the bar's right text moves from
   L1 to M1 with the wider bar). The number is plain, not a link: a link needs
   the input sheet's id, which the builder does not know before conversion.
+- #36, one language a build: `환율과 목록` (the alias table holds this
+  language's type names only, H5:I13, so H14:I22 are empty; H4 reads
+  `구분 (적는 낱말)`), `입력` (the type drop-down's warning no longer says
+  another language's type is calculated: such a word is now an unknown type,
+  named in N) and `대시보드` (C15:C20 hold the code 1, 2 or 3 where they held
+  `주의`, `참고` or `양호`; the cells' number format shows the code as that
+  word, and the three colour rules compare the number).

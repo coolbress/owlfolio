@@ -137,6 +137,6 @@ def test_a_warning_has_its_own_red_not_a_data_colour(wb: Workbook) -> None:
     check = inputs[f"{Check.MESSAGE}{layout.TRADE_FIRST_ROW}"]
     assert check.font.color.rgb[-6:] == ALERT
     signals = f"C{layout.SIGNALS.first_row}:C{layout.SIGNALS.last_row}"
-    assert font_rules(wb, Sheet.DASHBOARD, signals)[0] == ('"주의"', ALERT)
+    assert font_rules(wb, Sheet.DASHBOARD, signals)[0] == ("1", ALERT)  # 1: caution (#36)
     assert font_rules(wb, Sheet.REBALANCE, layout.RB_TARGET_SUM.a1) == [("1.0005", ALERT)]
     assert wb[sheet_name(Sheet.DASHBOARD)][layout.WARNING.a1].font.color.rgb[-6:] == ALERT

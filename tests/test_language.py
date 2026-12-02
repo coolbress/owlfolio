@@ -19,7 +19,7 @@ from openpyxl.worksheet.cell_range import CellRange
 from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio import sample
-from owlfolio.sheet import labels, labels_en, layout
+from owlfolio.sheet import labels, labels_en
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.workbook import build_workbook
 from owlfolio.trades import Kind
@@ -67,11 +67,8 @@ HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
 
 def korean_in(book: Workbook) -> list[tuple[str, str, str]]:
     """Each sheet name, cell value or formula, number format, validation list or message
-    and conditional-format formula holding Hangul, on every sheet. The alias table keeps
-    every language's type words, so that a type typed in Korean in an English sheet
-    still finds its code."""
-    aliases = layout.KIND_ALIASES
-    kept = {f"{c}{r}" for c in "HI" for r in range(aliases.first_row, aliases.last_row + 1)}
+    and conditional-format formula holding Hangul, on every sheet, with no exception: a
+    build holds one language, its alias table included (#36, revised 2026-12-03)."""
     found = [(name, "sheet name", name) for name in book.sheetnames if HANGUL.search(name)]
     for ws in book.worksheets:
         name = ws.title
@@ -82,8 +79,7 @@ def korean_in(book: Workbook) -> list[tuple[str, str, str]]:
                   for v in ws.data_validations.dataValidation]  # fmt: skip
         texts += [(str(cf.sqref), f) for cf in ws.conditional_formatting
                   for rule in cf.rules for f in rule.formula]  # fmt: skip
-        found += [(name, at, text) for at, text in texts if HANGUL.search(text)
-                  and not (name == "Rates and lists" and at in kept)]  # fmt: skip
+        found += [(name, at, text) for at, text in texts if HANGUL.search(text)]
     return found
 
 
@@ -94,7 +90,7 @@ def test_no_part_of_an_english_build_holds_korean(kind: dict[str, bool]) -> None
     assert korean_in(build_workbook(lang="en", **kind)) == []
 
 
-def test_the_korean_check_finds_korean_anywhere_but_the_alias_table() -> None:
+def test_the_korean_check_finds_korean_in_a_sheet_name_and_a_cell() -> None:
     book = build_workbook(lang="en")
     book["Guide"]["Z99"] = "사용법"
     book["Trade calc"].title = "거래"
@@ -251,6 +247,8 @@ def test_every_english_label_on_the_report_sheets_shows_whole(english: Workbook)
         for c in (c for row in ws.iter_rows() for c in row):
             number = any(d in c.number_format for d in "0#")
             shown = shown_in(c.value if isinstance(c.value, str) else "", number)
+            # A number format's quoted words show in place of the number (the verdicts).
+            shown += LITERAL.findall(str(c.number_format)) if c.value is not None else []
             if not shown:
                 continue
             text, scale = max(shown, key=len), (c.font.sz or 10) / 10

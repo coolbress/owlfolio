@@ -16,8 +16,8 @@
       "Rates and lists hidden"
     ],
     "digests": {
-      "Dashboard": "f09e358bdbe28856779e2e5949ea90595abd92270010c00ccffc643500a3daf0",
-      "Input": "90520d977f7a758e65bb6755a94906a1c25deaeac0326876c2234a7df17baaa2",
+      "Dashboard": "5c918e0e48732a6d1c4db3b2b8cd0cf0547f8ce4c01e2307c2f96ef561d3376c",
+      "Input": "c592900378a1f703de2a833f5da466fac278e7240eed4e663b8ebb599cc0c0f7",
       "Trade history": "86cee693ea889cc16d4fbc05fae389fe81253d641ef7a0f986f520d60d56a154",
       "Holdings": "fb6030099fb5afc78f5752e7ce5c35b4679800738f285488b46d64eb1a6f4118",
       "Currencies": "96f2aa27c80bc2a77679148d07746cf20b171b75b9e9f84366595d45bfcf067a",
@@ -28,7 +28,7 @@
       "Trade calc": "9cb36fd090c072416d7b698a952adbdb75b1527769dddf04a67a195bc6acdbba",
       "Holding calc": "92807489e7f6e686f677a2a06a3411aa03ac7270f62d657e1ccce681ea3c4992",
       "Currency calc": "dedcec4d1eb89c8a9419178b2b4e07d70f84d91e1392322cb0b02a542a51a25e",
-      "Rates and lists": "f041ffbca381957d727d15e3ceb80a17105a578e0f78472d68b8e4501b12a41e"
+      "Rates and lists": "4bcc6cb8f1ebcf73f47e5181082a938f7f17665935f6cb951f39f81c280c85f5"
     }
   },
   "sample": {
@@ -49,8 +49,8 @@
       "Rates and lists hidden"
     ],
     "digests": {
-      "Dashboard": "f09e358bdbe28856779e2e5949ea90595abd92270010c00ccffc643500a3daf0",
-      "Input": "3a500d12effcf34c8300867e725f8f15a94dd3ceaed060d2d12da9f6d032f8ae",
+      "Dashboard": "5c918e0e48732a6d1c4db3b2b8cd0cf0547f8ce4c01e2307c2f96ef561d3376c",
+      "Input": "752f940f6f8219c75317acae9e30dd95138d98161b694a422a3f36711b7a9256",
       "Trade history": "86cee693ea889cc16d4fbc05fae389fe81253d641ef7a0f986f520d60d56a154",
       "Holdings": "fb6030099fb5afc78f5752e7ce5c35b4679800738f285488b46d64eb1a6f4118",
       "Currencies": "96f2aa27c80bc2a77679148d07746cf20b171b75b9e9f84366595d45bfcf067a",
@@ -62,7 +62,7 @@
       "Trade calc": "9cb36fd090c072416d7b698a952adbdb75b1527769dddf04a67a195bc6acdbba",
       "Holding calc": "92807489e7f6e686f677a2a06a3411aa03ac7270f62d657e1ccce681ea3c4992",
       "Currency calc": "dedcec4d1eb89c8a9419178b2b4e07d70f84d91e1392322cb0b02a542a51a25e",
-      "Rates and lists": "f041ffbca381957d727d15e3ceb80a17105a578e0f78472d68b8e4501b12a41e"
+      "Rates and lists": "4bcc6cb8f1ebcf73f47e5181082a938f7f17665935f6cb951f39f81c280c85f5"
     }
   }
 }

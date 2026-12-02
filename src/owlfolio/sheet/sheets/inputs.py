@@ -171,7 +171,8 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     _type_hints(ws)
     checked(ws, rows(In.DAY), "date", "36526", INPUT["date_error"])
     checked(ws, rows(In.QTY, In.RATE), "decimal", "0", INPUT["number_error"])
-    # Another language's word for a type is kept and calculated, so it only warns.
+    # A word not on the list is kept with a warning, as a pasted or API-written value
+    # would be anyway; the check column names a word this language does not have.
     dropdown(ws, rows(In.KIND), written(map(kind_name, Kind)), warn=INPUT["kind_warning"])
     dropdown(ws, rows(In.CUR), written(CURRENCIES), warn=INPUT["currency_warning"])
     if ctx.sample:

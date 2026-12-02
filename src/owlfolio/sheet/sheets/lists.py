@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from ...trades import Kind
 from .. import layout
 from ..context import Build
-from ..labels import CURRENCIES, KIND_ALIASES, LISTS, Sheet, kind_name
+from ..labels import CURRENCIES, LISTS, Sheet, kind_name, kind_words
 from ..layout import Hold, Month, Rec, Tx
 from ..style import F_FX, F_KRW, heads, paint, put, title
 
@@ -22,10 +22,10 @@ tc, hc = layout.trades, layout.holdings
 
 
 def alias_rows() -> list[tuple[str, Kind]]:
-    """The alias table's rows: this language's names in drop-down order, then every
-    other word for each type."""
+    """The alias table's rows: this language's names in drop-down order, then its old
+    names for each type. Another language's words are not here (#36)."""
     names = [(kind_name(kind), kind) for kind in Kind]
-    others = [(w, kind) for kind in Kind for w in KIND_ALIASES[kind] if w != kind_name(kind)]
+    others = [(w, kind) for kind in Kind for w in kind_words(kind) if w != kind_name(kind)]
     rows = names + others
     if len(rows) > layout.KIND_ALIASES.rows:
         msg = f"{len(rows)} type words do not fit the alias table's {layout.KIND_ALIASES.rows} rows"

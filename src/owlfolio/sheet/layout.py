@@ -229,7 +229,7 @@ def column_area(area: Area, col: str) -> str:
 
 def kind_code(typed: str, table: str | None = None) -> str:
     """The code of the type word `typed` (a cell or a range in an array formula), in
-    any language, or "" for a word no language has. `table` replaces the alias table's
+    the language built, or "" for a word it does not have. `table` replaces the alias table's
     reference where a plain one cannot be used (a conditional format's INDIRECT)."""
     return f'IFERROR(VLOOKUP(TRIM({typed}),{table or KIND_ALIASES.ref()},2,FALSE),"")'
 
