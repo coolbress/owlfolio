@@ -38,16 +38,24 @@ SHEETS: tuple[Callable[[Build], None], ...] = (
 
 
 def build_workbook(
-    *, lang: str, sample: bool = False, shuffle: int | None = None, edge: bool = False
+    *,
+    lang: str,
+    sample: bool = False,
+    shuffle: int | None = None,
+    edge: bool = False,
+    base: str = "KRW",
 ) -> Workbook:
     """The blank template in `lang` ("ko" or "en"), or with `sample` the example trades
-    and the check sheet.
+    and the check sheet, with every total in the base currency `base` (`money.BASES`).
+
+    `base` has a default here, the won the template was first built for, so that a
+    test need not name it; the command line will have none (#38).
 
     With `shuffle`, the example trades are written in an order shuffled with
     that seed. With `edge`, the second sample's trades and its check sheet.
     """
     with language(lang):
-        ctx = new_build(sample=sample, shuffle=shuffle, edge=edge)
+        ctx = new_build(sample=sample, shuffle=shuffle, edge=edge, base=base)
         for build in SHEETS:
             build(ctx)
         finalize(ctx)

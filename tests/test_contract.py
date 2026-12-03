@@ -126,6 +126,7 @@ def test_the_contract_sheet_is_hidden_and_holds_only_references(
     rest = {at: str(v) for at, v in cells.items() if at not in headings}
     assert rest.pop(version) == "1"
     assert rest.pop(_target(wb, "owl_language")[1]) == lang
+    assert rest.pop(_target(wb, "owl_base_currency")[1]) == "KRW"
     pattern = rf"=(?:{ONE_REF}|ARRAYFORMULA\({ONE_REF}\))"
     assert [f"{at}: {v}" for at, v in rest.items() if not re.fullmatch(pattern, v)] == []
     assert all(_target(wb, e.name)[0] == ws.title for e in ENTRIES if e.app == "read")

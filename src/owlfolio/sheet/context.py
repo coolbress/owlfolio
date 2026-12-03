@@ -13,6 +13,7 @@ from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
 from .. import sample as examples
+from ..money import check_base
 from . import style
 from .labels import Sheet, english, sheet_name
 
@@ -38,13 +39,17 @@ class Build:
     sheets: dict[Sheet, Worksheet] = field(default_factory=dict)
     shuffle: int | None = None  # the seed the sample rows are shuffled with, if any
     example: examples.Example = examples.WALKTHROUGH  # what a sample build writes
+    base: str = "KRW"  # the base currency (`money.BASES`): every total is in it
 
     def __getitem__(self, which: Sheet) -> Worksheet:
         return self.sheets[which]
 
 
-def new_build(*, sample: bool = False, shuffle: int | None = None, edge: bool = False) -> Build:
-    """A workbook holding every sheet under its final name, empty.
+def new_build(
+    *, sample: bool = False, shuffle: int | None = None, edge: bool = False, base: str = "KRW"
+) -> Build:
+    """A workbook holding every sheet under its final name, empty, for the base currency
+    `base`.
 
     The check sheet exists only in a sample build. `shuffle` writes the
     sample's trade rows in an order shuffled with that seed. `edge` makes the
@@ -55,7 +60,7 @@ def new_build(*, sample: bool = False, shuffle: int | None = None, edge: bool = 
     sample = sample or edge
     example = examples.EDGE_CASES if edge else examples.WALKTHROUGH
     example = examples.in_english(example) if english() else example
-    ctx = Build(wb, sample, shuffle=shuffle, example=example)
+    ctx = Build(wb, sample, shuffle=shuffle, example=example, base=check_base(base))
     first = wb.active
     if not isinstance(first, Worksheet):
         msg = "a new workbook has no worksheet"

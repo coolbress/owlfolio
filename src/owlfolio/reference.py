@@ -5,6 +5,10 @@ trades; two separate implementations that agree are the evidence the formulas
 are right. Only what the trades alone decide is computed here: nothing that
 depends on today's prices or exchange rates. The rules it follows are in
 docs/builder/calculation-rules.md.
+
+Every amount is in the base currency the model is given (#38), the won unless
+another is named; the fields ending in `_krw` keep the name of the won, the
+first base, and hold amounts in whichever base is used.
 """
 
 from __future__ import annotations
@@ -27,12 +31,12 @@ class Position:
 
     quantity: float = 0
     cost: float = 0.0  # in the code's currency
-    cost_krw: float = 0.0
+    cost_krw: float = 0.0  # in the base currency
 
 
 @dataclass
 class Pool:
-    """One currency's cash balance and the won it cost."""
+    """One foreign currency's cash balance and what it cost in the base currency."""
 
     units: float = 0.0
     basis_krw: float = 0.0
@@ -40,7 +44,7 @@ class Pool:
 
 @dataclass
 class Totals:
-    """Sums over every trade, in won."""
+    """Sums over every trade, in the base currency."""
 
     net_in: float = 0.0  # deposits less withdrawals
     realized: float = 0.0  # realised gain on sales
@@ -66,45 +70,46 @@ def normal_code(code: str | None) -> str | None:
     return re.sub(" +", " ", code).strip(" ").upper()  # Google Sheets' TRIM
 
 
-def currency_of(trade: Trade) -> str:
-    """The trade's currency: the one written, else the code's exchange's, else a default."""
+def currency_of(trade: Trade, base: str = "KRW") -> str:
+    """The trade's currency: the one written, else the code's exchange's, else a default:
+    the dollar for an exchange, the base for any other row without a code."""
     if trade.currency:
         return trade.currency
     if trade.code:
         return "KRW" if trade.code.startswith(WON_EXCHANGES) else "USD"
-    return "USD" if trade.kind in FX_KINDS else "KRW"
+    return "USD" if trade.kind in FX_KINDS else base
 
 
-def _spend(pool: Pool, amount: float, krw_out: float, totals: Totals) -> None:
-    """Take `amount` out of the pool, worth `krw_out` won, and book the FX gain."""
+def _spend(pool: Pool, amount: float, base_out: float, totals: Totals) -> None:
+    """Take `amount` out of the pool, worth `base_out` in the base, and book the FX gain."""
     gone = pool.basis_krw * min(1, amount / pool.units) if pool.units > 0 else 0
-    totals.fx_gain += (krw_out - gone) if pool.units > 0 else 0
+    totals.fx_gain += (base_out - gone) if pool.units > 0 else 0
     pool.units -= amount
     pool.basis_krw -= gone
 
 
-def _exchange(trade: Trade, cur: str, pool: Pool, out: Result) -> None:
+def _exchange(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> None:
     qty, price, fee = trade.quantity or 0, trade.price or 0, trade.fee or 0
     buy = trade.kind is Kind.FX_BUY
     sign = 1 if buy else -1
-    krw = qty * price + fee if buy else qty * price - fee
+    paid = qty * price + fee if buy else qty * price - fee  # in the base
     out.cash[cur] = out.cash.get(cur, 0) + sign * qty
-    out.cash["KRW"] = out.cash.get("KRW", 0) - sign * krw
+    out.cash[base] = out.cash.get(base, 0) - sign * paid
     if buy:
         pool.units += qty
-        pool.basis_krw += krw
+        pool.basis_krw += paid
     else:
-        _spend(pool, qty, krw, out.totals)
+        _spend(pool, qty, paid, out.totals)
 
 
-def _won_rate(trade: Trade, cur: str, pool: Pool) -> float:
-    if cur == "KRW":
+def _base_rate(trade: Trade, cur: str, pool: Pool, base: str) -> float:
+    if cur == base:
         return 1
     if trade.rate:
         return trade.rate
     if pool.units > 0:
         return pool.basis_krw / pool.units  # the average rate of the currency held
-    msg = f"{trade.day} {trade.kind}: the won value depends on today's rate"
+    msg = f"{trade.day} {trade.kind}: the base value depends on today's rate"
     raise ValueError(msg)
 
 
@@ -120,51 +125,52 @@ def _net(trade: Trade) -> float:
     return price
 
 
-def _hold(trade: Trade, net: float, krw: float, out: Result) -> None:
+def _hold(trade: Trade, net: float, worth: float, out: Result) -> None:
     """Change the code's position for a buy or a sale, and book a sale's realised gain."""
     held = out.positions.setdefault(trade.code or "", Position())
     qty = trade.quantity or 0
     if trade.kind is Kind.BUY:
         held.quantity += qty
         held.cost += net
-        held.cost_krw += krw
+        held.cost_krw += worth
         return
     part = min(1, qty / held.quantity) if held.quantity > 0 else 1  # none held: all goes
-    out.totals.realized += krw - held.cost_krw * part
+    out.totals.realized += worth - held.cost_krw * part
     held.quantity -= qty
     held.cost *= 1 - part
     held.cost_krw *= 1 - part
 
 
-def _move_cash(trade: Trade, cur: str, pool: Pool, out: Result, net: float, krw: float) -> None:
+def _move_cash(trade: Trade, cur: str, pool: Pool, out: Result, net: float, worth: float,
+               base: str) -> None:  # fmt: skip
     inflow = trade.kind in _INFLOW
     out.cash[cur] = out.cash.get(cur, 0) + (net if inflow else -net)
-    if cur == "KRW":
+    if cur == base:
         return
     if inflow:
         pool.units += net
-        pool.basis_krw += krw
+        pool.basis_krw += worth
     else:
-        _spend(pool, net, krw, out.totals)
+        _spend(pool, net, worth, out.totals)
 
 
-def _settle(trade: Trade, cur: str, pool: Pool, out: Result) -> None:
+def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> None:
     kind = trade.kind
     if kind is Kind.SPLIT:  # moves no money, so needs no rate
         out.positions.setdefault(trade.code or "", Position()).quantity += trade.quantity or 0
         return
     net = _net(trade)
-    rate = _won_rate(trade, cur, pool)
-    krw = net * rate
+    rate = _base_rate(trade, cur, pool, base)
+    worth = net * rate  # in the base
     totals = out.totals
     if kind in (Kind.DEPOSIT, Kind.WITHDRAWAL):
-        totals.net_in += krw if kind is Kind.DEPOSIT else -krw
+        totals.net_in += worth if kind is Kind.DEPOSIT else -worth
     if kind in (Kind.DIVIDEND, Kind.INTEREST):
-        totals.income += krw
+        totals.income += worth
         totals.tax += (trade.fee or 0) * rate
     if kind in (Kind.BUY, Kind.SELL):
-        _hold(trade, net, krw, out)
-    _move_cash(trade, cur, pool, out, net, krw)
+        _hold(trade, net, worth, out)
+    _move_cash(trade, cur, pool, out, net, worth, base)
 
 
 def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
@@ -179,20 +185,21 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
     return [replace(t, currency=written.get(t.code, t.currency)) if t.code else t for t in rows]
 
 
-def calculate(trades: Iterable[Trade]) -> Result:
-    """Run the trades in (date, row) order and return what they decide.
+def calculate(trades: Iterable[Trade], base: str = "KRW") -> Result:
+    """Run the trades in (date, row) order and return what they decide, in `base`.
 
-    Trades of the same date keep the order they are given in, as rows of one
-    day keep their row order on the sheet. Raises ValueError for a foreign
-    trade with no rate written and no currency held: its won value depends on
+    Every currency but `base` is foreign: it is held as a pool carrying its cost
+    in `base`. Trades of the same date keep the order they are given in, as rows
+    of one day keep their row order on the sheet. Raises ValueError for a foreign
+    trade with no rate written and no currency held: its base value depends on
     today's rate.
     """
     out = Result()
     for trade in sorted(_as_the_sheet_reads(trades), key=lambda t: t.day):  # sorted() is stable
-        cur = currency_of(trade)
+        cur = currency_of(trade, base)
         pool = out.pools.setdefault(cur, Pool())
         if trade.kind in FX_KINDS:
-            _exchange(trade, cur, pool, out)
+            _exchange(trade, cur, pool, out, base)
         else:
-            _settle(trade, cur, pool, out)
+            _settle(trade, cur, pool, out, base)
     return out
