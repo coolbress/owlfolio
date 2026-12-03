@@ -16,7 +16,7 @@ from ..context import Build
 from ..labels import DASHBOARD, SHORT, Sheet, english, sheet_name
 from ..layout import Cur, Hold, Month, Rec, Tx
 from ..refs import Later, down, sheet
-from ..style import ACCENT, ALERT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
+from ..style import ACCENT, ALERT, AMOUNT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
 from ..ui import Ui
 
 SIGNED = "+#,##0;-#,##0;0"
@@ -210,15 +210,15 @@ def _signals(ui: Ui) -> None:
         (t["cash"], f'=IF({track}<>"{layout.TRACKED}",{note},IF({CASH}<0,{warn},'
                     f'IF({CASH_SHARE}>0.3,{note},{good})))',
          f'=IF({track}<>"{layout.TRACKED}","{t["cash_untracked"]}",IF({CASH}<0,"{t["cash_negative"]}",'
-         f'"{t["cash_is"]}"&TEXT({CASH},"#,##0")&"{t["cash_share"]}"&TEXT({CASH_SHARE},"0.0%")'
+         f'"{t["cash_is"]}"&TEXT({CASH},"{AMOUNT}")&"{t["cash_share"]}"&TEXT({CASH_SHARE},"0.0%")'
          f'&"{t["is"]}"))'),
         (t["fx"], f'=IF({avg}=0,{note},IF({now}/{avg}-1<-0.05,{note},{good}))',
          f'="{t["fx_share"]}"&TEXT({fx_share},"0.0%")&"{t["is"]}"&IF({avg}=0,"",'
          f'"  "&{fx}&"{t["fx_bought"]}"&TEXT({avg},"#,##0.0")&"{t["fx_now"]}"&TEXT({now},"#,##0.0")'
          f'&"{t["fx_open"]}"&TEXT({now}/{avg}-1,"+0.0%;-0.0%")&"{t["fx_end"]}")'),
         (t["div"], f'={note}',
-         f'="{t["div_year"]}"&TEXT({layout.DIV_YTD.ref()},"#,##0")&"{t["div_12"]}"&'
-         f'TEXT({layout.DIV_TTM.ref()},"#,##0")&"{t["div_end"]}"'),
+         f'="{t["div_year"]}"&TEXT({layout.DIV_YTD.ref()},"{AMOUNT}")&"{t["div_12"]}"&'
+         f'TEXT({layout.DIV_TTM.ref()},"{AMOUNT}")&"{t["div_end"]}"'),
         (t["drawdown"], f'=IF({dd}="",{note},IF({dd}<-0.1,{warn},{good}))',
          f'=IF({dd}="","{t["dd_wait"]}",IF({dd}>=0,"{t["dd_peak"]}","{t["dd_below"]}"&'
          f'TEXT({dd},"0.0%")&"{t["dd_end"]}")&"{t["dd_link"]}")'),

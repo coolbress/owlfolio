@@ -6,6 +6,7 @@ from collections.abc import Callable
 
 from openpyxl import Workbook
 
+from ..money import base_currency
 from .context import Build, new_build
 from .finalize import finalize
 from .labels import language
@@ -54,7 +55,7 @@ def build_workbook(
     With `shuffle`, the example trades are written in an order shuffled with
     that seed. With `edge`, the second sample's trades and its check sheet.
     """
-    with language(lang):
+    with language(lang), base_currency(base):
         ctx = new_build(sample=sample, shuffle=shuffle, edge=edge, base=base)
         for build in SHEETS:
             build(ctx)

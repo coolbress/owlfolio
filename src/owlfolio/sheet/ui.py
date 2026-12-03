@@ -18,6 +18,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 if TYPE_CHECKING:
     from openpyxl.cell import _CellSetValue
 
+from ..money import shown
 from . import layout
 from .style import ACCENT, BG, MUTED, PANEL, TEXT, UNDER, aligned, fill, font, updown
 
@@ -55,7 +56,7 @@ class Ui:
         c.fill = fill(bg)
         c.border = border
         if fmt:
-            c.number_format = fmt
+            c.number_format = shown(fmt)
         wrap = self.wrap if wrap is None else wrap
         c.alignment = aligned(align, wrap)
         return c
