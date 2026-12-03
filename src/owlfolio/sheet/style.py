@@ -20,7 +20,8 @@ from openpyxl.utils.indexed_list import IndexedList
 from openpyxl.worksheet.dimensions import ColumnDimension
 from openpyxl.worksheet.worksheet import Worksheet
 
-from .refs import arr
+from ..money import shown
+from .refs import Later, arr
 
 if TYPE_CHECKING:
     from openpyxl.cell import _CellSetValue
@@ -61,7 +62,11 @@ TILE_UP_BIG, TILE_UP = _shade(UP, 0.6), _shade(UP, 0.3)
 TILE_DOWN_BIG, TILE_DOWN = _shade(DOWN, 0.6), _shade(DOWN, 0.3)
 HEAT_LOW, HEAT_HIGH = PANEL, "B36B00"  # the dividends heat map, from nothing to the most
 
+#: Money in the base. Every whole amount in a format is shown with the base's decimals
+#: where the format is written (`money.shown`).
 F_KRW = '#,##0;-#,##0;"-"'
+#: An amount in the base inside a sentence: `TEXT(x,"{AMOUNT}")`.
+AMOUNT = Later(lambda: shown("#,##0"))
 F_LOCAL = '#,##0.00;-#,##0.00;"-"'
 F_QTY = "General"
 F_PCT = '0.0%;-0.0%;"-"'
@@ -205,7 +210,7 @@ def put(
     c.font = font(bold=bold, color=color or _COLOR[kind])
     c.border = border
     if fmt:
-        c.number_format = fmt
+        c.number_format = shown(fmt)
     if align:
         c.alignment = aligned(align)
     return c

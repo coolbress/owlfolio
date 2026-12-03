@@ -25,6 +25,7 @@ from ..refs import sheet
 from ..style import (
     ACCENT,
     ALERT,
+    AMOUNT,
     BG,
     F_KRW,
     INPUT_FG,
@@ -99,7 +100,7 @@ def build(ctx: Build) -> None:
         t["to_buy"],
         f'=SUMIF(K{FIRST}:K{LAST},">0")',
         F_KRW,
-        f'="{t["to_sell"]}"&TEXT(-SUMIF(K{FIRST}:K{LAST},"<0"),"#,##0")',
+        f'="{t["to_sell"]}"&TEXT(-SUMIF(K{FIRST}:K{LAST},"<0"),"{AMOUNT}")',
     )
     ui.kpi(
         "K",

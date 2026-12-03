@@ -17,7 +17,7 @@ from ..context import Build
 from ..labels import DIVIDENDS, Sheet, english
 from ..layout import Hold, Tx
 from ..refs import Later
-from ..style import ACCENT, BG, F_KRW, MUTED, TEXT, UNDER, updown
+from ..style import ACCENT, AMOUNT, BG, F_KRW, MUTED, TEXT, UNDER, updown
 from ..ui import Ui
 
 t = DIVIDENDS
@@ -64,7 +64,7 @@ def _cards(ui: Ui) -> None:
         (ttm_at.col, "D", t["ttm"], f"={ttm}", F_KRW, f'="{t["ttm_sub"]}"', None, TEXT),
         ("E", "F", t["monthly"], f"={ttm_at.a1}/12", F_KRW, f'="{t["monthly_sub"]}"', None, TEXT),
         ("G", "H", t["vs_last"], f'=IF({prev}=0,"",{ytd_at.a1}/{prev}-1)', SIGNED_PCT,
-         f'="{t["last_year"]}"&TEXT({prev},"#,##0")&"{t["won"]}"', None, TEXT),
+         f'="{t["last_year"]}"&TEXT({prev},"{AMOUNT}")&"{t["won"]}"', None, TEXT),
         ("I", "J", t["yield"], f'=IF({stock}=0,"",{ttm_div}/{stock})', "0.00%",
          f'="{t["yield_sub"]}"', None, TEXT),
         ("K", "L", t["yield_cost"], f'=IF({cost}=0,"",{ttm_div}/{cost})', "0.00%",

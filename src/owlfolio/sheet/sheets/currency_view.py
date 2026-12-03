@@ -21,7 +21,7 @@ from ..labels import (
 )  # fmt: skip
 from ..layout import Cur, Tx
 from ..refs import Later, down, sheet
-from ..style import ACCENT, ALERT, F_FX, F_KRW, F_LOCAL, MUTED, UNDER, updown
+from ..style import ACCENT, ALERT, AMOUNT, F_FX, F_KRW, F_LOCAL, MUTED, UNDER, updown
 from ..ui import Ui
 
 t = CURRENCY_VIEW
@@ -70,7 +70,7 @@ def _cards(ui: Ui) -> None:
             label,
             f"=IF({total}=0,0,{at}/{total})",
             "0.0%",
-            f'=TEXT({at},"#,##0")&"{t["won"]}"',
+            f'=TEXT({at},"{AMOUNT}")&"{t["won"]}"',
         )
 
     def follows(word: str, pair: str = "") -> str:
