@@ -20,7 +20,7 @@ from shared_builds import Builds
 
 #: The columns a reader wants, as the heading row shows them, from column B.
 HEADINGS = [
-    "날짜", "계좌", "구분", "종목코드", "종목명", "수량", "단가", "수수료·세금",
+    "날짜", "계좌", "구분", "종목코드", "종목명", "수량", "금액", "수수료·세금",
     "정산금액\n(원)", "실현손익\n(원)", "메모", "입력\n행",
 ]  # fmt: skip
 

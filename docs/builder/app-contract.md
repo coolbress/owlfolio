@@ -49,6 +49,11 @@ version, or reads it knowing what changed.
 
 ## What each version changed
 
+- **4** (#47, a buy's amount):
+  - `owl_trades` column I, the amount, holds a buy's or a sale's executed
+    total before fees and tax, where it held the price per share. On a
+    deposit, a withdrawal, a dividend or interest it is the amount as
+    before; on an exchange it is still the rate. No name moves.
 - **3** (#47, the trade row's columns):
   - `owl_trades` has twelve columns, A to L: the date, a hidden order
     column (#72), the account, a hidden ID column (#70), then type, code,

@@ -74,7 +74,7 @@ def _pulled() -> list[Column]:
     )
     pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, src(In.ACCOUNT)), (Tx.KIND, kind),
              (Tx.CODE, normal_code(src(In.CODE))), (Tx.CUR_IN, src(In.CUR)),
-             (Tx.QTY, src(In.QTY)), (Tx.PRICE, src(In.PRICE)), (Tx.FEE, src(In.FEE)),
+             (Tx.QTY, src(In.QTY)), (Tx.AMOUNT, src(In.AMOUNT)), (Tx.FEE, src(In.FEE)),
              (Tx.RATE_IN, src(In.RATE)), (Tx.MEMO, src(In.MEMO))]  # fmt: skip
     out: list[Column] = [
         (col, f"IF({active},{value},)", "yyyy-mm-dd" if col == Tx.DAY else None)
@@ -89,8 +89,8 @@ def _pulled() -> list[Column]:
 
 def _settled() -> list[Column]:
     """Per-row amounts: name, currency, gross, net, cash moved."""
-    kind, code, cur_in, qty, price, fee = (c(x) for x in (Tx.KIND, Tx.CODE, Tx.CUR_IN, Tx.QTY,
-                                                          Tx.PRICE, Tx.FEE))  # fmt: skip
+    kind, code, cur_in, qty, amount, fee = (c(x) for x in (Tx.KIND, Tx.CODE, Tx.CUR_IN, Tx.QTY,
+                                                           Tx.AMOUNT, Tx.FEE))  # fmt: skip
     gross, net = c(Tx.GROSS), c(Tx.NET)
     unknown = TRADES_CALC["unknown_code"]
     names = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.NAME)
@@ -102,16 +102,18 @@ def _settled() -> list[Column]:
                   f'"{unknown}"))', None),
         (Tx.CUR, f'IF({kind}="",,IF({code}<>"",IFERROR(VLOOKUP({code},{curs},{cur_at},FALSE),""),'
                  f'IF({cur_in}<>"",{cur_in},{base()})))', None),
-        (Tx.GROSS, f'IF({kind}="",,IF({kind}="{k(Kind.SPLIT)}",0,IF({is_fx},{qty},'
-                   f"IF({ty(Kind.BUY, Kind.SELL)},{qty}*{price},{price}))))", F_LOCAL),
+        # A buy's or a sale's amount is its total before fees (#47), like every other row's.
+        (Tx.GROSS, f'IF({kind}="",,IF({kind}="{k(Kind.SPLIT)}",0,IF({is_fx},{qty},{amount})))',
+         F_LOCAL),
         (Tx.NET, f'IF({kind}="",,IF({kind}="{k(Kind.BUY)}",{gross}+{fee},'
                  f"IF({ty(Kind.SELL, Kind.DIVIDEND, Kind.INTEREST)},{gross}-{fee},{gross})))",
          F_LOCAL),
         (Tx.CASH, f'IF({kind}="",,IF({ty(Kind.DEPOSIT, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST,
                                          Kind.FX_BUY)},{net},'
                   f"IF({ty(Kind.WITHDRAWAL, Kind.BUY, Kind.FX_SELL)},-{net},0)))", F_LOCAL),
-        (Tx.KRW_FX, f'IF({kind}="",,IF({kind}="{k(Kind.FX_BUY)}",-({qty}*{price}+{fee}),'
-                    f'IF({kind}="{k(Kind.FX_SELL)}",{qty}*{price}-{fee},0)))', F_KRW),
+        # An exchange's amount is still its rate, until #47 gives it the new form.
+        (Tx.KRW_FX, f'IF({kind}="",,IF({kind}="{k(Kind.FX_BUY)}",-({qty}*{amount}+{fee}),'
+                    f'IF({kind}="{k(Kind.FX_SELL)}",{qty}*{amount}-{fee},0)))', F_KRW),
     ]  # fmt: skip
 
 
@@ -150,7 +152,7 @@ def _foreign_cash() -> list[Column]:
         (Tx.FX_COST_BEFORE, f"IF({foreign},EXP({logsum}-{log})*"
                             f'{_run_in(weighted, cur, epoch, "<", gone)},0)', F_KRW),
         # The base rate: the exchange's own, the one written, the average held, today's.
-        (Tx.RATE, f'IF({kind}="",,IF({ty(Kind.FX_BUY, Kind.FX_SELL)},{c(Tx.PRICE)},'
+        (Tx.RATE, f'IF({kind}="",,IF({ty(Kind.FX_BUY, Kind.FX_SELL)},{c(Tx.AMOUNT)},'
                   f'IF({rate_in}<>"",{rate_in},IF({cur}={base()},1,'
                   f"IF({before}>0,{cost_before}/{before},{today})))))", F_FX),
         (Tx.NET_KRW, f'IF({kind}="",,{net}*{c(Tx.RATE)})', F_KRW),

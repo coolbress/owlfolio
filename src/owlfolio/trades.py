@@ -33,9 +33,11 @@ FX_KINDS = frozenset({Kind.FX_BUY, Kind.FX_SELL})
 class Trade:
     """One row of the input sheet's trade table (columns A to L, less the hidden B and D).
 
-    `quantity` is the foreign amount for a currency exchange; `price` is the
-    exchange rate for one, and the amount for a deposit, a withdrawal, a
-    dividend or interest. `rate` is the optional won rate the trade used.
+    `amount` is the money of the row in its currency: for a buy or a sale the
+    executed total before fees and tax (#47), for a deposit, a withdrawal, a
+    dividend or interest the amount. A currency exchange still holds its rate
+    there, the foreign amount in `quantity`, until #47 gives it the new form.
+    `rate` is the optional won rate the trade used.
     """
 
     day: date
@@ -44,7 +46,7 @@ class Trade:
     code: str | None = None
     currency: str | None = None
     quantity: float | None = None
-    price: float | None = None
+    amount: float | None = None
     fee: float | None = None
     rate: float | None = None
     memo: str | None = None

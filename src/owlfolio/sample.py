@@ -1,6 +1,7 @@
 """The invented example trades the example builds write, and their settings.
 
-`--sample` writes `TRADES`, the old prototype's values, unchanged;
+`--sample` writes `TRADES`, the old prototype's values with each buy's and
+sale's price per share written as its total (quantity times price, #47);
 `--edge-sample` writes `EDGE_TRADES`. In each build the check sheet compares
 the sheet's formulas against `owlfolio.reference` run over its rows.
 """
@@ -19,27 +20,29 @@ GENERAL, ISA, PENSION = "일반계좌", "ISA", "연금저축"
 TRADES: tuple[Trade, ...] = (
     Trade(date(2026, 1, 5), GENERAL, Kind.DEPOSIT, None, "KRW", None, 20000000, None, None,
           "예시 (파란 칸을 지우고 씁니다)"),
-    Trade(date(2026, 1, 12), GENERAL, Kind.BUY, "KRX:005930", None, 50, 71000, 530, None, "예시"),
+    Trade(date(2026, 1, 12), GENERAL, Kind.BUY, "KRX:005930", None, 50, 3550000, 530, None,
+          "예시"),
     Trade(date(2026, 1, 20), GENERAL, Kind.FX_BUY, None, "USD", 5000, 1450, None, None,
           "예시: 5,000달러를 1,450원에 삼"),
-    Trade(date(2026, 2, 3), GENERAL, Kind.BUY, "NASDAQ:AAPL", None, 10, 228.5, 0.5, 1450, "예시"),
-    Trade(date(2026, 3, 9), GENERAL, Kind.BUY, "NASDAQ:NVDA", None, 15, 121.3, 0.4, 1450, "예시"),
-    Trade(date(2026, 4, 14), ISA, Kind.BUY, "KRX:000660", None, 8, 198000, 240, None, "예시"),
+    Trade(date(2026, 2, 3), GENERAL, Kind.BUY, "NASDAQ:AAPL", None, 10, 2285, 0.5, 1450, "예시"),
+    Trade(date(2026, 3, 9), GENERAL, Kind.BUY, "NASDAQ:NVDA", None, 15, 1819.5, 0.4, 1450, "예시"),
+    Trade(date(2026, 4, 14), ISA, Kind.BUY, "KRX:000660", None, 8, 1584000, 240, None, "예시"),
     Trade(date(2026, 5, 15), GENERAL, Kind.FX_BUY, None, "USD", 4000, 1438, None, None, "예시"),
-    Trade(date(2026, 5, 20), PENSION, Kind.BUY, "NYSEARCA:SCHD", None, 40, 27.4, 0.3, 1438,
+    Trade(date(2026, 5, 20), PENSION, Kind.BUY, "NYSEARCA:SCHD", None, 40, 1096, 0.3, 1438,
           "예시"),
     Trade(date(2026, 6, 10), GENERAL, Kind.DEPOSIT, None, "KRW", None, 5000000, None, None,
           "예시"),
-    Trade(date(2026, 6, 18), GENERAL, Kind.BUY, "KRX:005930", None, 30, 68500, 310, None, "예시"),
-    Trade(date(2026, 7, 22), GENERAL, Kind.BUY, "NASDAQ:QQQ", None, 5, 512, 0.6, 1438, "예시"),
-    Trade(date(2026, 8, 27), GENERAL, Kind.SELL, "NASDAQ:NVDA", None, 5, 142.8, 0.3, 1440, "예시"),
+    Trade(date(2026, 6, 18), GENERAL, Kind.BUY, "KRX:005930", None, 30, 2055000, 310, None,
+          "예시"),
+    Trade(date(2026, 7, 22), GENERAL, Kind.BUY, "NASDAQ:QQQ", None, 5, 2560, 0.6, 1438, "예시"),
+    Trade(date(2026, 8, 27), GENERAL, Kind.SELL, "NASDAQ:NVDA", None, 5, 714, 0.3, 1440, "예시"),
     Trade(date(2026, 9, 15), PENSION, Kind.DIVIDEND, "NYSEARCA:SCHD", None, None, 10.2, 1.53, 1431,
           "예시: 뗀 세금은 수수료·세금 칸"),
-    Trade(date(2026, 10, 21), GENERAL, Kind.SELL, "KRX:005930", None, 20, 74200, 3100, None,
+    Trade(date(2026, 10, 21), GENERAL, Kind.SELL, "KRX:005930", None, 20, 1484000, 3100, None,
           "예시"),
     Trade(date(2026, 10, 28), GENERAL, Kind.FX_SELL, None, "USD", 500, 1462, None, None,
           "예시: 500달러를 1,462원에 팖"),
-    Trade(date(2026, 11, 10), GENERAL, Kind.BUY, "NASDAQ:AAPL", None, 5, 236.1, 0.4, 1447, "예시"),
+    Trade(date(2026, 11, 10), GENERAL, Kind.BUY, "NASDAQ:AAPL", None, 5, 1180.5, 0.4, 1447, "예시"),
     Trade(date(2026, 11, 20), GENERAL, Kind.INTEREST, None, "KRW", None, 12400, None, None,
           "예시: 예탁금 이자"),
 )  # fmt: skip
@@ -54,27 +57,27 @@ EDGE_TRADES: tuple[Trade, ...] = (
           "확인용 예시"),
     Trade(date(2026, 2, 3), GENERAL, Kind.FX_BUY, None, "USD", 3000, 1400, None, None,
           "확인용 예시"),
-    Trade(date(2026, 2, 10), GENERAL, Kind.BUY, "KRX:005930", None, 10, 70000, None, None,
+    Trade(date(2026, 2, 10), GENERAL, Kind.BUY, "KRX:005930", None, 10, 700000, None, None,
           "확인용 예시"),
-    Trade(date(2026, 3, 5), GENERAL, Kind.BUY, "KRX:005930", None, 10, 90000, None, None,
+    Trade(date(2026, 3, 5), GENERAL, Kind.BUY, "KRX:005930", None, 10, 900000, None, None,
           "같은 날 두 거래 1: 먼저 삼"),
-    Trade(date(2026, 3, 5), GENERAL, Kind.SELL, "KRX:005930", None, 5, 100000, None, None,
+    Trade(date(2026, 3, 5), GENERAL, Kind.SELL, "KRX:005930", None, 5, 500000, None, None,
           "같은 날 두 거래 2: 그다음 팖"),
     # The won is written: a bare code no longer implies it, and what Google Finance
     # answers for it is not known.
-    Trade(date(2026, 3, 12), GENERAL, Kind.BUY, "005930", "KRW", 2, 80000, None, None,
+    Trade(date(2026, 3, 12), GENERAL, Kind.BUY, "005930", "KRW", 2, 160000, None, None,
           "여섯 자리 종목코드: KRX:005930 과 다른 종목"),
     Trade(date(2026, 4, 1), GENERAL, Kind.FX_BUY, None, "EUR", 1000, 1600, None, None,
           "확인용 예시"),
     # An invented code: Google Finance knows no such ticker, so only the written
     # currency can make it euros.
-    Trade(date(2026, 4, 6), GENERAL, Kind.BUY, "OWL:EUROFUND", None, 4, 100, None, None,
+    Trade(date(2026, 4, 6), GENERAL, Kind.BUY, "OWL:EUROFUND", None, 4, 400, None, None,
           "통화를 안 적은 줄"),
-    Trade(date(2026, 5, 4), GENERAL, Kind.BUY, "OWL:EUROFUND", "EUR", 2, 110, None, None,
+    Trade(date(2026, 5, 4), GENERAL, Kind.BUY, "OWL:EUROFUND", "EUR", 2, 220, None, None,
           "아래 줄에만 적은 통화: 위 줄도 EUR"),
-    Trade(date(2026, 6, 1), GENERAL, Kind.SELL, "KRX:035720", None, 3, 50000, 100, None,
+    Trade(date(2026, 6, 1), GENERAL, Kind.SELL, "KRX:035720", None, 3, 150000, 100, None,
           "산 적 없는 종목 매도"),
-    Trade(date(2026, 6, 15), GENERAL, Kind.BUY, "NASDAQ:NVDA", None, 4, 120, None, 1410,
+    Trade(date(2026, 6, 15), GENERAL, Kind.BUY, "NASDAQ:NVDA", None, 4, 480, None, 1410,
           "확인용 예시"),
     Trade(date(2026, 8, 3), GENERAL, Kind.WITHDRAWAL, None, "KRW", None, 2000000, None, None,
           "출금"),

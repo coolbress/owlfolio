@@ -89,10 +89,10 @@ def _spend(pool: Pool, amount: float, base_out: float, totals: Totals) -> None:
 
 
 def _exchange(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> None:
-    qty, price, fee = trade.quantity or 0, trade.price or 0, trade.fee or 0
+    qty, rate, fee = trade.quantity or 0, trade.amount or 0, trade.fee or 0  # still a rate
     buy = trade.kind is Kind.FX_BUY
     sign = 1 if buy else -1
-    paid = qty * price + fee if buy else qty * price - fee  # in the base
+    paid = qty * rate + fee if buy else qty * rate - fee  # in the base
     out.cash[cur] = out.cash.get(cur, 0) + sign * qty
     out.cash[base] = out.cash.get(base, 0) - sign * paid
     if buy:
@@ -114,15 +114,15 @@ def _base_rate(trade: Trade, cur: str, pool: Pool, base: str) -> float:
 
 
 def _net(trade: Trade) -> float:
-    """The money the trade moves in its currency: a buy's fee added, others' taken off."""
-    kind, qty, price, fee = trade.kind, trade.quantity or 0, trade.price or 0, trade.fee or 0
+    """The money the trade moves in its currency: a buy's fee added, others' taken off.
+
+    A buy's or a sale's amount is its total before fees (#47), not a price per share."""
+    kind, amount, fee = trade.kind, trade.amount or 0, trade.fee or 0
     if kind is Kind.BUY:
-        return qty * price + fee
-    if kind is Kind.SELL:
-        return qty * price - fee
-    if kind in (Kind.DIVIDEND, Kind.INTEREST):
-        return price - fee
-    return price
+        return amount + fee
+    if kind in (Kind.SELL, Kind.DIVIDEND, Kind.INTEREST):
+        return amount - fee
+    return amount
 
 
 def _hold(trade: Trade, net: float, worth: float, out: Result) -> None:

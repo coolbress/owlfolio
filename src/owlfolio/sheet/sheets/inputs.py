@@ -49,11 +49,11 @@ WIDTHS = (13, 8, 10, 12, 15, 16, 9, 10, 17, 11, 11, 18, 18, 12, 13, 12, 36, 2, 1
 #: Wider columns in English, so that a heading's words and a drop-down's choice
 #: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47); the
 #: heading row is taller for its four lines.
-WIDTHS_EN = {In.KIND: 20, In.CUR: 12, In.QTY: 13, In.PRICE: 23, In.RATE: 13, Check.UNIT: 13,
+WIDTHS_EN = {In.KIND: 20, In.CUR: 12, In.QTY: 13, In.AMOUNT: 23, In.RATE: 13, Check.UNIT: 13,
              Set.CLASS: 21, Set.TARGET: 13}  # fmt: skip
 HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros.
-FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.PRICE: F_PRICE,
+FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.AMOUNT: F_PRICE,
            In.FEE: F_LOCAL, In.RATE: F_FX}  # fmt: skip
 CHECK_FORMATS = ((Check.NAME, None), (Check.UNIT, F_PRICE), (Check.NET_KRW, F_KRW),
                  (Check.REALIZED_KRW, '+#,##0;-#,##0;"-"'), (Check.MESSAGE, None))  # fmt: skip
@@ -70,7 +70,7 @@ def k(kind: Kind) -> str:
 
 
 #: The trade columns a person writes, in order (`layout.TRADE_COLS`).
-TRADE_INPUTS = (In.DAY, In.ACCOUNT, In.KIND, In.CODE, In.CUR, In.QTY, In.PRICE, In.FEE,
+TRADE_INPUTS = (In.DAY, In.ACCOUNT, In.KIND, In.CODE, In.CUR, In.QTY, In.AMOUNT, In.FEE,
                 In.RATE, In.MEMO)  # fmt: skip
 #: The ticker settings table's columns a person writes, in the order of a sample `Setting`.
 SETTING_INPUTS = (Set.CODE, Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)
@@ -133,7 +133,7 @@ def headed(ws: Worksheet, col: str, formula: str) -> None:
 def _check_message() -> str:
     """The first problem with a trade row, as words in its check column."""
     t = INPUT
-    day, kind, code, qty, price = (box(c) for c in (In.DAY, In.KIND, In.CODE, In.QTY, In.PRICE))
+    day, kind, code, qty, amount = (box(c) for c in (In.DAY, In.KIND, In.CODE, In.QTY, In.AMOUNT))
     kc = "kc"  # the row's type as its code, named by the LET below
     need_code = any_of(kc, k(Kind.BUY), k(Kind.SELL), k(Kind.DIVIDEND), k(Kind.SPLIT))
     need_qty = any_of(kc, *(k(x) for x in (Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL,
@@ -161,8 +161,8 @@ def _check_message() -> str:
         f'IF({fx}*({box(In.CUR)}="")>0,"{t["fx_currency"]}",'
         f'IF({need_qty}*({qty}="")>0,"{t["need_qty"]}",'
         f'IF({cash}*({qty}<>"")>0,"{t["no_qty"]}",'
-        f'IF(({kc}<>"{k(Kind.SPLIT)}")*({price}="")>0,IF({fx},"{t["rate_in_price"]}",'
-        f'IF({cash},"{t["amount_in_price"]}","{t["need_price"]}")),'
+        f'IF(({kc}<>"{k(Kind.SPLIT)}")*({amount}="")>0,'
+        f'IF({fx},"{t["rate_in_amount"]}","{t["need_amount"]}"),'
         f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}","")))))))))))))'
     )
 
@@ -205,8 +205,8 @@ def _trade_cells(ws: Worksheet) -> None:
                               (Check.REALIZED_KRW, Tx.KIND, Tx.REALIZED_KRW)):  # fmt: skip
         on, tx = (layout.column(Sheet.TRADES, c, FIRST) for c in (when, source))
         headed(ws, col, arr(f'IF({on}="",,{tx})'))
-    # A buy's or a sale's gross amount over its quantity, so that once the amount is a
-    # total (#47), a price per share typed into it shows at a glance.
+    # A buy's or a sale's gross amount (its typed total before fees, #47) over its quantity,
+    # so a price per share typed into the amount shows at a glance.
     kind, gross, qty = (layout.column(Sheet.TRADES, c, FIRST) for c in (Tx.KIND, Tx.GROSS,
                                                                          Tx.QTY))  # fmt: skip
     trade = f'(({kind}="{k(Kind.BUY)}")+({kind}="{k(Kind.SELL)}"))'
@@ -220,7 +220,7 @@ def _sample_trades(ws: Worksheet, ctx: Build) -> None:
     for i, t in enumerate(sample.rows(ctx.shuffle, ctx.example.trades)):
         r = FIRST + i
         values = (t.day, t.account, kind_name(t.kind), t.code, t.currency, t.quantity,
-                  t.price, t.fee, t.rate, t.memo)  # fmt: skip
+                  t.amount, t.fee, t.rate, t.memo)  # fmt: skip
         for col, value in zip(TRADE_INPUTS, values, strict=True):
             if value is not None:
                 ws[f"{col}{r}"].value = value
@@ -244,7 +244,7 @@ def _type_hints(ws: Worksheet) -> None:
         (In.CUR, is_(Kind.SPLIT), None),
         (In.QTY, is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.DIVIDEND, Kind.INTEREST),
          is_(Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT)),
-        (In.PRICE, is_(Kind.SPLIT), f'AND({c5}<>"",{code5}<>"{k(Kind.SPLIT)}")'),
+        (In.AMOUNT, is_(Kind.SPLIT), f'AND({c5}<>"",{code5}<>"{k(Kind.SPLIT)}")'),
         (In.FEE, is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.SPLIT), None),
         (In.RATE, is_(Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT), None),
     ]  # fmt: skip
