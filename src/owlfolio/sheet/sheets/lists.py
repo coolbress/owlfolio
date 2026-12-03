@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from ...trades import Kind
 from .. import layout
 from ..context import Build
-from ..labels import CURRENCIES, LISTS, Sheet, kind_name, kind_words
+from ..labels import LISTS, Sheet, currencies, kind_name, kind_words
 from ..layout import Hold, Month, Rec, Tx
 from ..style import F_FX, F_KRW, heads, paint, put, title
 
@@ -93,7 +93,7 @@ def build(ctx: Build) -> None:
     columns = {"A": "h_currency", "F": "h_account", "H": "h_kind", "I": "h_code", "J": "h_class",
                "L": "h_option", "M": "h_value", "Q": "h_rank", "R": "h_rank_row"}  # fmt: skip
     heads(ws, {col: t[key] for col, key in columns.items()})
-    for i, cur in enumerate(CURRENCIES):
+    for i, cur in enumerate(currencies(ctx.base)):
         put(ws, f"A{layout.CURRENCY_LIST.first_row + i}", cur, kind="help")
     aliases = layout.KIND_ALIASES
     for i, (word, kind) in enumerate(alias_rows()):

@@ -84,7 +84,8 @@ def _columns() -> list[tuple[str, str, str | None]]:
                          f'IF(REGEXMATCH({a},"^(KRX|KOSDAQ):"),"KRW","USD")))'), None),
         (Hold.CLASS, _each(f'IF({h(Hold.CLASS_SET)}<>"",{h(Hold.CLASS_SET)},'
                            f'IF(REGEXMATCH(UPPER({h(Hold.NAME)}),"{ETF_WORDS}"),"{etf}",'
-                           f'IF({cur}="KRW","{domestic}","{foreign}")))'), None),
+                           f'IF({cur}={layout.BASE.ref()},"{domestic}","{foreign}")))'),
+         None),
         (Hold.QTY, _each(_sum_trades(Tx.QTY_CHANGE)), None),
         (Hold.COST, _each(f"ROUND({_sum_trades(Tx.COST_CHANGE)},6)"), F_LOCAL),
         (Hold.COST_KRW, _each(f"ROUND({_sum_trades(Tx.COST_KRW_CHANGE)},4)"), F_KRW),

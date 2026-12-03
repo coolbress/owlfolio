@@ -69,6 +69,11 @@ def column(on: Sheet, col: str, first: int, last_col: str | None = None) -> str:
     return down(col, first, sheet(sheet_name(on)), last_col)
 
 
+# ---- Contract sheet
+#: The base currency, written when the template is built (`owl_base_currency`, #38). Every
+#: formula that compares with the base or asks for a rate into it reads this cell.
+BASE: Final = Cell(Sheet.CONTRACT, "C", 2)
+
 # ---- Input sheet
 TRADE_FIRST_ROW: Final = 5  # first trade row; the trades calculation sheet uses the same rows
 TRADE_ROWS: Final = 1000  # rows styled for trades; more can be added below
@@ -78,7 +83,7 @@ GOAL: Final = Cell(Sheet.INPUT, "AA", 5)  # target assets (won)
 CONTRIBUTION: Final = Cell(Sheet.INPUT, "AA", 6)  # next amount to put in (won)
 MANUAL_FX: Final = Area(Sheet.INPUT, "Z", 9, "AA", 13)  # "<CUR> 수동 환율" and its rate
 MANUAL_USD: Final = Cell(Sheet.INPUT, "AA", 9)
-#: MANUAL_FX's rates alone, one per currency after KRW in the currency list's order; the app
+#: MANUAL_FX's rates alone, one per currency after the base in the currency list's order; the app
 #: writes them, never the labels beside them.
 MANUAL_RATES: Final = Area(Sheet.INPUT, "AA", 9, "AA", 13)
 SETTINGS_LABEL_COL: Final = "Z"  # beside GOAL, CONTRIBUTION and MANUAL_FX's rates

@@ -23,7 +23,6 @@ from ...trades import Kind
 from .. import layout, style
 from ..context import Build
 from ..labels import (
-    CURRENCIES,
     INPUT,
     INPUT_FOUND_HEADS,
     INPUT_SETTINGS_HEADS,
@@ -33,6 +32,7 @@ from ..labels import (
     AssetClass,
     Sheet,
     class_name,
+    currencies,
     english,
     kind_name,
     sheet_name,
@@ -174,7 +174,7 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     # A word not on the list is kept with a warning, as a pasted or API-written value
     # would be anyway; the check column names a word this language does not have.
     dropdown(ws, rows(In.KIND), written(map(kind_name, Kind)), warn=INPUT["kind_warning"])
-    dropdown(ws, rows(In.CUR), written(CURRENCIES), warn=INPUT["currency_warning"])
+    dropdown(ws, rows(In.CUR), written(currencies(ctx.base)), warn=INPUT["currency_warning"])
     if ctx.sample:
         _sample_trades(ws, ctx)
 
@@ -300,7 +300,7 @@ def _settings(ws: Worksheet, ctx: Build) -> None:
         put(ws, f"{label}{cell.row}", INPUT[key])
         put(ws, cell.a1, value if ctx.sample else None, F_KRW, kind="input", align="center")
     style.note(ws, f"{label}{layout.MANUAL_FX.first_row - 1}", INPUT["manual_fx"])
-    for i, cur in enumerate(CURRENCIES[1:]):  # won is always 1
+    for i, cur in enumerate(currencies(ctx.base)[1:]):  # the base is always 1
         r = layout.MANUAL_FX.first_row + i
         put(ws, f"{label}{r}", f"{cur}{MANUAL_FX['suffix']}")  # the currency sheet looks this up
         put(ws, f"{layout.MANUAL_FX.last_col}{r}", None, F_FX, kind="input")
