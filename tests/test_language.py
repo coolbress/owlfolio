@@ -23,7 +23,7 @@ from owlfolio.sheet import labels, labels_en
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.workbook import build_workbook
 from owlfolio.trades import Kind, Trade
-from shared_builds import Builds
+from shared_builds import Builds, own_build
 from test_kind_codes import formulas
 
 #: The English sheet names, in the workbook's order (the check sheet last, in a sample).
@@ -92,7 +92,8 @@ def test_no_part_of_an_english_build_holds_korean(kind: dict[str, bool], builds:
 
 
 def test_the_korean_check_finds_korean_in_a_sheet_name_and_a_cell() -> None:
-    book = build_workbook(lang="en")  # its own: it writes Korean into the workbook
+    with own_build():  # its own: it writes Korean into the workbook
+        book = build_workbook(lang="en")
     book["Guide"]["Z99"] = "사용법"
     book["Trade calc"].title = "거래"
     assert [(n, at) for n, at, _ in korean_in(book)] == [("거래", "sheet name"), ("Guide", "Z99")]
@@ -345,7 +346,7 @@ def test_a_korean_build_is_still_korean(builds: Builds) -> None:
 
 
 def test_an_unknown_language_is_refused_naming_both() -> None:
-    with pytest.raises(ValueError, match=r"ko or en"):
+    with own_build(), pytest.raises(ValueError, match=r"ko or en"):
         build_workbook(lang="fr")
 
 
@@ -362,12 +363,12 @@ def test_an_english_table_with_no_korean_table_stops_the_build(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setattr(labels_en, "NO_SUCH_TABLE", {"x": "y"}, raising=False)
-    with pytest.raises(ValueError, match="NO_SUCH_TABLE"):
+    with own_build(), pytest.raises(ValueError, match="NO_SUCH_TABLE"):
         build_workbook(lang="en")
 
 
 def test_a_missing_english_word_stops_the_build(monkeypatch: pytest.MonkeyPatch) -> None:
     short = {k: v for k, v in labels_en.SHEET_NAMES.items() if k != Sheet.GUIDE}
     monkeypatch.setattr(labels_en, "SHEET_NAMES", short)
-    with pytest.raises(ValueError, match="SHEET_NAMES"):
+    with own_build(), pytest.raises(ValueError, match="SHEET_NAMES"):
         build_workbook(lang="en")

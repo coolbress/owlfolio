@@ -9,14 +9,14 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from openpyxl import load_workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
 from old_build import KINDS, built_digest, stored_digest
 from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
-from owlfolio.sheet.labels import TRADES_CALC_HEADS, Sheet, sheet_name
+from owlfolio.sheet.labels import TRADES_CALC_HEADS, Sheet
 from owlfolio.sheet.sheets import history
+from shared_builds import Builds
 
 #: The columns a reader wants, as the heading row shows them, from column B.
 HEADINGS = [
@@ -25,14 +25,8 @@ HEADINGS = [
 ]  # fmt: skip
 
 
-def built(tmp_path: Path, *, sample: bool = False) -> Worksheet:
-    ctx = new_build(sample=sample)
-    history.build(ctx)
-    path = tmp_path / "history.xlsx"
-    ctx.wb.save(path)
-    ws = load_workbook(path)[sheet_name(Sheet.HISTORY)]
-    assert isinstance(ws, Worksheet)
-    return ws
+def built(builds: Builds, *, sample: bool = False) -> Worksheet:
+    return builds.sheet(Sheet.HISTORY, history.build, sample=sample)
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -46,13 +40,13 @@ def test_the_history_sheet_comes_right_after_the_input_sheet() -> None:
     assert names[names.index("입력") + 1] == "거래 내역"
 
 
-def test_it_says_it_is_a_view_and_where_trades_are_written(tmp_path: Path) -> None:
-    ws = built(tmp_path)
+def test_it_says_it_is_a_view_and_where_trades_are_written(builds: Builds) -> None:
+    ws = built(builds)
     assert ws["B4"].value == "보기 전용입니다. 거래를 적고 고치는 곳은 입력 시트입니다."
 
 
-def test_a_new_sheet_shows_newest_first_and_offers_two_orders(tmp_path: Path) -> None:
-    ws = built(tmp_path)
+def test_a_new_sheet_shows_newest_first_and_offers_two_orders(builds: Builds) -> None:
+    ws = built(builds)
     assert (ws["B3"].value, ws["C3"].value) == ("정렬", "최신순")
     [choices] = ws.data_validations.dataValidation
     assert str(choices.sqref) == "C3"
@@ -60,14 +54,14 @@ def test_a_new_sheet_shows_newest_first_and_offers_two_orders(tmp_path: Path) ->
     assert choices.showErrorMessage  # nothing but the two can be typed
 
 
-def test_the_headings_are_the_columns_a_reader_wants(tmp_path: Path) -> None:
-    ws = built(tmp_path)
+def test_the_headings_are_the_columns_a_reader_wants(builds: Builds) -> None:
+    ws = built(builds)
     assert [c.value for c in ws[5]][1:13] == HEADINGS
 
 
-def test_the_rows_are_formatted_and_nothing_below_them_is_hidden(tmp_path: Path) -> None:
+def test_the_rows_are_formatted_and_nothing_below_them_is_hidden(builds: Builds) -> None:
     """As many rows as the input sheet styles; the list grows past them, so none is hidden."""
-    ws = built(tmp_path)
+    ws = built(builds)
     for r in (6, 1005):
         assert ws[f"B{r}"].number_format == "yyyy-mm-dd", r
         assert ws[f"J{r}"].number_format == '#,##0;-#,##0;"-"', r
@@ -89,8 +83,8 @@ def calc(col: str) -> str:
 
 
 @pytest.mark.parametrize("sample", [False, True])
-def test_one_formula_fills_the_whole_list(sample: bool, tmp_path: Path) -> None:
-    ws = built(tmp_path, sample=sample)
+def test_one_formula_fills_the_whole_list(sample: bool, builds: Builds) -> None:
+    ws = built(builds, sample=sample)
     formulas = [c.coordinate for row in ws.iter_rows() for c in row
                 if str(c.value).startswith("=")]  # fmt: skip
     assert formulas == ["B6"]
@@ -98,15 +92,15 @@ def test_one_formula_fills_the_whole_list(sample: bool, tmp_path: Path) -> None:
     assert below == ["B6"]
 
 
-def test_it_sorts_a_filter_and_does_not_query(tmp_path: Path) -> None:
-    text = formula(built(tmp_path))
+def test_it_sorts_a_filter_and_does_not_query(builds: Builds) -> None:
+    text = formula(built(builds))
     assert "SORT(FILTER(HSTACK(" in text
     assert "QUERY(" not in text
 
 
-def test_each_column_shows_the_calculation_column_of_its_heading(tmp_path: Path) -> None:
+def test_each_column_shows_the_calculation_column_of_its_heading(builds: Builds) -> None:
     """The date, ticker code and so on, in the heading order; ranges grow with the input."""
-    text = formula(built(tmp_path))
+    text = formula(built(builds))
     day, kind = calc("A"), calc("C")
     area = layout.KIND_ALIASES  # the type's code shown as its name (#36)
     words, codes = (layout.column_area(area, c) for c in (area.first_col, area.last_col))
@@ -123,34 +117,34 @@ def test_each_column_shows_the_calculation_column_of_its_heading(tmp_path: Path)
     assert named == HEADINGS[:-1]  # the letters above are the columns the headings name
 
 
-def test_only_rows_with_a_date_and_a_type_appear(tmp_path: Path) -> None:
-    assert 'keep,((dates<>"")*(kinds<>""))>0,' in formula(built(tmp_path))
+def test_only_rows_with_a_date_and_a_type_appear(builds: Builds) -> None:
+    assert 'keep,((dates<>"")*(kinds<>""))>0,' in formula(built(builds))
 
 
-def test_the_date_is_the_first_key_and_the_input_row_the_second(tmp_path: Path) -> None:
+def test_the_date_is_the_first_key_and_the_input_row_the_second(builds: Builds) -> None:
     """Same-day trades keep their row order in both directions; a time of day is dropped,
     as the calculation's order key drops it.
 
     The keys are columns 12 and 13, named by number. As separate ranges, one trade would
     make each a single value, which SORT could read as a column number.
     """
-    text = formula(built(tmp_path))
+    text = formula(built(builds))
     assert ',keep),12,way="oldest",13,TRUE),' in text
 
 
-def test_the_formula_reads_the_choice_as_an_internal_value(tmp_path: Path) -> None:
-    text = formula(built(tmp_path))
+def test_the_formula_reads_the_choice_as_an_internal_value(builds: Builds) -> None:
+    text = formula(built(builds))
     assert 'way,SWITCH($C$3,"최신순","newest","오래된순","oldest","newest"),' in text
     assert text.count("최신순") == text.count("오래된순") == 1  # only where it is translated
 
 
-def test_the_last_column_shows_the_input_row_of_each_trade(tmp_path: Path) -> None:
+def test_the_last_column_shows_the_input_row_of_each_trade(builds: Builds) -> None:
     """The row key that orders same-day trades is also the number a reader looks for.
 
     The calculation sheet holds the input rows one for one, from the same first row, so
     its row number is the input sheet's.
     """
-    ws = built(tmp_path)
+    ws = built(builds)
     assert layout.TRADE_FIRST_ROW == 5  # the calculation's first row is the input's
     assert ws["M5"].value == "입력\n행"
     assert [ws[f"M{r}"].number_format for r in (6, 1005)] == ["0", "0"]
@@ -159,7 +153,7 @@ def test_the_last_column_shows_the_input_row_of_each_trade(tmp_path: Path) -> No
     assert ws["M6"].value is None  # filled by the one formula, nothing typed there
 
 
-def test_with_no_trades_it_shows_nothing_rather_than_an_error(tmp_path: Path) -> None:
-    text = formula(built(tmp_path))
+def test_with_no_trades_it_shows_nothing_rather_than_an_error(builds: Builds) -> None:
+    text = formula(built(builds))
     assert "IF(SUM(--keep)=0,,CHOOSECOLS(" in text
     assert "IFERROR(" not in text  # a real error stays visible

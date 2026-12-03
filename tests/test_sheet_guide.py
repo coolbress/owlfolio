@@ -18,48 +18,41 @@ import json
 from pathlib import Path
 
 import pytest
-from openpyxl import load_workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
 from old_build import KINDS
 from owlfolio.sheet import layout
-from owlfolio.sheet.context import new_build
 from owlfolio.sheet.digest import digest
-from owlfolio.sheet.labels import Sheet, sheet_name
+from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.sheets import guide
+from shared_builds import Builds
 
 PREFIX = json.loads(Path(__file__).with_name("data").joinpath("old_guide_prefix.json").read_text())
 CUT = int(PREFIX["before_row"])
 
 
-def built(kind: str, tmp_path: Path) -> Worksheet:
-    ctx = new_build(sample=kind == "sample")
-    guide.build(ctx)
-    path = tmp_path / f"{kind}.xlsx"
-    ctx.wb.save(path)
-    ws = load_workbook(path)[sheet_name(Sheet.GUIDE)]
-    assert isinstance(ws, Worksheet)
-    return ws
+def built(kind: str, builds: Builds) -> Worksheet:
+    return builds.sheet(Sheet.GUIDE, guide.build, sample=kind == "sample")
 
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_the_guide_above_the_apps_script_sections_equals_the_old_build(
-    kind: str, tmp_path: Path
+    kind: str, builds: Builds
 ) -> None:
-    ws = built(kind, tmp_path)
+    ws = built(kind, builds)
     assert digest(ws, CUT) == PREFIX[kind]
 
 
-def test_the_last_line_is_where_layout_says(tmp_path: Path) -> None:
+def test_the_last_line_is_where_layout_says(builds: Builds) -> None:
     """The finalize step trims below layout.GD_LAST_ROW."""
-    ws = built("blank", tmp_path)
+    ws = built("blank", builds)
     rows = [c.row for row in ws.iter_rows() for c in row if c.value is not None]
     assert max(rows) == layout.GD_LAST_ROW
 
 
-def test_per_ticker_settings_are_taught_in_the_settings_table(tmp_path: Path) -> None:
+def test_per_ticker_settings_are_taught_in_the_settings_table(builds: Builds) -> None:
     """#34: name and asset class are no longer typed on trade rows; settings go in ②."""
-    ws = built("blank", tmp_path)
+    ws = built("blank", builds)
     text = [str(c.value) for row in ws.iter_rows() for c in row if c.value is not None]
     assert not any("종목명" in t and "처음 한 번" in t for t in text)
     assert "종목명·자산군" not in text  # the per-type table's column
@@ -69,9 +62,9 @@ def test_per_ticker_settings_are_taught_in_the_settings_table(tmp_path: Path) ->
         assert "입력 시트 ② 종목 설정" in answer, topic
 
 
-def test_the_guide_teaches_the_us_defaults(tmp_path: Path) -> None:
+def test_the_guide_teaches_the_us_defaults(builds: Builds) -> None:
     """#35: codes are written the US way, and a rise is green."""
-    ws = built("blank", tmp_path)
+    ws = built("blank", builds)
     text = [str(c.value) for row in ws.iter_rows() for c in row if c.value is not None]
     assert "005930" not in text  # no example types a bare six-digit code
     assert text.count("KRX:005930") == 2
@@ -84,10 +77,10 @@ def test_the_guide_teaches_the_us_defaults(tmp_path: Path) -> None:
 
 
 def test_the_sheet_questions_include_the_trade_history_after_the_input_sheet(
-    tmp_path: Path,
+    builds: Builds,
 ) -> None:
     """#40."""
-    ws = built("blank", tmp_path)
+    ws = built("blank", builds)
     rows = {ws[f"B{r}"].value: r for r in range(1, ws.max_row + 1)}
     assert rows["거래 내역"] == rows["입력"] + 1
     assert ws[f"C{rows['거래 내역']}"].value == (
@@ -97,7 +90,7 @@ def test_the_sheet_questions_include_the_trade_history_after_the_input_sheet(
 
 
 @pytest.mark.parametrize("kind", KINDS)
-def test_the_apps_script_sections_are_left_out(kind: str, tmp_path: Path) -> None:
-    ws = built(kind, tmp_path)
+def test_the_apps_script_sections_are_left_out(kind: str, builds: Builds) -> None:
+    ws = built(kind, builds)
     below = [c.coordinate for row in ws.iter_rows(min_row=CUT) for c in row if c.value is not None]
     assert below == []
