@@ -23,8 +23,9 @@ from ..layout import Area, Cell
 
 #: 2: #38 removed the dollar's names; amounts are in the base. 3: #47 put two hidden columns
 #: in the trade rows (order, ID), moving every column after the date and every input-sheet
-#: position to the right of the trades.
-CONTRACT_VERSION: Final = 3
+#: position to the right of the trades. 4: #47 made a buy's and a sale's amount its total
+#: before fees, where it was the price per share.
+CONTRACT_VERSION: Final = 4
 VERSION_NAME, LANGUAGE_NAME = "owl_contract_version", "owl_language"
 BASE_NAME: Final = "owl_base_currency"
 
@@ -93,7 +94,8 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_currency_list", layout.CURRENCY_LIST, "read", "the currencies the form offers"),
     Entry("owl_trades", layout.TRADE_COLS, "write",
           "the trade rows: day, order (hidden, empty), account, ID (hidden, empty), type, code, "
-          "currency, quantity, price, fee, rate, memo"),
+          "currency, quantity, amount (a buy's or a sale's total before fees; an exchange's "
+          "rate), fee, rate, memo"),
     Entry("owl_ticker_settings", layout.TICKER_SETTINGS, "write",
           "one code per row: code, name, asset class, target weight, manual price"),
     Entry("owl_goal", layout.GOAL, "write", "the target assets, in the base currency"),

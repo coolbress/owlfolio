@@ -83,8 +83,8 @@ def test_selling_everything_clears_the_cost() -> None:
     day = date(2026, 1, 1)
     result = calculate(
         [
-            Trade(day, "a", Kind.BUY, "KRX:000001", quantity=2, price=100, fee=10),
-            Trade(day, "a", Kind.SELL, "KRX:000001", quantity=2, price=150),
+            Trade(day, "a", Kind.BUY, "KRX:000001", quantity=2, amount=200, fee=10),
+            Trade(day, "a", Kind.SELL, "KRX:000001", quantity=2, amount=300),
         ]
     )
     assert result.positions["KRX:000001"] == Position(0, 0.0, 0.0)
@@ -93,7 +93,7 @@ def test_selling_everything_clears_the_cost() -> None:
 
 def test_selling_a_code_never_bought_counts_the_whole_sale_as_gain() -> None:
     day, code = date(2026, 1, 1), "KRX:000001"
-    result = calculate([Trade(day, "a", Kind.SELL, code, quantity=5, price=100, fee=10)])
+    result = calculate([Trade(day, "a", Kind.SELL, code, quantity=5, amount=500, fee=10)])
     assert result.positions[code] == Position(-5, 0.0, 0.0)
     assert result.totals.realized == 490
     assert result.cash["KRW"] == 490
@@ -103,9 +103,9 @@ def test_a_sale_while_short_takes_out_all_the_cost() -> None:
     day, code = date(2026, 1, 1), "KRX:000001"
     result = calculate(
         [
-            Trade(day, "a", Kind.SELL, code, quantity=5, price=100),
-            Trade(day, "a", Kind.BUY, code, quantity=3, price=100),
-            Trade(day, "a", Kind.SELL, code, quantity=1, price=100),
+            Trade(day, "a", Kind.SELL, code, quantity=5, amount=500),
+            Trade(day, "a", Kind.BUY, code, quantity=3, amount=300),
+            Trade(day, "a", Kind.SELL, code, quantity=1, amount=100),
         ]
     )
     # Held -2 before the second sale: the sheet treats it as selling everything held.
@@ -118,8 +118,8 @@ def test_a_code_is_only_trimmed_and_upper_cased() -> None:
     day = date(2026, 1, 1)
     result = calculate(
         [
-            Trade(day, "a", Kind.BUY, " 005930 ", currency="KRW", quantity=2, price=100),
-            Trade(day, "a", Kind.BUY, " krx:005930 ", quantity=1, price=400),
+            Trade(day, "a", Kind.BUY, " 005930 ", currency="KRW", quantity=2, amount=200),
+            Trade(day, "a", Kind.BUY, " krx:005930 ", quantity=1, amount=400),
         ]
     )
     assert result.positions == {
@@ -133,9 +133,9 @@ def test_a_currency_written_on_any_row_of_a_code_holds_for_all_its_rows() -> Non
     day, code = date(2026, 1, 1), "NYSE:X"
     result = calculate(
         [
-            Trade(day, "a", Kind.BUY, code, currency="USD", quantity=2, price=100),
-            Trade(day, "a", Kind.SELL, code, quantity=1, price=150),
-            Trade(day, "a", Kind.DIVIDEND, code, currency="KRW", price=7),
+            Trade(day, "a", Kind.BUY, code, currency="USD", quantity=2, amount=200),
+            Trade(day, "a", Kind.SELL, code, quantity=1, amount=150),
+            Trade(day, "a", Kind.DIVIDEND, code, currency="KRW", amount=7),
         ]
     )
     # The bottom row written wins: every row of NYSE:X is in won, so no rate is needed.
@@ -148,8 +148,8 @@ def test_a_withdrawal_lowers_net_deposits_and_cash() -> None:
     day = date(2026, 1, 1)
     result = calculate(
         [
-            Trade(day, "a", Kind.DEPOSIT, price=1000),
-            Trade(day, "a", Kind.WITHDRAWAL, price=300),
+            Trade(day, "a", Kind.DEPOSIT, amount=1000),
+            Trade(day, "a", Kind.WITHDRAWAL, amount=300),
         ]
     )
     assert result.totals.net_in == 700
@@ -160,8 +160,8 @@ def test_spending_more_dollars_than_held_takes_only_the_won_cost_held() -> None:
     day = date(2026, 1, 1)
     result = calculate(
         [
-            Trade(day, "a", Kind.FX_BUY, currency="USD", quantity=10, price=1400),
-            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=15, price=1, rate=1500),
+            Trade(day, "a", Kind.FX_BUY, currency="USD", quantity=10, amount=1400),
+            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=15, amount=15, rate=1500),
         ]
     )
     # 15 dollars worth 22,500 won leave a pool of 10 that cost 14,000: all of it goes.
@@ -174,7 +174,7 @@ def test_a_split_adds_quantity_and_keeps_cost() -> None:
     day = date(2026, 1, 1)
     result = calculate(
         [
-            Trade(day, "a", Kind.BUY, "KRX:000001", quantity=1, price=100),
+            Trade(day, "a", Kind.BUY, "KRX:000001", quantity=1, amount=100),
             Trade(day, "a", Kind.SPLIT, "KRX:000001", quantity=9),
         ]
     )
@@ -186,7 +186,7 @@ def test_a_foreign_split_needs_no_rate() -> None:
     day = date(2026, 1, 1)
     result = calculate(
         [
-            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=1, price=4, rate=1500),
+            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=1, amount=4, rate=1500),
             Trade(day, "a", Kind.SPLIT, "NASDAQ:X", quantity=3),
         ]
     )
@@ -198,9 +198,9 @@ def test_a_foreign_trade_without_rate_uses_the_pool_average() -> None:
     day = date(2026, 1, 1)
     result = calculate(
         [
-            Trade(day, "a", Kind.FX_BUY, currency="USD", quantity=10, price=1400),
-            Trade(day, "a", Kind.FX_BUY, currency="USD", quantity=10, price=1500),
-            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=1, price=4),
+            Trade(day, "a", Kind.FX_BUY, currency="USD", quantity=10, amount=1400),
+            Trade(day, "a", Kind.FX_BUY, currency="USD", quantity=10, amount=1500),
+            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=1, amount=4),
         ]
     )
     assert result.positions["NASDAQ:X"].cost_krw == pytest.approx(4 * 1450)
@@ -210,7 +210,7 @@ def test_a_foreign_trade_without_rate_uses_the_pool_average() -> None:
 
 
 def test_a_foreign_trade_with_no_rate_and_no_currency_held_is_refused() -> None:
-    trade = Trade(date(2026, 1, 1), "a", Kind.BUY, "NASDAQ:X", quantity=1, price=4)
+    trade = Trade(date(2026, 1, 1), "a", Kind.BUY, "NASDAQ:X", quantity=1, amount=4)
     with pytest.raises(ValueError, match="today's rate"):
         calculate([trade])
 
@@ -258,9 +258,9 @@ def test_the_sample_in_any_row_order_gives_the_same_quantities(seed: int) -> Non
 
 def test_a_buy_typed_below_later_trades_counts_on_its_date() -> None:
     code = "KRX:000001"
-    buy_march = Trade(date(2026, 3, 1), "a", Kind.BUY, code, quantity=10, price=100)
-    buy_june = Trade(date(2026, 6, 1), "a", Kind.BUY, code, quantity=10, price=200)
-    sell_may = Trade(date(2026, 5, 1), "a", Kind.SELL, code, quantity=5, price=300)
+    buy_march = Trade(date(2026, 3, 1), "a", Kind.BUY, code, quantity=10, amount=1000)
+    buy_june = Trade(date(2026, 6, 1), "a", Kind.BUY, code, quantity=10, amount=2000)
+    sell_may = Trade(date(2026, 5, 1), "a", Kind.SELL, code, quantity=5, amount=1500)
     typed = calculate([sell_may, buy_june, buy_march])
     # In date order: hold 10 at 100, sell 5 (gain 5 * 200), then buy 10 at 200.
     assert typed.totals.realized == pytest.approx(1000)
@@ -269,9 +269,9 @@ def test_a_buy_typed_below_later_trades_counts_on_its_date() -> None:
 
 def test_on_one_day_the_row_typed_first_counts_first() -> None:
     day, code = date(2026, 1, 1), "KRX:000001"
-    buy = Trade(day, "a", Kind.BUY, code, quantity=2, price=100)
-    sell = Trade(day, "a", Kind.SELL, code, quantity=2, price=150)
-    later = Trade(date(2025, 12, 1), "a", Kind.BUY, code, quantity=2, price=50)
+    buy = Trade(day, "a", Kind.BUY, code, quantity=2, amount=200)
+    sell = Trade(day, "a", Kind.SELL, code, quantity=2, amount=300)
+    later = Trade(date(2025, 12, 1), "a", Kind.BUY, code, quantity=2, amount=100)
     # The sale sells the 4 held, half of the cost (100 + 200) out.
     assert calculate([buy, sell, later]).totals.realized == pytest.approx(300 - 150)
     # Typed the other way round, the sale comes first and sells the 2 held at 50.
@@ -305,7 +305,7 @@ def _generated(rng: Draws) -> list[Trade]:
     """A random trade list over several codes and dollars, with many same-day rows."""
     days = [date(2026, 1, 1 + rng.randrange(28)) for _ in range(rng.randrange(1, 25))]
     out = [Trade(date(2025, 12, 31), "a", Kind.FX_BUY, currency="USD",
-                 quantity=10**6, price=1400)]  # enough dollars never to run out  # fmt: skip
+                 quantity=10**6, amount=1400)]  # enough dollars never to run out  # fmt: skip
     for day in days:
         code = rng.choice(["KRX:000001", "KRX:000002", "NASDAQ:X"])
         kind = rng.choice([Kind.BUY, Kind.BUY, Kind.SELL, Kind.SPLIT, Kind.DIVIDEND,
@@ -317,12 +317,13 @@ def _generated(rng: Draws) -> list[Trade]:
         qty = rng.randrange(1, 60 if kind is Kind.SELL else 10)
         price = rng.randrange(1, 500)
         if kind in (Kind.FX_BUY, Kind.FX_SELL, Kind.DEPOSIT):
-            out.append(Trade(day, "a", kind, currency="USD", quantity=qty, price=1300 + price))
+            out.append(Trade(day, "a", kind, currency="USD", quantity=qty, amount=1300 + price))
             continue
         rate = None if rng.random() < 0.5 else 1300 + price
-        out.append(Trade(day, "a", kind, code, quantity=qty, price=price, fee=1, rate=rate))
+        amount = qty * price if kind in (Kind.BUY, Kind.SELL) else price  # a total (#47)
+        out.append(Trade(day, "a", kind, code, quantity=qty, amount=amount, fee=1, rate=rate))
     # Each code is bought once before anything else happens to it.
-    seed = [Trade(date(2025, 12, 31), "a", Kind.BUY, c, quantity=20, price=10, rate=1400)
+    seed = [Trade(date(2025, 12, 31), "a", Kind.BUY, c, quantity=20, amount=200, rate=1400)
             for c in ("KRX:000001", "KRX:000002", "NASDAQ:X")]  # fmt: skip
     return seed + out
 

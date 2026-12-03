@@ -218,3 +218,12 @@ its pull request.
   The contract's names move with their cells, so its version stays 3.
   Moved back one column, main's build equals this one cell for cell but for
   the new column's heading formula (N4).
+- #47, a buy's amount: on a Buy or Sell row, `입력` I (금액, was 단가) holds
+  the total before fees, and `거래 계산` N (the gross) reads it as it is,
+  where it multiplied it by the quantity; the price per unit (N) is that
+  gross over the quantity. The sample's buys and sales are written as
+  their totals, so every checked value stays the same. 단가 becomes 금액 in
+  the headings of `입력`, `거래 내역` and `거래 계산`, in two of `입력`'s
+  check messages, and in `배당`'s footer. `사용법` says the same in its start
+  steps, its field table and its examples, which show totals, inside the rows
+  `old_guide_prefix.json` covers. `앱 계약` is version 4.

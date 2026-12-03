@@ -75,8 +75,9 @@ RATE_CELLS = [
     (Sheet.TRADES, f"{Tx.RATE}5"), (Sheet.HOLDINGS, f"{Hold.RATE}5"),
     (Sheet.INPUT, f"{In.RATE}5"), (Sheet.INPUT, f"{layout.MANUAL_FX.last_col}9"),
     # A typed price, which is an exchange row's rate, and where it is shown again.
-    (Sheet.INPUT, f"{In.PRICE}5"), (Sheet.INPUT, f"{Set.MANUAL}{layout.TICKER_SETTINGS.first_row}"),
-    (Sheet.HISTORY, f"{Hist.PRICE}{layout.HISTORY_FIRST_ROW}"),
+    (Sheet.INPUT, f"{In.AMOUNT}5"),
+    (Sheet.INPUT, f"{Set.MANUAL}{layout.TICKER_SETTINGS.first_row}"),
+    (Sheet.HISTORY, f"{Hist.AMOUNT}{layout.HISTORY_FIRST_ROW}"),
     (Sheet.HOLDINGS, f"{Hold.MANUAL}5"), (Sheet.HOLDINGS, f"{Hold.PRICE}5"),
     (Sheet.HOLDINGS_VIEW, f"F{layout.HV_HELD.first_row}"),
 ]  # fmt: skip

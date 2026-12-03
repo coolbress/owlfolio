@@ -58,8 +58,8 @@ TRADES_CALC: dict[str, str] = {
 }
 TRADES_CALC_HEADS: dict[str, str] = {
     "A": "Date", "B": "Account", "C": "Type", "D": "Code", "E": "Currency\n(typed)",
-    "F": "Quantity", "G": "Price", "H": "Fees and tax", "I": "Trade rate\n(typed)",
-    "J": "Note", "K": "Name", "L": "Currency", "M": "Rate used", "N": "Amount",
+    "F": "Quantity", "G": "Amount", "H": "Fees and tax", "I": "Trade rate\n(typed)",
+    "J": "Note", "K": "Name", "L": "Currency", "M": "Rate used", "N": "Gross",
     "O": "Settled", "P": "Settled\n(¤)", "Q": "Cash change",
     "R": "¤ cash change\n(exchange)", "S": "Realized gain", "T": "Realized gain\n(¤)",
     "U": "Dividends and interest\n(¤)", "V": "Realized FX gain\n(¤)",
@@ -164,9 +164,8 @@ INPUT: dict[str, str] = {
     "guessed": "Currency guessed: ",
     "need_qty": "Quantity needed",
     "no_qty": "Leave the quantity empty",
-    "rate_in_price": "Rate goes in Price",
-    "amount_in_price": "Amount goes in Price",
-    "need_price": "Price needed",
+    "rate_in_amount": "Rate goes in Amount",
+    "need_amount": "Amount needed",
     "short": "Not enough held",
     "retry": "Please type it again",
     "date_error": "Write the date like 2026-01-05.",
@@ -184,7 +183,7 @@ INPUT: dict[str, str] = {
 INPUT_TRADE_HEADS: tuple[str, ...] = (
     "Date", "Order", "Account", "ID", "Type", "Code\n(stock trades only)",
     "Currency\n(cash in or out,\nexchange)", "Quantity\n(exchange:\nforeign amount)",
-    "Price\n(exchange: the rate;\ncash and dividends:\nthe amount)", "Fees and tax",
+    "Amount\n(buy, sell: total\nbefore fees;\nexchange: the rate)", "Fees and tax",
     "Trade rate\n(optional)", "Note", "Name", "Price per unit\n(automatic)", "Settled\n(¤)",
     "Realized gain\n(¤)", "Check",
 )  # fmt: skip
@@ -203,7 +202,7 @@ HISTORY: dict[str, str] = {
 }
 ORDER_NAMES: dict[str, str] = {"newest": "Newest first", "oldest": "Oldest first"}
 HISTORY_HEADS: tuple[str, ...] = (
-    "Date", "Account", "Type", "Code", "Name", "Quantity", "Price", "Fees and tax",
+    "Date", "Account", "Type", "Code", "Name", "Quantity", "Amount", "Fees and tax",
     "Settled\n(¤)", "Realized gain\n(¤)", "Note", "Input\nrow",
 )  # fmt: skip
 
@@ -350,7 +349,7 @@ DIVIDENDS: dict[str, str] = {
     "helper_code": "Code",
     "interest": "Interest (no code)",
     "footer": "Shows up to {n} codes, largest total first. Dividends are gathered from the rows "
-    "of ① on the Input sheet whose type is Dividend (the amount received in Price, the tax "
+    "of ① on the Input sheet whose type is Dividend (the amount received in Amount, the tax "
     "withheld in Fees and tax).",
 }
 PERFORMANCE: dict[str, str] = {
@@ -507,11 +506,11 @@ GUIDE_GLANCE: tuple[tuple[str, str, bool], ...] = (
 )  # fmt: skip
 GUIDE_START: tuple[tuple[str, str, bool], ...] = (
     ("1", "On the first row of ① on the Input sheet, write the money you put in: type Deposit, "
-     "the amount in Price.", False),
-    ("2", "Write each stock you bought on its own row: type Buy, code, quantity, price. Any "
-     "order: rows are calculated by date.", False),
+     "the amount in Amount.", False),
+    ("2", "One row per stock you bought: type Buy, code, quantity, the total before fees. Rows "
+     "are calculated by date, in any order.", False),
     ("3", "If you changed won into dollars, pick Buy currency: the dollar amount in Quantity, "
-     "the rate in Price.", False),
+     "the rate in Amount.", False),
     ("4", "Open the Dashboard sheet. When numbers show, you are done. Prices and rates come from "
      "Google Finance, up to 20 min late.", False),
     ("", "Once: set File > Settings > Time zone to (GMT+09:00) Seoul. Otherwise today may show as "
@@ -520,30 +519,30 @@ GUIDE_START: tuple[tuple[str, str, bool], ...] = (
      "and new money in ③. Optional.", False),
 )  # fmt: skip
 GUIDE_EXAMPLE_HEADS: tuple[str, ...] = (
-    "What happened", "Date", "Account", "Type", "Code", "Currency", "Quantity", "Price",
+    "What happened", "Date", "Account", "Type", "Code", "Currency", "Quantity", "Amount",
     "Fees and tax",
 )  # fmt: skip
 GUIDE_EXAMPLE_ROWS: tuple[tuple[str, ...], ...] = (
     ("Put 10,000,000 KRW in", "2026-01-05", "General", "Deposit", "", "", "", "10,000,000", ""),
     ("Bought 10 Samsung at 71,000", "2026-01-06", "General", "Buy", "KRX:005930", "", "10",
-     "71,000", "150"),
+     "710,000", "150"),
     ("Changed 1,000 USD at 1,450", "2026-01-07", "General", "Buy currency", "", "USD", "1,000",
      "1,450", ""),
-    ("Bought 3 Apple at 228.5 USD", "2026-01-08", "General", "Buy", "AAPL", "", "3", "228.5",
+    ("Bought 3 Apple at 228.5 USD", "2026-01-08", "General", "Buy", "AAPL", "", "3", "685.5",
      "0.1"),
     ("Apple dividend, tax 0.12", "2026-04-15", "General", "Dividend", "AAPL", "", "",
      "0.78", "0.12"),
     ("Sold 5 Samsung at 80,000", "2026-05-20", "General", "Sell", "KRX:005930", "", "5",
-     "80,000", "920"),
+     "400,000", "920"),
 )  # fmt: skip
 GUIDE_FIELD_HEADS: tuple[str, ...] = (
-    "Type", "Code", "Currency", "Quantity", "Price", "Fees and tax", "Trade rate",
+    "Type", "Code", "Currency", "Quantity", "Amount", "Fees and tax", "Trade rate",
 )  # fmt: skip
 GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
     ((Kind.DEPOSIT, Kind.WITHDRAWAL),
      ("Empty", "If foreign", "Empty", "Amount", "Empty", "Optional")),
     ((Kind.BUY, Kind.SELL),
-     ("Required", "Optional", "Shares", "One share", "Fees and tax", "Optional")),
+     ("Required", "Optional", "Shares", "Before fees", "Fees and tax", "Optional")),
     ((Kind.DIVIDEND,),
      ("Required", "Empty", "Empty", "Pre-tax amount", "Tax withheld", "Optional")),
     ((Kind.INTEREST,), ("Empty", "If foreign", "Empty", "Amount", "Tax withheld", "Optional")),
@@ -570,7 +569,7 @@ GUIDE_SHEETS: tuple[tuple[str, str], ...] = (
 GUIDE_STUCK_HEADS: tuple[str, ...] = ("If this happens", "Do this")
 GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("Red text in a Check cell", "It names what is missing, for example a quantity, an amount "
-     "in Price, or too few shares held."),
+     "needed, or too few shares held."),
     ("A code shows a price of 0", "First check the exchange (KRX:, KOSDAQ: for KOSDAQ). If Google "
      "Finance does not know the code, give it a manual price in ② on the Input sheet."),
     ("A name shows wrong", "Write the code in ② on the Input sheet and the name you want in its "

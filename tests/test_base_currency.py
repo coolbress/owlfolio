@@ -25,13 +25,13 @@ from shared_builds import Builds, own_build
 #: It stays valid when exchanges are entered by amounts (#47), since it has none.
 BASE_ONLY = (
     Trade(date(2026, 1, 2), "a", Kind.DEPOSIT, None, "BASE", None, 10_000_000),
-    Trade(date(2026, 1, 5), "a", Kind.BUY, "AAA", "BASE", 10, 50_000, 500),
-    Trade(date(2026, 1, 5), "a", Kind.BUY, "BBB", "BASE", 3, 120_000),
-    Trade(date(2026, 2, 9), "a", Kind.SELL, "AAA", "BASE", 4, 60_000, 300),
+    Trade(date(2026, 1, 5), "a", Kind.BUY, "AAA", "BASE", 10, 500_000, 500),
+    Trade(date(2026, 1, 5), "a", Kind.BUY, "BBB", "BASE", 3, 360_000),
+    Trade(date(2026, 2, 9), "a", Kind.SELL, "AAA", "BASE", 4, 240_000, 300),
     Trade(date(2026, 3, 3), "a", Kind.DIVIDEND, "BBB", "BASE", None, 9_000, 1_386),
     Trade(date(2026, 3, 31), "a", Kind.INTEREST, None, "BASE", None, 1_200),
     Trade(date(2026, 4, 1), "a", Kind.SPLIT, "BBB", "BASE", 3),
-    Trade(date(2026, 5, 6), "a", Kind.SELL, "BBB", "BASE", 2, 70_000, 200),
+    Trade(date(2026, 5, 6), "a", Kind.SELL, "BBB", "BASE", 2, 140_000, 200),
     Trade(date(2026, 6, 1), "a", Kind.WITHDRAWAL, None, "BASE", None, 2_000_000),
 )
 

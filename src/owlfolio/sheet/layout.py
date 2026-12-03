@@ -125,7 +125,7 @@ class In:
 
     # fmt: off
     DAY, ORDER, ACCOUNT, ID, KIND, CODE = "A", "B", "C", "D", "E", "F"
-    CUR, QTY, PRICE, FEE, RATE, MEMO = "G", "H", "I", "J", "K", "L"
+    CUR, QTY, AMOUNT, FEE, RATE, MEMO = "G", "H", "I", "J", "K", "L"
     # fmt: on
     HIDDEN = (ORDER, ID)
 
@@ -145,7 +145,7 @@ class Hist:
 
     # fmt: off
     DAY, ACCOUNT, KIND, CODE, NAME, QTY = "B", "C", "D", "E", "F", "G"
-    PRICE, FEE, NET_KRW, REALIZED_KRW, MEMO, INPUT_ROW = "H", "I", "J", "K", "L", "M"
+    AMOUNT, FEE, NET_KRW, REALIZED_KRW, MEMO, INPUT_ROW = "H", "I", "J", "K", "L", "M"
     # fmt: on
 
 
@@ -154,7 +154,7 @@ class Tx:
     """The trades sheet's columns; the other calculation sheets and views sum them."""
 
     # fmt: off
-    DAY, ACCOUNT, KIND, CODE, CUR_IN, QTY, PRICE, FEE = "A", "B", "C", "D", "E", "F", "G", "H"
+    DAY, ACCOUNT, KIND, CODE, CUR_IN, QTY, AMOUNT, FEE = "A", "B", "C", "D", "E", "F", "G", "H"
     RATE_IN, MEMO, NAME, CUR, RATE, GROSS, NET, NET_KRW = "I", "J", "K", "L", "M", "N", "O", "P"
     CASH, KRW_FX, REALIZED, REALIZED_KRW, INCOME_KRW = "Q", "R", "S", "T", "U"
     FX_GAIN, FLOW, HELD, COST, COST_KRW, MONTH, ORDER = "V", "W", "X", "Y", "Z", "AA", "AB"

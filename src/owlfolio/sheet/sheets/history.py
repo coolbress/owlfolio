@@ -23,14 +23,14 @@ LAST_ROW = layout.HISTORY_FIRST_ROW + layout.TRADE_ROWS - 1
 WIDTHS = (2, 13, 10, 15, 16, 18, 10, 16, 12, 13, 13, 26, 7)  # from column A
 #: Wider columns in English, so that each heading shows whole in its two lines (#36).
 WIDTHS_EN = {"G": 11, "K": 16, "M": 8}
-FORMATS = {Hist.DAY: "yyyy-mm-dd", Hist.QTY: F_QTY, Hist.PRICE: F_PRICE, Hist.FEE: F_LOCAL,
+FORMATS = {Hist.DAY: "yyyy-mm-dd", Hist.QTY: F_QTY, Hist.AMOUNT: F_PRICE, Hist.FEE: F_LOCAL,
            Hist.NET_KRW: F_KRW, Hist.REALIZED_KRW: '+#,##0;-#,##0;"-"',
            Hist.INPUT_ROW: "0"}  # fmt: skip
 ORDER_ROW = 3
 ORDER_CELL = f"{Hist.ACCOUNT}{ORDER_ROW}"  # the reader's choice of order
 #: The trades calculation column each history column shows, left to right. That sheet
 #: holds the input rows one for one, with the name and the amounts beside them.
-SOURCES = (Tx.DAY, Tx.ACCOUNT, Tx.KIND, Tx.CODE, Tx.NAME, Tx.QTY, Tx.PRICE, Tx.FEE,
+SOURCES = (Tx.DAY, Tx.ACCOUNT, Tx.KIND, Tx.CODE, Tx.NAME, Tx.QTY, Tx.AMOUNT, Tx.FEE,
            Tx.NET_KRW, Tx.REALIZED_KRW, Tx.MEMO)  # fmt: skip
 
 
