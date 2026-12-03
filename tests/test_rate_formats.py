@@ -15,9 +15,9 @@ from pathlib import Path
 import pytest
 from openpyxl import Workbook, load_workbook
 
-from owlfolio.money import RATE_MARK, SMALL_RATE, base_currency, rate_text, shown
+from owlfolio.money import RATE_MARK, SMALL_RATE, WHOLE_RATES, base_currency, rate_text, shown
 from owlfolio.sheet import layout
-from owlfolio.sheet.labels import Sheet, language, sheet_name
+from owlfolio.sheet.labels import CURRENCIES, Sheet, language, sheet_name
 from owlfolio.sheet.layout import Cur, Hold, In, Tx
 from owlfolio.sheet.workbook import build_workbook
 
@@ -40,11 +40,18 @@ def test_a_rate_format_follows_the_base(base: str, plain: str, signed: str) -> N
         assert shown('#,##0.00;-#,##0.00;"-"') == '#,##0.00;-#,##0.00;"-"'  # not a rate
 
 
+def test_the_won_alone_has_no_rate_below_1_for_this_currency_list() -> None:
+    """`WHOLE_RATES` holds for this list: USD, JPY, EUR, HKD and CNY are each worth more
+    than one won. A currency worth less (VND, IDR) added here needs the won out of it."""
+    assert set(CURRENCIES) == {"KRW", "USD", "JPY", "EUR", "HKD", "CNY"}
+    assert sorted(WHOLE_RATES) == ["KRW"]
+
+
 def test_a_rate_in_a_sentence_follows_the_base() -> None:
     with base_currency("KRW"):
         assert rate_text("x") == 'TEXT(x,"#,##0.0")'
     with base_currency("USD"):
-        assert rate_text("x") == f'IF(x<1,TEXT(x,"{SMALL_RATE}"),TEXT(x,"#,##0.0"))'
+        assert rate_text("x") == f'IF(x<1,TEXT(x,"{SMALL_RATE}"),TEXT(x,"#,##0.00"))'
 
 
 @dataclass

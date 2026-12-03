@@ -66,7 +66,11 @@ def test_a_two_decimal_base_leaves_no_whole_amount(
 def test_a_whole_number_base_shows_amounts_as_the_won_does(
     tmp_path_factory: pytest.TempPathFactory,
 ) -> None:
+    """Every format but a rate's: in the yen a rate can be below 1 (1 KRW is about
+    0.11 JPY) and shows more decimals there (#95, `tests/test_rate_formats.py`)."""
     won, yen = formats("KRW", tmp_path_factory), formats("JPY", tmp_path_factory)
-    assert {at: text.split("\t")[0] for at, text in won.items()} == {
-        at: text.split("\t")[0] for at, text in yen.items()
+    rates = {at for at, text in yen.items() if "[<1]" in text.split("\t")[0]}
+    assert len(rates) > 1000  # the input sheet's rate column and the rest
+    assert {at: text.split("\t")[0] for at, text in won.items() if at not in rates} == {
+        at: text.split("\t")[0] for at, text in yen.items() if at not in rates
     }
