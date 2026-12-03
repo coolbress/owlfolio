@@ -18,7 +18,7 @@ from owlfolio.reference import Result, calculate
 from owlfolio.sheet.sheets.contract import BASE_NAME, OWN
 from owlfolio.sheet.workbook import build_workbook
 from owlfolio.trades import Kind, Trade
-from shared_builds import Builds
+from shared_builds import Builds, own_build
 
 #: An invented sample whose trades are all in the base: no exchanges, and every row names
 #: its currency (written here as "BASE"), so that no code becomes foreign in either base.
@@ -52,7 +52,7 @@ def test_another_base_is_refused_with_the_four_choices(code: str) -> None:
 
 
 def test_a_build_refuses_a_base_off_the_list() -> None:
-    with pytest.raises(ValueError, match="KRW, USD, JPY, EUR"):
+    with own_build(), pytest.raises(ValueError, match="KRW, USD, JPY, EUR"):
         build_workbook(lang="ko", base="GBP")
 
 

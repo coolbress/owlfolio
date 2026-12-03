@@ -57,3 +57,6 @@ Read by the fresh-context review and `third-party / review` to decide what to lo
 ## This project
 
 This project's own rules: a template update never changes this section.
+
+- When `ci / test` stops at its time limit, do not run it again until you have read the times of the recent runs (`gh run list --workflow ci.yml`, then each run's two pytest steps) and reported them to the owner. The stop is the only signal that the test suite grew, and a re-run that passes erases it.
+- A test that needs a workbook takes it from the shared builds in `tests/shared_builds.py` (the `builds` fixture). A test that needs a new kind of full build adds it to `KINDS` there, and the pull request says in one line why. Only a test that changes its workbook, or expects the build to fail, builds its own, inside `own_build()`. Write the smallest test that can fail for the behaviour, and share one real workbook rather than replacing it with a fake.
