@@ -77,8 +77,13 @@ def _pulled() -> list[Column]:
     fx_off = (f'(1-REGEXMATCH(cd&"","^[A-Z]{{3}}$"))+(cd={base()})'
               f'+({paid}<>"")*({paid}<>{base()})+({src(In.QTY)}<=0)')  # fmt: skip
     kind = f'{let}IF(((1-{fx})*(cd<>"")*({known}="")+{fx}*({fx_off}))>0,"",kc))'
+    # No code for an exchange, whose code is a currency, nor for a type no word has
+    # (#107): its row is left out, so nothing is looked up for its code. The rule is on
+    # the typed type: a row left out for its unknown currency keeps the code it is
+    # looked up by.
     pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, src(In.ACCOUNT)), (Tx.KIND, kind),
-             (Tx.CODE, f'{let}IF({fx},"",cd))'), (Tx.CUR_IN, f"{let}IF({fx},cd,{money}))"),
+             (Tx.CODE, f'{let}IF(({fx})+(kc="")>0,"",cd))'),
+             (Tx.CUR_IN, f"{let}IF({fx},cd,{money}))"),
              (Tx.QTY, src(In.QTY)), (Tx.AMOUNT, src(In.AMOUNT)), (Tx.FEE, src(In.FEE)),
              (Tx.TO_ACCOUNT, src(In.TO_ACCOUNT)), (Tx.MEMO, src(In.MEMO))]  # fmt: skip
     out: list[Column] = [
