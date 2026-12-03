@@ -19,7 +19,8 @@ from ..ui import Ui
 HEAD_ROW = layout.HISTORY_FIRST_ROW - 1
 #: The rows formatted for trades, as many as the input sheet styles.
 LAST_ROW = layout.HISTORY_FIRST_ROW + layout.TRADE_ROWS - 1
-WIDTHS = (2, 13, 10, 15, 16, 18, 10, 13, 12, 13, 13, 26, 7)  # from column A
+#: The price column (H) holds 99,999,999.99 whole (#84).
+WIDTHS = (2, 13, 10, 15, 16, 18, 10, 16, 12, 13, 13, 26, 7)  # from column A
 #: Wider columns in English, so that each heading shows whole in its two lines (#36).
 WIDTHS_EN = {"G": 11, "K": 16, "M": 8}
 FORMATS = {Hist.DAY: "yyyy-mm-dd", Hist.QTY: F_QTY, Hist.PRICE: F_LOCAL, Hist.FEE: F_LOCAL,
