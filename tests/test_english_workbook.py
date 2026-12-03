@@ -102,7 +102,7 @@ def test_no_english_formula_compares_a_type_switch_or_class_word(
 @pytest.mark.parametrize(
     ("typed", "code"),
     [("Buy", "buy"), ("  sell ", "sell"), ("SELL CURRENCY", "fx_sell"), ("Split", "split"),
-     ("매수", ""), ("환전(원→외화)", ""), ("Purchase", "")],
+     ("매수", ""), ("외화 사기", ""), ("Purchase", "")],
 )  # fmt: skip
 def test_an_english_build_finds_english_types_and_no_korean_one(
     built: tuple[str, Workbook], typed: str, code: str

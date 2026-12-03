@@ -155,6 +155,9 @@ def _foreign_cash() -> list[Column]:
         (Tx.RATE, f'IF({kind}="",,IF({ty(Kind.FX_BUY, Kind.FX_SELL)},'
                   f"IFERROR({c(Tx.AMOUNT)}/{c(Tx.QTY)},0),IF({cur}={base()},1,"
                   f"IF({before}>0,{cost_before}/{before},{today}))))", F_FX),
+        # 1 where that rate is today's and money moves: the input sheet notes it in grey.
+        (Tx.AT_TODAY, f'IF({kind}="",,IF({foreign}*(1-{ty(Kind.FX_BUY, Kind.FX_SELL)})*'
+                      f"({before}<=0)*({net}<>0)>0,1,0))", "0"),
         (Tx.NET_KRW, f'IF({kind}="",,{net}*{c(Tx.RATE)})', F_KRW),
         # Money spent leaves at the average held, its cost with it, so it books no FX gain
         # (#47); only the part spent beyond what is held does, until piece 6 of #47 gives

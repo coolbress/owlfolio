@@ -3,8 +3,7 @@ outright (#38): a currency comes in through the base value or the currency a row
 
 Seam: the built workbook saved and read back, searched as text. The strings inside
 formulas are searched, without references, so `$A$5` is no dollar. Words
-that look like money but are not: 원가 (cost), and the exchange types 환전(원→외화) and
-환전(외화→원), whose names stay in every base (#38's decisions).
+that look like money but are not: 원가 (cost).
 
 Allowed, each once and checked to be only that: the guess table in the holdings
 calculation's currency column (`money.GUESSES`), and the currency drop-down's list
@@ -31,8 +30,8 @@ from shared_builds import Builds
 
 MONEY = re.compile(r"KRW|USD|JPY|EUR|원|달러|유로|엔(?![가-힣])|엔화|[$₩¥€]")
 STRING = re.compile(r'"((?:[^"]|"")*)"')
-#: Not money: 원가 and the exchange types, and a cell reference written as text (INDIRECT).
-NOT_MONEY = re.compile(r"원가|원→|→원|\$?[A-Z]{1,3}\$\d+|\$[A-Z]{1,3}\$?\d+")
+#: Not money: 원가, and a cell reference written as text (INDIRECT).
+NOT_MONEY = re.compile(r"원가|\$?[A-Z]{1,3}\$\d+|\$[A-Z]{1,3}\$?\d+")
 
 
 @dataclass

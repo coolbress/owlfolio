@@ -128,7 +128,7 @@ CASE_ROWS = {
     "a sale of a code never bought": (14, date(2026, 6, 1), "매도", "KRX:035720", None, 3),
     "a withdrawal": (16, date(2026, 8, 3), "출금", None, "KRW", None),
     "a conversion larger than the dollars held": (
-        17, date(2026, 9, 1), "환전(외화→원)", "USD", "KRW", 3000),
+        17, date(2026, 9, 1), "외화 팔기", "USD", "KRW", 3000),
     "a foreign split with no rate": (18, date(2026, 10, 1), "분할", "NASDAQ:NVDA", None, 12),
 }  # fmt: skip
 

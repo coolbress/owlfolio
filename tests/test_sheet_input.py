@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from old_build import KINDS, built_digest, stored_digest
-from owlfolio.sheet import layout
+from owlfolio.sheet import layout, style
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import INPUT, Sheet
 from owlfolio.sheet.layout import Check, Found, In, Set, Tx
@@ -81,6 +81,25 @@ def test_an_exchange_row_says_what_its_code_and_currency_must_be() -> None:
     for key in ("fx_currency", "fx_base", "fx_between"):
         assert INPUT[key] in formula
     assert "#49" in INPUT["fx_between"]
+
+
+def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -> None:
+    """#47: a foreign row valued at the rate today (none of its currency held) is noted,
+    not warned of: the message's last branch, read from the calculation's flag, in grey."""
+    ctx = new_build()
+    inputs.build(ctx)
+    ws = ctx[Sheet.INPUT]
+    formula = str(ws[f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
+    flag = layout.column(Sheet.TRADES, Tx.AT_TODAY, inputs.FIRST)
+    note = f'"{INPUT["short"]}",IF(IFERROR(XLOOKUP(ROW('
+    assert note in formula
+    assert f'{flag},0),0)=1,"{INPUT["at_today"]}",""))' in formula
+    first = f"{Check.MESSAGE}{inputs.FIRST}"
+    rules = [r for cf in ws.conditional_formatting if str(cf.sqref).startswith(first)
+             for r in cf.rules]  # fmt: skip
+    assert [(r.formula, r.dxf.font.color.rgb[-6:]) for r in rules] == [
+        ([f'${first}="{INPUT["at_today"]}"'], style.MUTED)
+    ]
 
 
 def test_the_heading_formula_shows_the_heading_text() -> None:

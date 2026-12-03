@@ -42,6 +42,18 @@ def test_the_order_key_is_the_date_then_the_row() -> None:
     assert key == f'=ARRAYFORMULA(IF({day}="",,INT({day})*100000+ROW({day})))'
 
 
+def test_the_rate_today_flag_is_the_rates_last_branch_where_money_moves() -> None:
+    """#47: the rate is the exchange's own, else the average held, else today's; the flag
+    the input sheet notes in grey is 1 on that last branch, for a row that moves money."""
+    f = _formulas()
+    before, net = (down(c, trades.FIRST) for c in (Tx.FX_BEFORE, Tx.NET))
+    rate, flag = f[f"{Tx.RATE}{trades.FIRST}"], f[f"{Tx.AT_TODAY}{trades.FIRST}"]
+    assert f"IF({before}>0," in rate
+    assert "(1-((" in flag
+    assert '="fx_buy")+(' in flag
+    assert flag.endswith(f"*({before}<=0)*({net}<>0)>0,1,0)))")
+
+
 def test_every_earlier_or_later_test_compares_the_order_key() -> None:
     """A criterion `"<"&r` or `"<="&r` decides what came first; its range is the key."""
     found = 0
