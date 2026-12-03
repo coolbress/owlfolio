@@ -77,7 +77,7 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "the third column)"),
     Entry("owl_holdings", layout.HOLDING_READ, "read",
           "the holdings calculation, one code per row, columns A to AL of that sheet; the "
-          "columns headed (KRW) are in the base currency, and T is empty"),
+          "columns whose heading names the base are in it, and T is empty"),
     Entry("owl_currencies", layout.CURRENCY_READ, "read",
           "one currency per row, the base first: code, stock, cash, sum, rate into the base, "
           "value in the base, (empty), share"),

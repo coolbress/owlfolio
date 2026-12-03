@@ -60,28 +60,28 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "A": "Date", "B": "Account", "C": "Type", "D": "Code", "E": "Currency\n(typed)",
     "F": "Quantity", "G": "Price", "H": "Fees and tax", "I": "Trade rate\n(typed)",
     "J": "Note", "K": "Name", "L": "Currency", "M": "Rate used", "N": "Amount",
-    "O": "Settled", "P": "Settled\n(KRW)", "Q": "Cash change",
-    "R": "KRW cash change\n(exchange)", "S": "Realized gain", "T": "Realized gain\n(KRW)",
-    "U": "Dividends and interest\n(KRW)", "V": "Realized FX gain\n(KRW)",
-    "W": "Money in or out\n(KRW)", "X": "Held\n(after)", "Y": "Cost\n(after)",
-    "Z": "Cost\n(KRW, after)", "AA": "Month", "AB": "Order\n(date, row)",
-    "AC": "FX balance\n(before)", "AD": "FX balance\n(after)", "AE": "FX cost\n(KRW, after)",
-    "AM": "Tax withheld\n(KRW)", "AN": "Month (number)", "AO": "Date\nfor returns",
+    "O": "Settled", "P": "Settled\n(¤)", "Q": "Cash change",
+    "R": "¤ cash change\n(exchange)", "S": "Realized gain", "T": "Realized gain\n(¤)",
+    "U": "Dividends and interest\n(¤)", "V": "Realized FX gain\n(¤)",
+    "W": "Money in or out\n(¤)", "X": "Held\n(after)", "Y": "Cost\n(after)",
+    "Z": "Cost\n(¤, after)", "AA": "Month", "AB": "Order\n(date, row)",
+    "AC": "FX balance\n(before)", "AD": "FX balance\n(after)", "AE": "FX cost\n(¤, after)",
+    "AM": "Tax withheld\n(¤)", "AN": "Month (number)", "AO": "Date\nfor returns",
     "AQ": "Year", "AR": "FX cost added", "AS": "FX ratio log", "AT": "FX all spent",
     "AU": "FX log sum", "AV": "FX round", "AW": "FX weighted cost",
-    "AX": "FX cost\n(KRW, before)", "AY": "Quantity change", "AZ": "Held\n(before)",
+    "AX": "FX cost\n(¤, before)", "AY": "Quantity change", "AZ": "Held\n(before)",
     "BA": "Ratio kept", "BB": "Ratio log", "BC": "All sold", "BD": "Log sum", "BE": "Round",
-    "BF": "Weighted cost", "BG": "Weighted cost\n(KRW)", "BH": "Cost\n(before)",
-    "BI": "Cost\n(KRW, before)", "BJ": "Cost change", "BK": "Cost change\n(KRW)",
-    "BL": "FX cost change\n(KRW)",
+    "BF": "Weighted cost", "BG": "Weighted cost\n(¤)", "BH": "Cost\n(before)",
+    "BI": "Cost\n(¤, before)", "BJ": "Cost change", "BK": "Cost change\n(¤)",
+    "BL": "FX cost change\n(¤)",
 }  # fmt: skip
 HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",
     "F": "Quantity", "G": "Average price", "H": "Price", "I": "Today", "J": "52-week position",
-    "K": "Cost", "L": "Value", "M": "Gain", "N": "Return", "O": "Rate", "P": "Cost\n(KRW)",
-    "Q": "Value\n(KRW)", "R": "Gain\n(KRW)", "S": "Return\n(KRW)",
-    "U": "Weight", "W": "Today\n(KRW)", "X": "Realized gain\n(KRW)", "Y": "Dividends\n(KRW)",
-    "Z": "Total gain\n(KRW)", "AB": "Value\nrank", "AC": "52-week low", "AD": "52-week high",
+    "K": "Cost", "L": "Value", "M": "Gain", "N": "Return", "O": "Rate", "P": "Cost\n(¤)",
+    "Q": "Value\n(¤)", "R": "Gain\n(¤)", "S": "Return\n(¤)",
+    "U": "Weight", "W": "Today\n(¤)", "X": "Realized gain\n(¤)", "Y": "Dividends\n(¤)",
+    "Z": "Total gain\n(¤)", "AB": "Value\nrank", "AC": "52-week low", "AD": "52-week high",
     "AE": "Quote code", "AF": "Live price", "AG": "Saved price\n(script)",
     "AH": "Saved on\n(script)", "AI": "Saved code\n(script)", "AJ": "Saved price\nin use",
     "AL": "Dividends\nlast 12 months", "AM": "Dividend rank", "AN": "Total gain rank",
@@ -97,10 +97,10 @@ CURRENCY_CALC: dict[str, str] = {
     "top_foreign": "Largest foreign",
 }
 CURRENCY_CALC_HEADS: dict[str, str] = {
-    "A": "Currency", "B": "Stocks", "C": "Cash", "D": "Total", "E": "Rate (KRW)",
-    "F": "Value in KRW", "H": "Weight", "J": "Cash\nFX gain",
-    "L": "KRW assets", "M": "Foreign assets", "N": "Foreign bought", "O": "KRW spent",
-    "P": "Average buy rate", "Q": "Foreign sold", "R": "KRW received",
+    "A": "Currency", "B": "Stocks", "C": "Cash", "D": "Total", "E": "Rate (¤)",
+    "F": "Value in ¤", "H": "Weight", "J": "Cash\nFX gain",
+    "L": "¤ assets", "M": "Foreign assets", "N": "Foreign bought", "O": "¤ spent",
+    "P": "Average buy rate", "Q": "Foreign sold", "R": "¤ received",
     "S": "Average sell rate", "T": "Realized FX gain", "U": "Rate now",
     "V": "Now vs\nbuy rate", "W": "Live rate", "X": "Saved rate\n(script)",
     "Y": "Saved currency\n(script)",
@@ -130,8 +130,8 @@ LISTS: dict[str, str] = {
     "h_realized": "Realized gain",
     "h_income": "Dividends and interest",
     "track_cash": "Track cash",
-    "total": "Total assets (KRW)",
-    "net_in": "Money in (net deposits, KRW)",
+    "total": "Total assets (¤)",
+    "net_in": "Money in (net deposits, ¤)",
     "xirr": "Annualized return (XIRR)",
     "sp500": "S&P 500, same period",
     "kospi": "KOSPI, same period",
@@ -171,15 +171,15 @@ INPUT: dict[str, str] = {
     "not_traded": "Code not in your trades",
     "twice": "Same code twice",
     "settings": "③ Settings (only if you want)",
-    "goal": "Target assets (KRW)",
-    "contribution": "Amount to add now (KRW)",
+    "goal": "Target assets (¤)",
+    "contribution": "Amount to add now (¤)",
     "manual_fx": "Only when Google has no rate",
 }
 INPUT_TRADE_HEADS: tuple[str, ...] = (
     "Date", "Account", "Type", "Code\n(stock trades only)",
     "Currency\n(cash in or out,\nexchange)", "Quantity\n(exchange:\nforeign amount)",
     "Price\n(exchange: the rate;\ncash and dividends:\nthe amount)", "Fees and tax",
-    "Trade rate\n(optional)", "Note", "Name", "Settled\n(KRW)", "Realized gain\n(KRW)", "Check",
+    "Trade rate\n(optional)", "Note", "Name", "Settled\n(¤)", "Realized gain\n(¤)", "Check",
 )  # fmt: skip
 INPUT_TICKER_HEADS: tuple[str, ...] = (
     "Code", "Name\n(to change it)", "Asset class\n(to change it)", "Target weight\n(optional)",
@@ -197,7 +197,7 @@ HISTORY: dict[str, str] = {
 ORDER_NAMES: dict[str, str] = {"newest": "Newest first", "oldest": "Oldest first"}
 HISTORY_HEADS: tuple[str, ...] = (
     "Date", "Account", "Type", "Code", "Name", "Quantity", "Price", "Fees and tax",
-    "Settled\n(KRW)", "Realized gain\n(KRW)", "Note", "Input\nrow",
+    "Settled\n(¤)", "Realized gain\n(¤)", "Note", "Input\nrow",
 )  # fmt: skip
 
 CHECK: dict[str, str] = {
@@ -211,20 +211,21 @@ CHECK: dict[str, str] = {
     "all_match": "All match ({n})",
     "some_differ": "Items that differ: ",
     "count": "",
-    "net_in": "Money in (KRW)",
-    "realized": "Realized gain, total (KRW)",
-    "income": "Dividends and interest, total (KRW)",
-    "tax": "Tax withheld, total (KRW)",
-    "fx_gain": "Realized FX gain, total (KRW)",
+    "net_in": "Money in (¤)",
+    "realized": "Realized gain, total (¤)",
+    "income": "Dividends and interest, total (¤)",
+    "tax": "Tax withheld, total (¤)",
+    "fx_gain": "Realized FX gain, total (¤)",
     "cash": "Cash {cur}",
-    "fx_cost": "Foreign cash cost {cur} (KRW)",
+    "fx_cost": "Foreign cash cost {cur} (¤)",
     "qty": "{code} quantity",
     "cost": "{code} cost",
-    "cost_krw": "{code} cost (KRW)",
+    "cost_krw": "{code} cost (¤)",
 }
 CHECK_HEADS: tuple[str, ...] = ("Item", "Worked out separately", "Sheet value", "Verdict")
 
 #: Sentence pieces are joined by formulas: "Cash is " & amount & " KRW, " & share & is.
+#: `¤` names the base (`labels.BASE_MARK`).
 DASHBOARD: dict[str, str] = {
     "bar": "PORTFOLIO  My portfolio",
     "no_price": "No price for ",
@@ -234,7 +235,7 @@ DASHBOARD: dict[str, str] = {
     "saved": "Saved prices are used instead of live ones for ",
     "saved_end": " code(s).",
     "market": "Market, last 3 months",
-    "total": "Total assets (KRW)",
+    "total": "Total assets (¤)",
     "base_is": "Base currency ",
     "net_in": "Money in",
     "net_in_cash": "Deposits - withdrawals",
@@ -272,17 +273,17 @@ DASHBOARD: dict[str, str] = {
     "cash_untracked": "No deposits or exchanges typed, so only stocks are counted.",
     "cash_negative": "Cash is below zero. Check for a missing deposit or exchange row.",
     "cash_is": "Cash is ",
-    "cash_share": " KRW, ",
+    "cash_share": " ¤, ",
     "fx": "FX",
     "fx_share": "Foreign assets are ",
     "fx_bought": " bought at ",
-    "fx_now": " KRW on average, now ",
+    "fx_now": " ¤ on average, now ",
     "fx_end": ").  → Currencies sheet",
-    "fx_open": " KRW (",
+    "fx_open": " ¤ (",
     "div": "Dividends",
     "div_year": "Dividends and interest this year: ",
-    "div_12": " KRW; last 12 months: ",
-    "div_end": " KRW.  → Dividends sheet",
+    "div_12": " ¤; last 12 months: ",
+    "div_end": " ¤.  → Dividends sheet",
     "drawdown": "Drawdown",
     "dd_wait": "Once asset records build up, this shows how far below the peak assets are "
     "(automatic recording, on the Guide sheet).",
@@ -306,7 +307,7 @@ DASHBOARD: dict[str, str] = {
 }
 DIVIDENDS: dict[str, str] = {
     "bar": "DIVIDEND  Dividends and interest",
-    "bar_right": "After tax, in KRW  ",
+    "bar_right": "After tax, in ¤  ",
     "ytd": "Received this year",
     "ytd_sub": "Jan 1 to today",
     "ttm": "Last 12 months",
@@ -367,7 +368,7 @@ PERFORMANCE: dict[str, str] = {
     "parts": "Where the gain came from",
     "charts": "Asset record charts  ·  shown once 2 or more records exist",
     "item": "Item",
-    "amount": "Amount (KRW)",
+    "amount": "Amount (¤)",
     "share": "Share",
     "loss": "Loss",
     "gain": "Gain",
@@ -378,15 +379,15 @@ PERFORMANCE: dict[str, str] = {
     "sum": "Total",
     "total_chart": "Total assets",
     "drawdown_chart": "Drawdown (how far below the peak)",
-    "by_year": "By year  ·  from trades (KRW)",
+    "by_year": "By year  ·  from trades (¤)",
     "year": "Year",
     "all_time": "All time",
-    "by_account": "By account  ·  the accounts typed in trades appear here (KRW)",
+    "by_account": "By account  ·  the accounts typed in trades appear here (¤)",
     "account": "Account",
     "best": "Best codes  ·  unrealized + realized + dividends",
     "worst": "Weakest codes, losing codes",
     "code": "Code",
-    "total_pl": "Total gain (KRW)",
+    "total_pl": "Total gain (¤)",
     "record": "Asset record  ·  one row a day; turn on automatic recording on the Guide sheet "
     "and it fills itself",
 }
@@ -395,7 +396,7 @@ PERFORMANCE_FLOWS: tuple[str, ...] = (
     "Dividends and interest", "Realized FX gain",
 )  # fmt: skip
 PERFORMANCE_RECORD_HEADS: dict[str, str] = {
-    "B": "Date", "C": "Total assets (KRW)", "D": "Money in (KRW)", "E": "Gain (KRW)",
+    "B": "Date", "C": "Total assets (¤)", "D": "Money in (¤)", "E": "Gain (¤)",
     "F": "Period return", "G": "Cumulative index", "H": "Index peak", "I": "Drawdown",
     "J:N": "Note",
 }  # fmt: skip
@@ -420,29 +421,29 @@ HOLDINGS_VIEW: dict[str, str] = {
     "held": "Codes held now",
     "helper": "Row",
     "held_note": "Shows up to {n} codes. Average cost and price are in the currency of the code; "
-    "value and gain are in KRW (FX moves included).",
+    "value and gain are in ¤ (FX moves included).",
     "closed": "Sold out  ·  codes traded but no longer held",
 }
 HOLDINGS_VIEW_HEADS: dict[str, str] = {
     "B": "Code", "C": "Class · currency", "D": "Quantity", "E": "Average cost", "F": "Price",
-    "G": "Today", "H": "52-week\nlow → high", "I": "Value (KRW)", "J": "Share",
-    "K": "Gain (KRW)", "L": "Return", "M": "Gain bar", "N": "Last 3 months",
+    "G": "Today", "H": "52-week\nlow → high", "I": "Value (¤)", "J": "Share",
+    "K": "Gain (¤)", "L": "Return", "M": "Gain bar", "N": "Last 3 months",
 }  # fmt: skip
 HOLDINGS_VIEW_CLOSED_HEADS: dict[str, str] = {
-    "B": "Code", "C:D": "Realized gain (KRW)", "E:F": "Dividends (KRW)", "G:H": "Total (KRW)",
+    "B": "Code", "C:D": "Realized gain (¤)", "E:F": "Dividends (¤)", "G:H": "Total (¤)",
     "I:N": "",
 }  # fmt: skip
 
 CURRENCY_VIEW: dict[str, str] = {
     "bar": "CURRENCY  Currencies and exchanges",
     "bar_right": "Each currency in the base currency  ",
-    "total": "Total assets (KRW)",
+    "total": "Total assets (¤)",
     "total_sub": "Stocks + cash",
     "base": "Base currency",
     "base_sub": "Fixed when built",
-    "krw": "KRW assets",
+    "krw": "¤ assets",
     "foreign": "Foreign assets",
-    "won": " KRW",
+    "won": " ¤",
     "rate_now": "Rate now",
     "rate_sub": "Google Finance rate",
     "avg": "Average exchange rate",
@@ -456,22 +457,22 @@ CURRENCY_VIEW: dict[str, str] = {
     "sum": "Total",
     "exchanges": "Exchanges  ·  what each currency was bought and sold at",
     "exchanges_note": "Realized FX gain is taken when foreign cash is spent (a stock buy) or "
-    "sold for KRW, against its average cost so far. Cash gain values the foreign cash left "
+    "sold for ¤, against its average cost so far. Cash gain values the foreign cash left "
     "at the rate today.",
     "trend": "Rates  ·  last 3 months",
 }
 CURRENCY_VIEW_HEADS: dict[str, str] = {
-    "B": "Currency", "C:D": "Stocks (in it)", "E:F": "Cash (in it)", "G": "Rate (KRW)",
-    "H:I": "In KRW", "J:K": "", "L": "Share", "M:N": "",
+    "B": "Currency", "C:D": "Stocks (in it)", "E:F": "Cash (in it)", "G": "Rate (¤)",
+    "H:I": "In ¤", "J": "Share", "K:N": "",
 }  # fmt: skip
 CURRENCY_VIEW_FX_HEADS: dict[str, str] = {
-    "B": "Currency", "C": "Bought", "D": "KRW spent", "E": "Average\nbuy rate", "F": "Sold",
-    "G": "KRW got", "H": "Average\nsell rate", "I": "Rate now",
-    "J": "Now vs\nbuy rate", "K": "Realized\ngain (KRW)", "L": "Foreign\ncash left",
-    "M": "Cash\ngain (KRW)", "N": "",
+    "B": "Currency", "C": "Bought", "D": "¤ spent", "E": "Average\nbuy rate", "F": "Sold",
+    "G": "¤ got", "H": "Average\nsell rate", "I": "Rate now",
+    "J": "Now vs\nbuy rate", "K": "Realized\ngain (¤)", "L": "Foreign\ncash left",
+    "M": "Cash\ngain (¤)", "N": "",
 }  # fmt: skip
 CURRENCY_VIEW_TREND_HEADS: dict[str, str] = {
-    "B": "Currency", "C": "Now (KRW)", "D": "vs 3 months ago", "E:N": "Trend",
+    "B": "Currency", "C": "Now (¤)", "D": "vs 3 months ago", "E:N": "Trend",
 }  # fmt: skip
 
 GUIDE: dict[str, str] = {
@@ -540,9 +541,9 @@ GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
      ("Required", "Empty", "Empty", "Pre-tax amount", "Tax withheld", "Optional")),
     ((Kind.INTEREST,), ("Empty", "If foreign", "Empty", "Amount", "Tax withheld", "Optional")),
     ((Kind.FX_BUY,),
-     ("Empty", "Its currency", "Amount bought", "Rate (KRW)", "Fee (KRW)", "Empty")),
+     ("Empty", "Its currency", "Amount bought", "Rate (¤)", "Fee (¤)", "Empty")),
     ((Kind.FX_SELL,),
-     ("Empty", "Its currency", "Amount sold", "Rate (KRW)", "Fee (KRW)", "Empty")),
+     ("Empty", "Its currency", "Amount sold", "Rate (¤)", "Fee (¤)", "Empty")),
     ((Kind.SPLIT,), ("Required", "Empty", "Shares added", "Empty", "Empty", "Empty")),
 )  # fmt: skip
 GUIDE_SHEETS: tuple[tuple[str, str], ...] = (
@@ -553,7 +554,8 @@ GUIDE_SHEETS: tuple[tuple[str, str], ...] = (
     ("Trade history", "The trades by date: newest or oldest first, picked at the top (read only; "
      "type and fix on the Input sheet)."),
     ("Holdings", "What do I hold, how much, and what is each code making?"),
-    ("Currencies", "How much is in KRW and how much in USD? Did my exchanges go well?"),
+    ("Currencies", "How much is in ¤ and how much in foreign currencies? Did my exchanges go "
+     "well?"),
     ("Dividends", "How much do dividends pay a year, and which code pays in which month?"),
     ("Rebalance", "What to buy or sell, and how much, to reach the target weights?"),
     ("Performance", "Where did the gain come from, and did I beat the market? How was each year?"),
@@ -584,11 +586,11 @@ GUIDE_HOW: tuple[tuple[str, str], ...] = (
     ("Average cost", "Moving average, per code (not per account). Buy fees are added to the "
      "cost."),
     ("Realized gain", "What a sale brought, less its fees and tax and its average cost."),
-    ("KRW and USD", "Average cost and price are in the currency of the code; value and gain in "
-     "KRW (FX moves included)."),
+    ("¤ and foreign","Average cost and price are in the currency of the code; value and gain in "
+     "¤ (FX moves included)."),
     ("Trade rate", "Left empty, the average rate of the foreign cash held is used; the rate today "
      "only if no exchange exists."),
-    ("FX gain", "Taken against the average cost when foreign cash is spent or sold for KRW; the "
+    ("FX gain", "Taken against the average cost when foreign cash is spent or sold for ¤; the "
      "foreign cash left is valued today."),
     ("Cash", "With any deposit or exchange, cash is counted too; with none, only stocks are."),
     ("Colors", "Up is green, down is red. Blue text cells are only on the Input sheet."),
@@ -634,9 +636,9 @@ REBALANCE_CLASS_HEADS: dict[str, str] = {
     "J:M": "Target", "N": "Verdict",
 }  # fmt: skip
 REBALANCE_CODE_HEADS: dict[str, str] = {
-    "B": "Code", "C": "Asset class", "D": "Value\n(KRW)", "E": "Share now",
+    "B": "Code", "C": "Asset class", "D": "Value\n(¤)", "E": "Share now",
     "F": "Target", "G": "Now", "H": "Target", "I": "Gap", "J": "Verdict",
-    "K": "To trade\n(KRW)", "L": "Quantity", "M": "New money\nbuy (KRW)",
+    "K": "To trade\n(¤)", "L": "Quantity", "M": "New money\nbuy (¤)",
     "N": "Quantity\nto buy",
 }  # fmt: skip
 

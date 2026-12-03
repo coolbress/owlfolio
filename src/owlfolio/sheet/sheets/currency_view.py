@@ -111,16 +111,16 @@ def _by_currency(ui: Ui) -> None:
         ui.td(f"G{r}", f"={cur(Cur.RATE, s)}", "#,##0.00", align="right", color=MUTED)
         ui.span(f"H{r}:I{r}", value=f"={cur(Cur.KRW, s)}", fmt=F_KRW, align="right",
                 border=UNDER, bold=True)  # fmt: skip
-        ui.span(f"J{r}:K{r}", border=UNDER)  # held the value in dollars until #38
-        ui.td(f"L{r}", f"={cur(Cur.SHARE, s)}", '0.0%;-0.0%;"-"', align="right")
-        ui.span(f"M{r}:N{r}", value=ui.spark(f"MIN(MAX(N(L{r}),0),1)", "acc"), border=UNDER)
+        # The share sits in J, where the value in dollars was until #38, and its bar widens.
+        ui.td(f"J{r}", f"={cur(Cur.SHARE, s)}", '0.0%;-0.0%;"-"', align="right")
+        ui.span(f"K{r}:N{r}", value=ui.spark(f"MIN(MAX(N(J{r}),0),1)", "acc"), border=UNDER)
     ui.td("B15", t["sum"], bold=True, align="center", color=ACCENT)
-    for rng in ("C15:D15", "E15:F15", "J15:K15", "M15:N15"):
+    for rng in ("C15:D15", "E15:F15", "K15:N15"):
         ui.span(rng, border=UNDER)
     ui.td("G15")
     ui.span("H15:I15", value=f"={layout.TOTAL_KRW.ref()}", fmt=F_KRW, align="right",
             border=UNDER, bold=True, color=ACCENT)  # fmt: skip
-    ui.td("L15", "=SUM(L9:L14)", "0.0%", align="right", bold=True)
+    ui.td("J15", "=SUM(J9:J14)", "0.0%", align="right", bold=True)
     negative = style.cell_is("lessThan", "0", Font(color=ALERT, bold=True))
     ui.ws.conditional_formatting.add("E9:E14", negative)
     ui.ws.row_dimensions[16].height = 10
