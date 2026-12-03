@@ -151,19 +151,25 @@ def _check_message() -> str:
     curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR)
     cd = normal_code(code)
     known = f'IFERROR(VLOOKUP({cd},{curs},{layout.nth(Hold.CODE, Hold.CUR)},FALSE),"")'
-    unknown = f'({cd}<>"")*({known}="")'
+    unknown = f'(1-{fx})*({cd}<>"")*({known}="")'
+    # An exchange's code is the currency bought or sold, and its money is the base (#47).
+    base, money = layout.BASE.ref(), f"TRIM({box(In.CUR)})"
+    not_currency = f'(1-REGEXMATCH({cd}&"","^[A-Z]{{3}}$"))'
+    between = f'({money}<>"")*({money}<>{base})'
     return (
         f"=ARRAYFORMULA(LET({kc},{layout.kind_code(kind)},"
         f'IF({kind}="",,IF({kc}="","{t["unknown_kind"]}",IF({day}="","{t["need_date"]}",'
-        f'IF(REGEXMATCH({typed}&"","^[0-9]{{6}}$"),"KRX:"&{typed}&"{t["bare_code_end"]}",'
+        f'IF((1-{fx})*REGEXMATCH({typed}&"","^[0-9]{{6}}$")>0,'
+        f'"KRX:"&{typed}&"{t["bare_code_end"]}",'
         f'IF({need_code}*({code}="")>0,"{t["need_code"]}",'
         f'IF({unknown}>0,"{t["need_currency"]}",'
-        f'IF({fx}*({box(In.CUR)}="")>0,"{t["fx_currency"]}",'
-        f'IF({need_qty}*({qty}="")>0,"{t["need_qty"]}",'
+        f'IF({fx}*{not_currency}>0,"{t["fx_currency"]}",'
+        f'IF({fx}*({cd}={base})>0,{base}&"{t["fx_base"]}",'
+        f'IF({fx}*{between}>0,"{t["fx_between"]}",'
+        f'IF({need_qty}*({qty}="")+{fx}*({qty}<=0)>0,"{t["need_qty"]}",'
         f'IF({cash}*({qty}<>"")>0,"{t["no_qty"]}",'
-        f'IF(({kc}<>"{k(Kind.SPLIT)}")*({amount}="")>0,'
-        f'IF({fx},"{t["rate_in_amount"]}","{t["need_amount"]}"),'
-        f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}","")))))))))))))'
+        f'IF(({kc}<>"{k(Kind.SPLIT)}")*({amount}="")>0,"{t["need_amount"]}",'
+        f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}","")))))))))))))))'
     )
 
 
@@ -235,12 +241,13 @@ def _type_hints(ws: Worksheet) -> None:
     def is_(*kinds: Kind) -> str:
         return "OR(" + ",".join(f'{code5}="{k(x)}"' for x in kinds) + ")"
 
-    not_stock = is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.INTEREST, Kind.FX_BUY, Kind.FX_SELL)
+    not_stock = is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.INTEREST)
     dim = (Font(color=style.DIM_FG), style.fill(style.DIM_BG))
     need = style.fill(style.NEED_BG)
     hints: list[tuple[str, str | None, str | None]] = [
         (In.DAY, None, f'{c5}<>""'),
-        (In.CODE, not_stock, is_(Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.SPLIT)),
+        (In.CODE, not_stock, is_(Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.SPLIT, Kind.FX_BUY,
+                                 Kind.FX_SELL)),
         (In.CUR, is_(Kind.SPLIT), None),
         (In.QTY, is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.DIVIDEND, Kind.INTEREST),
          is_(Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT)),

@@ -64,16 +64,21 @@ def _pulled() -> list[Column]:
     active = f'(({src(In.KIND)}<>"")*({src(In.DAY)}<>"")>0)'
     # The type becomes its code, whatever language it was typed in; "" if none has it.
     # It is "" too while the row's currency is unknown, so every total leaves the row out
-    # (#38): a code no currency is known for, or an exchange with no currency written.
+    # (#38): a code no currency is known for. An exchange (#47) holds the currency bought
+    # or sold in its code, three letters other than the base, and its money's currency
+    # in Currency: the base, or blank for it. One between two foreign currencies is
+    # #49's, and is left out until then.
     curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR)
     known = f'IFERROR(VLOOKUP(cd,{curs},{layout.nth(Hold.CODE, Hold.CUR)},FALSE),"")'
     fx = any_of("kc", k(Kind.FX_BUY), k(Kind.FX_SELL))
-    kind = (
-        f"LET(kc,{layout.kind_code(src(In.KIND))},cd,{normal_code(src(In.CODE))},"
-        f'IF(((cd<>"")*({known}="")+{fx}*({src(In.CUR)}=""))>0,"",kc))'
-    )
+    let = f"LET(kc,{layout.kind_code(src(In.KIND))},cd,{normal_code(src(In.CODE))},"
+    money, paid = src(In.CUR), f"TRIM({src(In.CUR)})"
+    # Left out too while its foreign amount is not above zero: the money alone would move.
+    fx_off = (f'(1-REGEXMATCH(cd&"","^[A-Z]{{3}}$"))+(cd={base()})'
+              f'+({paid}<>"")*({paid}<>{base()})+({src(In.QTY)}<=0)')  # fmt: skip
+    kind = f'{let}IF(((1-{fx})*(cd<>"")*({known}="")+{fx}*({fx_off}))>0,"",kc))'
     pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, src(In.ACCOUNT)), (Tx.KIND, kind),
-             (Tx.CODE, normal_code(src(In.CODE))), (Tx.CUR_IN, src(In.CUR)),
+             (Tx.CODE, f'{let}IF({fx},"",cd))'), (Tx.CUR_IN, f"{let}IF({fx},cd,{money}))"),
              (Tx.QTY, src(In.QTY)), (Tx.AMOUNT, src(In.AMOUNT)), (Tx.FEE, src(In.FEE)),
              (Tx.RATE_IN, src(In.RATE)), (Tx.MEMO, src(In.MEMO))]  # fmt: skip
     out: list[Column] = [
@@ -111,9 +116,9 @@ def _settled() -> list[Column]:
         (Tx.CASH, f'IF({kind}="",,IF({ty(Kind.DEPOSIT, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST,
                                          Kind.FX_BUY)},{net},'
                   f"IF({ty(Kind.WITHDRAWAL, Kind.BUY, Kind.FX_SELL)},-{net},0)))", F_LOCAL),
-        # An exchange's amount is still its rate, until #47 gives it the new form.
-        (Tx.KRW_FX, f'IF({kind}="",,IF({kind}="{k(Kind.FX_BUY)}",-({qty}*{amount}+{fee}),'
-                    f'IF({kind}="{k(Kind.FX_SELL)}",{qty}*{amount}-{fee},0)))', F_KRW),
+        # An exchange's amount is the money paid or received, in the base (#47).
+        (Tx.KRW_FX, f'IF({kind}="",,IF({kind}="{k(Kind.FX_BUY)}",-({amount}+{fee}),'
+                    f'IF({kind}="{k(Kind.FX_SELL)}",{amount}-{fee},0)))', F_KRW),
     ]  # fmt: skip
 
 
@@ -152,7 +157,8 @@ def _foreign_cash() -> list[Column]:
         (Tx.FX_COST_BEFORE, f"IF({foreign},EXP({logsum}-{log})*"
                             f'{_run_in(weighted, cur, epoch, "<", gone)},0)', F_KRW),
         # The base rate: the exchange's own, the one written, the average held, today's.
-        (Tx.RATE, f'IF({kind}="",,IF({ty(Kind.FX_BUY, Kind.FX_SELL)},{c(Tx.AMOUNT)},'
+        (Tx.RATE, f'IF({kind}="",,IF({ty(Kind.FX_BUY, Kind.FX_SELL)},'
+                  f"IFERROR({c(Tx.AMOUNT)}/{c(Tx.QTY)},0),"
                   f'IF({rate_in}<>"",{rate_in},IF({cur}={base()},1,'
                   f"IF({before}>0,{cost_before}/{before},{today})))))", F_FX),
         (Tx.NET_KRW, f'IF({kind}="",,{net}*{c(Tx.RATE)})', F_KRW),

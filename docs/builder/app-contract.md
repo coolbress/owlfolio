@@ -49,6 +49,14 @@ version, or reads it knowing what changed.
 
 ## What each version changed
 
+- **5** (#47, an exchange's row):
+  - On a Buy currency or Sell currency row of `owl_trades`, column F (code)
+    holds the currency bought or sold, column G (currency) the currency of
+    the money paid or received, which must be the base or empty, column H
+    the foreign amount as before, and column I (amount) the money paid or
+    received, where F was empty, G held the foreign currency and I the rate.
+    A row whose money is another foreign currency is left out until #49.
+    No name moves.
 - **4** (#47, a buy's amount):
   - `owl_trades` column I, the amount, holds a buy's or a sale's executed
     total before fees and tax, where it held the price per share. On a

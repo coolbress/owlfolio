@@ -23,7 +23,7 @@ from owlfolio.sheet import labels, labels_en
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import In
 from owlfolio.sheet.workbook import build_workbook
-from owlfolio.trades import FX_KINDS, Kind, Trade
+from owlfolio.trades import Kind, Trade
 from shared_builds import Builds, own_build
 from test_kind_codes import formulas
 
@@ -299,10 +299,8 @@ def test_the_trade_history_amount_columns_show_the_widest_sample_amount(
     amounts: dict[str, Callable[[Trade], float | None]] = {
         "H": lambda t: t.amount,
         "I": lambda t: t.fee,
-        # A buy's amount is its total (#47); an exchange's is still its rate.
-        "J": lambda t: (
-            ((t.quantity or 1) if t.kind in FX_KINDS else 1) * (t.amount or 0) * (t.rate or 1)
-        ),
+        # Every row's amount is its money (#47): a buy's total, an exchange's won.
+        "J": lambda t: (t.amount or 0) * (t.rate or 1),
     }
     cut = []
     for col, amount in amounts.items():

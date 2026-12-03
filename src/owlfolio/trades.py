@@ -21,8 +21,8 @@ class Kind(StrEnum):
     SELL = "sell"
     DIVIDEND = "dividend"
     INTEREST = "interest"
-    FX_BUY = "fx_buy"  # won to a foreign currency
-    FX_SELL = "fx_sell"  # a foreign currency back to won
+    FX_BUY = "fx_buy"  # the base to a foreign currency
+    FX_SELL = "fx_sell"  # a foreign currency back to the base
     SPLIT = "split"
 
 
@@ -35,9 +35,10 @@ class Trade:
 
     `amount` is the money of the row in its currency: for a buy or a sale the
     executed total before fees and tax (#47), for a deposit, a withdrawal, a
-    dividend or interest the amount. A currency exchange still holds its rate
-    there, the foreign amount in `quantity`, until #47 gives it the new form.
-    `rate` is the optional won rate the trade used.
+    dividend or interest the amount. A currency exchange (#47) holds the currency
+    bought or sold in `code`, the money's currency in `currency` (the base, or blank
+    for it), the foreign amount in `quantity` and the money paid or received in
+    `amount`. `rate` is the optional won rate the trade used.
     """
 
     day: date

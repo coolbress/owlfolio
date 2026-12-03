@@ -160,7 +160,7 @@ def test_spending_more_dollars_than_held_takes_only_the_won_cost_held() -> None:
     day = date(2026, 1, 1)
     result = calculate(
         [
-            Trade(day, "a", Kind.FX_BUY, currency="USD", quantity=10, amount=1400),
+            Trade(day, "a", Kind.FX_BUY, "USD", quantity=10, amount=14000),
             Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=15, amount=15, rate=1500),
         ]
     )
@@ -168,6 +168,14 @@ def test_spending_more_dollars_than_held_takes_only_the_won_cost_held() -> None:
     assert result.totals.fx_gain == pytest.approx(22500 - 14000)
     assert result.pools["USD"] == Pool(-5, 0.0)
     assert result.cash["USD"] == -5
+
+
+def test_a_currency_bought_holds_the_money_paid_as_its_cost() -> None:
+    """#47's example: Buy currency · USD · KRW · 1,000 · 1,300,000, a fee of 2,000."""
+    trade = Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "USD", "KRW", 1000, 1300000, 2000)
+    result = calculate([trade])
+    assert result.pools["USD"] == Pool(1000, 1302000.0)
+    assert result.cash == {"USD": 1000, "KRW": -1302000}
 
 
 def test_a_split_adds_quantity_and_keeps_cost() -> None:
@@ -198,8 +206,8 @@ def test_a_foreign_trade_without_rate_uses_the_pool_average() -> None:
     day = date(2026, 1, 1)
     result = calculate(
         [
-            Trade(day, "a", Kind.FX_BUY, currency="USD", quantity=10, amount=1400),
-            Trade(day, "a", Kind.FX_BUY, currency="USD", quantity=10, amount=1500),
+            Trade(day, "a", Kind.FX_BUY, "USD", quantity=10, amount=14000),
+            Trade(day, "a", Kind.FX_BUY, "USD", "KRW", quantity=10, amount=15000),
             Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=1, amount=4),
         ]
     )
@@ -223,6 +231,13 @@ def test_a_foreign_trade_with_no_rate_and_no_currency_held_is_refused() -> None:
         (Trade(date(2026, 1, 1), "a", Kind.BUY, "NYSE:X", currency="EUR"), "EUR"),
         (Trade(date(2026, 1, 1), "a", Kind.DEPOSIT, currency="JPY"), "JPY"),
         (Trade(date(2026, 1, 1), "a", Kind.FX_BUY), None),  # no longer the dollar (#38)
+        # An exchange's currency is its code; its money must be the base (#47, #49).
+        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, " usd", " krw", 1), "USD"),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_SELL, "EUR", None, 1), "EUR"),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_SELL, "EUR", None, 0), None),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "EUR", "USD", 1), None),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "KRW", None, 1), None),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "NASDAQ:X", None, 1), None),
         (Trade(date(2026, 1, 1), "a", Kind.DEPOSIT), "KRW"),
         (Trade(date(2026, 1, 1), "a", Kind.BUY, "TYO:7203"), "JPY"),
         (Trade(date(2026, 1, 1), "a", Kind.BUY, "LON:VOD"), None),
@@ -304,8 +319,8 @@ class Draws:
 def _generated(rng: Draws) -> list[Trade]:
     """A random trade list over several codes and dollars, with many same-day rows."""
     days = [date(2026, 1, 1 + rng.randrange(28)) for _ in range(rng.randrange(1, 25))]
-    out = [Trade(date(2025, 12, 31), "a", Kind.FX_BUY, currency="USD",
-                 quantity=10**6, amount=1400)]  # enough dollars never to run out  # fmt: skip
+    # Enough dollars never to run out.
+    out = [Trade(date(2025, 12, 31), "a", Kind.FX_BUY, "USD", quantity=10**6, amount=1400 * 10**6)]
     for day in days:
         code = rng.choice(["KRX:000001", "KRX:000002", "NASDAQ:X"])
         kind = rng.choice([Kind.BUY, Kind.BUY, Kind.SELL, Kind.SPLIT, Kind.DIVIDEND,
@@ -316,8 +331,11 @@ def _generated(rng: Draws) -> list[Trade]:
         # Sales up to 59 shares against 20 seeded: many sell out and start a new epoch.
         qty = rng.randrange(1, 60 if kind is Kind.SELL else 10)
         price = rng.randrange(1, 500)
-        if kind in (Kind.FX_BUY, Kind.FX_SELL, Kind.DEPOSIT):
-            out.append(Trade(day, "a", kind, currency="USD", quantity=qty, amount=1300 + price))
+        if kind is Kind.DEPOSIT:
+            out.append(Trade(day, "a", kind, currency="USD", amount=1300 + price))
+            continue
+        if kind in (Kind.FX_BUY, Kind.FX_SELL):  # the won paid or received (#47)
+            out.append(Trade(day, "a", kind, "USD", quantity=qty, amount=qty * (1300 + price)))
             continue
         rate = None if rng.random() < 0.5 else 1300 + price
         amount = qty * price if kind in (Kind.BUY, Kind.SELL) else price  # a total (#47)

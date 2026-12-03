@@ -1,7 +1,8 @@
 """The invented example trades the example builds write, and their settings.
 
 `--sample` writes `TRADES`, the old prototype's values with each buy's and
-sale's price per share written as its total (quantity times price, #47);
+sale's price per share written as its total (quantity times price, #47) and
+each exchange's rate as the won paid or received (quantity times rate);
 `--edge-sample` writes `EDGE_TRADES`. In each build the check sheet compares
 the sheet's formulas against `owlfolio.reference` run over its rows.
 """
@@ -22,12 +23,13 @@ TRADES: tuple[Trade, ...] = (
           "예시 (파란 칸을 지우고 씁니다)"),
     Trade(date(2026, 1, 12), GENERAL, Kind.BUY, "KRX:005930", None, 50, 3550000, 530, None,
           "예시"),
-    Trade(date(2026, 1, 20), GENERAL, Kind.FX_BUY, None, "USD", 5000, 1450, None, None,
+    Trade(date(2026, 1, 20), GENERAL, Kind.FX_BUY, "USD", "KRW", 5000, 7250000, None, None,
           "예시: 5,000달러를 1,450원에 삼"),
     Trade(date(2026, 2, 3), GENERAL, Kind.BUY, "NASDAQ:AAPL", None, 10, 2285, 0.5, 1450, "예시"),
     Trade(date(2026, 3, 9), GENERAL, Kind.BUY, "NASDAQ:NVDA", None, 15, 1819.5, 0.4, 1450, "예시"),
     Trade(date(2026, 4, 14), ISA, Kind.BUY, "KRX:000660", None, 8, 1584000, 240, None, "예시"),
-    Trade(date(2026, 5, 15), GENERAL, Kind.FX_BUY, None, "USD", 4000, 1438, None, None, "예시"),
+    Trade(date(2026, 5, 15), GENERAL, Kind.FX_BUY, "USD", "KRW", 4000, 5752000, None, None,
+          "예시"),
     Trade(date(2026, 5, 20), PENSION, Kind.BUY, "NYSEARCA:SCHD", None, 40, 1096, 0.3, 1438,
           "예시"),
     Trade(date(2026, 6, 10), GENERAL, Kind.DEPOSIT, None, "KRW", None, 5000000, None, None,
@@ -40,7 +42,7 @@ TRADES: tuple[Trade, ...] = (
           "예시: 뗀 세금은 수수료·세금 칸"),
     Trade(date(2026, 10, 21), GENERAL, Kind.SELL, "KRX:005930", None, 20, 1484000, 3100, None,
           "예시"),
-    Trade(date(2026, 10, 28), GENERAL, Kind.FX_SELL, None, "USD", 500, 1462, None, None,
+    Trade(date(2026, 10, 28), GENERAL, Kind.FX_SELL, "USD", "KRW", 500, 731000, None, None,
           "예시: 500달러를 1,462원에 팖"),
     Trade(date(2026, 11, 10), GENERAL, Kind.BUY, "NASDAQ:AAPL", None, 5, 1180.5, 0.4, 1447, "예시"),
     Trade(date(2026, 11, 20), GENERAL, Kind.INTEREST, None, "KRW", None, 12400, None, None,
@@ -55,7 +57,7 @@ TRADES: tuple[Trade, ...] = (
 EDGE_TRADES: tuple[Trade, ...] = (
     Trade(date(2026, 2, 2), GENERAL, Kind.DEPOSIT, None, "KRW", None, 30000000, None, None,
           "확인용 예시"),
-    Trade(date(2026, 2, 3), GENERAL, Kind.FX_BUY, None, "USD", 3000, 1400, None, None,
+    Trade(date(2026, 2, 3), GENERAL, Kind.FX_BUY, "USD", "KRW", 3000, 4200000, None, None,
           "확인용 예시"),
     Trade(date(2026, 2, 10), GENERAL, Kind.BUY, "KRX:005930", None, 10, 700000, None, None,
           "확인용 예시"),
@@ -67,7 +69,7 @@ EDGE_TRADES: tuple[Trade, ...] = (
     # answers for it is not known.
     Trade(date(2026, 3, 12), GENERAL, Kind.BUY, "005930", "KRW", 2, 160000, None, None,
           "여섯 자리 종목코드: KRX:005930 과 다른 종목"),
-    Trade(date(2026, 4, 1), GENERAL, Kind.FX_BUY, None, "EUR", 1000, 1600, None, None,
+    Trade(date(2026, 4, 1), GENERAL, Kind.FX_BUY, "EUR", "KRW", 1000, 1600000, None, None,
           "확인용 예시"),
     # An invented code: Google Finance knows no such ticker, so only the written
     # currency can make it euros.
@@ -83,7 +85,7 @@ EDGE_TRADES: tuple[Trade, ...] = (
           "출금"),
     # 2,520 dollars are held. No later row moves dollars, so none starts from the
     # negative balance this leaves.
-    Trade(date(2026, 9, 1), GENERAL, Kind.FX_SELL, None, "USD", 3000, 1450, None, None,
+    Trade(date(2026, 9, 1), GENERAL, Kind.FX_SELL, "USD", "KRW", 3000, 4350000, None, None,
           "가진 달러(2,520)보다 큰 환전"),
     # After it, no dollars are held: a split that asked for a rate would find no average.
     Trade(date(2026, 10, 1), GENERAL, Kind.SPLIT, "NASDAQ:NVDA", None, 12, None, None, None,

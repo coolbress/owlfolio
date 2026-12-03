@@ -14,7 +14,7 @@ import pytest
 from old_build import KINDS, built_digest, stored_digest
 from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
-from owlfolio.sheet.labels import Sheet
+from owlfolio.sheet.labels import INPUT, Sheet
 from owlfolio.sheet.layout import Check, Found, In, Set, Tx
 from owlfolio.sheet.sheets import inputs
 from shared_builds import Builds
@@ -72,6 +72,17 @@ def test_the_price_per_unit_is_a_buys_or_sales_gross_over_its_quantity() -> None
     assert f'IF((({kind}="buy")+({kind}="sell"))>0,IFERROR({gross}/{qty},""),"")' in formula
 
 
+def test_an_exchange_row_says_what_its_code_and_currency_must_be() -> None:
+    """#47: an exchange's code is the currency bought or sold, never the base, and its
+    money is the base; one between two foreign currencies is named as #49's."""
+    ctx = new_build()
+    inputs.build(ctx)
+    formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
+    for key in ("fx_currency", "fx_base", "fx_between"):
+        assert INPUT[key] in formula
+    assert "#49" in INPUT["fx_between"]
+
+
 def test_the_heading_formula_shows_the_heading_text() -> None:
     ctx = new_build()
     inputs.build(ctx)
@@ -82,7 +93,8 @@ def test_the_heading_formula_shows_the_heading_text() -> None:
 def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
     """#35: typing 005930, the row's check says to write KRX:005930.
 
-    It comes right after the missing date, before every other message.
+    It comes right after the missing date, before every other message, on every row but an
+    exchange's, whose code is a currency (#47).
     """
     ctx = new_build()
     inputs.build(ctx)
@@ -90,8 +102,8 @@ def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
     c = In.CODE
     code = f"TRIM(${c}$5:INDEX(${c}:${c},ROWS(${c}:${c})))"
     assert (
-        '"날짜 필요",'
-        f'IF(REGEXMATCH({code}&"","^[0-9]{{6}}$"),'
+        '"날짜 필요",IF((1-((kc="fx_buy")+(kc="fx_sell")>0))*'
+        f'REGEXMATCH({code}&"","^[0-9]{{6}}$")>0,'
         f'"KRX:"&{code}&" 처럼 적기 (코스닥은 KOSDAQ:)",'
         'IF(((kc="buy")'  # the row's type as its code (#36)
     ) in formula
