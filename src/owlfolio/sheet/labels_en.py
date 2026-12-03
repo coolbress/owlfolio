@@ -112,6 +112,9 @@ SHORT: dict[str, str] = {
     "more_end": " more",
     "view": "Quantity below zero, so not in the table below or the count of holdings: ",
     "view_end": ". Check the input sheet for a missing buy row of each.",
+    "unknown": "Left out of the totals, currency unknown: ",
+    "unknown_end": " (their cash movements too). Type the currency on one row of each on the "
+    "input sheet.  ",
 }
 LISTS: dict[str, str] = {
     "title": "Rates and lists",
@@ -156,6 +159,9 @@ INPUT: dict[str, str] = {
     "need_date": "Date needed",
     "bare_code_end": " is how to write it (KOSDAQ: for KOSDAQ codes)",
     "need_code": "Code needed",
+    "need_currency": "Currency unknown: type it on one row of this code (left out until then)",
+    "fx_currency": "Type the foreign currency in Currency (left out until then)",
+    "guessed": "Currency guessed: ",
     "need_qty": "Quantity needed",
     "no_qty": "Leave the quantity empty",
     "rate_in_price": "Rate goes in Price",

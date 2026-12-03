@@ -184,3 +184,11 @@ its pull request.
     J (J8:J15) and its bar widens from M:N to K:N.
   - `사용법` C41 and B62 say 외화 (foreign currencies) where they said 달러,
     inside the rows `old_guide_prefix.json` covers.
+- #38, a currency guessed only where near certain: `보유 계산` (C ends in the
+  guesses of `money.GUESSES`, then none; AP leaves a code with no currency out
+  of the closed list), `거래 계산` (C, the type, is empty on a row whose code
+  has no currency or on an exchange with no currency written, so every total
+  leaves the row out; L no longer makes such an exchange the dollar), `입력`
+  (N asks for the currency on such a row; X says a code's currency is unknown
+  or guessed), `대시보드` (B2) and `보유종목` (B6) name the codes left out. No
+  value changes while every code's currency is known, as in the samples.

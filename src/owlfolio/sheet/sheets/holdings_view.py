@@ -99,10 +99,12 @@ def build(ctx: Build) -> None:
 
 def _short(ui: Ui) -> None:
     """One line under the cards naming the codes sold beyond what was bought, which the
-    table below and the count leave out; empty when there are none."""
-    n = short.count()
-    more = f'IF({n}>{short.NAMED},"{SHORT["more"]}"&({n}-{short.NAMED})&"{SHORT["more_end"]}","")'
-    line = f'=IF({n}>0,"{SHORT["view"]}"&{short.names()}&{more}&"{SHORT["view_end"]}","")'
+    table below and the count leave out, then those whose currency is unknown, left out of
+    every total (#38); empty when there are none."""
+    t = SHORT
+    line = (f'={short.line(t["view"], t["view_end"], t["more"], t["more_end"])}'
+            f'&{short.line(t["unknown"], t["unknown_end"], t["more"], t["more_end"],
+                           unknown=True)}')  # fmt: skip
     ui.span("B6:N6", size=9, color=ALERT, bold=True, value=line)
     ui.ws.row_dimensions[6].height = 18
 

@@ -302,6 +302,9 @@ INPUT = Words("INPUT", {
     "need_date": "날짜 필요",
     "bare_code_end": " 처럼 적기 (코스닥은 KOSDAQ:)",  # after "KRX:" and the six digits typed
     "need_code": "종목코드 필요",
+    "need_currency": "통화 모름: 이 종목의 한 줄에 통화 적기 (그때까지 합계에서 뺌)",
+    "fx_currency": "환전한 외화를 통화 칸에 (그때까지 합계에서 뺌)",
+    "guessed": "통화 추정: ",
     "need_qty": "수량 필요",
     "no_qty": "수량 칸은 비웁니다",
     "rate_in_price": "환율을 단가 칸에",
@@ -546,6 +549,9 @@ SHORT = Words("SHORT", {
     "more_end": "개",
     "view": "수량이 0보다 작아 아래 표와 보유 종목 수에 없는 종목: ",
     "view_end": ". 입력 시트에서 그 종목의 매수 줄이 빠졌는지 확인하세요.",
+    "unknown": "통화를 몰라 합계에서 뺀 종목: ",
+    "unknown_end": " (그 종목의 현금 이동도 뺐습니다). 입력 시트에서 그 종목의 한 줄에 통화를 "
+    "적으세요.  ",
 })  # fmt: skip
 
 #: The holdings view's own words.

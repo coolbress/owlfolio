@@ -13,8 +13,8 @@ The base currency. Where these rules say "won", read the template's base
 currency (#38): the one written on the contract sheet when the template is
 built (`owl_base_currency`). Every other currency is foreign. The base's own
 rate is 1, a foreign currency's rate is fetched as `CURRENCY:<x><base>`, and
-realised and open FX gains are in the base. The guess for a code with no
-currency written (below) still names the won and the dollar; #38 replaces it.
+realised and open FX gains are in the base. A code's currency is guessed
+from its exchange whatever the base (below).
 
 ## Trades
 
@@ -58,7 +58,15 @@ currency written (below) still names the won and the dollar; #38 replaces it.
   currency written on a trade row overrides Google's; written on several rows
   of a code, the bottom row wins.
 - A code Google Finance does not know shows its code as its name. Its
-  currency is won when the code is on `KRX:` or `KOSDAQ:`, otherwise dollars.
+  currency is guessed only where near certain (`money.GUESSES`, #38): `KRX:`
+  and `KOSDAQ:` the won, `TYO:` the yen, `NYSE:`, `NASDAQ:`, `NYSEARCA:`,
+  `NYSEAMERICAN:` and a plain ticker (no prefix, a letter in it) the dollar.
+  The ticker table says "currency guessed". Any other code, a bare six-digit
+  code included, has no currency until one is written on one of its rows;
+  until then every row of it, cash movements, dividends and realised gains
+  included, is left out of every total, its rows ask for a currency, and the
+  dashboard and the holdings view name it. An exchange row with no currency
+  written is left out the same way.
 - Target weight, manual price, name and asset class live in the ticker
   settings table, one row per code, and are looked up by code (normalised as
   above), never by row position: reordering or adding trades leaves each

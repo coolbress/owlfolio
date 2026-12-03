@@ -89,10 +89,9 @@ def _top(ui: Ui) -> None:
     warning = (f'=IF({no_px}>0,"{t["no_price"]}"&{no_px}&"{t["no_price_end"]}","")'
                f'&IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")'
                f'&IF({saved}>0,"{t["saved"]}"&{saved}&"{t["saved_end"]}","")'
-               f'&IF({short.count()}>0,"{SHORT["dash"]}"&{short.names()}'
-               f'&IF({short.count()}>{short.NAMED},"{SHORT["more"]}"'
-               f'&({short.count()}-{short.NAMED})&"{SHORT["more_end"]}","")'
-               f'&"{SHORT["dash_end"]}","")')  # fmt: skip
+               f'&{short.line(SHORT["dash"], SHORT["dash_end"], SHORT["more"], SHORT["more_end"])}'
+               f'&{short.line(SHORT["unknown"], SHORT["unknown_end"], SHORT["more"],
+                              SHORT["more_end"], unknown=True)}')  # fmt: skip
     w = layout.WARNING
     ui.span(f"{w.a1}:O{w.row}", size=9, color=ALERT, bold=True, value=warning)
     ws.row_dimensions[2].height = 18

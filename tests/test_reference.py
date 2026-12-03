@@ -222,11 +222,13 @@ def test_a_foreign_trade_with_no_rate_and_no_currency_held_is_refused() -> None:
         (Trade(date(2026, 1, 1), "a", Kind.BUY, "NYSE:X"), "USD"),
         (Trade(date(2026, 1, 1), "a", Kind.BUY, "NYSE:X", currency="EUR"), "EUR"),
         (Trade(date(2026, 1, 1), "a", Kind.DEPOSIT, currency="JPY"), "JPY"),
-        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY), "USD"),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY), None),  # no longer the dollar (#38)
         (Trade(date(2026, 1, 1), "a", Kind.DEPOSIT), "KRW"),
+        (Trade(date(2026, 1, 1), "a", Kind.BUY, "TYO:7203"), "JPY"),
+        (Trade(date(2026, 1, 1), "a", Kind.BUY, "LON:VOD"), None),
     ],
 )
-def test_currency_of(trade: Trade, currency: str) -> None:
+def test_currency_of(trade: Trade, currency: str | None) -> None:
     assert currency_of(trade) == currency
 
 
