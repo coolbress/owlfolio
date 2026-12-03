@@ -189,5 +189,5 @@ def test_the_choices_and_highlights_still_end_at_the_last_styled_row() -> None:
     last = layout.TRADE_LAST_ROW
     ranges = {str(dv.sqref) for dv in ws.data_validations.dataValidation}
     expected = {f"{In.DAY}5:{In.DAY}{last}", f"{In.KIND}5:{In.KIND}{last}",
-                f"{In.CUR}5:{In.CUR}{last}", f"{In.QTY}5:{In.RATE}{last}"}  # fmt: skip
+                f"{In.CUR}5:{In.CUR}{last}", f"{In.QTY}5:{In.FEE}{last}"}  # fmt: skip
     assert expected <= ranges

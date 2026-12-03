@@ -49,7 +49,8 @@ def test_the_model_leaves_out_every_row_whose_currency_is_unknown() -> None:
     assert mixed.totals == alone.totals
     assert mixed.positions == alone.positions == {}
     assert mixed.cash == alone.cash
-    written = calculate([*known, Trade(day, "a", Kind.BUY, "LON:VOD", "GBP", 2, 100, None, 1700)])
+    pounds = Trade(day, "a", Kind.FX_BUY, "GBP", "KRW", 200, 340000)  # valued from these (#47)
+    written = calculate([*known, pounds, Trade(day, "a", Kind.BUY, "LON:VOD", "GBP", 2, 100)])
     assert list(written.positions) == ["LON:VOD"]
 
 

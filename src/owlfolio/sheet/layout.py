@@ -125,7 +125,7 @@ class In:
 
     # fmt: off
     DAY, ORDER, ACCOUNT, ID, KIND, CODE = "A", "B", "C", "D", "E", "F"
-    CUR, QTY, AMOUNT, FEE, RATE, MEMO = "G", "H", "I", "J", "K", "L"
+    CUR, QTY, AMOUNT, FEE, TO_ACCOUNT, MEMO = "G", "H", "I", "J", "K", "L"
     # fmt: on
     HIDDEN = (ORDER, ID)
 
@@ -155,7 +155,7 @@ class Tx:
 
     # fmt: off
     DAY, ACCOUNT, KIND, CODE, CUR_IN, QTY, AMOUNT, FEE = "A", "B", "C", "D", "E", "F", "G", "H"
-    RATE_IN, MEMO, NAME, CUR, RATE, GROSS, NET, NET_KRW = "I", "J", "K", "L", "M", "N", "O", "P"
+    TO_ACCOUNT, MEMO, NAME, CUR, RATE, GROSS, NET, NET_KRW = "I", "J", "K", "L", "M", "N", "O", "P"
     CASH, KRW_FX, REALIZED, REALIZED_KRW, INCOME_KRW = "Q", "R", "S", "T", "U"
     FX_GAIN, FLOW, HELD, COST, COST_KRW, MONTH, ORDER = "V", "W", "X", "Y", "Z", "AA", "AB"
     FX_BEFORE, FX_AFTER, FX_COST = "AC", "AD", "AE"

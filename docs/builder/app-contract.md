@@ -49,6 +49,11 @@ version, or reads it knowing what changed.
 
 ## What each version changed
 
+- **6** (#47, no rate column):
+  - `owl_trades` column K is To account, where a transfer goes (#75): empty,
+    and read by nothing yet. It held an optional trade rate; no row holds a
+    rate now, and a foreign row is valued at the average cost of its
+    currency held, or today's rate when none is held. No name moves.
 - **5** (#47, an exchange's row):
   - On a Buy currency or Sell currency row of `owl_trades`, column F (code)
     holds the currency bought or sold, column G (currency) the currency of

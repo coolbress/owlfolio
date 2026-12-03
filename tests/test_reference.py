@@ -24,10 +24,12 @@ RESULT = calculate(sample.TRADES)
     ("name", "expected"),
     [
         ("net_in", 25000000.0),
-        ("realized", 227549.66666666686),
-        ("income", 24806.77),
-        ("tax", 2189.43),
-        ("fx_gain", 11107.48742336547),
+        # No row holds a rate: a dollar row is valued at the dollars' average cost, and
+        # only the dollars sold for won book an FX gain (#47).
+        ("realized", 227687.60647788737),
+        ("income", 24886.475687492337),
+        ("tax", 2203.4957095574714),
+        ("fx_gain", 10903.362889715238),
     ],
 )
 def test_totals(name: str, expected: float) -> None:
@@ -47,17 +49,17 @@ def test_cash_has_only_the_currencies_traded() -> None:
 
 
 def test_dollar_pool_won_cost() -> None:
-    assert RESULT.pools["USD"].basis_krw == pytest.approx(402027.75742336595, abs=1e-6)
+    assert RESULT.pools["USD"].basis_krw == pytest.approx(402058.7563641567, abs=1e-6)
 
 
 # (code, quantity, cost in its currency, cost in won), in first-appearance order.
 POSITIONS = [
     ("KRX:005930", 60, 4204380.0, 4204380.0),
-    ("NASDAQ:AAPL", 15, 3466.4, 5022737.3),
+    ("NASDAQ:AAPL", 15, 3466.4, 5014699.237527071),
     ("NASDAQ:NVDA", 10, 1213.2666666666669, 1759236.666666667),
     ("KRX:000660", 8, 1584240.0, 1584240.0),
-    ("NYSEARCA:SCHD", 40, 1096.3, 1576479.4),
-    ("NASDAQ:QQQ", 5, 2560.6, 3682142.8),
+    ("NYSEARCA:SCHD", 40, 1096.3, 1578883.8865280102),
+    ("NASDAQ:QQQ", 5, 2560.6, 3687758.89796919),
 ]
 
 
@@ -161,11 +163,12 @@ def test_spending_more_dollars_than_held_takes_only_the_won_cost_held() -> None:
     result = calculate(
         [
             Trade(day, "a", Kind.FX_BUY, "USD", quantity=10, amount=14000),
-            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=15, amount=15, rate=1500),
+            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=15, amount=15),
         ]
     )
-    # 15 dollars worth 22,500 won leave a pool of 10 that cost 14,000: all of it goes.
-    assert result.totals.fx_gain == pytest.approx(22500 - 14000)
+    # 15 dollars at the average 1,400 leave a pool of 10 that cost 14,000: all of it goes.
+    # The 10 held book no gain (#47); the 5 beyond the pool still do, until piece 6.
+    assert result.totals.fx_gain == pytest.approx(5 * 1400)
     assert result.pools["USD"] == Pool(-5, 0.0)
     assert result.cash["USD"] == -5
 
@@ -194,12 +197,28 @@ def test_a_foreign_split_needs_no_rate() -> None:
     day = date(2026, 1, 1)
     result = calculate(
         [
-            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=1, amount=4, rate=1500),
+            Trade(day, "a", Kind.FX_BUY, "USD", quantity=10, amount=15000),
+            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=1, amount=4),
             Trade(day, "a", Kind.SPLIT, "NASDAQ:X", quantity=3),
         ]
     )
     assert result.positions["NASDAQ:X"] == Position(4, 4.0, 6000.0)
-    assert result.cash["USD"] == -4
+    assert result.cash["USD"] == 6
+
+
+def test_money_spent_carries_its_cost_and_the_gain_waits_for_the_sale() -> None:
+    """#47: 1,300,000 won buy 1,000 dollars; 500 are spent on a stock, at their cost and
+    with no FX gain; the other 500 are sold for 750,000 won, which books the gain."""
+    day = date(2026, 1, 1)
+    trades = [Trade(day, "a", Kind.FX_BUY, "USD", "KRW", 1000, 1300000),
+              Trade(day, "a", Kind.BUY, "NASDAQ:X", None, 2, 500)]  # fmt: skip
+    spent = calculate(trades)
+    assert spent.positions["NASDAQ:X"].cost_krw == pytest.approx(650000)
+    assert spent.totals.fx_gain == 0
+    sold = calculate([*trades, Trade(day, "a", Kind.FX_SELL, "USD", "KRW", 500, 750000)])
+    assert sold.totals.fx_gain == pytest.approx(750000 - 650000)
+    assert sold.pools["USD"].units == 0
+    assert sold.pools["USD"].basis_krw == pytest.approx(0)
 
 
 def test_a_foreign_trade_without_rate_uses_the_pool_average() -> None:
@@ -337,13 +356,13 @@ def _generated(rng: Draws) -> list[Trade]:
         if kind in (Kind.FX_BUY, Kind.FX_SELL):  # the won paid or received (#47)
             out.append(Trade(day, "a", kind, "USD", quantity=qty, amount=qty * (1300 + price)))
             continue
-        rate = None if rng.random() < 0.5 else 1300 + price
         amount = qty * price if kind in (Kind.BUY, Kind.SELL) else price  # a total (#47)
-        out.append(Trade(day, "a", kind, code, quantity=qty, amount=amount, fee=1, rate=rate))
-    # Each code is bought once before anything else happens to it.
-    seed = [Trade(date(2025, 12, 31), "a", Kind.BUY, c, quantity=20, amount=200, rate=1400)
+        out.append(Trade(day, "a", kind, code, quantity=qty, amount=amount, fee=1))
+    # Each code is bought once before anything else happens to it, after the dollars that
+    # value a dollar stock's buy (#47: no row holds a rate).
+    seed = [Trade(date(2025, 12, 31), "a", Kind.BUY, c, quantity=20, amount=200)
             for c in ("KRX:000001", "KRX:000002", "NASDAQ:X")]  # fmt: skip
-    return seed + out
+    return out[:1] + seed + out[1:]
 
 
 def _shuffle_keeping_same_day_order(rng: Draws, trades: list[Trade]) -> list[Trade]:

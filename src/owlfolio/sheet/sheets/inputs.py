@@ -49,12 +49,12 @@ WIDTHS = (13, 8, 10, 12, 15, 16, 9, 10, 17, 11, 11, 18, 18, 12, 13, 12, 36, 2, 1
 #: Wider columns in English, so that a heading's words and a drop-down's choice
 #: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47); the
 #: heading row is taller for its four lines.
-WIDTHS_EN = {In.KIND: 20, In.CUR: 12, In.QTY: 13, In.AMOUNT: 23, In.RATE: 13, Check.UNIT: 13,
-             Set.CLASS: 21, Set.TARGET: 13}  # fmt: skip
+WIDTHS_EN = {In.KIND: 20, In.CUR: 12, In.QTY: 13, In.AMOUNT: 23, In.TO_ACCOUNT: 13,
+             Check.UNIT: 13, Set.CLASS: 21, Set.TARGET: 13}  # fmt: skip
 HEAD_HEIGHT_EN = 60
-#: Input formats; the code is text so 005930 keeps its zeros.
+#: Input formats; the code is text so 005930 keeps its zeros, and so is an account name.
 FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.AMOUNT: F_PRICE,
-           In.FEE: F_LOCAL, In.RATE: F_FX}  # fmt: skip
+           In.FEE: F_LOCAL, In.TO_ACCOUNT: "@"}  # fmt: skip
 CHECK_FORMATS = ((Check.NAME, None), (Check.UNIT, F_PRICE), (Check.NET_KRW, F_KRW),
                  (Check.REALIZED_KRW, '+#,##0;-#,##0;"-"'), (Check.MESSAGE, None))  # fmt: skip
 
@@ -71,7 +71,7 @@ def k(kind: Kind) -> str:
 
 #: The trade columns a person writes, in order (`layout.TRADE_COLS`).
 TRADE_INPUTS = (In.DAY, In.ACCOUNT, In.KIND, In.CODE, In.CUR, In.QTY, In.AMOUNT, In.FEE,
-                In.RATE, In.MEMO)  # fmt: skip
+                In.TO_ACCOUNT, In.MEMO)  # fmt: skip
 #: The ticker settings table's columns a person writes, in the order of a sample `Setting`.
 SETTING_INPUTS = (Set.CODE, Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)
 SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
@@ -185,7 +185,7 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, f"{In.CODE}3", INPUT["rows_note"].format(last=f"{LAST:,}"), bold=False)
     _type_hints(ws)
     checked(ws, rows(In.DAY), "date", "36526", INPUT["date_error"])
-    checked(ws, rows(In.QTY, In.RATE), "decimal", "0", INPUT["number_error"])
+    checked(ws, rows(In.QTY, In.FEE), "decimal", "0", INPUT["number_error"])
     # A word not on the list is kept with a warning, as a pasted or API-written value
     # would be anyway; the check column names a word this language does not have.
     dropdown(ws, rows(In.KIND), written(map(kind_name, Kind)), warn=INPUT["kind_warning"])
@@ -226,7 +226,7 @@ def _sample_trades(ws: Worksheet, ctx: Build) -> None:
     for i, t in enumerate(sample.rows(ctx.shuffle, ctx.example.trades)):
         r = FIRST + i
         values = (t.day, t.account, kind_name(t.kind), t.code, t.currency, t.quantity,
-                  t.amount, t.fee, t.rate, t.memo)  # fmt: skip
+                  t.amount, t.fee, t.to_account, t.memo)  # fmt: skip
         for col, value in zip(TRADE_INPUTS, values, strict=True):
             if value is not None:
                 ws[f"{col}{r}"].value = value
@@ -253,7 +253,6 @@ def _type_hints(ws: Worksheet) -> None:
          is_(Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT)),
         (In.AMOUNT, is_(Kind.SPLIT), f'AND({c5}<>"",{code5}<>"{k(Kind.SPLIT)}")'),
         (In.FEE, is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.SPLIT), None),
-        (In.RATE, is_(Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT), None),
     ]  # fmt: skip
     for col, unused, needed in hints:
         rng = f"{col}{FIRST}:{col}{LAST}"

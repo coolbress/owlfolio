@@ -98,10 +98,10 @@ from its exchange whatever the base (below).
 
 ## Exchange rates for foreign trades
 
-- A foreign trade's won value uses the rate written on the row.
-- With none written, it uses the average rate of the foreign currency held at
-  the time (the currency's won cost over its balance).
-- Only when there is no exchange record either does it use today's rate. The
+- No row holds a rate (#47). A foreign trade's won value uses the average
+  rate of the foreign currency held at the time (the currency's won cost over
+  its balance); an exchange's is its own, the won over the foreign amount.
+- Only when none of that currency is held does it use today's rate. The
   reference model leaves such a trade out of what it can check: its value
   depends on the day the sheet is opened.
 
@@ -110,9 +110,11 @@ from its exchange whatever the base (below).
 - Each foreign currency is one balance that carries a won cost.
 - Money coming in (an exchange from won, a sale, a dividend) adds its amount
   and its won value.
-- Money going out (a buy, an exchange back to won) removes the balance's
-  share of the won cost, and the difference between the won value that left
-  and that share is a realised FX gain.
+- Money going out (a buy, a withdrawal, an exchange back to won) removes the
+  balance's share of the won cost, and that cost moves with it: a stock bought
+  costs it. Only an exchange back to won books a realised FX gain, the won
+  received less the cost that left (#47); money spent beyond what is held
+  still books its value at the average until #47 settles that case.
 - What remains is valued at today's rate.
 - So the money made is: unrealised gain + realised gain + dividends and
   interest + FX gain.
@@ -166,7 +168,6 @@ never bought, and needs no rate for a split (#32). What remains different:
   guess (`money.GUESSES`) or, with none, is left out, as for a code Google
   Finance does not know. Where Google knows a currency the guess lacks, the
   sheet counts the code and the model does not.
-- A won trade with a rate written uses 1; the sheet uses the rate written.
 - A dividend of a code never bought or sold adds no position; the sheet lists
   the code with nothing held.
 
