@@ -1,6 +1,6 @@
 """Blank builds in the dollar and the yen equal their stored digests (#38). The won's
-are checked by test_workbook.py and test_english_workbook.py; the lint over every
-base, by test_base_in_formulas.py."""
+are checked by test_workbook.py and test_english_workbook.py; the lint over builds in
+the won, the dollar and the yen, by test_base_in_formulas.py."""
 
 from __future__ import annotations
 
