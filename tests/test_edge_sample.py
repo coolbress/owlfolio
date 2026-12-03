@@ -15,8 +15,8 @@ from owlfolio import sample
 from owlfolio.reference import calculate
 from owlfolio.sheet.digest import digest
 from owlfolio.sheet.lint import lint
-from owlfolio.sheet.workbook import build_workbook
 from owlfolio.trades import Kind
+from shared_builds import Builds
 
 RESULT = calculate(sample.EDGE_TRADES)
 
@@ -84,8 +84,8 @@ def test_no_dollars_are_held_when_the_split_comes() -> None:
 
 
 @pytest.fixture(scope="module")
-def built() -> Workbook:
-    return build_workbook(lang="ko", edge=True)
+def built(builds: Builds) -> Workbook:
+    return builds.book("ko", edge=True)
 
 
 #: The check sheet's rows from row 5: (label, the value it compares the sheet against).
@@ -157,9 +157,11 @@ def test_its_settings_price_the_invented_code(built: Workbook) -> None:
     assert [ws[f"{col}5"].value for col in "PQT"] == ["OWL:EUROFUND", "가상 유로 펀드", 105]
 
 
-def test_only_the_input_and_check_sheets_differ_from_the_first_sample(built: Workbook) -> None:
+def test_only_the_input_and_check_sheets_differ_from_the_first_sample(
+    built: Workbook, builds: Builds
+) -> None:
     """The same formulas read other rows: what the stored digests pin stays pinned."""
-    first = build_workbook(lang="ko", sample=True)
+    first = builds.book("ko", sample=True)
     assert built.sheetnames == first.sheetnames
     differ = [t for t in built.sheetnames if digest(built[t]) != digest(first[t])]
     assert differ == ["입력", "검증"]
@@ -187,16 +189,16 @@ def test_the_holdings_sheet_says_which_codes_it_leaves_out(built: Workbook) -> N
     assert "B6:N6" in {str(r) for r in ws.merged_cells.ranges}
 
 
-def test_a_build_with_no_code_below_zero_says_nothing_either_way() -> None:
+def test_a_build_with_no_code_below_zero_says_nothing_either_way(builds: Builds) -> None:
     """The line is an empty string unless the count is above zero, so the first sample
     (no sale beyond a purchase) shows no new text."""
-    ws = build_workbook(lang="ko", sample=True)["보유종목"]
+    ws = builds.book("ko", sample=True)["보유종목"]
     assert str(ws["B6"].value).startswith("=IF(COUNTIF(")
     assert str(ws["B6"].value).endswith(',"")')
 
 
-def test_an_english_build_says_it_in_english() -> None:
-    wb = build_workbook(lang="en", edge=True)
+def test_an_english_build_says_it_in_english(builds: Builds) -> None:
+    wb = builds.book("en", edge=True)
     assert "More was sold than bought" in str(wb["Dashboard"]["B2"].value)
     assert "Quantity below zero" in str(wb["Holdings"]["B6"].value)
     assert "입력 시트" not in str(wb["Holdings"]["B6"].value)

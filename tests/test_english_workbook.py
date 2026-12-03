@@ -13,6 +13,7 @@ import english_digests
 from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.lint import lint
+from shared_builds import Builds
 from test_kind_codes import (
     SWITCH_WORDS,
     TYPE_WORDS,
@@ -24,11 +25,9 @@ from test_kind_codes import (
 
 
 @pytest.fixture(scope="module", params=english_digests.KINDS)
-def built(
-    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
-) -> tuple[str, Workbook]:
+def built(request: pytest.FixtureRequest, builds: Builds) -> tuple[str, Workbook]:
     kind = str(request.param)
-    return kind, english_digests.built(kind, tmp_path_factory.mktemp(f"english-{kind}"))
+    return kind, builds.read("en", sample=kind == "sample")
 
 
 def test_the_sheet_names_order_and_visibility_are_the_stored_ones(

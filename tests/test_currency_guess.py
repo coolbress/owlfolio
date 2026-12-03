@@ -11,16 +11,15 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
-from pathlib import Path
 
 import pytest
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 
 from owlfolio.money import GUESSES, guess
 from owlfolio.reference import calculate
 from owlfolio.sheet.labels import INPUT, SHORT, Sheet, language, sheet_name
-from owlfolio.sheet.workbook import build_workbook
 from owlfolio.trades import Kind, Trade
+from shared_builds import Builds
 
 
 @pytest.mark.parametrize(
@@ -68,10 +67,8 @@ class Built:
 
 
 @pytest.fixture(scope="module", params=["ko", "en"])
-def built(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Built:
-    path: Path = tmp_path_factory.mktemp("guess") / f"{request.param}.xlsx"
-    build_workbook(lang=request.param).save(path)
-    return Built(load_workbook(path), request.param)
+def built(request: pytest.FixtureRequest, builds: Builds) -> Built:
+    return Built(builds.read(request.param), request.param)
 
 
 def test_the_holding_currency_falls_back_to_the_guesses_in_order(built: Built) -> None:

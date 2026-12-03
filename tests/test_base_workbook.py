@@ -9,13 +9,14 @@ from openpyxl import Workbook
 
 import base_digests
 from english_digests import record
+from shared_builds import Builds
 
 
 @pytest.fixture(scope="module", params=base_digests.BUILDS)
-def built(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
-          ) -> tuple[str, Workbook]:  # fmt: skip
+def built(request: pytest.FixtureRequest, builds: Builds) -> tuple[str, Workbook]:
     which = str(request.param)
-    return which, base_digests.built(which, tmp_path_factory.mktemp(which))
+    base, lang = which.split("-")
+    return which, builds.read(lang, base=base)
 
 
 def test_every_sheet_of_a_build_in_another_base_equals_its_stored_digest(

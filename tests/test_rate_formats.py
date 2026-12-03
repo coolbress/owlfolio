@@ -10,16 +10,15 @@ there only.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import pytest
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 
 from owlfolio.money import RATE_MARK, SMALL_RATE, WHOLE_RATES, base_currency, rate_text, shown
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import CURRENCIES, Sheet, language, sheet_name
 from owlfolio.sheet.layout import Cur, Hist, Hold, In, Set, Tx
-from owlfolio.sheet.workbook import build_workbook
+from shared_builds import Builds
 
 SMALL = f"[<1]{SMALL_RATE};#,##0.00"
 SMALL_OR_DASH = f'[=0]"-";{SMALL}'
@@ -85,12 +84,9 @@ RATE_CELLS = [
 
 @pytest.fixture(scope="module", params=[("ko", "USD"), ("en", "EUR"), ("ko", "KRW")],
                 ids=lambda b: "-".join(b))  # fmt: skip
-def built(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
-          ) -> tuple[Built, str]:  # fmt: skip
+def built(request: pytest.FixtureRequest, builds: Builds) -> tuple[Built, str]:
     lang, base = request.param
-    path: Path = tmp_path_factory.mktemp("rates") / f"{lang}-{base}.xlsx"
-    build_workbook(lang=lang, base=base).save(path)
-    return Built(load_workbook(path), lang), base
+    return Built(builds.read(lang, base=base), lang), base
 
 
 @pytest.mark.parametrize(("which", "at"), RATE_CELLS)

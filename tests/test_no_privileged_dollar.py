@@ -11,13 +11,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pytest
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import Sheet, language, sheet_name
 from owlfolio.sheet.sheets import contract
-from owlfolio.sheet.workbook import build_workbook
+from shared_builds import Builds
 
 GONE_NAMES = ("owl_usdkrw", "owl_total_usd")
 
@@ -37,10 +37,8 @@ class Built:
 
 
 @pytest.fixture(scope="module", params=["ko", "en"])
-def built(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Built:
-    path = tmp_path_factory.mktemp("built") / f"{request.param}.xlsx"
-    build_workbook(lang=request.param, sample=True).save(path)
-    return Built(load_workbook(path), request.param)
+def built(request: pytest.FixtureRequest, builds: Builds) -> Built:
+    return Built(builds.read(request.param, sample=True), request.param)
 
 
 def test_no_cell_asks_for_the_dollars_rate_or_shows_a_dollar_sign(built: Built) -> None:

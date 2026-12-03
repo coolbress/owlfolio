@@ -9,16 +9,16 @@ problem, for the blank and the sample build.
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
 from pathlib import Path
 
 import pytest
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 
 from old_build import KINDS, STORED
 from owlfolio.sheet.digest import digest, sheets
 from owlfolio.sheet.lint import lint
+from shared_builds import Builds
 
 GUIDE = "사용법"
 GUIDE_PREFIX = json.loads(
@@ -27,11 +27,9 @@ GUIDE_PREFIX = json.loads(
 
 
 @pytest.fixture(scope="module", params=KINDS)
-def built(
-    request: pytest.FixtureRequest, saved_korean_workbook: Callable[[str], Path]
-) -> tuple[str, Workbook]:
+def built(request: pytest.FixtureRequest, builds: Builds) -> tuple[str, Workbook]:
     kind = str(request.param)
-    return kind, load_workbook(saved_korean_workbook(kind))
+    return kind, builds.read("ko", sample=kind == "sample")
 
 
 def test_sheet_names_order_and_visibility(built: tuple[str, Workbook]) -> None:

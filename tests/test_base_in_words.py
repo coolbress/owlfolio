@@ -7,15 +7,12 @@ digests, unchanged by this except where a word left the dollar.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
-from openpyxl import load_workbook
 
 from owlfolio.money import base_currency
 from owlfolio.sheet.labels import BASE_MARK, KIND_NAMES, in_base, language
-from owlfolio.sheet.workbook import build_workbook
 from owlfolio.trades import Kind
+from shared_builds import Builds
 
 
 @pytest.mark.parametrize(
@@ -39,9 +36,8 @@ def test_the_mark_names_the_base_with_the_right_particle(
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
-def test_a_usd_build_names_the_dollar_where_it_named_the_won(lang: str, tmp_path: Path) -> None:
-    build_workbook(lang=lang, base="USD").save(tmp_path / "usd.xlsx")
-    wb = load_workbook(tmp_path / "usd.xlsx")
+def test_a_usd_build_names_the_dollar_where_it_named_the_won(lang: str, builds: Builds) -> None:
+    wb = builds.read(lang, base="USD")
     text = [str(c.value) for ws in wb.worksheets for row in ws.iter_rows() for c in row
             if isinstance(c.value, str)]  # fmt: skip
     assert [t for t in text if BASE_MARK in t] == []
@@ -51,11 +47,10 @@ def test_a_usd_build_names_the_dollar_where_it_named_the_won(lang: str, tmp_path
 
 
 @pytest.mark.parametrize("base", ["KRW", "USD"])
-def test_an_english_build_calls_a_base_currency_stock_domestic(base: str, tmp_path: Path) -> None:
+def test_an_english_build_calls_a_base_currency_stock_domestic(base: str, builds: Builds) -> None:
     """The class of a stock in the base is `Domestic stocks` in every base (#47): the
     drop-down offers it and the holdings' class formula writes it; no text says Korean."""
-    build_workbook(lang="en", base=base).save(tmp_path / "en.xlsx")
-    wb = load_workbook(tmp_path / "en.xlsx")
+    wb = builds.read("en", base=base)
     lists = [str(dv.formula1) for dv in wb["Input"].data_validations.dataValidation]
     assert '"Domestic stocks,Foreign stocks,ETF,Bonds,Options,Other"' in lists
     text = [str(c.value) for ws in wb.worksheets for row in ws.iter_rows() for c in row

@@ -19,7 +19,7 @@ from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Hold, Set
 from owlfolio.sheet.refs import down, normal_code, sheet
 from owlfolio.sheet.sheets import inputs, rebalance
-from owlfolio.sheet.workbook import build_workbook
+from shared_builds import Builds
 
 TABLE = layout.TICKER_SETTINGS
 
@@ -58,9 +58,9 @@ def _formulas(wb: Workbook) -> dict[tuple[str, str], str]:
     }
 
 
-def test_every_setting_is_read_by_a_lookup_on_the_code() -> None:
+def test_every_setting_is_read_by_a_lookup_on_the_code(builds: Builds) -> None:
     """No formula pairs a setting with a ticker by row: each goes through the code's match."""
-    formulas = _formulas(build_workbook(lang="ko", sample=True))
+    formulas = _formulas(builds.book("ko", sample=True))
     holdings = sheet_name(Sheet.HOLDINGS)
     readers = {
         where

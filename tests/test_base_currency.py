@@ -10,16 +10,15 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import date
-from pathlib import Path
 
 import pytest
-from openpyxl import load_workbook
 
 from owlfolio.money import BASES, check_base
 from owlfolio.reference import Result, calculate
 from owlfolio.sheet.sheets.contract import BASE_NAME, OWN
 from owlfolio.sheet.workbook import build_workbook
 from owlfolio.trades import Kind, Trade
+from shared_builds import Builds
 
 #: An invented sample whose trades are all in the base: no exchanges, and every row names
 #: its currency (written here as "BASE"), so that no code becomes foreign in either base.
@@ -59,10 +58,8 @@ def test_a_build_refuses_a_base_off_the_list() -> None:
 
 @pytest.mark.parametrize(("lang", "base"), [("ko", "KRW"), ("en", "KRW"), ("ko", "USD"),
                                             ("en", "JPY")])  # fmt: skip
-def test_the_contract_sheet_names_the_base(tmp_path: Path, lang: str, base: str) -> None:
-    path = tmp_path / "built.xlsx"
-    build_workbook(lang=lang, base=base).save(path)
-    wb = load_workbook(path)
+def test_the_contract_sheet_names_the_base(builds: Builds, lang: str, base: str) -> None:
+    wb = builds.read(lang, base=base)
     sheet, cell = next(iter(wb.defined_names[BASE_NAME].destinations))
     assert wb[sheet][cell.replace("$", "")].value == base
     assert wb[sheet][cell.replace("$", "")[0] + "1"].value == BASE_NAME
