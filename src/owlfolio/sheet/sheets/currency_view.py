@@ -21,7 +21,7 @@ from ..labels import (
 )  # fmt: skip
 from ..layout import Cur, Tx
 from ..refs import Later, down, sheet
-from ..style import ACCENT, ALERT, AMOUNT, F_FX, F_KRW, F_LOCAL, MUTED, UNDER, updown
+from ..style import ACCENT, ALERT, AMOUNT, F_FX, F_KRW, F_LOCAL, F_RATE, MUTED, UNDER, updown
 from ..ui import Ui
 
 t = CURRENCY_VIEW
@@ -79,13 +79,13 @@ def _cards(ui: Ui) -> None:
 
     rate = top(Cur.RATE)
     ui.kpi("I", "J", follows(t["rate_now"], f'&"/"&{base}'), f'=IF({rate}=0,"",{rate})',
-           "#,##0.00", f'="{t["rate_sub"]}"')  # fmt: skip
+           F_RATE, f'="{t["rate_sub"]}"')  # fmt: skip
     ui.kpi(
         "K",
         "L",
         follows(t["avg"]),
         f'=IF({avg}=0,"",{avg})',
-        "#,##0.00",
+        F_RATE,
         f'=IF({avg}=0,"{t["no_fx"]}",{top(Cur.VS_BUY)})',
         t["avg_fmt"],
     )
@@ -108,7 +108,7 @@ def _by_currency(ui: Ui) -> None:
                 border=UNDER)  # fmt: skip
         ui.span(f"E{r}:F{r}", value=f"={cur(Cur.CASH, s)}", fmt=F_LOCAL, align="right",
                 border=UNDER)  # fmt: skip
-        ui.td(f"G{r}", f"={cur(Cur.RATE, s)}", "#,##0.00", align="right", color=MUTED)
+        ui.td(f"G{r}", f"={cur(Cur.RATE, s)}", F_RATE, align="right", color=MUTED)
         ui.span(f"H{r}:I{r}", value=f"={cur(Cur.KRW, s)}", fmt=F_KRW, align="right",
                 border=UNDER, bold=True)  # fmt: skip
         # The share sits in J, where the value in dollars was until #38, and its bar widens.
@@ -133,7 +133,7 @@ def _exchanges(ui: Ui) -> None:
     columns: tuple[tuple[str, str, dict[str, object]], ...] = (
                (Cur.BOUGHT, F_LOCAL, {}), (Cur.SPENT, F_KRW, {}),
                (Cur.AVG_BUY, F_FX, {"bold": True}), (Cur.SOLD, F_LOCAL, {}), (Cur.GOT, F_KRW, {}),
-               (Cur.AVG_SELL, F_FX, {}), (Cur.NOW, "#,##0.00", {"color": MUTED}),
+               (Cur.AVG_SELL, F_FX, {}), (Cur.NOW, F_RATE, {"color": MUTED}),
                (Cur.VS_BUY, SIGNED_PCT, {}), (Cur.FX_GAIN, SIGNED, {}), (Cur.CASH, F_LOCAL, {}),
                (Cur.FX_OPEN, SIGNED, {}))  # fmt: skip
     for i in range(FOREIGN):
@@ -158,7 +158,7 @@ def _trends(ui: Ui) -> None:
         pair = f'"CURRENCY:"&$B{r}&{layout.BASE.ref()}'
         ago = f'INDEX(GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY()-80),2,2)'
         ui.td(f"B{r}", f"={cur(Cur.CODE, FIRST + 1 + i)}", bold=True, align="center")
-        ui.td(f"C{r}", f"={cur(Cur.RATE, FIRST + 1 + i)}", "#,##0.00", align="right")
+        ui.td(f"C{r}", f"={cur(Cur.RATE, FIRST + 1 + i)}", F_RATE, align="right")
         ui.td(f"D{r}", f'=IFERROR(C{r}/{ago}-1,"")', SIGNED_PCT, align="right")
         chart = f'=IFERROR(SPARKLINE(GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY()),{line}),"")'
         ui.span(f"E{r}:N{r}", border=UNDER, value=chart)
