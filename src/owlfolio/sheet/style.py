@@ -74,6 +74,9 @@ F_PCT = '0.0%;-0.0%;"-"'
 F_FX = RATE_MARK + '#,##0.00;-#,##0.00;"-"'
 #: The same with no sign or zero sections, where the currency view shows a rate.
 F_RATE = RATE_MARK + "#,##0.00"
+#: A typed price, or a price shown from one: the same rule as a rate, since an exchange
+#: row's price is its rate (#95) and a share can cost less than 1.
+F_PRICE = F_FX
 
 _THIN = Side(style="thin", color=LINE)
 BOX = Border(left=_THIN, right=_THIN, top=_THIN, bottom=_THIN)

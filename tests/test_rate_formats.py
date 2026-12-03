@@ -18,7 +18,7 @@ from openpyxl import Workbook, load_workbook
 from owlfolio.money import RATE_MARK, SMALL_RATE, WHOLE_RATES, base_currency, rate_text, shown
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import CURRENCIES, Sheet, language, sheet_name
-from owlfolio.sheet.layout import Cur, Hold, In, Tx
+from owlfolio.sheet.layout import Cur, Hist, Hold, In, Set, Tx
 from owlfolio.sheet.workbook import build_workbook
 
 SMALL = f"[<1]{SMALL_RATE};#,##0.00"
@@ -64,7 +64,7 @@ class Built:
             return str(self.wb[sheet_name(which)][at].number_format)
 
 
-#: Every kind of cell that shows a rate into the base, one of each.
+#: Every kind of cell that shows a rate into the base or a typed price, one of each.
 RATE_CELLS = [
     (Sheet.CURRENCY_VIEW, "I4"), (Sheet.CURRENCY_VIEW, "K4"),  # the cards
     (Sheet.CURRENCY_VIEW, "G10"),  # the table's rate
@@ -75,6 +75,11 @@ RATE_CELLS = [
     (Sheet.CURRENCIES, f"{Cur.AVG_BUY}5"), (Sheet.CURRENCIES, f"{Cur.NOW}5"),
     (Sheet.TRADES, f"{Tx.RATE}5"), (Sheet.HOLDINGS, f"{Hold.RATE}5"),
     (Sheet.INPUT, f"{In.RATE}5"), (Sheet.INPUT, f"{layout.MANUAL_FX.last_col}9"),
+    # A typed price, which is an exchange row's rate, and where it is shown again.
+    (Sheet.INPUT, f"{In.PRICE}5"), (Sheet.INPUT, f"{Set.MANUAL}{layout.TICKER_SETTINGS.first_row}"),
+    (Sheet.HISTORY, f"{Hist.PRICE}{layout.HISTORY_FIRST_ROW}"),
+    (Sheet.HOLDINGS, f"{Hold.MANUAL}5"), (Sheet.HOLDINGS, f"{Hold.PRICE}5"),
+    (Sheet.HOLDINGS_VIEW, f"F{layout.HV_HELD.first_row}"),
 ]  # fmt: skip
 
 
