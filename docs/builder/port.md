@@ -190,5 +190,6 @@ its pull request.
   has no currency or on an exchange with no currency written, so every total
   leaves the row out; L no longer makes such an exchange the dollar), `입력`
   (N asks for the currency on such a row; X says a code's currency is unknown
-  or guessed), `대시보드` (B2) and `보유종목` (B6) name the codes left out. No
+  or guessed), `대시보드` (B2) and `보유종목` (B6) name the codes left out, the
+  ones X marks so (an exchange row with no currency is named in N only). No
   value changes while every code's currency is known, as in the samples.
