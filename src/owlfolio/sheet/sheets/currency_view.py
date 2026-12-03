@@ -21,7 +21,7 @@ from ..labels import (
 )  # fmt: skip
 from ..layout import Cur, Tx
 from ..refs import Later, down, sheet
-from ..style import ACCENT, ALERT, F_FX, F_KRW, F_LOCAL, F_USD, MUTED, UNDER, updown
+from ..style import ACCENT, ALERT, F_FX, F_KRW, F_LOCAL, MUTED, UNDER, updown
 from ..ui import Ui
 
 t = CURRENCY_VIEW
@@ -50,18 +50,18 @@ def build(ctx: Build) -> None:
 
 
 def _cards(ui: Ui) -> None:
-    total, total_usd, usdkrw = layout.TOTAL_KRW.ref(), layout.TOTAL_USD.ref(), layout.USDKRW.ref()
+    total, base, fx = layout.TOTAL_KRW.ref(), layout.BASE.ref(), layout.TOP_FOREIGN.ref()
     krw, foreign = layout.KRW_ASSETS, layout.FOREIGN_ASSETS
     table = down(Cur.CODE, FIRST, str(CUR), Cur.VS_BUY)
 
-    def usd(col: str) -> str:
-        """The dollar row's value in column `col` of the currency sheet."""
-        return f'IFERROR(VLOOKUP("USD",{table},{layout.nth(Cur.CODE, col)},FALSE),0)'
+    def top(col: str) -> str:
+        """The largest foreign currency's value in column `col` of the currency sheet (#38)."""
+        return f"IFERROR(VLOOKUP({fx},{table},{layout.nth(Cur.CODE, col)},FALSE),0)"
 
-    avg = usd(Cur.AVG_BUY)
+    avg = top(Cur.AVG_BUY)
     ui.bar(t["bar"], t["bar_right"])
     ui.kpi("B", "B", t["total"], f"={total}", F_KRW, f'="{t["total_sub"]}"', color=ACCENT, size=17)
-    ui.kpi("C", "D", t["total_usd"], f"={total_usd}", F_USD, f'="{t["total_usd_sub"]}"')
+    ui.kpi("C", "D", t["base"], f"={base}", None, f'="{t["base_sub"]}"')
     for c1, c2, label, cell in (("E", "F", t["krw"], krw), ("G", "H", t["foreign"], foreign)):
         at = cur(cell.col, cell.row)
         ui.kpi(
@@ -72,14 +72,21 @@ def _cards(ui: Ui) -> None:
             "0.0%",
             f'=TEXT({at},"#,##0")&"{t["won"]}"',
         )
-    ui.kpi("I", "J", t["usdkrw"], f"={usdkrw}", "#,##0.00", f'="{t["usdkrw_sub"]}"')
+
+    def follows(word: str, pair: str = "") -> str:
+        """A card's label naming the currency it follows, when one is held."""
+        return f'="{word}"&IF({fx}="",""," · "&{fx}{pair})'
+
+    rate = top(Cur.RATE)
+    ui.kpi("I", "J", follows(t["rate_now"], f'&"/"&{base}'), f'=IF({rate}=0,"",{rate})',
+           "#,##0.00", f'="{t["rate_sub"]}"')  # fmt: skip
     ui.kpi(
         "K",
         "L",
-        t["avg"],
+        follows(t["avg"]),
         f'=IF({avg}=0,"",{avg})',
         "#,##0.00",
-        f'=IF({avg}=0,"{t["no_fx"]}",{usd(Cur.VS_BUY)})',
+        f'=IF({avg}=0,"{t["no_fx"]}",{top(Cur.VS_BUY)})',
         t["avg_fmt"],
     )
     ui.kpi("M", "N", t["fx_gain"], f"=SUM({layout.trades(Tx.FX_GAIN)})+{layout.FX_GAIN_OPEN.ref()}",
@@ -104,17 +111,14 @@ def _by_currency(ui: Ui) -> None:
         ui.td(f"G{r}", f"={cur(Cur.RATE, s)}", "#,##0.00", align="right", color=MUTED)
         ui.span(f"H{r}:I{r}", value=f"={cur(Cur.KRW, s)}", fmt=F_KRW, align="right",
                 border=UNDER, bold=True)  # fmt: skip
-        ui.span(f"J{r}:K{r}", value=f"={cur(Cur.USD, s)}", fmt=F_USD, align="right",
-                border=UNDER, color=MUTED)  # fmt: skip
+        ui.span(f"J{r}:K{r}", border=UNDER)  # held the value in dollars until #38
         ui.td(f"L{r}", f"={cur(Cur.SHARE, s)}", '0.0%;-0.0%;"-"', align="right")
         ui.span(f"M{r}:N{r}", value=ui.spark(f"MIN(MAX(N(L{r}),0),1)", "acc"), border=UNDER)
     ui.td("B15", t["sum"], bold=True, align="center", color=ACCENT)
-    for rng in ("C15:D15", "E15:F15", "M15:N15"):
+    for rng in ("C15:D15", "E15:F15", "J15:K15", "M15:N15"):
         ui.span(rng, border=UNDER)
     ui.td("G15")
     ui.span("H15:I15", value=f"={layout.TOTAL_KRW.ref()}", fmt=F_KRW, align="right",
-            border=UNDER, bold=True, color=ACCENT)  # fmt: skip
-    ui.span("J15:K15", value=f"={layout.TOTAL_USD.ref()}", fmt=F_USD, align="right",
             border=UNDER, bold=True, color=ACCENT)  # fmt: skip
     ui.td("L15", "=SUM(L9:L14)", "0.0%", align="right", bold=True)
     negative = style.cell_is("lessThan", "0", Font(color=ALERT, bold=True))

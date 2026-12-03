@@ -62,7 +62,6 @@ TILE_DOWN_BIG, TILE_DOWN = _shade(DOWN, 0.6), _shade(DOWN, 0.3)
 HEAT_LOW, HEAT_HIGH = PANEL, "B36B00"  # the dividends heat map, from nothing to the most
 
 F_KRW = '#,##0;-#,##0;"-"'
-F_USD = '"$"#,##0;-"$"#,##0;"-"'
 F_LOCAL = '#,##0.00;-#,##0.00;"-"'
 F_QTY = "General"
 F_PCT = '0.0%;-0.0%;"-"'

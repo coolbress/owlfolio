@@ -40,7 +40,6 @@ def build(ctx: Build) -> None:
     widths = [2, 24, 13, 9, 14, 16, 9, 12, 14, 12, 14, 10, 12, 12, 2, 8]
     style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
     first = layout.HV_HELD.first_row
-    usdkrw = layout.USDKRW.ref()
     ui.bar(t["bar"], t["bar_right"])
     ui.kpi(
         "B",
@@ -58,7 +57,7 @@ def build(ctx: Build) -> None:
         t["value"],
         f"={STOCK}",
         F_KRW,
-        f'="{t["in_usd"]}"&TEXT(IF({usdkrw}=0,0,{STOCK}/{usdkrw}),"$#,##0")',
+        f'="{t["base_is"]}"&{layout.BASE.ref()}',
     )
     ui.kpi("E", "F", t["cost"], f"={COST}", F_KRW, f'="{t["cost_sub"]}"')
     ui.kpi(

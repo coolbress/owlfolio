@@ -158,3 +158,22 @@ its pull request.
   (D28:E32, the rate trends). The currency list (`환율과 목록` A5:A10), the
   input sheet's currency drop-down and its manual-rate labels list the base
   first; for the won the cells are as before.
+- #38, the dollar is no longer a second base:
+  - `대시보드` loses the `USD/KRW` market (K3:M4 are a blank part of the strip).
+    B8 says the base currency instead of the total in dollars. C18:D18, the
+    exchange-rate verdict and its sentence, follow the largest foreign
+    currency held (`통화 계산` L3) instead of the dollar.
+  - `보유종목` C5 and `성과` C5 say the base currency instead of an amount in
+    dollars.
+  - `통화·환전`:
+    - the bar's right text is reworded;
+    - C3:C5 is the base currency card instead of total assets in dollars;
+    - I3:I4 and K3:K5 show the largest foreign currency's rate and average
+      exchange rate, naming it, instead of USD/KRW and the dollar's average;
+    - J8:J15, the value in dollars, are empty.
+  - `통화 계산`: G3:G5 (the dollar total and column) are empty, K3:L3 find the
+    largest foreign currency held, and A2 is reworded.
+  - `보유 계산`: T4:T5 (the dollar value) are empty.
+  - `환율과 목록`: A25:B25 (USD/KRW) are empty.
+  - `앱 계약`: version 2. The two dollar names are gone, and every mirror after
+    them moves two columns left.

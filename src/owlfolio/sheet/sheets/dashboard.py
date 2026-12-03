@@ -23,7 +23,7 @@ SIGNED = "+#,##0;-#,##0;0"
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 #: Markets shown along the top: name and Google Finance ticker.
 MARKETS = (("KOSPI", "KRX:KOSPI"), ("S&P 500", "INDEXSP:.INX"),
-           ("NASDAQ", "INDEXNASDAQ:.IXIC"), ("USD/KRW", "CURRENCY:USDKRW"))  # fmt: skip
+           ("NASDAQ", "INDEXNASDAQ:.IXIC"))  # fmt: skip
 
 #: In English, the asset-class tiles' labels (B23 down) need `Foreign stocks` whole (#36).
 WIDTHS_EN = {"B": 18}
@@ -109,6 +109,10 @@ def _top(ui: Ui) -> None:
         line = layout.SPARK["line"].ref()
         chart = f'=IFERROR(SPARKLINE(GOOGLEFINANCE("{tick}","price",TODAY()-90,TODAY()),{line}),"")'
         ui.span(f"{c1}4:{c3}4", value=chart, bg=PANEL)
+    # The fourth slot held USD/KRW until #38; #48 puts a rate there. Until then it stays a
+    # blank part of the strip.
+    ui.span("K3:M3", bg=PANEL)
+    ui.span("K4:M4", bg=PANEL)
     ui.span("N3:O4", value=t["market"], size=9, color=MUTED, bg=PANEL, align="right")
     for r, height in ((3, 20), (4, 30), (5, 8)):
         ws.row_dimensions[r].height = height
@@ -119,7 +123,7 @@ def _cards(ui: Ui) -> None:
     kospi = f'=IFERROR("{t["kospi"]}"&TEXT({layout.KOSPI.ref()},"+0.0%;-0.0%;0.0%"),"")'
     cards = [
         ("B", "E", t["total"], f"={TOTAL}", F_KRW,
-         f'="{t["in_usd"]}"&TEXT({layout.TOTAL_USD.ref()},"$#,##0")', None, False, 24, ACCENT),
+         f'="{t["base_is"]}"&{layout.BASE.ref()}', None, False, 24, ACCENT),
         ("F", "G", t["net_in"], f"={layout.NET_IN.ref()}", F_KRW,
          f'=IF({tracked},"{t["net_in_cash"]}","{t["net_in_stock"]}")', None, False, 15,
          style.TEXT),
@@ -180,7 +184,7 @@ def _signals(ui: Ui) -> None:
     names them by."""
     warn, note, good = 1, 2, 3
     shown = f'[=1]"{t["warn"]}";[=2]"{t["note"]}";"{t["good"]}"'
-    track, usdkrw, dd = layout.TRACK_CASH.ref(), layout.USDKRW.ref(), layout.FROM_PEAK.ref()
+    track, dd, fx = layout.TRACK_CASH.ref(), layout.FROM_PEAK.ref(), layout.TOP_FOREIGN.ref()
     top_share = f"IF({TOTAL}=0,0,{top(1, Hold.VALUE_KRW)}/{TOTAL})"
     # Buys and sells: every gap less those the verdict keeps, ABS(gap)<=tolerance, with
     # the tolerance read as the verdict reads it (empty is 0, negative keeps none).
@@ -190,7 +194,9 @@ def _signals(ui: Ui) -> None:
     curs = down(
         Cur.CODE, layout.CURRENCY_FIRST_ROW, sheet(sheet_name(Sheet.CURRENCIES)), Cur.VS_BUY
     )
-    usd_avg = f'IFERROR(VLOOKUP("USD",{curs},{layout.nth(Cur.CODE, Cur.AVG_BUY)},FALSE),0)'
+    # The largest foreign currency held: its average buy rate and today's rate (#38).
+    avg = f"IFERROR(VLOOKUP({fx},{curs},{layout.nth(Cur.CODE, Cur.AVG_BUY)},FALSE),0)"
+    now = f"IFERROR(VLOOKUP({fx},{curs},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)"
     fx_share = f"IF({TOTAL}=0,0,{layout.FOREIGN_ASSETS.ref()}/{TOTAL})"
     signals = [
         (t["focus"], f'=IF({has(1)},IF({top_share}>0.2,{warn},{good}),"")',
@@ -206,10 +212,10 @@ def _signals(ui: Ui) -> None:
          f'=IF({track}<>"{layout.TRACKED}","{t["cash_untracked"]}",IF({CASH}<0,"{t["cash_negative"]}",'
          f'"{t["cash_is"]}"&TEXT({CASH},"#,##0")&"{t["cash_share"]}"&TEXT({CASH_SHARE},"0.0%")'
          f'&"{t["is"]}"))'),
-        (t["fx"], f'=IF({usd_avg}=0,{note},IF({usdkrw}/{usd_avg}-1<-0.05,{note},{good}))',
-         f'="{t["fx_share"]}"&TEXT({fx_share},"0.0%")&"{t["is"]}"&IF({usd_avg}=0,"",'
-         f'"{t["fx_bought"]}"&TEXT({usd_avg},"#,##0.0")&"{t["fx_now"]}"&TEXT({usdkrw},"#,##0.0")'
-         f'&"{t["won_open"]}"&TEXT({usdkrw}/{usd_avg}-1,"+0.0%;-0.0%")&"{t["fx_end"]}")'),
+        (t["fx"], f'=IF({avg}=0,{note},IF({now}/{avg}-1<-0.05,{note},{good}))',
+         f'="{t["fx_share"]}"&TEXT({fx_share},"0.0%")&"{t["is"]}"&IF({avg}=0,"",'
+         f'"  "&{fx}&"{t["fx_bought"]}"&TEXT({avg},"#,##0.0")&"{t["fx_now"]}"&TEXT({now},"#,##0.0")'
+         f'&"{t["fx_open"]}"&TEXT({now}/{avg}-1,"+0.0%;-0.0%")&"{t["fx_end"]}")'),
         (t["div"], f'={note}',
          f'="{t["div_year"]}"&TEXT({layout.DIV_YTD.ref()},"#,##0")&"{t["div_12"]}"&'
          f'TEXT({layout.DIV_TTM.ref()},"#,##0")&"{t["div_end"]}"'),

@@ -82,7 +82,6 @@ TRADE_COLS: Final = Area(Sheet.INPUT, "A", TRADE_FIRST_ROW, "J", TRADE_LAST_ROW)
 GOAL: Final = Cell(Sheet.INPUT, "AA", 5)  # target assets (won)
 CONTRIBUTION: Final = Cell(Sheet.INPUT, "AA", 6)  # next amount to put in (won)
 MANUAL_FX: Final = Area(Sheet.INPUT, "Z", 9, "AA", 13)  # "<CUR> 수동 환율" and its rate
-MANUAL_USD: Final = Cell(Sheet.INPUT, "AA", 9)
 #: MANUAL_FX's rates alone, one per currency after the base in the currency list's order; the app
 #: writes them, never the labels beside them.
 MANUAL_RATES: Final = Area(Sheet.INPUT, "AA", 9, "AA", 13)
@@ -178,7 +177,7 @@ class Hold:
     QTY, AVG, PRICE, CHANGE, POS52 = "F", "G", "H", "I", "J"
     COST, VALUE, PL, RET, RATE = "K", "L", "M", "N", "O"
     COST_KRW, VALUE_KRW, PL_KRW, RET_KRW = "P", "Q", "R", "S"
-    VALUE_USD, WEIGHT, TODAY_KRW, REALIZED, DIV = "T", "U", "W", "X", "Y"
+    WEIGHT, TODAY_KRW, REALIZED, DIV = "U", "W", "X", "Y"  # T held the dollar value (#38)
     TOTAL_PL, VALUE_RANK, LOW52, HIGH52, QUOTE = "Z", "AB", "AC", "AD", "AE"
     LIVE = HOLDING_LIVE
     # The record script's three columns: saved price, the day it was saved, the code.
@@ -202,8 +201,10 @@ LIVE_RATES: Final = Area(Sheet.CURRENCIES, CURRENCY_LIVE, CURRENCY_FIRST_ROW, CU
                          CURRENCY_LAST_ROW)  # fmt: skip
 CURRENCY_SAVED: Final = Area(Sheet.CURRENCIES, "X", CURRENCY_FIRST_ROW, "Y", CURRENCY_LAST_ROW)
 TOTAL_KRW: Final = Cell(Sheet.CURRENCIES, "F", 3)
-TOTAL_USD: Final = Cell(Sheet.CURRENCIES, "G", 3)
 FX_GAIN_OPEN: Final = Cell(Sheet.CURRENCIES, "J", 3)  # unrealised FX gain on foreign cash
+#: The foreign currency held with the largest value in the base, "" when none is held: the
+#: dashboard's average-rate line and the currency sheet's rate cards follow it (#38).
+TOP_FOREIGN: Final = Cell(Sheet.CURRENCIES, "L", 3)
 KRW_ASSETS: Final = Cell(Sheet.CURRENCIES, "L", 5)
 FOREIGN_ASSETS: Final = Cell(Sheet.CURRENCIES, "M", 5)
 
@@ -211,7 +212,8 @@ FOREIGN_ASSETS: Final = Cell(Sheet.CURRENCIES, "M", 5)
 class Cur:
     """The currency sheet's columns, one currency per row; the views read them by row."""
 
-    CODE, STOCK, CASH, SUM, RATE, KRW, USD, SHARE = "A", "B", "C", "D", "E", "F", "G", "H"
+    # The rate is into the base and KRW is the value in the base; G held the dollar value (#38).
+    CODE, STOCK, CASH, SUM, RATE, KRW, SHARE = "A", "B", "C", "D", "E", "F", "H"
     FX_OPEN = "J"  # unrealised FX gain on the cash left
     BOUGHT, SPENT, AVG_BUY, SOLD, GOT, AVG_SELL = "N", "O", "P", "Q", "R", "S"
     FX_GAIN, NOW, VS_BUY = "T", "U", "V"
@@ -226,7 +228,9 @@ KIND_LIST: Final = Area(Sheet.LISTS, "H", 5, "H", 13)  # this language's names
 #: Every word for a type (H) and its code (I), this language's names first, in
 #: `KIND_LIST`'s order; the rows left over stay empty for words added later.
 KIND_ALIASES: Final = Area(Sheet.LISTS, "H", 5, "I", 34)
-CORE: Final = Area(Sheet.LISTS, "B", 14, "B", 25)  # the app reads the whole column
+#: The core values; the old script read the whole column, the app reads each by name. B25 is
+#: empty since #38 removed the dollar's rate.
+CORE: Final = Area(Sheet.LISTS, "B", 14, "B", 25)
 TRACK_CASH: Final = Cell(Sheet.LISTS, "B", 14)  # TRACKED or UNTRACKED
 TRACKED, UNTRACKED = "yes", "no"  # codes: the app reads them, no formula shows them
 
@@ -244,16 +248,15 @@ def kind_code(typed: str, table: str | None = None) -> str:
     return f'IFERROR(VLOOKUP(TRIM({typed}),{table or KIND_ALIASES.ref()},2,FALSE),"")'
 
 
-TOTAL: Final = Cell(Sheet.LISTS, "B", 16)  # total assets (won); the record script reads
-NET_IN: Final = Cell(Sheet.LISTS, "B", 17)  # net deposits (won); the record script reads
+TOTAL: Final = Cell(Sheet.LISTS, "B", 16)  # total assets (base); the record script reads
+NET_IN: Final = Cell(Sheet.LISTS, "B", 17)  # net deposits (base); the record script reads
 XIRR: Final = Cell(Sheet.LISTS, "B", 18)
 SP500: Final = Cell(Sheet.LISTS, "B", 19)
 KOSPI: Final = Cell(Sheet.LISTS, "B", 20)
 FROM_PEAK: Final = Cell(Sheet.LISTS, "B", 21)
 FIRST_DAY: Final = Cell(Sheet.LISTS, "B", 22)
 TWR: Final = Cell(Sheet.LISTS, "B", 23)
-MAX_DRAWDOWN: Final = Cell(Sheet.LISTS, "B", 24)
-USDKRW: Final = Cell(Sheet.LISTS, "B", 25)
+MAX_DRAWDOWN: Final = Cell(Sheet.LISTS, "B", 24)  # B25 held the dollar's rate in won (#38)
 MONTHS: Final = Area(Sheet.LISTS, "S", 5, "V", 16)  # last 12 months: month, in, realised, income
 
 

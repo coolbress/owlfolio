@@ -18,9 +18,9 @@ uv run owlfolio layout --json
   currency every total, cost and profit is in, `KRW`, `USD`, `JPY` or `EUR`,
   written when the template is built and never changed (#38). Until the rest
   of #38 lands, the command builds only `KRW`. The calculations read the base,
-  but the dollar items, the number formats, the headings and the currency
-  guess for a code still assume the won, so a build in another base, possible
-  from Python alone, is not yet consistent with this name.
+  but the number formats, the headings and the currency guess for a code
+  still assume the won, so a build in another base, possible from Python
+  alone, is not yet consistent with this name.
 - Each verdict the app reads (`owl_verdict_*`) holds a code, 1 warn, 2 note,
   3 good, or nothing when there is nothing to judge: the app reads it with
   `UNFORMATTED_VALUE`, and turns a trade type
@@ -44,3 +44,20 @@ It stays the same when a change:
 
 An app built for version N reads a workbook of version N; it refuses another
 version, or reads it knowing what changed.
+
+## What each version changed
+
+- **2** (#38, the dollar is no longer a second base):
+  - `owl_usdkrw` and `owl_total_usd` are removed. The rate of the largest
+    foreign currency held is in `owl_currencies` (its row's rate), and no
+    total is kept in a second currency.
+  - Every amount described "in won" is in the base currency
+    (`owl_base_currency`): `owl_total_assets`, `owl_net_deposits`,
+    `owl_div_ytd`, `owl_div_ttm`, `owl_parts`, `owl_goal`,
+    `owl_contribution`, and the won columns of `owl_holdings`.
+  - `owl_holdings`: column T, the value in dollars, is empty.
+  - `owl_currencies`: the base's row comes first; the rate is into the
+    base; column F is the value in the base; column G, the value in
+    dollars, is empty.
+  - `owl_track_cash` counts an exchange out of the base, not out of the won.
+- **1** (#37): the first contract.

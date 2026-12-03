@@ -21,7 +21,7 @@ from ..context import Build
 from ..labels import Sheet, english
 from ..layout import Area, Cell
 
-CONTRACT_VERSION: Final = 1
+CONTRACT_VERSION: Final = 2  # 2: #38 removed the dollar's names; amounts are in the base
 VERSION_NAME, LANGUAGE_NAME = "owl_contract_version", "owl_language"
 BASE_NAME: Final = "owl_base_currency"
 
@@ -51,10 +51,11 @@ def _verdict(i: int, key: str) -> Entry:
 
 # fmt: off
 ENTRIES: Final[tuple[Entry, ...]] = (
-    Entry("owl_total_assets", layout.TOTAL, "read", "total assets in won"),
-    Entry("owl_net_deposits", layout.NET_IN, "read", "money put in less money taken out, in won"),
+    Entry("owl_total_assets", layout.TOTAL, "read", "total assets in the base currency"),
+    Entry("owl_net_deposits", layout.NET_IN, "read",
+          "money put in less money taken out, in the base currency"),
     Entry("owl_track_cash", layout.TRACK_CASH, "read",
-          '"yes" when the trades track cash (a deposit or a won-to-foreign exchange), else "no"'),
+          '"yes" when the trades track cash (a deposit or an exchange out of the base), else "no"'),
     Entry("owl_xirr", layout.XIRR, "read", "money-weighted yearly return; empty without trades"),
     Entry("owl_sp500", layout.SP500, "read", "the S&P 500's change since the first trade day"),
     Entry("owl_kospi", layout.KOSPI, "read", "the KOSPI's change since the first trade day"),
@@ -63,20 +64,23 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_first_day", layout.FIRST_DAY, "read", "the first trade's day; empty without trades"),
     Entry("owl_twr", layout.TWR, "read", "time-weighted return over the asset record"),
     Entry("owl_max_drawdown", layout.MAX_DRAWDOWN, "read", "the asset record's largest fall"),
-    Entry("owl_usdkrw", layout.USDKRW, "read", "won per US dollar, manual rate first"),
-    Entry("owl_total_usd", layout.TOTAL_USD, "read", "total assets in US dollars"),
-    Entry("owl_div_ytd", layout.DIV_YTD, "read", "dividends and interest this year, in won"),
-    Entry("owl_div_ttm", layout.DIV_TTM, "read", "dividends and interest, last 12 months, in won"),
+    Entry("owl_div_ytd", layout.DIV_YTD, "read",
+          "dividends and interest this year, in the base currency"),
+    Entry("owl_div_ttm", layout.DIV_TTM, "read",
+          "dividends and interest, last 12 months, in the base currency"),
     Entry("owl_warning", layout.WARNING, "read", "the dashboard's warning line; empty when none"),
     Entry("owl_signals", layout.SIGNALS, "read",
           "six rows: the verdict's label, its code (1 warn, 2 note, 3 good), its sentence"),
     *(_verdict(i, key) for i, key in enumerate(layout.SIGNAL_KEYS)),
     Entry("owl_parts", layout.PARTS, "read",
-          "four rows: where the gain came from (label, then its won amount in the third column)"),
+          "four rows: where the gain came from (label, then its amount in the base currency in "
+          "the third column)"),
     Entry("owl_holdings", layout.HOLDING_READ, "read",
-          "the holdings calculation, one code per row, columns A to AL of that sheet"),
+          "the holdings calculation, one code per row, columns A to AL of that sheet; the "
+          "columns headed (KRW) are in the base currency, and T is empty"),
     Entry("owl_currencies", layout.CURRENCY_READ, "read",
-          "one currency per row: code, stock, cash, sum, rate, won, dollars, share"),
+          "one currency per row, the base first: code, stock, cash, sum, rate into the base, "
+          "value in the base, (empty), share"),
     Entry("owl_currency_live", layout.LIVE_RATES, "read",
           "each currency row's live rate, beside owl_currencies' rows"),
     Entry("owl_months", layout.MONTHS, "read",
@@ -88,8 +92,9 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "the trade rows: day, account, type, code, currency, quantity, price, fee, rate, memo"),
     Entry("owl_ticker_settings", layout.TICKER_SETTINGS, "write",
           "one code per row: code, name, asset class, target weight, manual price"),
-    Entry("owl_goal", layout.GOAL, "write", "the target assets, in won"),
-    Entry("owl_contribution", layout.CONTRIBUTION, "write", "the next amount to put in, in won"),
+    Entry("owl_goal", layout.GOAL, "write", "the target assets, in the base currency"),
+    Entry("owl_contribution", layout.CONTRIBUTION, "write",
+          "the next amount to put in, in the base currency"),
     Entry("owl_manual_fx", layout.MANUAL_RATES, "write",
           "a manual rate into the base per currency after the base, in owl_currency_list's "
           "order; empty: live"),
