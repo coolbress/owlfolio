@@ -17,7 +17,7 @@
   },
   "USD-en": {
     "Dashboard": "87b11c88db99f45673c0ddcee952a8e268777aee836935d735d97b379e6cf858",
-    "Input": "c3c05a841a0183d33697b351c20aa0eb69f069b6b3e5feff375880c7630dfa1c",
+    "Input": "678c7dde7c1ba2017e92b113c23fa153f643cad2551c000aeb53ab10087881e4",
     "Trade history": "e280dbe314d86914f3a68f0ba5db92a7d5db947e514a47884d6411519f01cca7",
     "Holdings": "b4f52d347ba48c518c0c57a94189ed303cf2a6920f482a975fc8143698b411ba",
     "Currencies": "27533e130c8664a30b0e46249835e2697db1d9b9d0e7d501d80c6c4b7b5fc26e",
@@ -26,7 +26,7 @@
     "Performance": "eefce2fa176f22f663ee90d2e0b3eb0eaa6c78da5439d8a461ab14a955b64148",
     "Guide": "734f9fcc1af3ef1b24d204e1ba2826c366ea70fad3e808081334da44d4636c99",
     "Trade calc": "5af2881c186ed7b222ca03a2ff7e2c3f6c78ef59e9e363c1b4fe1fb9e26a722c",
-    "Holding calc": "27e5cc0d1a5dae261cae8a33780064a114078dbb1f9fd27d169a76b878ba7b45",
+    "Holding calc": "26f7ca656400a5119e6f30495a71ed35a92c4e7e4e2250a70f4e13c8eb6766d5",
     "Currency calc": "28922357f5eea00522f771e81a9acdbf7b2c67cb6c1911c5364e7a387f9ec2e7",
     "Rates and lists": "86c9cac553d529e6acaf452da82aae6a5896fa3d187b0fd4504ddad7570ee43f",
     "App contract": "1c8dceeb3d7591ccb7ec1ad42e0f57c038e783be6b745ee791ee7345c01e2a60"
@@ -49,7 +49,7 @@
   },
   "JPY-en": {
     "Dashboard": "0ebfd07148ce11efcef8e66e757523d78eb93fdaaad390afb9e13878870120b8",
-    "Input": "55b1aac0b9562c41391f51120f60402866d2e68d3956c97c1ee76f445b3f0c63",
+    "Input": "ee3c99e116bd453913c065548eab34235a3e044245aeaa303aced74a92a6e9d4",
     "Trade history": "532442f5353780155cdbd5c5b0b84a1173833f0f8532b0fe1d93de38d7db85cf",
     "Holdings": "2a68f60216b40f18fa7c153c7f5a5dd893753ab038e41017165a243d0edfd081",
     "Currencies": "4ce0b9638db1a939fe63d6ee794759e0c8c54eb1402ac42f57bfa6854fc65787",
@@ -58,7 +58,7 @@
     "Performance": "9ca8830c9e036c5e96080eae2396534b6d97ab5a3025a412b89fc89ced99932d",
     "Guide": "3b8703b0459ae60067d76afe772cc9db74f8b334959794cd73bae2aada537497",
     "Trade calc": "8b38298581bd4adec2b4d0a82b9494ff89a1fb7d0793d39501a93ce24f718c54",
-    "Holding calc": "35e355a82532009563788deafe70931932f3bb32402b65af4eec33650a1ea645",
+    "Holding calc": "8bd418d321be9f51d3fd8b265f61743b9e9f6ffca75290c57943f7df39fad101",
     "Currency calc": "346116bbbc519046999de153c537a2e8ad2d9e7fdddec7ac9d6c22b51294bdf0",
     "Rates and lists": "a5737fbd2e26f2b9bfb8f9ae692ed13724f0dff3a30baa6f852e8380ab8a9b65",
     "App contract": "e221fd0d5e0378dc7376f68cadfe00103133c2a8fc3f4a343f630c56136e5c26"

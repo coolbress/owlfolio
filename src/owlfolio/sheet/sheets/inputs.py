@@ -47,9 +47,9 @@ TICKER_LAST = layout.TICKER_LAST_ROW
 WIDTHS = (13, 10, 15, 16, 9, 10, 17, 11, 11, 18, 18, 13, 12, 36, 2, 16, 18, 11, 10, 13, 18, 2,
           16, 26, 2, 26, 14)  # fmt: skip
 #: Wider columns in English, so that a heading's words and a drop-down's choice
-#: (`Sell currency`, `Foreign stocks`) with its arrow show whole (#36); the heading
-#: row is taller for its four lines.
-WIDTHS_EN = {"C": 20, "E": 12, "F": 13, "G": 23, "I": 13, "R": 20, "S": 13}
+#: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47); the
+#: heading row is taller for its four lines.
+WIDTHS_EN = {"C": 20, "E": 12, "F": 13, "G": 23, "I": 13, "R": 21, "S": 13}
 HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros.
 FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.PRICE: F_PRICE,

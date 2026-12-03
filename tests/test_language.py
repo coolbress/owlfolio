@@ -60,7 +60,7 @@ def test_an_english_build_offers_english_types_and_classes(english: Workbook) ->
     assert (
         '"Deposit,Withdrawal,Buy,Sell,Dividend,Interest,Buy currency,Sell currency,Split"' in lists
     )
-    assert '"Korean stocks,Foreign stocks,ETF,Bonds,Options,Other"' in lists
+    assert '"Domestic stocks,Foreign stocks,ETF,Bonds,Options,Other"' in lists
 
 
 HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
