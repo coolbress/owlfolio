@@ -16,14 +16,18 @@ uv run pytest      # 2. tests
 ## Building the spreadsheet
 
 ```bash
-uv run owlfolio build --lang ko --out portfolio.xlsx            # the blank template
-uv run owlfolio build --lang ko --out example.xlsx --sample     # with example trades and a check sheet
-uv run owlfolio build --lang ko --out shuffled.xlsx --sample --shuffle 7  # the same trades, rows shuffled
-uv run owlfolio build --lang ko --out edge.xlsx --edge-sample   # a second example of rare cases
+uv run owlfolio build --lang ko --base KRW --out portfolio.xlsx            # the blank template
+uv run owlfolio build --lang ko --base KRW --out example.xlsx --sample     # with example trades and a check sheet
+uv run owlfolio build --lang ko --base KRW --out shuffled.xlsx --sample --shuffle 7  # the same trades, rows shuffled
+uv run owlfolio build --lang ko --base KRW --out edge.xlsx --edge-sample   # a second example of rare cases
 ```
 
 `--lang` is `ko` (Korean) or `en` (English), and has no default: a template in
-a language nobody chose would be a silent mistake. The English template is
+a language nobody chose would be a silent mistake. `--base` is the currency
+every total, cost and profit is in, `KRW`, `USD`, `JPY` or `EUR`, and has no
+default either: it cannot be changed later. The example trades are in won, so
+`--sample` and `--edge-sample` need `--base KRW` until the other bases' samples
+come (#47). In another base, numbers involving exchanges are not yet checked. The English template is
 still partly Korean while its words are being translated (#36).
 
 Import the file into Google Sheets (File > Import > Upload). With `--sample`,

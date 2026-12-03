@@ -1,6 +1,7 @@
 """The build command as a person runs it, in its own process (the third agreed seam):
 
-    python -m owlfolio build --lang {ko,en} --out PATH [--sample | --edge-sample]
+    python -m owlfolio build --lang {ko,en} --base {KRW,USD,JPY,EUR} --out PATH
+        [--sample | --edge-sample]
 
 It writes the template to PATH, prints the path on stdout and logs one JSON
 line on stderr; its log matches `tests/entry_point.expected` (the time left
@@ -35,8 +36,8 @@ EXPECTED = Path(__file__).with_name("entry_point.expected")
 #: What `python -m` runs, and the name argparse prints.
 PACKAGE = "owlfolio"
 
-#: The build command in Korean; the language must be written (#36).
-KO = ("build", "--lang", "ko")
+#: The build command in Korean in won; the language (#36) and the base (#38) must be written.
+KO = ("build", "--lang", "ko", "--base", "KRW")
 
 #: Fields that change from run to run, left out of the comparison.
 VARYING = ("time", "out")
@@ -260,12 +261,49 @@ def test_build_without_lang_exits_2_naming_both_languages(tmp_path: Path) -> Non
     assert not out.exists()
 
 
-def test_build_in_english_names_the_sheets_in_english(tmp_path: Path) -> None:
+def test_build_without_base_exits_2_naming_the_four_bases(tmp_path: Path) -> None:
+    """#38: no default base, since the base cannot be changed later."""
+    out = tmp_path / "x.xlsx"
+    done = run("build", "--lang", "ko", "--out", str(out))
+    assert done.returncode == 2
+    assert "--base {KRW,USD,JPY,EUR}" in done.stderr
+    assert "required: --base" in done.stderr
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("base", ["GBP", "krw"])
+def test_build_refuses_a_base_not_on_the_list(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], base: str
+) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        main(["build", "--lang", "ko", "--base", base, "--out", str(tmp_path / "x.xlsx")])
+    assert stopped.value.code == 2
+    err = capsys.readouterr().err
+    assert f"invalid choice: '{base}'" in err  # the choices' quoting varies by Python
+    assert "USD" in err
+
+
+@pytest.mark.parametrize("example", ["--sample", "--edge-sample"])
+def test_the_won_examples_are_refused_in_another_base(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], example: str
+) -> None:
+    """Their rates mean "1 foreign = ? won"; the other bases' samples come with #47."""
+    out = tmp_path / "x.xlsx"
+    with pytest.raises(SystemExit) as stopped:
+        main(["build", "--lang", "en", "--base", "USD", "--out", str(out), example])
+    assert stopped.value.code == 2
+    assert "need --base KRW" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_build_in_english_in_dollars_names_the_sheets_and_the_base(tmp_path: Path) -> None:
     out = tmp_path / "en.xlsx"
-    done = run("build", "--lang", "en", "--out", str(out))
+    done = run("build", "--lang", "en", "--base", "USD", "--out", str(out))
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
-    assert [r["lang"] for r in records(done)] == ["en"]
-    assert load_workbook(out).sheetnames[:2] == ["Dashboard", "Input"]
+    assert [(r["lang"], r["base"]) for r in records(done)] == [("en", "USD")]
+    wb = load_workbook(out)
+    assert wb.sheetnames[:2] == ["Dashboard", "Input"]
+    assert wb["App contract"]["C2"].value == "USD"
 
 
 def test_a_wrong_option_exits_2_with_the_usage_on_stderr() -> None:

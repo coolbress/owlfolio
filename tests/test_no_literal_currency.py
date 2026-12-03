@@ -1,0 +1,98 @@
+"""No formula, validation list, conditional format or number format names a currency
+outright (#38): a currency comes in through the base value or the currency a row names.
+
+Seam: the built workbook saved and read back, searched as text. The strings inside
+formulas are searched, without references, so `$A$5` is no dollar. Words
+that look like money but are not: 원가 (cost), and the exchange types 환전(원→외화) and
+환전(외화→원), whose names stay in every base (#38's decisions).
+
+Allowed, each once and checked to be only that: the guess table in the holdings
+calculation's currency column (`money.GUESSES`), and the currency drop-down's list
+(`labels.currencies`). A text pattern (a string starting with `^`) is searched without
+its closing `$`, which ends the text.
+
+The base's own code and Korean name are not searched: the words that name the base
+come from `labels.in_base`, and text alone cannot tell them from a base written in by
+hand. Building every base and finding no other currency is the evidence instead.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+from openpyxl import Workbook, load_workbook
+
+from owlfolio.money import GUESSES
+from owlfolio.sheet import layout
+from owlfolio.sheet.labels import BASE_NAMES, Sheet, currencies, language, sheet_name
+from owlfolio.sheet.workbook import build_workbook
+
+MONEY = re.compile(r"KRW|USD|JPY|EUR|원|달러|유로|엔(?![가-힣])|엔화|[$₩¥€]")
+STRING = re.compile(r'"((?:[^"]|"")*)"')
+#: Not money: 원가 and the exchange types, and a cell reference written as text (INDIRECT).
+NOT_MONEY = re.compile(r"원가|원→|→원|\$?[A-Z]{1,3}\$\d+|\$[A-Z]{1,3}\$?\d+")
+
+
+@dataclass
+class Built:
+    wb: Workbook
+    lang: str
+    base: str
+
+    def named(self, text: str) -> list[str]:
+        """The currency words `text` holds that are not the base's own."""
+        text = NOT_MONEY.sub("", text).replace(self.base, "")
+        if self.lang == "ko":
+            text = text.replace(BASE_NAMES[self.base], "")
+        return MONEY.findall(text)
+
+    def in_strings(self, formula: str) -> list[str]:
+        # A text pattern's closing `$` ends the text; what the pattern names is searched.
+        strings = (s.removesuffix("$") if s.startswith("^") else s
+                   for s in STRING.findall(formula))  # fmt: skip
+        return [word for s in strings for word in self.named(s)]
+
+
+BUILDS = [("ko", "KRW"), ("en", "KRW"), ("ko", "USD"), ("en", "USD"), ("ko", "JPY"),
+          ("en", "JPY"), ("ko", "EUR")]  # fmt: skip
+
+
+@pytest.fixture(scope="module", params=BUILDS, ids=lambda b: "-".join(b))
+def built(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Built:
+    lang, base = request.param
+    path: Path = tmp_path_factory.mktemp("literal") / f"{lang}-{base}.xlsx"
+    build_workbook(lang=lang, base=base).save(path)
+    return Built(load_workbook(path), lang, base)
+
+
+def guess_cell(built: Built) -> tuple[str, str]:
+    with language(built.lang):
+        return sheet_name(Sheet.HOLDINGS), f"{layout.Hold.CUR}{layout.HOLDING_FIRST_ROW}"
+
+
+def test_no_formula_names_a_currency_but_the_guess_table(built: Built) -> None:
+    found, guessed = {}, guess_cell(built)
+    for ws in built.wb.worksheets:
+        for c in (c for row in ws.iter_rows() for c in row):
+            text = str(getattr(c.value, "text", c.value) or "")
+            if text.startswith("=") and (words := built.in_strings(text)):
+                found[(ws.title, c.coordinate)] = sorted(set(words))
+    guesses = sorted({cur for _, cur in GUESSES} - {built.base})
+    assert found.pop(guessed) == guesses
+    assert found == {}
+
+
+def test_no_list_rule_or_format_names_a_currency_but_the_currency_list(built: Built) -> None:
+    listed = '"' + ",".join(currencies(built.base)) + '"'
+    found = []
+    for ws in built.wb.worksheets:
+        lists = [str(dv.formula1) for dv in ws.data_validations.dataValidation]
+        rules = [f for cf in ws.conditional_formatting for r in cf.rules for f in r.formula or []]
+        formats = {c.number_format for row in ws.iter_rows() for c in row}  # empty cells too
+        found += [(ws.title, "list", f) for f in lists if f != listed and built.in_strings(f)]
+        found += [(ws.title, "rule", f) for f in rules if built.in_strings(f)]
+        found += [(ws.title, "format", f) for f in formats if built.named(f)]
+    assert found == []

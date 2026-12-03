@@ -2,9 +2,12 @@
 
 `main()` reads the command line with argparse: `--help`, `--version` and the
 `build` command,
-`owlfolio build --lang {ko,en} --out PATH [--sample [--shuffle SEED] | --edge-sample]`,
-which writes the template in that language (blank, or with example trades and
-the check sheet) to PATH; `--lang` has no default (#36); `--shuffle` writes
+`owlfolio build --lang {ko,en} --base {KRW,USD,JPY,EUR} --out PATH
+[--sample [--shuffle SEED] | --edge-sample]`,
+which writes the template in that language and base currency (blank, or with
+example trades and the check sheet) to PATH; neither `--lang` (#36) nor
+`--base` (#38) has a default, and the examples, in won, need `--base KRW`
+until #47 brings the others; `--shuffle` writes
 `--sample`'s trades in a shuffled order;
 `--edge-sample` writes the second sample, the cases to check in Google Sheets.
 `owlfolio layout --json` prints the app's contract (#37): its version and, for
@@ -30,6 +33,7 @@ from typing import Any
 
 from openpyxl import Workbook
 
+from .money import BASES
 from .sheet.labels import LANGS
 from .sheet.sheets import contract
 from .sheet.workbook import build_workbook
@@ -85,6 +89,12 @@ def main(argv: list[str] | None = None) -> None:
     build.add_argument(
         "--lang", required=True, choices=LANGS, help="the language of the template: ko or en"
     )
+    build.add_argument(
+        "--base",
+        required=True,
+        choices=BASES,
+        help="the currency every total, cost and profit is in; it cannot be changed later",
+    )
     build.add_argument("--out", required=True, type=Path, help="the xlsx file to write")
     examples = build.add_mutually_exclusive_group()
     examples.add_argument(
@@ -114,18 +124,26 @@ def main(argv: list[str] | None = None) -> None:
         return
     if args.shuffle is not None and not args.sample:
         build.error("--shuffle needs --sample")
+    example = args.sample or args.edge_sample
+    if example and args.base != "KRW":
+        # Their trades are in won, their rates "1 foreign = ? won": in another base
+        # the rates would be wrong. The other bases' samples come with #47.
+        build.error("the example trades are in won: --sample and --edge-sample need --base KRW")
     configure()
     log = logging.getLogger(__package__)
     wb = build_workbook(
-        lang=args.lang, sample=args.sample, shuffle=args.shuffle, edge=args.edge_sample
+        lang=args.lang,
+        sample=args.sample,
+        shuffle=args.shuffle,
+        edge=args.edge_sample,
+        base=args.base,
     )
     try:
         save(wb, args.out)
     except OSError as error:
         log.error("could not write", extra={"out": str(args.out), "error": str(error)})
         raise SystemExit(1) from None
-    example = args.sample or args.edge_sample
-    built = {"lang": args.lang, "sample": example, "sheets": len(wb.worksheets)}
+    built = {"lang": args.lang, "base": args.base, "sample": example, "sheets": len(wb.worksheets)}
     log.info("built", extra={"out": str(args.out), **built})
     print(args.out)
 
