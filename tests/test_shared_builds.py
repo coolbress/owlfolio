@@ -17,13 +17,14 @@ import shared_builds
 from owlfolio.sheet.workbook import build_workbook
 from shared_builds import Builds, SharedBuildError, own_build
 
-#: The test files that may call `build_workbook` or `load_workbook` themselves, and why.
+#: The test files that may call `build_workbook` or `load_workbook` themselves: how many
+#: calls, and why. A call added there changes its count here, in the same pull request.
 #: Any other test file takes its workbook from the `builds` fixture.
 DIRECT = {
-    "test_entry_point.py": "reads the files the command writes, which are what it tests",
-    "test_language.py": "builds its own inside own_build(): one it changes, or one that fails",
-    "test_base_currency.py": "builds inside own_build() a base the build refuses",
-    "test_shared_builds.py": "tests the guard itself",
+    "test_entry_point.py": (9, "reads the files the command writes, which are what it tests"),
+    "test_language.py": (4, "builds inside own_build(): one it changes, or one that fails"),
+    "test_base_currency.py": (1, "builds inside own_build() a base the build refuses"),
+    "test_shared_builds.py": (3, "tests the guard itself"),
 }
 CALL = re.compile(r"\b(build_workbook|load_workbook)\(")
 
@@ -83,16 +84,16 @@ def test_no_test_file_builds_or_reads_a_workbook_past_the_fixture() -> None:
     """The text of each test file: a direct call outside `DIRECT` fails, naming the
     fixture, even when no test in that file has run yet."""
     folder = Path(__file__).parent
-    found = [
-        f"{path.name}:{n}: {line.strip()}"
-        for path in sorted(folder.glob("test_*.py"))
-        if path.name not in DIRECT
-        for n, line in enumerate(path.read_text().splitlines(), 1)
-        if CALL.search(line)
-    ]
-    assert found == [], (
+    found: dict[str, list[str]] = {}
+    for path in sorted(folder.glob("test_*.py")):
+        for n, line in enumerate(path.read_text().splitlines(), 1):
+            if CALL.search(line):
+                found.setdefault(path.name, []).append(f"{path.name}:{n}: {line.strip()}")
+    allowed = {name: count for name, (count, _) in DIRECT.items()}
+    differ = {name: calls for name, calls in found.items() if len(calls) != allowed.get(name)}
+    differ |= {name: [] for name in allowed if name not in found}
+    assert differ == {}, (
         "take the workbook from the `builds` fixture (tests/shared_builds.py) instead of "
         "calling build_workbook or load_workbook; a file that must call them itself is "
-        f"listed in DIRECT with its reason: {found}"
+        f"listed in DIRECT with its count and reason: {differ}"
     )
-    assert all((folder / name).exists() for name in DIRECT)
