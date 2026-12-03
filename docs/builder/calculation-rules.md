@@ -60,7 +60,8 @@ from its exchange whatever the base (below).
 - A code Google Finance does not know shows its code as its name. Its
   currency is guessed only where near certain (`money.GUESSES`, #38): `KRX:`
   and `KOSDAQ:` the won, `TYO:` the yen, `NYSE:`, `NASDAQ:`, `NYSEARCA:`,
-  `NYSEAMERICAN:` and a plain ticker (no prefix, a letter in it) the dollar.
+  `NYSEAMERICAN:` and a plain US ticker (one to five letters, no prefix, a
+  share class such as `.B` allowed) the dollar.
   The ticker table says "currency guessed". Any other code, a bare six-digit
   code included, has no currency until one is written on one of its rows;
   until then every row of it, cash movements, dividends and realised gains

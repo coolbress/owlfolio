@@ -28,8 +28,9 @@ from owlfolio.trades import Kind, Trade
     [
         ("KRX:005930", "KRW"), ("KOSDAQ:035720", "KRW"), ("TYO:7203", "JPY"),
         ("NYSE:KO", "USD"), ("NASDAQ:NVDA", "USD"), ("NYSEARCA:SPY", "USD"),
-        ("NYSEAMERICAN:SIM", "USD"), ("AAPL", "USD"), ("BRK.B", "USD"),
+        ("NYSEAMERICAN:SIM", "USD"), ("AAPL", "USD"), ("BRK.B", "USD"), ("BF-B", "USD"),
         ("005930", None), ("TSE:RY", None), ("LON:VOD", None), ("OWL:EUROFUND", None),
+        ("KODEX 200", None), ("7203.T", None), ("GOOGLEX", None),
     ],
 )  # fmt: skip
 def test_only_a_near_certain_code_is_guessed(code: str, currency: str | None) -> None:

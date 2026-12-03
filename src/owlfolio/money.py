@@ -20,14 +20,15 @@ BASES: Final = ("KRW", "USD", "JPY", "EUR")
 DECIMALS: Final = {"KRW": 0, "USD": 2, "JPY": 0, "EUR": 2}
 
 #: A code's currency where its form makes it near certain (#38), the first pattern that
-#: matches the code (upper case, as the sheet keys it) winning: a plain ticker is a code
-#: with no exchange prefix and a letter in it. Any other code is not guessed: `TSE:` is
-#: Toronto, not Tokyo, and London lines are often quoted in pence.
+#: matches the code (upper case, as the sheet keys it) winning: a plain ticker is the US
+#: form, one to five letters with no exchange prefix, a share class (`.B`, `-B`) allowed.
+#: Any other code is not guessed: `TSE:` is Toronto, not Tokyo, London lines are often
+#: quoted in pence, and `KODEX 200` or `7203.T` is no US ticker.
 GUESSES: Final = (
     ("^(KRX|KOSDAQ):", "KRW"),
     ("^TYO:", "JPY"),
     ("^(NYSE|NASDAQ|NYSEARCA|NYSEAMERICAN):", "USD"),
-    ("^[^:]*[A-Z][^:]*$", "USD"),
+    ("^[A-Z]{1,5}([.-][A-Z])?$", "USD"),
 )
 
 _base: ContextVar[str] = ContextVar("base", default="KRW")

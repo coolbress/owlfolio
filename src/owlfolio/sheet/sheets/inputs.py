@@ -146,8 +146,11 @@ def _check_message() -> str:
     held = f'XLOOKUP(ROW({kind}),ROW({held_col}),{held_col},"")'
     typed = f"TRIM({code})"
     # A row left out of the totals because its currency is unknown (#38).
-    codes, curs = (rows_on(Sheet.HOLDINGS, col, FIRST, SLOT_LAST) for col in (Hold.CODE, Hold.CUR))
-    unknown = f'({code}<>"")*(IFERROR(XLOOKUP({normal_code(code)},{codes},{curs}),"")="")'
+    # The trade calculation's own test (`trades._pulled`): the same code key and range.
+    curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR)
+    cd = normal_code(code)
+    known = f'IFERROR(VLOOKUP({cd},{curs},{layout.nth(Hold.CODE, Hold.CUR)},FALSE),"")'
+    unknown = f'({cd}<>"")*({known}="")'
     return (
         f"=ARRAYFORMULA(LET({kc},{layout.kind_code(kind)},"
         f'IF({kind}="",,IF({kc}="","{t["unknown_kind"]}",IF({day}="","{t["need_date"]}",'
