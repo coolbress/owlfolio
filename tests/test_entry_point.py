@@ -1,6 +1,7 @@
 """The build command as a person runs it, in its own process (the third agreed seam):
 
-    python -m owlfolio build --lang {ko,en} --out PATH [--sample | --edge-sample]
+    python -m owlfolio build --lang {ko,en} --base {KRW,USD,JPY,EUR} --out PATH
+        [--sample | --edge-sample]
 
 It writes the template to PATH, prints the path on stdout and logs one JSON
 line on stderr; its log matches `tests/entry_point.expected` (the time left
@@ -277,7 +278,9 @@ def test_build_refuses_a_base_not_on_the_list(
     with pytest.raises(SystemExit) as stopped:
         main(["build", "--lang", "ko", "--base", base, "--out", str(tmp_path / "x.xlsx")])
     assert stopped.value.code == 2
-    assert "choose from KRW, USD, JPY, EUR" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert f"invalid choice: '{base}'" in err  # the choices' quoting varies by Python
+    assert "USD" in err
 
 
 @pytest.mark.parametrize("example", ["--sample", "--edge-sample"])
