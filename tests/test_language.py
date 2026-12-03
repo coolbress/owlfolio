@@ -10,10 +10,9 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable
-from pathlib import Path
 
 import pytest
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 from openpyxl.cell import Cell, MergedCell
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.cell_range import CellRange
@@ -24,6 +23,7 @@ from owlfolio.sheet import labels, labels_en
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.workbook import build_workbook
 from owlfolio.trades import Kind, Trade
+from shared_builds import Builds
 from test_kind_codes import formulas
 
 #: The English sheet names, in the workbook's order (the check sheet last, in a sample).
@@ -35,10 +35,8 @@ ENGLISH_SHEETS = [
 
 
 @pytest.fixture(scope="module")
-def english(tmp_path_factory: pytest.TempPathFactory) -> Workbook:
-    path = Path(tmp_path_factory.mktemp("en")) / "en.xlsx"
-    build_workbook(lang="en", sample=True).save(path)
-    return load_workbook(path)
+def english(builds: Builds) -> Workbook:
+    return builds.read("en", sample=True)
 
 
 def test_an_english_build_names_every_sheet_in_english(english: Workbook) -> None:
@@ -85,16 +83,16 @@ def korean_in(book: Workbook) -> list[tuple[str, str, str]]:
 
 
 @pytest.mark.parametrize("kind", [{}, {"sample": True}, {"edge": True}], ids=str)
-def test_no_part_of_an_english_build_holds_korean(kind: dict[str, bool]) -> None:
+def test_no_part_of_an_english_build_holds_korean(kind: dict[str, bool], builds: Builds) -> None:
     """The whole workbook, blank and both samples: sheet names, cells, number formats,
     validations and conditional formats (#36's first criterion)."""
     sample, edge = kind.get("sample", False), kind.get("edge", False)
-    built = build_workbook(lang="en", sample=sample, edge=edge)
+    built = builds.book("en", sample=sample, edge=edge)
     assert korean_in(built) == []
 
 
 def test_the_korean_check_finds_korean_in_a_sheet_name_and_a_cell() -> None:
-    book = build_workbook(lang="en")
+    book = build_workbook(lang="en")  # its own: it writes Korean into the workbook
     book["Guide"]["Z99"] = "사용법"
     book["Trade calc"].title = "거래"
     assert [(n, at) for n, at, _ in korean_in(book)] == [("거래", "sheet name"), ("Guide", "Z99")]
@@ -114,12 +112,14 @@ def test_each_english_sample_word_is_no_wider_than_its_korean_one() -> None:
 
 
 @pytest.mark.parametrize("edge", [False, True])
-def test_both_languages_check_the_same_quantities_against_the_same_values(edge: bool) -> None:
+def test_both_languages_check_the_same_quantities_against_the_same_values(
+    edge: bool, builds: Builds
+) -> None:
     """The check sheet's worked-out values (column B) and the input sheet's numbers and
     dates are the same in both languages: only words were translated."""
 
     def values(lang: str, sheets: tuple[str, str]) -> tuple[list[object], list[object]]:
-        wb = build_workbook(lang=lang, edge=edge, sample=True)
+        wb = builds.book(lang, edge=edge, sample=True)
         check, inputs = (wb[name] for name in sheets)
         worked: list[object] = [r[1].value for r in check.iter_rows(min_row=5) if r[0].value]
         rows: list[object] = [c.value for row in inputs.iter_rows(min_row=5, max_col=9)
@@ -157,9 +157,18 @@ def lines_at(text: str, width: float) -> int:
 ARROW = 6
 
 
+def merged_at(ws: Worksheet, row: int, col: int) -> CellRange | None:
+    """The merged range holding the cell at `row`, `col`, if any. Compared by numbers:
+    `coordinate in range` parses the coordinate again on every call, which made the
+    report-sheet label test the slowest in the run (#98)."""
+    inside = (m for m in ws.merged_cells.ranges
+              if m.min_row <= row <= m.max_row and m.min_col <= col <= m.max_col)  # fmt: skip
+    return next(inside, None)
+
+
 def width_of(ws: Worksheet, c: Cell | MergedCell) -> float:
     """A cell's width in characters, its merged columns summed."""
-    span = next((m for m in ws.merged_cells.ranges if c.coordinate in m), CellRange(c.coordinate))
+    span = merged_at(ws, c.row or 1, c.column or 1) or CellRange(c.coordinate)
     cols = range(span.min_col, span.max_col + 1)
     return sum((ws.column_dimensions[get_column_letter(i)].width for i in cols), 0.0)
 
@@ -224,14 +233,14 @@ def shown_in(value: str, number: bool = False) -> list[str]:
 def room_of(ws: Worksheet, c: Cell | MergedCell) -> float:
     """The width an unwrapped text has: its merged span's, or its own and the empty
     columns it runs on over, away from its alignment."""
-    if any(c.coordinate in m for m in ws.merged_cells.ranges):
+    if merged_at(ws, c.row or 1, c.column or 1):
         return width_of(ws, c)
 
     def free(step: int) -> float:
         room, col = 0.0, (c.column or 1) + step
         while col >= 1 and (w := ws.column_dimensions[get_column_letter(col)].width) and w < 100:
             n = ws.cell(c.row or 1, col)
-            if n.value or any(n.coordinate in m for m in ws.merged_cells.ranges):
+            if n.value or merged_at(ws, c.row or 1, col):
                 break
             room, col = room + w, col + step
         return room
@@ -278,11 +287,13 @@ def shown_amount(value: float, number_format: str) -> str:
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)
-def test_the_trade_history_amount_columns_show_the_widest_sample_amount(lang: str) -> None:
+def test_the_trade_history_amount_columns_show_the_widest_sample_amount(
+    lang: str, builds: Builds
+) -> None:
     """The price, fee and won amount columns of the trade history hold the widest amount
     the samples put in them whole, at the column's number format and font (#84: a
     deposit of 20,000,000 showed as `20,000,000.`)."""
-    ws = build_workbook(lang=lang)["거래 내역" if lang == "ko" else "Trade history"]
+    ws = builds.book(lang)["거래 내역" if lang == "ko" else "Trade history"]
     amounts: dict[str, Callable[[Trade], float | None]] = {
         "H": lambda t: t.price,
         "I": lambda t: t.fee,
@@ -321,16 +332,16 @@ def test_the_guide_names_each_sheet_and_type_as_the_workbook_does(lang: str) -> 
     assert fields == heads[2:9]
 
 
-def test_the_english_type_column_fits_its_longest_type() -> None:
+def test_the_english_type_column_fits_its_longest_type(builds: Builds) -> None:
     """The drop-down's arrow takes about six characters of the column (#36: `Sell
     currency` was cut off). A Korean build keeps its width; its digest says so."""
     longest = max(map(len, labels_en.KIND_NAMES.values()))
-    width = build_workbook(lang="en")["Input"].column_dimensions["C"].width
+    width = builds.book("en")["Input"].column_dimensions["C"].width
     assert width >= longest + 6
 
 
-def test_a_korean_build_is_still_korean() -> None:
-    assert build_workbook(lang="ko").sheetnames[:3] == ["대시보드", "입력", "거래 내역"]
+def test_a_korean_build_is_still_korean(builds: Builds) -> None:
+    assert builds.book("ko").sheetnames[:3] == ["대시보드", "입력", "거래 내역"]
 
 
 def test_an_unknown_language_is_refused_naming_both() -> None:

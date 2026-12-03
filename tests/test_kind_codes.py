@@ -5,17 +5,17 @@ the tests read the built workbook's cells, formulas, validations and formats."""
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Iterator
-from pathlib import Path
+from collections.abc import Iterator
 
 import pytest
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 
 from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Check, Hist, In, Tx
 from owlfolio.sheet.sheets import lists
 from owlfolio.trades import Kind
+from shared_builds import Builds
 
 #: The words a formula must not compare with: every type's name and old name in each
 #: language, and the old values of the "track cash" switch.
@@ -30,10 +30,8 @@ VERDICT_WORDS = [
 
 
 @pytest.fixture(scope="module", params=["blank", "sample"])
-def workbook(
-    request: pytest.FixtureRequest, saved_korean_workbook: Callable[[str], Path]
-) -> Workbook:
-    return load_workbook(saved_korean_workbook(str(request.param)))
+def workbook(request: pytest.FixtureRequest, builds: Builds) -> Workbook:
+    return builds.read("ko", sample=request.param == "sample")
 
 
 def formulas(wb: Workbook) -> Iterator[tuple[str, str]]:

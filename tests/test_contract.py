@@ -14,13 +14,13 @@ import sys
 from pathlib import Path
 
 import pytest
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 
 from owlfolio.sheet import labels_en, layout
 from owlfolio.sheet.labels import SHEET_NAMES, Sheet
 from owlfolio.sheet.layout import Area, Cell
 from owlfolio.sheet.sheets.contract import CONTRACT_VERSION, ENTRIES, OWN
-from owlfolio.sheet.workbook import build_workbook
+from shared_builds import Builds
 from test_layout import SCRIPT_POSITIONS
 
 #: The core values one by one: the old script read their column (`layout.CORE`) whole.
@@ -47,13 +47,8 @@ ONE_REF = r"'[^']+'!\$[A-Z]+\$\d+(?::\$[A-Z]+\$\d+)?"
 
 
 @pytest.fixture(scope="module")
-def books(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Workbook]:
-    folder = tmp_path_factory.mktemp("contract")
-    out = {}
-    for lang in ("ko", "en"):
-        build_workbook(lang=lang).save(folder / f"{lang}.xlsx")
-        out[lang] = load_workbook(folder / f"{lang}.xlsx")
-    return out
+def books(builds: Builds) -> dict[str, Workbook]:
+    return {lang: builds.read(lang) for lang in ("ko", "en")}
 
 
 def _names(wb: Workbook) -> dict[str, str]:

@@ -20,15 +20,14 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from pathlib import Path
 
 import pytest
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 
 from owlfolio.money import GUESSES
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import BASE_NAMES, Sheet, currencies, language, sheet_name
-from owlfolio.sheet.workbook import build_workbook
+from shared_builds import Builds
 
 MONEY = re.compile(r"KRW|USD|JPY|EUR|원|달러|유로|엔(?![가-힣])|엔화|[$₩¥€]")
 STRING = re.compile(r'"((?:[^"]|"")*)"')
@@ -61,11 +60,9 @@ BUILDS = [("ko", "KRW"), ("en", "KRW"), ("ko", "USD"), ("en", "USD"), ("ko", "JP
 
 
 @pytest.fixture(scope="module", params=BUILDS, ids=lambda b: "-".join(b))
-def built(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Built:
+def built(request: pytest.FixtureRequest, builds: Builds) -> Built:
     lang, base = request.param
-    path: Path = tmp_path_factory.mktemp("literal") / f"{lang}-{base}.xlsx"
-    build_workbook(lang=lang, base=base).save(path)
-    return Built(load_workbook(path), lang, base)
+    return Built(builds.read(lang, base=base), lang, base)
 
 
 def guess_cell(built: Built) -> tuple[str, str]:

@@ -10,14 +10,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import pytest
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import Sheet, currencies, language, sheet_name
 from owlfolio.sheet.lint import lint
 from owlfolio.sheet.sheets.contract import BASE_NAME, places
-from owlfolio.sheet.workbook import build_workbook
+from shared_builds import Builds
 
 
 @dataclass
@@ -42,11 +42,9 @@ class Built:
 
 @pytest.fixture(scope="module", params=[("ko", "KRW"), ("en", "USD"), ("ko", "JPY")],
                 ids=lambda b: "-".join(b))  # fmt: skip
-def built(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory) -> Built:
+def built(request: pytest.FixtureRequest, builds: Builds) -> Built:
     lang, base = request.param
-    path = tmp_path_factory.mktemp("built") / f"{lang}-{base}.xlsx"
-    build_workbook(lang=lang, base=base).save(path)
-    return Built(load_workbook(path), lang, base)
+    return Built(builds.read(lang, base=base), lang, base)
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])

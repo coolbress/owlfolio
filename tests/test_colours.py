@@ -6,16 +6,16 @@ format and every in-cell chart option.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-from pathlib import Path
+from collections.abc import Iterator
 
 import pytest
-from openpyxl import Workbook, load_workbook
+from openpyxl import Workbook
 
 from old_build import KINDS
 from owlfolio.sheet import layout, style
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Check, Hist
+from shared_builds import Builds
 
 GREEN, RED, ALERT, AMBER = "22C55E", "EF4444", "FF6B6B", "FFA028"
 #: The old rise and fall colours, and the map tiles' shades of them.
@@ -23,8 +23,8 @@ OLD = ("FF433D", "4C8DFF", "9E1F1B", "4D1513", "1747A6", "112A5C")
 
 
 @pytest.fixture(scope="module", params=KINDS)
-def wb(request: pytest.FixtureRequest, saved_korean_workbook: Callable[[str], Path]) -> Workbook:
-    return load_workbook(saved_korean_workbook(str(request.param)))
+def wb(request: pytest.FixtureRequest, builds: Builds) -> Workbook:
+    return builds.read("ko", sample=request.param == "sample")
 
 
 def used_colours(wb: Workbook) -> Iterator[tuple[str, str]]:
