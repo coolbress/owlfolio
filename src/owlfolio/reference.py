@@ -70,14 +70,22 @@ def normal_code(code: str | None) -> str | None:
 
 def currency_of(trade: Trade, base: str = "KRW") -> str | None:
     """The trade's currency: the one written, else a near-certain guess from its code
-    (`money.GUESSES`), else the base for a row with no code that is no exchange. None is
-    unknown: the sheet leaves the row out of every total (#38). Google's own currency
-    for a code is not known here; a trade relying on it names its currency instead."""
+    (`money.GUESSES`), else the base for a row with no code. None is unknown: the sheet
+    leaves the row out of every total (#38). Google's own currency for a code is not
+    known here; a trade relying on it names its currency instead.
+
+    An exchange's currency is the one bought or sold, its code (#47): three letters
+    and not the base. Its money must be the base (blank is the base); one between two
+    foreign currencies is #49's, and until then it is left out too."""
+    if trade.kind in FX_KINDS:
+        code, money = normal_code(trade.code), trade.currency
+        three = code is not None and re.fullmatch("[A-Z]{3}", code) is not None
+        return code if three and code != base and money in (None, base) else None
     if trade.currency:
         return trade.currency
     if trade.code:
         return guess(trade.code)
-    return None if trade.kind in FX_KINDS else base
+    return base
 
 
 def _spend(pool: Pool, amount: float, base_out: float, totals: Totals) -> None:
@@ -89,10 +97,10 @@ def _spend(pool: Pool, amount: float, base_out: float, totals: Totals) -> None:
 
 
 def _exchange(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> None:
-    qty, rate, fee = trade.quantity or 0, trade.amount or 0, trade.fee or 0  # still a rate
+    qty, amount, fee = trade.quantity or 0, trade.amount or 0, trade.fee or 0
     buy = trade.kind is Kind.FX_BUY
     sign = 1 if buy else -1
-    paid = qty * rate + fee if buy else qty * rate - fee  # in the base
+    paid = amount + fee if buy else amount - fee  # the money paid or received, in the base
     out.cash[cur] = out.cash.get(cur, 0) + sign * qty
     out.cash[base] = out.cash.get(base, 0) - sign * paid
     if buy:
@@ -181,8 +189,11 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
     the dates.
     """
     rows = [replace(t, code=normal_code(t.code)) for t in trades]
-    written = {t.code: t.currency for t in rows if t.code and t.currency}
-    return [replace(t, currency=written.get(t.code, t.currency)) if t.code else t for t in rows]
+    # An exchange's code is a currency and its currency the money's: neither is a stock's.
+    stock = [t.code is not None and t.kind not in FX_KINDS for t in rows]
+    written = {t.code: t.currency for t, s in zip(rows, stock, strict=True) if s and t.currency}
+    return [replace(t, currency=written.get(t.code, t.currency)) if s else t
+            for t, s in zip(rows, stock, strict=True)]  # fmt: skip
 
 
 def calculate(trades: Iterable[Trade], base: str = "KRW") -> Result:

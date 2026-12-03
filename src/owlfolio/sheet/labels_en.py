@@ -160,11 +160,12 @@ INPUT: dict[str, str] = {
     "bare_code_end": " is how to write it (KOSDAQ: for KOSDAQ codes)",
     "need_code": "Code needed",
     "need_currency": "Currency unknown: type it on one row of this code (left out until then)",
-    "fx_currency": "Type the foreign currency in Currency (left out until then)",
+    "fx_currency": "Type the currency bought or sold in Code, three letters (left out until then)",
+    "fx_base": " is not a foreign currency: type the one bought or sold in Code",
+    "fx_between": "Between two foreign currencies: not yet (#49; left out)",
     "guessed": "Currency guessed: ",
     "need_qty": "Quantity needed",
     "no_qty": "Leave the quantity empty",
-    "rate_in_amount": "Rate goes in Amount",
     "need_amount": "Amount needed",
     "short": "Not enough held",
     "retry": "Please type it again",
@@ -181,9 +182,9 @@ INPUT: dict[str, str] = {
     "manual_fx": "Only when Google has no rate",
 }
 INPUT_TRADE_HEADS: tuple[str, ...] = (
-    "Date", "Order", "Account", "ID", "Type", "Code\n(stock trades only)",
-    "Currency\n(cash in or out,\nexchange)", "Quantity\n(exchange:\nforeign amount)",
-    "Amount\n(buy, sell: total\nbefore fees;\nexchange: the rate)", "Fees and tax",
+    "Date", "Order", "Account", "ID", "Type", "Code\n(exchange:\nthe currency)",
+    "Currency\n(of the money)", "Quantity\n(exchange:\nforeign amount)",
+    "Amount\n(buy, sell: total\nbefore fees)", "Fees and tax",
     "Trade rate\n(optional)", "Note", "Name", "Price per unit\n(automatic)", "Settled\n(¤)",
     "Realized gain\n(¤)", "Check",
 )  # fmt: skip
@@ -509,8 +510,8 @@ GUIDE_START: tuple[tuple[str, str, bool], ...] = (
      "the amount in Amount.", False),
     ("2", "One row per stock you bought: type Buy, code, quantity, the total before fees. Rows "
      "are calculated by date, in any order.", False),
-    ("3", "If you changed won into dollars, pick Buy currency: the dollar amount in Quantity, "
-     "the rate in Amount.", False),
+    ("3", "If you changed won into dollars, pick Buy currency: USD in Code, the dollars in "
+     "Quantity, the won paid in Amount.", False),
     ("4", "Open the Dashboard sheet. When numbers show, you are done. Prices and rates come from "
      "Google Finance, up to 20 min late.", False),
     ("", "Once: set File > Settings > Time zone to (GMT+09:00) Seoul. Otherwise today may show as "
@@ -526,8 +527,8 @@ GUIDE_EXAMPLE_ROWS: tuple[tuple[str, ...], ...] = (
     ("Put 10,000,000 KRW in", "2026-01-05", "General", "Deposit", "", "", "", "10,000,000", ""),
     ("Bought 10 Samsung at 71,000", "2026-01-06", "General", "Buy", "KRX:005930", "", "10",
      "710,000", "150"),
-    ("Changed 1,000 USD at 1,450", "2026-01-07", "General", "Buy currency", "", "USD", "1,000",
-     "1,450", ""),
+    ("Changed 1,000 USD at 1,450", "2026-01-07", "General", "Buy currency", "USD", "KRW",
+     "1,000", "1,450,000", ""),
     ("Bought 3 Apple at 228.5 USD", "2026-01-08", "General", "Buy", "AAPL", "", "3", "685.5",
      "0.1"),
     ("Apple dividend, tax 0.12", "2026-04-15", "General", "Dividend", "AAPL", "", "",
@@ -547,9 +548,9 @@ GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
      ("Required", "Empty", "Empty", "Pre-tax amount", "Tax withheld", "Optional")),
     ((Kind.INTEREST,), ("Empty", "If foreign", "Empty", "Amount", "Tax withheld", "Optional")),
     ((Kind.FX_BUY,),
-     ("Empty", "Its currency", "Amount bought", "Rate (¤)", "Fee (¤)", "Empty")),
+     ("Its code", "¤ or empty", "Amount bought", "¤ paid", "Fee (¤)", "Empty")),
     ((Kind.FX_SELL,),
-     ("Empty", "Its currency", "Amount sold", "Rate (¤)", "Fee (¤)", "Empty")),
+     ("Its code", "¤ or empty", "Amount sold", "¤ received", "Fee (¤)", "Empty")),
     ((Kind.SPLIT,), ("Required", "Empty", "Shares added", "Empty", "Empty", "Empty")),
 )  # fmt: skip
 GUIDE_SHEETS: tuple[tuple[str, str], ...] = (

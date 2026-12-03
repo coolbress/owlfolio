@@ -14,7 +14,7 @@ import pytest
 from old_build import KINDS, built_digest, stored_digest
 from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
-from owlfolio.sheet.labels import Sheet
+from owlfolio.sheet.labels import INPUT, Sheet
 from owlfolio.sheet.layout import Check, Found, In, Set, Tx
 from owlfolio.sheet.sheets import inputs
 from shared_builds import Builds
@@ -70,6 +70,17 @@ def test_the_price_per_unit_is_a_buys_or_sales_gross_over_its_quantity() -> None
     kind, gross, qty = (layout.column(Sheet.TRADES, c, inputs.FIRST)
                         for c in (Tx.KIND, Tx.GROSS, Tx.QTY))  # fmt: skip
     assert f'IF((({kind}="buy")+({kind}="sell"))>0,IFERROR({gross}/{qty},""),"")' in formula
+
+
+def test_an_exchange_row_says_what_its_code_and_currency_must_be() -> None:
+    """#47: an exchange's code is the currency bought or sold, never the base, and its
+    money is the base; one between two foreign currencies is named as #49's."""
+    ctx = new_build()
+    inputs.build(ctx)
+    formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
+    for key in ("fx_currency", "fx_base", "fx_between"):
+        assert INPUT[key] in formula
+    assert "#49" in INPUT["fx_between"]
 
 
 def test_the_heading_formula_shows_the_heading_text() -> None:

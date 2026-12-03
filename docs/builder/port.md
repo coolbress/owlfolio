@@ -227,3 +227,15 @@ its pull request.
   check messages, and in `배당`'s footer. `사용법` says the same in its start
   steps, its field table and its examples, which show totals, inside the rows
   `old_guide_prefix.json` covers. `앱 계약` is version 4.
+- #47, an exchange's row: a Buy currency or Sell currency row holds the
+  currency bought or sold in `입력` F (종목·외화, was 종목코드), the
+  money's currency in G (the base, or empty), the foreign amount in H and
+  the won paid or received in I, where it held the rate. `거래 계산` takes
+  the row's currency from F (E), leaves its code empty (D), so no holding
+  lists a currency, and its kind empty (C) when F is not three letters, is
+  the base, or G is another foreign currency (#49); the won moved (R) is
+  the amount, and the rate (M) the amount over the quantity. `입력`'s check
+  column says which of the three it is; its headings F, G and I say the
+  new meanings. The samples' exchanges are written so, every checked value
+  unchanged. `사용법` says the same in step 3, an example row and the two
+  exchange rows of its field table. `앱 계약` is version 5.

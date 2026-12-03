@@ -24,7 +24,12 @@ from its exchange whatever the base (below).
   column; their amount goes in the amount column.
 - A buy's or a sale's amount is its executed total before fees and tax, not
   the price per share (#47); its price per unit is that amount over its
-  quantity. An exchange's amount column holds its rate.
+  quantity.
+- An exchange (Buy currency, Sell currency) holds the currency bought or
+  sold in the code column, the money's currency in the currency column (the
+  base, or empty for it), the foreign amount in quantity and the money paid
+  or received in amount (#47); its rate is the amount over the quantity. Its
+  code is no holding.
 - Trades may be written in any order. Every running value (quantity held,
   moving-average cost, foreign cash and its won cost, the "sold out" epochs)
   is calculated in date order; trades of the same date count in their row
@@ -70,8 +75,9 @@ from its exchange whatever the base (below).
   code included, has no currency until one is written on one of its rows;
   until then every row of it, cash movements, dividends and realised gains
   included, is left out of every total, its rows ask for a currency, and the
-  dashboard and the holdings view name it. An exchange row with no currency
-  written is left out the same way.
+  dashboard and the holdings view name it. An exchange row is left out the
+  same way while its code is not three letters, is the base, or its money is
+  another foreign currency (#49).
 - Target weight, manual price, name and asset class live in the ticker
   settings table, one row per code, and are looked up by code (normalised as
   above), never by row position: reordering or adding trades leaves each
