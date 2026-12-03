@@ -91,15 +91,29 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
     ws = ctx[Sheet.INPUT]
     formula = str(ws[f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
     flag = layout.column(Sheet.TRADES, Tx.AT_TODAY, inputs.FIRST)
-    note = f'"{INPUT["short"]}",IF(IFERROR(XLOOKUP(ROW('
-    assert note in formula
-    assert f'{flag},0),0)=1,"{INPUT["at_today"]}",""))' in formula
+    head, tail = formula.split(f'{flag},0),0)=1,"{INPUT["at_today"]}",""')
+    assert set(tail) == {")"}  # the last branch: every red message comes first
+    assert INPUT["short"] in head
     first = f"{Check.MESSAGE}{inputs.FIRST}"
     rules = [r for cf in ws.conditional_formatting if str(cf.sqref).startswith(first)
              for r in cf.rules]  # fmt: skip
     assert [(r.formula, r.dxf.font.color.rgb[-6:]) for r in rules] == [
         ([f'${first}="{INPUT["at_today"]}"'], style.MUTED)
     ]
+
+
+def test_a_withdrawal_or_a_sale_beyond_what_is_held_names_the_excess() -> None:
+    """#47: "480 USD more than held was sold", from the calculation's excess and currency,
+    on a Withdrawal or Sell currency row only; a buy beyond the cash held is piece 6b's."""
+    ctx = new_build()
+    inputs.build(ctx)
+    formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
+    over = layout.column(Sheet.TRADES, Tx.FX_EXCESS, inputs.FIRST)
+    assert 'IF(((kc="withdrawal")+(kc="fx_sell")>0)*(IFERROR(XLOOKUP(ROW(' in formula
+    assert f"{over},0),0)>0)>0," in formula
+    for key in ("over_withdrawn", "over_sold"):
+        assert INPUT[key] in formula
+    assert formula.index(INPUT["over_sold"]) < formula.index(INPUT["at_today"])
 
 
 def test_the_heading_formula_shows_the_heading_text() -> None:

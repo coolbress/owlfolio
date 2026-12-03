@@ -115,8 +115,14 @@ from its exchange whatever the base (below).
 - Money going out (a buy, a withdrawal, an exchange back to won) removes the
   balance's share of the won cost, and that cost moves with it: a stock bought
   costs it. Only an exchange back to won books a realised FX gain, the won
-  received less the cost that left (#47); money spent beyond what is held
-  still books its value at the average until #47 settles that case.
+  received less the cost that left (#47).
+- Money going out beyond what is held (a withdrawal or an exchange back to
+  won larger than the balance) is flagged in red on its row, and the part
+  beyond leaves at a cost equal to its value: an exchange's at its own rate,
+  any other at the average held. It books no FX gain, and the balance and its
+  won cost both go below zero, so a later deposit or exchange from won adds
+  to what is owed (#47). A buy larger than the cash held does the same for
+  now; #47 converts its shortfall from won instead.
 - What remains is valued at today's rate.
 - So the money made is: unrealised gain + realised gain + dividends and
   interest + FX gain.
@@ -148,7 +154,12 @@ from its exchange whatever the base (below).
   exponential of a sum of logarithms, so per-code running sums (SUMIFS)
   compute it. Selling everything makes the factor 0, whose logarithm does not
   exist: each time, an "epoch" counter goes up, and only buys of the same
-  epoch are summed. The foreign cash won cost uses the same method.
+  epoch are summed. The foreign cash won cost uses the same method. Money
+  spent past zero makes its factor (balance after over before) negative: the
+  logarithm takes its size, and a running count of such rows gives the sign
+  (#47). A sale past zero starts an epoch instead, at the cost of its excess.
+  No cost column reads the average held, since that would make them read
+  themselves.
 - "Earlier" in those running sums is decided by one order key per row: the
   date's serial number (any time of day dropped) times 100,000 plus the row
   number. So the date comes

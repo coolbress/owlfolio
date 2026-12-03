@@ -80,6 +80,13 @@ def test_every_list_of_codes_reads_the_trade_codes_alone(builds: Builds) -> None
     assert f'ARRAYFORMULA(IF({d}="",,' in name
 
 
+def test_no_column_takes_a_max_or_a_min_of_a_whole_column() -> None:
+    """Inside an array formula MAX and MIN take one value for the whole column, not one per
+    row: the money beyond a pool was every row's same number once (#47's review)."""
+    found = {cell: f for cell, f in _formulas().items() if re.search(r"\b(MAX|MIN)\(", f)}
+    assert found == {}
+
+
 def test_every_earlier_or_later_test_compares_the_order_key() -> None:
     """A criterion `"<"&r` or `"<="&r` decides what came first; its range is the key."""
     found = 0
