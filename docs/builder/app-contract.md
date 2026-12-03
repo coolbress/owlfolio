@@ -18,10 +18,10 @@ uv run owlfolio layout --json
   currency every total, cost and profit is in, `KRW`, `USD`, `JPY` or `EUR`,
   written when the template is built and never changed (#38). Until the rest
   of #38 lands, the command builds only `KRW`. The calculations read the base,
-  money shows its decimals (`money.DECIMALS`, display only) and the headings
-  name it, but the currency guess for a code still assumes the won, so a
-  build in another base, possible from Python alone, is not yet consistent
-  with this name.
+  money shows its decimals (`money.DECIMALS`, display only), the headings
+  name it, and a code's currency is guessed from its exchange whatever the
+  base; a build in another base is possible from Python alone until the
+  command takes one.
 - Each verdict the app reads (`owl_verdict_*`) holds a code, 1 warn, 2 note,
   3 good, or nothing when there is nothing to judge: the app reads it with
   `UNFORMATTED_VALUE`, and turns a trade type

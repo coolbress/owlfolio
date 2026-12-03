@@ -151,9 +151,10 @@ runs the trades in (date, row) order (#33), keys codes as the sheet does
 a code hold for all its rows (the bottom row on the sheet wins), counts a sale of a code
 never bought, and needs no rate for a split (#32). What remains different:
 
-- Google Finance is not consulted: a code with no currency written is won on
-  `KRX:` or `KOSDAQ:` and dollars otherwise, as for a code Google Finance does
-  not know.
+- Google Finance is not consulted: a code with no currency written takes the
+  guess (`money.GUESSES`) or, with none, is left out, as for a code Google
+  Finance does not know. Where Google knows a currency the guess lacks, the
+  sheet counts the code and the model does not.
 - A won trade with a rate written uses 1; the sheet uses the rate written.
 - A dividend of a code never bought or sold adds no position; the sheet lists
   the code with nothing held.
