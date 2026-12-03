@@ -648,9 +648,10 @@ REBALANCE_CODE_HEADS: dict[str, str] = {
     "N": "Quantity\nto buy",
 }  # fmt: skip
 
-#: "Korean stocks" while the base currency is the won; #38 renames it with the base.
+#: A stock in the base currency is "Domestic" in every base, the won's included (#47):
+#: the base currency is all the sheet knows of where a stock is listed.
 ASSET_CLASSES: dict[str, str] = {
-    "home_stocks": "Korean stocks",
+    "home_stocks": "Domestic stocks",
     "foreign_stocks": "Foreign stocks",
     "etf": "ETF",
     "bonds": "Bonds",

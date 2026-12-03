@@ -52,8 +52,9 @@ from its exchange whatever the base (below).
   date is flagged in its check column with the form to write.
 - The name and currency come from Google Finance. The asset class comes from
   the name and currency: a name containing a fund word (ETF, TRUST, KODEX
-  and the like) is an ETF; otherwise a won holding is a domestic stock and any
-  other a foreign stock.
+  and the like) is an ETF; otherwise a holding in the base currency is a
+  domestic stock (`Domestic stocks` in English, in every base) and any other a
+  foreign stock.
 - A name or asset class set in the ticker settings table overrides these. A
   currency written on a trade row overrides Google's; written on several rows
   of a code, the bottom row wins.

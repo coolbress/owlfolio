@@ -50,6 +50,20 @@ def test_a_usd_build_names_the_dollar_where_it_named_the_won(lang: str, tmp_path
     assert len([t for t in text if dollar in t]) > 20
 
 
+@pytest.mark.parametrize("base", ["KRW", "USD"])
+def test_an_english_build_calls_a_base_currency_stock_domestic(base: str, tmp_path: Path) -> None:
+    """The class of a stock in the base is `Domestic stocks` in every base (#47): the
+    drop-down offers it and the holdings' class formula writes it; no text says Korean."""
+    build_workbook(lang="en", base=base).save(tmp_path / "en.xlsx")
+    wb = load_workbook(tmp_path / "en.xlsx")
+    lists = [str(dv.formula1) for dv in wb["Input"].data_validations.dataValidation]
+    assert '"Domestic stocks,Foreign stocks,ETF,Bonds,Options,Other"' in lists
+    text = [str(c.value) for ws in wb.worksheets for row in ws.iter_rows() for c in row
+            if isinstance(c.value, str)]  # fmt: skip
+    assert any('"Domestic stocks"' in t for t in text)  # the holdings' class formula
+    assert [t for t in text + lists if "Korean stocks" in t] == []
+
+
 def test_the_trade_types_keep_their_names_in_every_base() -> None:
     with language("ko"), base_currency("USD"):
         assert KIND_NAMES[Kind.FX_BUY] == "환전(원→외화)"
