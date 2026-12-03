@@ -31,7 +31,7 @@ FX_KINDS = frozenset({Kind.FX_BUY, Kind.FX_SELL})
 
 @dataclass(frozen=True)
 class Trade:
-    """One row of the input sheet's trade table (columns A to L, less E and F).
+    """One row of the input sheet's trade table (columns A to L, less the hidden B and D).
 
     `quantity` is the foreign amount for a currency exchange; `price` is the
     exchange rate for one, and the amount for a deposit, a withdrawal, a

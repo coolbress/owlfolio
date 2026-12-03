@@ -78,27 +78,27 @@ BASE: Final = Cell(Sheet.CONTRACT, "C", 2)
 TRADE_FIRST_ROW: Final = 5  # first trade row; the trades calculation sheet uses the same rows
 TRADE_ROWS: Final = 1000  # rows styled for trades; more can be added below
 TRADE_LAST_ROW: Final = TRADE_FIRST_ROW + TRADE_ROWS - 1
-TRADE_COLS: Final = Area(Sheet.INPUT, "A", TRADE_FIRST_ROW, "J", TRADE_LAST_ROW)  # the app writes
-GOAL: Final = Cell(Sheet.INPUT, "AA", 5)  # target assets (won)
-CONTRIBUTION: Final = Cell(Sheet.INPUT, "AA", 6)  # next amount to put in (won)
-MANUAL_FX: Final = Area(Sheet.INPUT, "Z", 9, "AA", 13)  # "<CUR> 수동 환율" and its rate
+TRADE_COLS: Final = Area(Sheet.INPUT, "A", TRADE_FIRST_ROW, "L", TRADE_LAST_ROW)  # the app writes
+GOAL: Final = Cell(Sheet.INPUT, "AC", 5)  # target assets (won)
+CONTRIBUTION: Final = Cell(Sheet.INPUT, "AC", 6)  # next amount to put in (won)
+MANUAL_FX: Final = Area(Sheet.INPUT, "AB", 9, "AC", 13)  # "<CUR> 수동 환율" and its rate
 #: MANUAL_FX's rates alone, one per currency after the base in the currency list's order; the app
 #: writes them, never the labels beside them.
-MANUAL_RATES: Final = Area(Sheet.INPUT, "AA", 9, "AA", 13)
-SETTINGS_LABEL_COL: Final = "Z"  # beside GOAL, CONTRIBUTION and MANUAL_FX's rates
+MANUAL_RATES: Final = Area(Sheet.INPUT, "AC", 9, "AC", 13)
+SETTINGS_LABEL_COL: Final = "AB"  # beside GOAL, CONTRIBUTION and MANUAL_FX's rates
 #: The ticker settings table: code, name, asset class, target weight, manual price. The app
 #: writes it; every reader looks a setting up by the code in its first column.
 TICKER_ROWS: Final = 200  # one per holdings slot
 TICKER_LAST_ROW: Final = TRADE_FIRST_ROW + TICKER_ROWS - 1
-TICKER_SETTINGS: Final = Area(Sheet.INPUT, "P", TRADE_FIRST_ROW, "T", TICKER_LAST_ROW)
+TICKER_SETTINGS: Final = Area(Sheet.INPUT, "R", TRADE_FIRST_ROW, "V", TICKER_LAST_ROW)
 #: The codes found in the trades, read-only, beside the settings table.
-TICKERS_FOUND: Final = Area(Sheet.INPUT, "W", TRADE_FIRST_ROW, "X", TICKER_LAST_ROW)
+TICKERS_FOUND: Final = Area(Sheet.INPUT, "Y", TRADE_FIRST_ROW, "Z", TICKER_LAST_ROW)
 
 
 class Set:
     """The ticker settings table's columns (`TICKER_SETTINGS`), then its own check column."""
 
-    CODE, NAME, CLASS, TARGET, MANUAL, CHECK = "P", "Q", "R", "S", "T", "U"
+    CODE, NAME, CLASS, TARGET, MANUAL, CHECK = "R", "S", "T", "U", "V", "W"
 
 
 class Found:
@@ -110,16 +110,23 @@ class Found:
 class Check:
     """The input sheet's automatic check columns beside each trade."""
 
-    NAME, NET_KRW, REALIZED_KRW, MESSAGE = "K", "L", "M", "N"
+    NAME, NET_KRW, REALIZED_KRW, MESSAGE = "M", "N", "O", "P"
 
 
 class In:
-    """The input sheet's trade columns (`TRADE_COLS`); the app writes them in this order."""
+    """The input sheet's trade columns (`TRADE_COLS`); the app writes them in this order.
+
+    ORDER (#72) and ID (#70) are hidden, each between visible columns, so that a sort of
+    the rows carries them along (a hidden column at the edge is left behind, measured
+    2026-12-02); they are apart so that unhiding ORDER does not show the ID. Both stay
+    empty until their tickets fill them (#47's trade row).
+    """
 
     # fmt: off
-    DAY, ACCOUNT, KIND, CODE, CUR = "A", "B", "C", "D", "E"
-    QTY, PRICE, FEE, RATE, MEMO = "F", "G", "H", "I", "J"
+    DAY, ORDER, ACCOUNT, ID, KIND, CODE = "A", "B", "C", "D", "E", "F"
+    CUR, QTY, PRICE, FEE, RATE, MEMO = "G", "H", "I", "J", "K", "L"
     # fmt: on
+    HIDDEN = (ORDER, ID)
 
 
 def settings(col: str) -> str:

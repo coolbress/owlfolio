@@ -202,3 +202,11 @@ its pull request.
   two to six decimals (`[<1]0.00####;#,##0.00`), and the dashboard's exchange
   sentence does the same with `TEXT`. No KRW cell changes; the dollar and yen
   digests are written again.
+- #47, the trade row's two hidden columns: `입력` gains B (순서, #72) and D
+  (ID, #70), hidden and empty; every input-sheet column from the old B on
+  moves right, B to C and C onward by two (trades A:L, checks M:P, ticker
+  settings R:V and W, codes found Y:Z, settings AB:AC). Every formula that
+  reads the input sheet reads the moved column: `대시보드`, `보유종목`,
+  `리밸런싱`, `거래 계산`, `보유 계산`, `통화 계산`. `앱 계약` is version 3.
+  Moved back two columns, main's build equals this one cell for cell but for
+  the two new headings (B4, D4) and the version (A2).

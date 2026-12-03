@@ -14,6 +14,7 @@ from openpyxl import Workbook
 from owlfolio import sample
 from owlfolio.reference import calculate
 from owlfolio.sheet.digest import digest
+from owlfolio.sheet.layout import In, Set
 from owlfolio.sheet.lint import lint
 from owlfolio.trades import Kind
 from shared_builds import Builds
@@ -135,26 +136,28 @@ CASE_ROWS = {
 def test_each_case_is_on_its_input_row(built: Workbook, case: str) -> None:
     row, day, kind, code, currency, quantity = CASE_ROWS[case]
     ws = built["입력"]
-    assert [ws[f"{col}{row}"].value for col in "ACDEF"] == [day, kind, code, currency, quantity]
+    cols = (In.DAY, In.KIND, In.CODE, In.CUR, In.QTY)
+    assert [ws[f"{col}{row}"].value for col in cols] == [day, kind, code, currency, quantity]
 
 
 def test_the_rows_around_the_cases_leave_out_what_each_case_needs(built: Workbook) -> None:
     ws = built["입력"]
-    assert ws["D10"].number_format == "@"  # the bare code keeps its zeros
+    assert ws[f"{In.CODE}10"].number_format == "@"  # the bare code keeps its zeros
     # The euro code's upper row writes no currency, and the split writes no rate.
-    assert (ws["D12"].value, ws["E12"].value) == ("OWL:EUROFUND", None)
-    assert ws["I18"].value is None
+    assert (ws[f"{In.CODE}12"].value, ws[f"{In.CUR}12"].value) == ("OWL:EUROFUND", None)
+    assert ws[f"{In.RATE}18"].value is None
     assert ws["A19"].value is None  # 14 trades, rows 5 to 18
 
 
 def test_the_bare_codes_memo_says_it_is_another_holding(built: Workbook) -> None:
     """The message itself is a formula of the row, pinned in test_sheet_input.py."""
-    assert "KRX:005930 과 다른 종목" in str(built["입력"]["J10"].value)
+    assert "KRX:005930 과 다른 종목" in str(built["입력"][f"{In.MEMO}10"].value)
 
 
 def test_its_settings_price_the_invented_code(built: Workbook) -> None:
     ws = built["입력"]
-    assert [ws[f"{col}5"].value for col in "PQT"] == ["OWL:EUROFUND", "가상 유로 펀드", 105]
+    cols = (Set.CODE, Set.NAME, Set.MANUAL)
+    assert [ws[f"{col}5"].value for col in cols] == ["OWL:EUROFUND", "가상 유로 펀드", 105]
 
 
 def test_only_the_input_and_check_sheets_differ_from_the_first_sample(

@@ -21,6 +21,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from owlfolio import sample
 from owlfolio.sheet import labels, labels_en
 from owlfolio.sheet.labels import Sheet
+from owlfolio.sheet.layout import In
 from owlfolio.sheet.workbook import build_workbook
 from owlfolio.trades import Kind, Trade
 from shared_builds import Builds, own_build
@@ -326,7 +327,10 @@ def test_the_guide_names_each_sheet_and_type_as_the_workbook_does(lang: str) -> 
         visible = [labels.sheet_name(s) for s in list(Sheet)[: list(Sheet).index(Sheet.GUIDE)]]
         types = {row[3] for row in labels.GUIDE_EXAMPLE_ROWS}
         kinds = {labels.kind_name(k) for k in Kind}
-        heads = [h.split("\n")[0] for h in labels.INPUT_TRADE_HEADS]
+        # The headings a person sees: the hidden order and ID columns are not taught.
+        hidden = {ord(c) - ord("A") for c in In.HIDDEN}
+        heads = [h.split("\n")[0] for i, h in enumerate(labels.INPUT_TRADE_HEADS)
+                 if i not in hidden]  # fmt: skip
         fields = list(labels.GUIDE_FIELD_HEADS)
     assert sheets == visible
     assert types <= kinds
@@ -337,7 +341,7 @@ def test_the_english_type_column_fits_its_longest_type(builds: Builds) -> None:
     """The drop-down's arrow takes about six characters of the column (#36: `Sell
     currency` was cut off). A Korean build keeps its width; its digest says so."""
     longest = max(map(len, labels_en.KIND_NAMES.values()))
-    width = builds.book("en")["Input"].column_dimensions["C"].width
+    width = builds.book("en")["Input"].column_dimensions[In.KIND].width
     assert width >= longest + 6
 
 

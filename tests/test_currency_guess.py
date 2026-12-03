@@ -18,6 +18,7 @@ from openpyxl import Workbook
 from owlfolio.money import GUESSES, guess
 from owlfolio.reference import calculate
 from owlfolio.sheet.labels import INPUT, SHORT, Sheet, language, sheet_name
+from owlfolio.sheet.layout import Check, Found
 from owlfolio.trades import Kind, Trade
 from shared_builds import Builds
 
@@ -86,8 +87,10 @@ def test_a_row_whose_currency_is_unknown_has_no_type_in_the_calculation(built: B
 @pytest.mark.parametrize(
     ("which", "at", "table", "key"),
     [
-        (Sheet.INPUT, "N4", INPUT, "need_currency"), (Sheet.INPUT, "N4", INPUT, "fx_currency"),
-        (Sheet.INPUT, "X4", INPUT, "need_currency"), (Sheet.INPUT, "X4", INPUT, "guessed"),
+        (Sheet.INPUT, f"{Check.MESSAGE}4", INPUT, "need_currency"),
+        (Sheet.INPUT, f"{Check.MESSAGE}4", INPUT, "fx_currency"),
+        (Sheet.INPUT, f"{Found.CHECK}4", INPUT, "need_currency"),
+        (Sheet.INPUT, f"{Found.CHECK}4", INPUT, "guessed"),
         (Sheet.DASHBOARD, "B2", SHORT, "unknown"), (Sheet.HOLDINGS_VIEW, "B6", SHORT, "unknown"),
     ],
 )  # fmt: skip

@@ -32,7 +32,7 @@ CORE_CELLS = [
 #: the live rates the record script read to save them.
 WRITTEN: list[Cell | Area] = [
     layout.TRADE_COLS, layout.TICKER_SETTINGS, layout.GOAL, layout.CONTRIBUTION,
-    Area(Sheet.INPUT, "AA", 9, "AA", 13), layout.HOLDING_SAVED, layout.CURRENCY_SAVED,
+    Area(Sheet.INPUT, "AC", 9, "AC", 13), layout.HOLDING_SAVED, layout.CURRENCY_SAVED,
     layout.RECORD, layout.HOLDING_READ, layout.CURRENCY_READ,
     Area(Sheet.CURRENCIES, layout.CURRENCY_LIVE, 5, layout.CURRENCY_LIVE, 16),
 ]  # fmt: skip
@@ -114,12 +114,12 @@ def test_the_contract_sheet_is_hidden_and_holds_only_references(
     ws = wb["앱 계약" if lang == "ko" else "App contract"]
     assert ws.sheet_state == "hidden"
     version = _target(wb, "owl_contract_version")[1]
-    assert ws[version].value == CONTRACT_VERSION == 2
+    assert ws[version].value == CONTRACT_VERSION == 3
     cells = _cells(wb, lang)
     headings = {at: v for at, v in cells.items() if at[-1] == "1" and at[-2].isalpha()}
     assert set(headings.values()) == set(OWN) | {e.name for e in ENTRIES if e.app == "read"}
     rest = {at: str(v) for at, v in cells.items() if at not in headings}
-    assert rest.pop(version) == "2"
+    assert rest.pop(version) == "3"
     assert rest.pop(_target(wb, "owl_language")[1]) == lang
     assert rest.pop(_target(wb, "owl_base_currency")[1]) == "KRW"
     pattern = rf"=(?:{ONE_REF}|ARRAYFORMULA\({ONE_REF}\))"
@@ -134,7 +134,7 @@ def test_layout_json_prints_the_version_and_every_name(books: dict[str, Workbook
     )  # fmt: skip
     assert done.returncode == 0, done.stderr
     printed = json.loads(done.stdout)
-    assert printed["version"] == 2
+    assert printed["version"] == 3
     names = printed["names"]
     assert set(names) == set(_names(books["ko"]))
     assert names["owl_total_assets"]["app"] == "read"

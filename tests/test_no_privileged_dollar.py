@@ -88,7 +88,7 @@ def test_the_cards_name_the_base_where_they_named_dollars(built: Built) -> None:
 
 def test_the_contract_is_version_two_without_the_dollars_names(built: Built) -> None:
     described = contract.describe()
-    assert described["version"] == contract.CONTRACT_VERSION == 2
+    assert described["version"] == contract.CONTRACT_VERSION >= 2  # 3: #47's trade columns
     names = described["names"]
     assert isinstance(names, dict)
     assert not set(GONE_NAMES) & set(names)

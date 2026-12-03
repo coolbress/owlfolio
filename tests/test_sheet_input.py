@@ -17,12 +17,22 @@ from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import Check, Found, In, Set
 from owlfolio.sheet.sheets import inputs
+from shared_builds import Builds
 
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_input_sheet_equals_its_stored_digest(kind: str, tmp_path: Path) -> None:
     built = built_digest(inputs.build, Sheet.INPUT, kind, tmp_path)
     assert built == stored_digest(Sheet.INPUT, kind)
+
+
+def test_the_order_and_id_columns_are_hidden_empty_and_apart(builds: Builds) -> None:
+    """#47: B (order, #72) and D (ID, #70) sit between visible columns, so a sort carries
+    them, and stay empty until their tickets fill them."""
+    ws = builds.read("ko", sample=True)["입력"]
+    assert [c for c in "ABCDE" if ws.column_dimensions[c].hidden] == list(In.HIDDEN)
+    rows = range(inputs.FIRST, layout.TRADE_LAST_ROW + 1)
+    assert [f"{c}{r}" for c in In.HIDDEN for r in rows if ws[f"{c}{r}"].value is not None] == []
 
 
 #: Each automatic column beside a typed table, and the last row its formula fills.
@@ -64,7 +74,8 @@ def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
     ctx = new_build()
     inputs.build(ctx)
     formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
-    code = "TRIM($D$5:INDEX($D:$D,ROWS($D:$D)))"
+    c = In.CODE
+    code = f"TRIM(${c}$5:INDEX(${c}:${c},ROWS(${c}:${c})))"
     assert (
         '"날짜 필요",'
         f'IF(REGEXMATCH({code}&"","^[0-9]{{6}}$"),'
@@ -152,4 +163,6 @@ def test_the_choices_and_highlights_still_end_at_the_last_styled_row() -> None:
     ws = ctx[Sheet.INPUT]
     last = layout.TRADE_LAST_ROW
     ranges = {str(dv.sqref) for dv in ws.data_validations.dataValidation}
-    assert {f"A5:A{last}", f"C5:C{last}", f"E5:E{last}", f"F5:I{last}"} <= ranges
+    expected = {f"{In.DAY}5:{In.DAY}{last}", f"{In.KIND}5:{In.KIND}{last}",
+                f"{In.CUR}5:{In.CUR}{last}", f"{In.QTY}5:{In.RATE}{last}"}  # fmt: skip
+    assert expected <= ranges
