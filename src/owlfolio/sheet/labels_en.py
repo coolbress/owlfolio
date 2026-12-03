@@ -182,7 +182,7 @@ INPUT: dict[str, str] = {
     "manual_fx": "Only when Google has no rate",
 }
 INPUT_TRADE_HEADS: tuple[str, ...] = (
-    "Date", "Account", "Type", "Code\n(stock trades only)",
+    "Date", "Order", "Account", "ID", "Type", "Code\n(stock trades only)",
     "Currency\n(cash in or out,\nexchange)", "Quantity\n(exchange:\nforeign amount)",
     "Price\n(exchange: the rate;\ncash and dividends:\nthe amount)", "Fees and tax",
     "Trade rate\n(optional)", "Note", "Name", "Settled\n(¤)", "Realized gain\n(¤)", "Check",

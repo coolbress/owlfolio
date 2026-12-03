@@ -49,6 +49,14 @@ version, or reads it knowing what changed.
 
 ## What each version changed
 
+- **3** (#47, the trade row's columns):
+  - `owl_trades` has twelve columns, A to L: the date, a hidden order
+    column (#72), the account, a hidden ID column (#70), then type, code,
+    currency, quantity, price, fee, rate and memo as before. The two hidden
+    columns are empty until their tickets fill them; the app leaves them empty.
+  - The input sheet's other names keep what they hold and move two columns
+    right with it: `owl_ticker_settings` (R:V), `owl_goal` (AC5),
+    `owl_contribution` (AC6), `owl_manual_fx` (AC9:AC13).
 - **2** (#38, the dollar is no longer a second base):
   - `owl_usdkrw` and `owl_total_usd` are removed. The rate of the largest
     foreign currency held is in `owl_currencies` (its row's rate), and no

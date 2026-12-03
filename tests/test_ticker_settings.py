@@ -109,8 +109,9 @@ def test_a_settings_row_with_values_but_no_code_is_flagged() -> None:
     assert 'IF(x="",IF(nm&cl&tg&mp="",,"종목코드 필요"),' in check
 
 
-def test_the_trade_rows_have_ten_columns_and_no_name_or_class() -> None:
-    assert (layout.TRADE_COLS.first_col, layout.TRADE_COLS.last_col) == ("A", "J")
+def test_the_trade_rows_have_twelve_columns_and_no_name_or_class() -> None:
+    """Ten for #34; #47 added the hidden order and ID columns."""
+    assert (layout.TRADE_COLS.first_col, layout.TRADE_COLS.last_col) == ("A", "L")
     ctx = new_build(sample=True)
     inputs.build(ctx)
     ws = ctx[Sheet.INPUT]

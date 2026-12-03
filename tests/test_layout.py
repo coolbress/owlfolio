@@ -25,7 +25,7 @@ SCRIPT_POSITIONS = [
     (Sheet.LISTS, "F5:F14", layout.ACCOUNT_LIST),
     (Sheet.LISTS, "A5:A10", layout.CURRENCY_LIST),
     (Sheet.LISTS, "S5:V16", layout.MONTHS),
-    (Sheet.INPUT, "AA5", layout.GOAL),
+    (Sheet.INPUT, "AC5", layout.GOAL),  # AA5 until #47 added two hidden trade columns
     (Sheet.DIVIDENDS, "B4", layout.DIV_YTD),
     (Sheet.DIVIDENDS, "C4", layout.DIV_TTM),
     (Sheet.DASHBOARD, "B2", layout.WARNING),
@@ -40,10 +40,12 @@ def test_script_positions(on: Sheet, a1: str, pos: Cell | Area) -> None:
 
 
 def test_input_rows_and_columns() -> None:
-    # server.gs: IN_FIRST_ROW = 5, IN_COLS = 12 (A to L); #34 dropped name and class: 10 (A to J)
+    # server.gs: IN_FIRST_ROW = 5, IN_COLS = 12 (A to L); #34 dropped name and class: 10 (A to J);
+    # #47 added the hidden order and ID columns: 12 again (A to L, B and D hidden)
     assert layout.TRADE_COLS.on is Sheet.INPUT
     assert layout.TRADE_COLS.first_row == layout.TRADE_FIRST_ROW == 5
-    assert (layout.TRADE_COLS.first_col, layout.TRADE_COLS.cols) == ("A", 10)
+    assert (layout.TRADE_COLS.first_col, layout.TRADE_COLS.cols) == ("A", 12)
+    assert layout.In.HIDDEN == ("B", "D")
     assert layout.TRADE_LAST_ROW == 1004
 
 
@@ -93,7 +95,7 @@ def test_every_position_is_defined_once() -> None:
 def test_refs_name_the_sheet_on_both_ends() -> None:
     assert layout.TOTAL.ref() == "'환율과 목록'!$B$16"
     assert layout.KIND_LIST.ref() == "'환율과 목록'!$H$5:$H$13"
-    assert layout.MANUAL_FX.ref() == "'입력'!$Z$9:$AA$13"
+    assert layout.MANUAL_FX.ref() == "'입력'!$AB$9:$AC$13"
     assert layout.column(Sheet.TRADES, "D", 5) == (
         "'거래 계산'!$D$5:INDEX('거래 계산'!$D:$D,ROWS('거래 계산'!$D:$D))"
     )

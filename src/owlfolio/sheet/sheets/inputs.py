@@ -1,11 +1,11 @@
 """The input sheet ("입력"): the only sheet a person writes in.
 
-① trades (A:J) with an automatic check beside each row (K:N); ② the ticker
-settings table (P:T, its check in U), one row per code a person sets something
-for, and beside it the codes found in the trades (W:X), read-only; ③ settings
-(Z:AA). Picking a row's type lights up the cells it needs and dims the ones it
-does not use. The automatic columns (K:N, U, W:X) fill from their heading cell,
-so a sort of the data rows leaves their formulas in place.
+① trades (A:L, B and D hidden) with an automatic check beside each row (M:P);
+② the ticker settings table (R:V, its check in W), one row per code a person sets
+something for, and beside it the codes found in the trades (Y:Z), read-only;
+③ settings (AB:AC). Picking a row's type lights up the cells it needs and dims the
+ones it does not use. The automatic columns (M:P, W, Y:Z) fill from their heading
+cell, so a sort of the data rows leaves their formulas in place.
 """
 
 from __future__ import annotations
@@ -44,12 +44,13 @@ from ..style import ALERT, F_FX, F_KRW, F_LOCAL, F_PRICE, F_QTY, INPUT_FG, put
 FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 SLOT_LAST = layout.HOLDING_LAST_ROW
 TICKER_LAST = layout.TICKER_LAST_ROW
-WIDTHS = (13, 10, 15, 16, 9, 10, 17, 11, 11, 18, 18, 13, 12, 36, 2, 16, 18, 11, 10, 13, 18, 2,
-          16, 26, 2, 26, 14)  # fmt: skip
+WIDTHS = (13, 8, 10, 12, 15, 16, 9, 10, 17, 11, 11, 18, 18, 13, 12, 36, 2, 16, 18, 11, 10, 13,
+          18, 2, 16, 26, 2, 26, 14)  # fmt: skip
 #: Wider columns in English, so that a heading's words and a drop-down's choice
 #: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47); the
 #: heading row is taller for its four lines.
-WIDTHS_EN = {"C": 20, "E": 12, "F": 13, "G": 23, "I": 13, "R": 21, "S": 13}
+WIDTHS_EN = {In.KIND: 20, In.CUR: 12, In.QTY: 13, In.PRICE: 23, In.RATE: 13, Set.CLASS: 21,
+             Set.TARGET: 13}  # fmt: skip
 HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros.
 FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.PRICE: F_PRICE,
@@ -60,7 +61,7 @@ CHECK_FORMATS = ((Check.NAME, None), (Check.NET_KRW, F_KRW),
 
 #: The spacer column between the check and the ticker table. Its last-trade-row cell holds
 #: one value drawn in the ground's own colour, so an import keeps every styled row above it.
-ANCHOR = "O"
+ANCHOR = "Q"
 
 
 def k(kind: Kind) -> str:
@@ -333,5 +334,7 @@ def build(ctx: Build) -> None:
     style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
     if english():
         ws.row_dimensions[4].height = HEAD_HEIGHT_EN
+    for col in In.HIDDEN:  # empty until #72 and #70 fill them
+        ws.column_dimensions[col].hidden = True
     ws.freeze_panes = f"{In.DAY}{FIRST}"
     style.trim_right(ws, edge, LAST)  # rows below stay open for more trades
