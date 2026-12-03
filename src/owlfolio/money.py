@@ -34,6 +34,11 @@ def base_currency(code: str) -> Iterator[None]:
         _base.reset(token)
 
 
+def base() -> str:
+    """The base being built (`base_currency`), the won outside a build."""
+    return _base.get()
+
+
 def shown(fmt: str) -> str:
     """`fmt` with each whole amount given the decimals of the base being built.
 

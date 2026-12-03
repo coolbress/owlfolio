@@ -177,3 +177,10 @@ its pull request.
   - `환율과 목록`: A25:B25 (USD/KRW) are empty.
   - `앱 계약`: version 2. The two dollar names are gone, and every mirror after
     them moves two columns left.
+- #38, the words name the base: the headings and messages that said 원 or KRW
+  name the base (`labels.BASE_MARK`), the same words for the won. Two things
+  change in a KRW build:
+  - `통화·환전` closes the gap the dollar column left: the share moves from L to
+    J (J8:J15) and its bar widens from M:N to K:N.
+  - `사용법` C41 and B62 say 외화 (foreign currencies) where they said 달러,
+    inside the rows `old_guide_prefix.json` covers.

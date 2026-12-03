@@ -4,6 +4,10 @@ The Korean words; `labels_en` holds the English ones with the same keys, and a
 build reads the language it was asked for (`language`). The sheet modules look
 words up here instead of writing them inline, so a language changes these
 tables, not the sheets.
+
+`BASE_MARK` in a word stands for the base currency's name (#38): 원, 달러, 엔 or 유로
+in Korean, with 으로/로 and 을/를 after it chosen by its last sound, and the code in
+English. The trade types and asset classes, words a person types, keep their names.
 """
 
 from __future__ import annotations
@@ -14,8 +18,29 @@ from contextvars import ContextVar
 from enum import StrEnum
 from typing import overload
 
+from ..money import base
 from ..trades import Kind
 from . import labels_en as en
+
+BASE_MARK = "¤"
+#: Each base's Korean name; in English a base is named by its code.
+BASE_NAMES = {"KRW": "원", "USD": "달러", "JPY": "엔", "EUR": "유로"}
+
+
+def in_base[T](word: T) -> T:
+    """`word`, or each word in a row of them, with `BASE_MARK` naming the base."""
+    if isinstance(word, tuple):
+        return tuple(in_base(w) for w in word)  # type: ignore[return-value]
+    if not isinstance(word, str) or BASE_MARK not in word:
+        return word
+    if english():
+        return word.replace(BASE_MARK, base())  # type: ignore[return-value]
+    name = BASE_NAMES[base()]
+    closed = (ord(name[-1]) - 0xAC00) % 28 != 0  # the last syllable ends in a consonant
+    for after, open_ in (("으로", "로"), ("을", "를")):
+        word = word.replace(BASE_MARK + after, name + (after if closed else open_))  # type: ignore[assignment]
+    return word.replace(BASE_MARK, name)  # type: ignore[return-value]
+
 
 #: The languages a template is built in. A build names one; there is no default (#36).
 LANGS = ("ko", "en")
@@ -56,7 +81,7 @@ class Words(Mapping[str, str]):
         return translated if english() else self.korean
 
     def __getitem__(self, key: str) -> str:
-        return self.table()[key]
+        return in_base(self.table()[key])
 
     def __iter__(self) -> Iterator[str]:
         return iter(self.table())
@@ -81,7 +106,7 @@ class Heads[T](Sequence[T]):
     @overload
     def __getitem__(self, i: slice) -> tuple[T, ...]: ...
     def __getitem__(self, i: int | slice) -> T | tuple[T, ...]:
-        return self.table()[i]
+        return in_base(self.table()[i])
 
     def __len__(self) -> int:
         return len(self.table())
@@ -216,27 +241,27 @@ TRADES_CALC = Words("TRADES_CALC", {
 TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "A": "날짜", "B": "계좌", "C": "구분", "D": "종목코드", "E": "통화\n(입력)", "F": "수량",
     "G": "단가", "H": "수수료·세금", "I": "거래 환율\n(입력)", "J": "메모", "K": "종목명",
-    "L": "통화", "M": "적용 환율", "N": "거래금액", "O": "정산금액", "P": "정산금액\n(원)",
-    "Q": "현금 변동", "R": "원화 현금 변동\n(환전)", "S": "실현손익", "T": "실현손익\n(원)",
-    "U": "배당·이자\n(원)", "V": "실현 환차익\n(원)", "W": "밖에서 오간 돈\n(원)",
-    "X": "보유수량\n(거래 뒤)", "Y": "원가\n(거래 뒤)", "Z": "원가\n(원, 거래 뒤)", "AA": "월",
+    "L": "통화", "M": "적용 환율", "N": "거래금액", "O": "정산금액", "P": "정산금액\n(¤)",
+    "Q": "현금 변동", "R": "¤화 현금 변동\n(환전)", "S": "실현손익", "T": "실현손익\n(¤)",
+    "U": "배당·이자\n(¤)", "V": "실현 환차익\n(¤)", "W": "밖에서 오간 돈\n(¤)",
+    "X": "보유수량\n(거래 뒤)", "Y": "원가\n(거래 뒤)", "Z": "원가\n(¤, 거래 뒤)", "AA": "월",
     "AB": "계산 순서\n(날짜, 줄)", "AC": "외화 잔고\n(거래 전)", "AD": "외화 잔고\n(거래 뒤)",
-    "AE": "외화 원가\n(원, 거래 뒤)", "AM": "뗀 세금\n(원)", "AN": "월 (숫자)",
+    "AE": "외화 원가\n(¤, 거래 뒤)", "AM": "뗀 세금\n(¤)", "AN": "월 (숫자)",
     "AO": "수익률용\n날짜", "AQ": "연도",
     "AR": "얹는 외화 원가", "AS": "외화 비율 로그", "AT": "외화 다 씀", "AU": "외화 로그 누적",
-    "AV": "외화 회차", "AW": "외화 가중 원가", "AX": "외화 원가\n(원, 거래 전)", "AY": "수량 변화",
+    "AV": "외화 회차", "AW": "외화 가중 원가", "AX": "외화 원가\n(¤, 거래 전)", "AY": "수량 변화",
     "AZ": "보유수량\n(거래 전)", "BA": "남는 비율", "BB": "비율 로그", "BC": "전부 팖",
-    "BD": "로그 누적", "BE": "회차", "BF": "가중 원가", "BG": "가중 원가\n(원)",
-    "BH": "원가\n(거래 전)", "BI": "원가\n(원, 거래 전)", "BJ": "원가 변화",
-    "BK": "원가 변화\n(원)", "BL": "외화 원가 변화\n(원)",
+    "BD": "로그 누적", "BE": "회차", "BF": "가중 원가", "BG": "가중 원가\n(¤)",
+    "BH": "원가\n(거래 전)", "BI": "원가\n(¤, 거래 전)", "BJ": "원가 변화",
+    "BK": "원가 변화\n(¤)", "BL": "외화 원가 변화\n(¤)",
 })  # fmt: skip
 HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",
     "F": "보유수량", "G": "평균단가", "H": "현재가", "I": "오늘 등락", "J": "52주 위치",
     "K": "매입원가", "L": "평가금액", "M": "평가손익", "N": "수익률", "O": "환율",
-    "P": "매입원가\n(원)", "Q": "평가금액\n(원)", "R": "평가손익\n(원)", "S": "수익률\n(원)",
-    "U": "비중", "W": "오늘 변동\n(원)", "X": "실현손익\n(원)",
-    "Y": "배당\n(원)", "Z": "총손익\n(원)", "AB": "평가금액\n순위", "AC": "52주 저가",
+    "P": "매입원가\n(¤)", "Q": "평가금액\n(¤)", "R": "평가손익\n(¤)", "S": "수익률\n(¤)",
+    "U": "비중", "W": "오늘 변동\n(¤)", "X": "실현손익\n(¤)",
+    "Y": "배당\n(¤)", "Z": "총손익\n(¤)", "AB": "평가금액\n순위", "AC": "52주 저가",
     "AD": "52주 고가", "AE": "시세 코드", "AF": "실시간 시세", "AG": "저장된 시세\n(스크립트)",
     "AH": "저장한 날\n(스크립트)", "AI": "저장 종목코드\n(스크립트)", "AJ": "저장 시세\n사용 중",
     "AL": "최근 12개월\n배당", "AM": "배당 순위", "AN": "총손익 순위", "AO": "보유 순번",
@@ -253,9 +278,9 @@ CURRENCY_CALC = Words("CURRENCY_CALC", {
     "top_foreign": "가장 큰 외화",
 })  # fmt: skip
 CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
-    "A": "통화", "B": "주식", "C": "현금", "D": "합계", "E": "환율 (원)", "F": "원화 평가",
-    "H": "비중", "J": "현금\n환평가손익", "L": "원화 자산", "M": "외화 자산",
-    "N": "산 외화", "O": "쓴 원화", "P": "평균 산 환율", "Q": "판 외화", "R": "받은 원화",
+    "A": "통화", "B": "주식", "C": "현금", "D": "합계", "E": "환율 (¤)", "F": "¤화 평가",
+    "H": "비중", "J": "현금\n환평가손익", "L": "¤화 자산", "M": "외화 자산",
+    "N": "산 외화", "O": "쓴 ¤화", "P": "평균 산 환율", "Q": "판 외화", "R": "받은 ¤화",
     "S": "평균 판 환율", "T": "실현 환차익", "U": "지금 환율", "V": "지금이\n산 환율보다",
     "W": "실시간 환율", "X": "저장된 환율\n(스크립트)", "Y": "저장 통화\n(스크립트)",
 })  # fmt: skip
@@ -292,14 +317,14 @@ INPUT = Words("INPUT", {
     "not_traded": "거래에 없는 종목코드",
     "twice": "같은 종목코드가 두 번",
     "settings": "③ 설정 (원할 때만)",
-    "goal": "목표 자산 (원)",
-    "contribution": "이번에 넣을 금액 (원)",
+    "goal": "목표 자산 (¤)",
+    "contribution": "이번에 넣을 금액 (¤)",
     "manual_fx": "구글 환율이 안 나올 때만",
 })  # fmt: skip
 INPUT_TRADE_HEADS = Heads("INPUT_TRADE_HEADS", (
     "날짜", "계좌", "구분", "종목코드\n(주식 거래만)", "통화\n(입출금·환전)",
     "수량\n(환전은 외화 금액)", "단가\n(환전은 환율,\n입출금·배당은 금액)", "수수료·세금",
-    "거래 환율\n(선택)", "메모", "종목명", "정산금액\n(원)", "실현손익\n(원)", "확인",
+    "거래 환율\n(선택)", "메모", "종목명", "정산금액\n(¤)", "실현손익\n(¤)", "확인",
 ))  # fmt: skip
 INPUT_TICKER_HEADS = Heads("INPUT_TICKER_HEADS", (
     "종목코드", "종목명\n(바꿀 때만)", "자산군\n(바꿀 때만)", "목표 비중\n(선택)",
@@ -328,7 +353,7 @@ class Order(StrEnum):
 ORDER_NAMES = Words("ORDER_NAMES", {Order.NEWEST.value: "최신순", Order.OLDEST.value: "오래된순"})
 HISTORY_HEADS = Heads("HISTORY_HEADS", (
     "날짜", "계좌", "구분", "종목코드", "종목명", "수량", "단가", "수수료·세금",
-    "정산금액\n(원)", "실현손익\n(원)", "메모", "입력\n행",
+    "정산금액\n(¤)", "실현손익\n(¤)", "메모", "입력\n행",
 ))  # fmt: skip
 
 
@@ -341,7 +366,7 @@ DASHBOARD = Words("DASHBOARD", {
     "saved": "실시간 시세 대신 저장해 둔 시세를 쓰는 종목이 ",
     "saved_end": "개 있습니다.",
     "market": "시장, 최근 3개월",
-    "total": "총자산 (원)",
+    "total": "총자산 (¤)",
     "base_is": "기준 통화 ",
     "net_in": "넣은 돈",
     "net_in_cash": "입금 - 출금",
@@ -379,17 +404,17 @@ DASHBOARD = Words("DASHBOARD", {
     "cash_untracked": "입금이나 환전을 적지 않아 주식만 보고 있습니다.",
     "cash_negative": "현금이 음수입니다. 입금이나 환전 기록이 빠졌는지 확인하세요.",
     "cash_is": "현금은 ",
-    "cash_share": "원으로 총자산의 ",
+    "cash_share": "¤으로 총자산의 ",
     "fx": "환율",
     "fx_share": "외화 자산은 총자산의 ",
     "fx_bought": " 평균 ",
-    "fx_now": "원에 샀고 지금은 ",
+    "fx_now": "¤에 샀고 지금은 ",
     "fx_end": ").  → 통화·환전 시트",
-    "fx_open": "원입니다 (",
+    "fx_open": "¤입니다 (",
     "div": "배당",
     "div_year": "올해 배당·이자로 ",
-    "div_12": "원, 최근 12개월 ",
-    "div_end": "원을 받았습니다.  → 배당 시트",
+    "div_12": "¤, 최근 12개월 ",
+    "div_end": "¤을 받았습니다.  → 배당 시트",
     "drawdown": "낙폭",
     "dd_wait": "자산 기록이 쌓이면 고점 대비 얼마나 내려와 있는지 알려 줍니다 "
     "(사용법 시트의 자동 기록).",
@@ -416,7 +441,7 @@ DASHBOARD = Words("DASHBOARD", {
 #: The dividends sheet's own words.
 DIVIDENDS = Words("DIVIDENDS", {
     "bar": "DIVIDEND  배당·이자",
-    "bar_right": "세금 뺀 금액, 원화 환산  ",
+    "bar_right": "세금 뺀 금액, ¤화 환산  ",
     "ytd": "올해 받은 돈",
     "ytd_sub": "1월 1일부터 오늘까지",
     "ttm": "최근 12개월",
@@ -425,7 +450,7 @@ DIVIDENDS = Words("DIVIDENDS", {
     "monthly_sub": "최근 12개월 ÷ 12",
     "vs_last": "작년 같은 기간 대비",
     "last_year": "작년 ",
-    "won": "원",
+    "won": "¤",
     "yield": "배당수익률",
     "yield_sub": "12개월 ÷ 평가금액",
     "yield_cost": "원가 대비 배당률",
@@ -479,7 +504,7 @@ PERFORMANCE = Words("PERFORMANCE", {
     "parts": "번 돈은 어디서 왔나",
     "charts": "자산 기록 그림  ·  기록이 2줄 이상 쌓이면 표시",
     "item": "항목",
-    "amount": "금액 (원)",
+    "amount": "금액 (¤)",
     "share": "비중",
     "loss": "손실",
     "gain": "이익",
@@ -490,15 +515,15 @@ PERFORMANCE = Words("PERFORMANCE", {
     "sum": "합계",
     "total_chart": "총자산",
     "drawdown_chart": "낙폭 (고점에서 얼마나 내려왔나)",
-    "by_year": "연도별  ·  거래에서 계산 (원)",
+    "by_year": "연도별  ·  거래에서 계산 (¤)",
     "year": "연도",
     "all_time": "전체 기간",
-    "by_account": "계좌별  ·  거래에 적은 계좌가 자동으로 올라옵니다 (원)",
+    "by_account": "계좌별  ·  거래에 적은 계좌가 자동으로 올라옵니다 (¤)",
     "account": "계좌",
     "best": "많이 번 종목  ·  평가 + 실현 + 배당",
     "worst": "덜 번 종목, 잃은 종목",
     "code": "종목",
-    "total_pl": "총손익 (원)",
+    "total_pl": "총손익 (¤)",
     "record": "자산 기록  ·  하루 한 줄. 사용법 시트의 자동 기록을 켜면 알아서 쌓입니다",
 })  # fmt: skip
 #: The by-year and by-account tables' columns: net deposits, buys, sells, realised, income, FX.
@@ -507,7 +532,7 @@ PERFORMANCE_FLOWS = Heads("PERFORMANCE_FLOWS", (
 ))  # fmt: skip
 #: The asset record's headings, by column.
 PERFORMANCE_RECORD_HEADS = Words("PERFORMANCE_RECORD_HEADS", {
-    "B": "날짜", "C": "총자산 (원)", "D": "넣은 돈 (원)", "E": "번 돈 (원)", "F": "기간 수익률",
+    "B": "날짜", "C": "총자산 (¤)", "D": "넣은 돈 (¤)", "E": "번 돈 (¤)", "F": "기간 수익률",
     "G": "누적 지수", "H": "지수 고점", "I": "낙폭", "J:N": "메모",
 })  # fmt: skip
 
@@ -544,16 +569,16 @@ HOLDINGS_VIEW = Words("HOLDINGS_VIEW", {
     "held": "지금 들고 있는 종목",
     "helper": "계산 줄",
     "held_note": "{n}종목까지 보여 줍니다. 평균단가와 현재가는 그 종목의 통화 기준, 평가금액과 "
-    "손익은 원화 기준(환율 변동 포함)입니다.",
+    "손익은 ¤화 기준(환율 변동 포함)입니다.",
     "closed": "다 판 종목  ·  지금은 없지만 거래가 있었던 종목",
 })  # fmt: skip
 HOLDINGS_VIEW_HEADS = Words("HOLDINGS_VIEW_HEADS", {
     "B": "종목", "C": "자산군 · 통화", "D": "수량", "E": "평균단가", "F": "현재가",
-    "G": "오늘", "H": "52주 위치\n(저점 ← → 고점)", "I": "평가금액 (원)", "J": "비중",
-    "K": "평가손익 (원)", "L": "수익률", "M": "손익", "N": "최근 3개월",
+    "G": "오늘", "H": "52주 위치\n(저점 ← → 고점)", "I": "평가금액 (¤)", "J": "비중",
+    "K": "평가손익 (¤)", "L": "수익률", "M": "손익", "N": "최근 3개월",
 })  # fmt: skip
 HOLDINGS_VIEW_CLOSED_HEADS = Words("HOLDINGS_VIEW_CLOSED_HEADS", {
-    "B": "종목", "C:D": "실현손익 (원)", "E:F": "받은 배당 (원)", "G:H": "합계 (원)", "I:N": "",
+    "B": "종목", "C:D": "실현손익 (¤)", "E:F": "받은 배당 (¤)", "G:H": "합계 (¤)", "I:N": "",
 })  # fmt: skip
 
 
@@ -561,13 +586,13 @@ HOLDINGS_VIEW_CLOSED_HEADS = Words("HOLDINGS_VIEW_CLOSED_HEADS", {
 CURRENCY_VIEW = Words("CURRENCY_VIEW", {
     "bar": "CURRENCY  통화와 환전",
     "bar_right": "통화마다 기준 통화로 바꿔 봅니다  ",
-    "total": "총자산 (원)",
+    "total": "총자산 (¤)",
     "total_sub": "주식 + 현금",
     "base": "기준 통화",
     "base_sub": "양식을 만들 때 정했습니다",
-    "krw": "원화 자산",
+    "krw": "¤화 자산",
     "foreign": "외화 자산",
-    "won": "원",
+    "won": "¤",
     "rate_now": "지금 환율",
     "rate_sub": "구글 금융 환율",
     "avg": "평균 환전 환율",
@@ -580,22 +605,22 @@ CURRENCY_VIEW = Words("CURRENCY_VIEW", {
     "by_currency": "통화별 자산  ·  주식 + 현금",
     "sum": "합계",
     "exchanges": "환전 성적  ·  외화를 얼마에 사서 얼마에 팔았나",
-    "exchanges_note": "실현 환차익은 외화를 쓰거나(주식 매수) 원화로 되팔 때 그때까지의 평균 "
+    "exchanges_note": "실현 환차익은 외화를 쓰거나(주식 매수) ¤화로 되팔 때 그때까지의 평균 "
     "원가와 견주어 잡습니다. 현금 평가손익은 남은 외화 현금을 오늘 환율로 본 것입니다.",
     "trend": "환율 흐름  ·  최근 3개월",
 })  # fmt: skip
 CURRENCY_VIEW_HEADS = Words("CURRENCY_VIEW_HEADS", {
-    "B": "통화", "C:D": "주식 (그 통화)", "E:F": "현금 (그 통화)", "G": "환율 (원)",
-    "H:I": "원화 평가", "J:K": "", "L": "비중", "M:N": "",
+    "B": "통화", "C:D": "주식 (그 통화)", "E:F": "현금 (그 통화)", "G": "환율 (¤)",
+    "H:I": "¤화 평가", "J": "비중", "K:N": "",
 })  # fmt: skip
 CURRENCY_VIEW_FX_HEADS = Words("CURRENCY_VIEW_FX_HEADS", {
-    "B": "통화", "C": "산 외화", "D": "쓴 원화", "E": "평균\n산 환율", "F": "판 외화",
-    "G": "받은 원화", "H": "평균\n판 환율", "I": "지금 환율",
-    "J": "지금 환율이\n산 환율보다", "K": "실현 환차익\n(원)", "L": "남은 외화\n현금",
-    "M": "현금\n평가손익 (원)", "N": "",
+    "B": "통화", "C": "산 외화", "D": "쓴 ¤화", "E": "평균\n산 환율", "F": "판 외화",
+    "G": "받은 ¤화", "H": "평균\n판 환율", "I": "지금 환율",
+    "J": "지금 환율이\n산 환율보다", "K": "실현 환차익\n(¤)", "L": "남은 외화\n현금",
+    "M": "현금\n평가손익 (¤)", "N": "",
 })  # fmt: skip
 CURRENCY_VIEW_TREND_HEADS = Words("CURRENCY_VIEW_TREND_HEADS", {
-    "B": "통화", "C": "지금 (원)", "D": "3개월 전보다", "E:N": "흐름",
+    "B": "통화", "C": "지금 (¤)", "D": "3개월 전보다", "E:N": "흐름",
 })  # fmt: skip
 
 
@@ -610,16 +635,16 @@ CHECK = Words("CHECK", {
     "all_match": "모두 일치 ({n}개)",
     "some_differ": "다른 항목 ",
     "count": "개",
-    "net_in": "넣은 돈 (원)",
-    "realized": "실현손익 합계 (원)",
-    "income": "배당·이자 합계 (원)",
-    "tax": "뗀 세금 합계 (원)",
-    "fx_gain": "실현 환차익 합계 (원)",
+    "net_in": "넣은 돈 (¤)",
+    "realized": "실현손익 합계 (¤)",
+    "income": "배당·이자 합계 (¤)",
+    "tax": "뗀 세금 합계 (¤)",
+    "fx_gain": "실현 환차익 합계 (¤)",
     "cash": "현금 {cur}",
-    "fx_cost": "외화 현금 원가 {cur} (원)",
+    "fx_cost": "외화 현금 원가 {cur} (¤)",
     "qty": "{code} 수량",
     "cost": "{code} 원가",
-    "cost_krw": "{code} 원가 (원)",
+    "cost_krw": "{code} 원가 (¤)",
 })  # fmt: skip
 CHECK_HEADS = Heads("CHECK_HEADS", ("항목", "따로 계산한 값", "시트의 값", "판정"))
 
@@ -690,9 +715,9 @@ GUIDE_FIELD_ROWS = Heads[tuple[tuple[Kind, ...], tuple[str, ...]]]("GUIDE_FIELD_
     ((Kind.DIVIDEND,), ("적음", "비움", "비움", "받은 금액 (세전)", "뗀 세금", "선택")),
     ((Kind.INTEREST,), ("비움", "외화일 때만", "비움", "받은 금액", "뗀 세금", "선택")),
     ((Kind.FX_BUY,),
-     ("비움", "산 외화", "산 외화 금액", "환율 (원)", "환전 수수료 (원)", "비움")),
+     ("비움", "산 외화", "산 외화 금액", "환율 (¤)", "환전 수수료 (¤)", "비움")),
     ((Kind.FX_SELL,),
-     ("비움", "판 외화", "판 외화 금액", "환율 (원)", "환전 수수료 (원)", "비움")),
+     ("비움", "판 외화", "판 외화 금액", "환율 (¤)", "환전 수수료 (¤)", "비움")),
     ((Kind.SPLIT,), ("적음", "비움", "늘어난 주식 수", "비움", "비움", "비움")),
 ))  # fmt: skip
 GUIDE_SHEETS = Heads[tuple[str, str]](
@@ -710,7 +735,7 @@ GUIDE_SHEETS = Heads[tuple[str, str]](
             "적고 고치는 곳은 입력 시트).",
         ),
         ("보유종목", "무엇을 얼마나 들고 있고, 종목마다 얼마나 벌고 있나?"),
-        ("통화·환전", "원화 자산과 달러 자산은 각각 얼마인가? 환전은 잘했나?"),
+        ("통화·환전", "¤화 자산과 외화 자산은 각각 얼마인가? 환전은 잘했나?"),
         ("배당", "배당을 한 해에 얼마 받고, 어느 종목이 몇 월에 주나?"),
         ("리밸런싱", "목표 비중에 맞추려면 무엇을 얼마나 사고팔아야 하나?"),
         ("성과", "번 돈은 어디서 왔고, 시장보다 잘했나? 해마다 어땠나?"),
@@ -742,11 +767,11 @@ GUIDE_HOW = Heads[tuple[str, str]]("GUIDE_HOW", (
     ("평균단가", "이동평균법이고 종목코드별로 계산합니다 (계좌를 나누지 않습니다). 매수 수수료는 "
      "원가에 더합니다."),
     ("실현손익", "판 금액에서 수수료·세금과 평균 원가를 뺀 값입니다."),
-    ("원화와 달러", "평균단가와 현재가는 그 종목의 통화로, 평가금액과 손익은 원화로 (환율 변동 "
+    ("¤화와 외화","평균단가와 현재가는 그 종목의 통화로, 평가금액과 손익은 ¤화로 (환율 변동 "
      "포함) 보여 줍니다."),
     ("거래 환율", "비우면 그때 들고 있던 외화의 평균 환전 환율을 씁니다. 환전 기록이 없을 때만 "
      "오늘 환율을 씁니다."),
-    ("환차익", "외화를 쓰거나 원화로 되팔 때 평균 원가와 견주어 잡고, 남은 외화 현금은 오늘 "
+    ("환차익", "외화를 쓰거나 ¤화로 되팔 때 평균 원가와 견주어 잡고, 남은 외화 현금은 오늘 "
      "환율로 평가합니다."),
     ("현금", "입금이나 환전이 한 줄이라도 있으면 현금까지 계산하고, 없으면 주식만 봅니다."),
     ("색", "오르면 초록, 내리면 빨강입니다. 파란 글씨 칸은 입력 시트에만 있습니다."),
@@ -794,7 +819,7 @@ REBALANCE_CLASS_HEADS = Words("REBALANCE_CLASS_HEADS", {
     "J:M": "목표", "N": "판단",
 })  # fmt: skip
 REBALANCE_CODE_HEADS = Words("REBALANCE_CODE_HEADS", {
-    "B": "종목", "C": "자산군", "D": "평가금액\n(원)", "E": "지금 비중",
+    "B": "종목", "C": "자산군", "D": "평가금액\n(¤)", "E": "지금 비중",
     "F": "목표 비중", "G": "지금", "H": "목표", "I": "차이", "J": "판단",
     "K": "팔고 사서\n조정 금액", "L": "조정 수량", "M": "새 돈으로\n살 금액",
     "N": "살 수량",
@@ -819,8 +844,8 @@ LISTS = Words("LISTS", {
     "h_realized": "실현손익",
     "h_income": "배당·이자",
     "track_cash": "현금까지 계산",
-    "total": "총자산 (원)",
-    "net_in": "넣은 돈 (순입금, 원)",
+    "total": "총자산 (¤)",
+    "net_in": "넣은 돈 (순입금, ¤)",
     "xirr": "연환산 수익률 (XIRR)",
     "sp500": "같은 기간 S&P 500",
     "kospi": "같은 기간 KOSPI",
