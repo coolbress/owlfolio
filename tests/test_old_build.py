@@ -9,7 +9,7 @@ from old_build import STORED, built_digest, stored_digest
 from owlfolio.sheet.context import Build
 from owlfolio.sheet.labels import Sheet, sheet_name
 
-HIDDEN = {Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS}
+HIDDEN = {Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS, Sheet.CONTRACT}
 
 
 def expected_sheets(*, sample: bool) -> list[str]:

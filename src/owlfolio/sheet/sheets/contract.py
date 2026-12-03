@@ -1,0 +1,159 @@
+"""The hidden contract sheet: what the phone app reads and writes, by name (#37).
+
+Each value or block the app reads is mirrored here, in a fixed place, by a plain
+reference to its sheet, and named; each range the app writes is named where it
+is. The names are English and the same in every build, so the app depends on
+neither a sheet's name, its language nor a cell address. A version number and
+the build's language sit in named cells of their own. When the version goes up:
+docs/builder/app-contract.md.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Final, Literal
+
+from openpyxl.utils import get_column_letter
+from openpyxl.workbook.defined_name import DefinedName
+
+from .. import layout
+from ..context import Build
+from ..labels import Sheet, english
+from ..layout import Area, Cell
+
+CONTRACT_VERSION: Final = 1
+VERSION_NAME, LANGUAGE_NAME = "owl_contract_version", "owl_language"
+
+
+@dataclass(frozen=True)
+class Entry:
+    """One name: the cell or block it stands for, whether the app reads or writes it, and
+    what it holds."""
+
+    name: str
+    source: Cell | Area
+    app: Literal["read", "write"]
+    about: str
+
+    @property
+    def shape(self) -> tuple[int, int]:
+        """Rows and columns."""
+        return (1, 1) if isinstance(self.source, Cell) else (self.source.rows, self.source.cols)
+
+
+def _verdict(i: int, key: str) -> Entry:
+    codes = layout.SIGNAL_CODES
+    return Entry(f"owl_verdict_{key}", Cell(codes.on, codes.first_col, codes.first_row + i),
+                 "read", f"the dashboard's {key} verdict: 1 warn, 2 note, 3 good; "
+                 "empty when there is nothing to judge")  # fmt: skip
+
+
+# fmt: off
+ENTRIES: Final[tuple[Entry, ...]] = (
+    Entry("owl_total_assets", layout.TOTAL, "read", "total assets in won"),
+    Entry("owl_net_deposits", layout.NET_IN, "read", "money put in less money taken out, in won"),
+    Entry("owl_track_cash", layout.TRACK_CASH, "read",
+          '"yes" when the trades track cash (a deposit or a won-to-foreign exchange), else "no"'),
+    Entry("owl_xirr", layout.XIRR, "read", "money-weighted yearly return; empty without trades"),
+    Entry("owl_sp500", layout.SP500, "read", "the S&P 500's change since the first trade day"),
+    Entry("owl_kospi", layout.KOSPI, "read", "the KOSPI's change since the first trade day"),
+    Entry("owl_from_peak", layout.FROM_PEAK, "read",
+          "the last recorded total's fall from its peak; empty before a record"),
+    Entry("owl_first_day", layout.FIRST_DAY, "read", "the first trade's day; empty without trades"),
+    Entry("owl_twr", layout.TWR, "read", "time-weighted return over the asset record"),
+    Entry("owl_max_drawdown", layout.MAX_DRAWDOWN, "read", "the asset record's largest fall"),
+    Entry("owl_usdkrw", layout.USDKRW, "read", "won per US dollar, manual rate first"),
+    Entry("owl_total_usd", layout.TOTAL_USD, "read", "total assets in US dollars"),
+    Entry("owl_div_ytd", layout.DIV_YTD, "read", "dividends and interest this year, in won"),
+    Entry("owl_div_ttm", layout.DIV_TTM, "read", "dividends and interest, last 12 months, in won"),
+    Entry("owl_warning", layout.WARNING, "read", "the dashboard's warning line; empty when none"),
+    Entry("owl_signals", layout.SIGNALS, "read",
+          "six rows: the verdict's label, its code (1 warn, 2 note, 3 good), its sentence"),
+    *(_verdict(i, key) for i, key in enumerate(layout.SIGNAL_KEYS)),
+    Entry("owl_parts", layout.PARTS, "read",
+          "four rows: where the gain came from (label, then its won amount in the third column)"),
+    Entry("owl_holdings", layout.HOLDING_READ, "read",
+          "the holdings calculation, one code per row, columns A to AL of that sheet"),
+    Entry("owl_currencies", layout.CURRENCY_READ, "read",
+          "one currency per row: code, stock, cash, sum, rate, won, dollars, share"),
+    Entry("owl_currency_live", layout.LIVE_RATES, "read",
+          "each currency row's live rate, beside owl_currencies' rows"),
+    Entry("owl_months", layout.MONTHS, "read",
+          "the last 12 months: month, money put in, realised gain, income"),
+    Entry("owl_kinds", layout.KIND_LIST, "read", "the trade types, in the build's language"),
+    Entry("owl_accounts", layout.ACCOUNT_LIST, "read", "the accounts the entry form offers"),
+    Entry("owl_currency_list", layout.CURRENCY_LIST, "read", "the currencies the form offers"),
+    Entry("owl_trades", layout.TRADE_COLS, "write",
+          "the trade rows: day, account, type, code, currency, quantity, price, fee, rate, memo"),
+    Entry("owl_ticker_settings", layout.TICKER_SETTINGS, "write",
+          "one code per row: code, name, asset class, target weight, manual price"),
+    Entry("owl_goal", layout.GOAL, "write", "the target assets, in won"),
+    Entry("owl_contribution", layout.CONTRIBUTION, "write", "the next amount to put in, in won"),
+    Entry("owl_manual_fx", layout.MANUAL_RATES, "write",
+          "a manual rate per currency after KRW, in owl_currency_list's order; empty: live"),
+    Entry("owl_saved_prices", layout.HOLDING_SAVED, "write",
+          "beside each holdings row: the saved price, the day saved, the code"),
+    Entry("owl_saved_rates", layout.CURRENCY_SAVED, "write",
+          "beside each currency row: the saved rate, the currency"),
+    Entry("owl_asset_record", layout.RECORD, "write",
+          "one day per row: day, total assets, net deposits"),
+)
+# fmt: on
+
+#: The names of the contract sheet's own two cells, and what they hold.
+OWN: Final = {
+    VERSION_NAME: "the contract's version; it goes up when a name is removed or changes meaning",
+    LANGUAGE_NAME: 'the language the template was built in: "ko" or "en"',
+}
+
+
+def describe() -> dict[str, object]:
+    """What `owlfolio layout --json` prints: the version, and each name's description,
+    whether the app reads or writes it, and its rows and columns."""
+    names = {name: {"about": about, "app": "read", "rows": 1, "cols": 1}
+             for name, about in OWN.items()}  # fmt: skip
+    for e in ENTRIES:
+        rows, cols = e.shape
+        names[e.name] = {"about": e.about, "app": e.app, "rows": rows, "cols": cols}
+    return {"version": CONTRACT_VERSION, "names": names}
+
+
+def places() -> dict[str, Area]:
+    """Where each name sits on the contract sheet: its own cells, then each read's mirror,
+    left to right from row 2, under its name in row 1."""
+    out, col = {}, 1
+    for name in OWN:
+        out[name] = Area(Sheet.CONTRACT, get_column_letter(col), 2, get_column_letter(col), 2)
+        col += 1
+    for e in (e for e in ENTRIES if e.app == "read"):
+        rows, cols = e.shape
+        first, last = get_column_letter(col), get_column_letter(col + cols - 1)
+        out[e.name] = Area(Sheet.CONTRACT, first, 2, last, 1 + rows)
+        col += cols
+    return out
+
+
+def _ref(area: Area) -> str:
+    """The reference a name holds: one cell as a cell, a block as a block."""
+    if area.rows == area.cols == 1:
+        return Cell(area.on, area.first_col, area.first_row).ref()
+    return area.ref()
+
+
+def build(ctx: Build) -> None:
+    ws, at = ctx[Sheet.CONTRACT], places()
+    cells: dict[str, int | str] = {
+        VERSION_NAME: CONTRACT_VERSION,
+        LANGUAGE_NAME: "en" if english() else "ko",
+    }
+    for e in ENTRIES:
+        if e.app == "read":
+            src = e.source.ref()
+            cells[e.name] = f"={src}" if e.shape == (1, 1) else f"=ARRAYFORMULA({src})"
+        else:
+            ctx.wb.defined_names[e.name] = DefinedName(e.name, attr_text=e.source.ref())
+    for name, value in cells.items():
+        area = at[name]
+        ws[f"{area.first_col}1"] = name
+        ws[f"{area.first_col}{area.first_row}"] = value
+        ctx.wb.defined_names[name] = DefinedName(name, attr_text=_ref(area))

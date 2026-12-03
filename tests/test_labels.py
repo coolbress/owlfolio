@@ -19,7 +19,7 @@ def test_every_sheet_and_kind_has_one_distinct_name() -> None:
 def test_sheet_order_is_the_workbook_order() -> None:
     assert [labels.sheet_name(s) for s in Sheet] == [
         "대시보드", "입력", "거래 내역", "보유종목", "통화·환전", "배당", "리밸런싱", "성과",
-        "사용법", "검증", "거래 계산", "보유 계산", "통화 계산", "환율과 목록",
+        "사용법", "검증", "거래 계산", "보유 계산", "통화 계산", "환율과 목록", "앱 계약",
     ]  # fmt: skip
 
 

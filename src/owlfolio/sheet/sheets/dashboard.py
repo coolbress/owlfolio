@@ -176,7 +176,8 @@ def _signals(ui: Ui) -> None:
 
     The status is a code, 1 warn, 2 note, 3 good; the cell's number format shows it as
     this language's word and the colours compare the number, so the words can change
-    without touching a formula (#36)."""
+    without touching a formula (#36). The rows follow `layout.SIGNAL_KEYS`, which the app
+    names them by."""
     warn, note, good = 1, 2, 3
     shown = f'[=1]"{t["warn"]}";[=2]"{t["note"]}";"{t["good"]}"'
     track, usdkrw, dd = layout.TRACK_CASH.ref(), layout.USDKRW.ref(), layout.FROM_PEAK.ref()
@@ -216,17 +217,17 @@ def _signals(ui: Ui) -> None:
          f'=IF({dd}="","{t["dd_wait"]}",IF({dd}>=0,"{t["dd_peak"]}","{t["dd_below"]}"&'
          f'TEXT({dd},"0.0%")&"{t["dd_end"]}")&"{t["dd_link"]}")'),
     ]  # fmt: skip
-    sig = layout.SIGNALS
+    sig, codes = layout.SIGNALS, layout.SIGNAL_CODES
     ui.section(sig.first_row - 1, t["watch"], "B", "O")
     for i, (label, status, text) in enumerate(signals):
         r = sig.first_row + i
         ui.td(f"B{r}", label, size=9, color=MUTED, bold=True)
-        ui.td(f"C{r}", status, shown, bold=True, align="center")
+        ui.td(f"{codes.first_col}{r}", status, shown, bold=True, align="center")
         ui.span(f"D{r}:O{r}", value=text, border=UNDER)
         ui.ws.row_dimensions[r].height = 22
     for code, color in ((warn, ALERT), (note, ACCENT), (good, GOOD)):
         rule = style.cell_is("equal", str(code), Font(color=color, bold=True))
-        ui.ws.conditional_formatting.add(f"C{sig.first_row}:C{sig.last_row}", rule)
+        ui.ws.conditional_formatting.add(codes.a1, rule)
     ui.ws.row_dimensions[sig.last_row + 1].height = 10
 
 

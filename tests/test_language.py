@@ -30,7 +30,7 @@ from test_kind_codes import formulas
 ENGLISH_SHEETS = [
     "Dashboard", "Input", "Trade history", "Holdings", "Currencies", "Dividends",
     "Rebalance", "Performance", "Guide", "Check", "Trade calc", "Holding calc",
-    "Currency calc", "Rates and lists",
+    "Currency calc", "Rates and lists", "App contract",
 ]  # fmt: skip
 
 

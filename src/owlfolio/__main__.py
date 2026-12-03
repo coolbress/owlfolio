@@ -7,6 +7,8 @@ which writes the template in that language (blank, or with example trades and
 the check sheet) to PATH; `--lang` has no default (#36); `--shuffle` writes
 `--sample`'s trades in a shuffled order;
 `--edge-sample` writes the second sample, the cases to check in Google Sheets.
+`owlfolio layout --json` prints the app's contract (#37): its version and, for
+each name, what it holds, whether the app reads or writes it, and its size.
 `tests/test_entry_point.py` runs this module and compares what it logs with
 `tests/entry_point.expected`: change them with it.
 
@@ -29,6 +31,7 @@ from typing import Any
 from openpyxl import Workbook
 
 from .sheet.labels import LANGS
+from .sheet.sheets import contract
 from .sheet.workbook import build_workbook
 
 # The fields every LogRecord carries. Anything else came in through
@@ -99,7 +102,16 @@ def main(argv: list[str] | None = None) -> None:
         metavar="SEED",
         help="with --sample, write the example trades in an order shuffled with SEED",
     )
+    shown = commands.add_parser(
+        "layout",
+        help="print the names the app reads and writes",
+        description="Print the app's contract: its version and every name in the workbook.",
+    )
+    shown.add_argument("--json", required=True, action="store_true", help="as JSON")
     args = parser.parse_args(argv)
+    if args.command == "layout":
+        print(json.dumps(contract.describe(), indent=2))
+        return
     if args.shuffle is not None and not args.sample:
         build.error("--shuffle needs --sample")
     configure()

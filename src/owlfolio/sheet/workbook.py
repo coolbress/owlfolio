@@ -11,6 +11,7 @@ from .finalize import finalize
 from .labels import language
 from .sheets import (
     check,
+    contract,
     currencies,
     currency_view,
     dashboard,
@@ -32,6 +33,7 @@ SHEETS: tuple[Callable[[Build], None], ...] = (
     inputs.build, history.build, trades.build, holdings.build, currencies.build, lists.build,
     dashboard.build, dividends.build, rebalance.build, performance.build,
     holdings_view.build, currency_view.build, guide.build, check.build,
+    contract.build,
 )  # fmt: skip
 
 

@@ -17,7 +17,7 @@ from .context import Build
 from .labels import Sheet
 from .style import BG, fill, font
 
-HIDDEN = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS)
+HIDDEN = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.LISTS, Sheet.CONTRACT)
 MARGIN_COLS, MARGIN_ROWS = 2, 3  # columns 255 characters wide, rows 409 points high
 GOOGLE_ROWS = 1000  # Google Sheets makes this many rows; the rest are hidden too
 

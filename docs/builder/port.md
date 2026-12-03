@@ -33,7 +33,8 @@ uv run owlfolio build --lang ko --out new.xlsx --sample
 uv run python -m owlfolio.sheet.digest old-sample.xlsx new.xlsx
 ```
 
-The sheet lists differ by `거래 내역`, added by #40. Every sheet the two share
+The sheet lists differ by `거래 내역`, added by #40, and the hidden `앱 계약`,
+added by #37 ([app-contract.md](app-contract.md)). Every sheet the two share
 reports `same` except those changed on purpose since the port (the last
 section) and `사용법`, which also leaves out sections (the exception below).
 

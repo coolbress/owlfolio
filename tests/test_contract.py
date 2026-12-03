@@ -1,0 +1,150 @@
+"""The contract sheet and its names: what the app reads and writes, whatever the language (#37).
+
+Seams: the built workbook, saved and read back (its defined names and the contract
+sheet's cells), and `owlfolio layout --json` run as a process. Reading the names
+through the Sheets API from the real template is not done here.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from openpyxl import Workbook, load_workbook
+
+from owlfolio.sheet import labels_en, layout
+from owlfolio.sheet.labels import SHEET_NAMES, Sheet
+from owlfolio.sheet.layout import Area, Cell
+from owlfolio.sheet.sheets.contract import CONTRACT_VERSION, ENTRIES, OWN
+from owlfolio.sheet.workbook import build_workbook
+from test_layout import SCRIPT_POSITIONS
+
+#: The core values one by one: the old script read their column (`layout.CORE`) whole.
+CORE_CELLS = [
+    layout.TRACK_CASH, layout.TOTAL, layout.NET_IN, layout.XIRR, layout.SP500, layout.KOSPI,
+    layout.FROM_PEAK, layout.FIRST_DAY, layout.TWR, layout.MAX_DRAWDOWN, layout.USDKRW,
+]  # fmt: skip
+#: What the old scripts wrote (of the manual rates, the rates alone, not their labels), and
+#: the live rates the record script read to save them.
+WRITTEN: list[Cell | Area] = [
+    layout.TRADE_COLS, layout.TICKER_SETTINGS, layout.GOAL, layout.CONTRIBUTION,
+    Area(Sheet.INPUT, "AA", 9, "AA", 13), layout.HOLDING_SAVED, layout.CURRENCY_SAVED,
+    layout.RECORD, layout.HOLDING_READ, layout.CURRENCY_READ,
+    Area(Sheet.CURRENCIES, layout.CURRENCY_LIVE, 5, layout.CURRENCY_LIVE, 16),
+]  # fmt: skip
+#: The dashboard's six verdicts: 1 warn, 2 note, 3 good.
+VERDICTS = [Cell(Sheet.DASHBOARD, "C", row) for row in range(15, 21)]
+REQUIRED: list[Cell | Area] = [
+    pos for _, _, pos in SCRIPT_POSITIONS if isinstance(pos, Cell | Area) and pos != layout.CORE
+]
+REQUIRED += [*CORE_CELLS, *WRITTEN, *VERDICTS]
+
+ONE_REF = r"'[^']+'!\$[A-Z]+\$\d+(?::\$[A-Z]+\$\d+)?"
+
+
+@pytest.fixture(scope="module")
+def books(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Workbook]:
+    folder = tmp_path_factory.mktemp("contract")
+    out = {}
+    for lang in ("ko", "en"):
+        build_workbook(lang=lang).save(folder / f"{lang}.xlsx")
+        out[lang] = load_workbook(folder / f"{lang}.xlsx")
+    return out
+
+
+def _names(wb: Workbook) -> dict[str, str]:
+    return {name: str(d.attr_text) for name, d in wb.defined_names.items()}
+
+
+def _target(wb: Workbook, name: str) -> tuple[str, str]:
+    """The sheet and the A1 range a name points at."""
+    sheet, a1 = _names(wb)[name].rsplit("!", 1)
+    return sheet.strip("'").replace("''", "'"), a1.replace("$", "")
+
+
+def _source(wb: Workbook, name: str) -> str:
+    """What a name holds: its own range for a write, the range its mirror refers to for a read."""
+    sheet, a1 = _target(wb, name)
+    if sheet != SHEET_NAMES[Sheet.CONTRACT] and sheet != "App contract":
+        return _names(wb)[name]
+    first = wb[sheet][a1.split(":")[0]].value
+    match = re.fullmatch(rf"=(?:ARRAYFORMULA\()?({ONE_REF})\)?", str(first))
+    assert match, f"{name}: {first!r}"
+    return match.group(1)
+
+
+def test_the_names_hold_exactly_the_positions_the_old_scripts_used(
+    books: dict[str, Workbook],
+) -> None:
+    wb = books["ko"]
+    held = {_source(wb, name) for name in _names(wb) if name not in OWN}
+    assert [pos for pos in REQUIRED if pos.ref() not in held] == []
+    assert held - {pos.ref() for pos in REQUIRED} == set()
+
+
+def _in_english(text: str) -> str:
+    """A Korean build's reference with each sheet named as the English build names it."""
+    for which, korean in SHEET_NAMES.items():
+        text = text.replace(f"'{korean}'!", f"'{labels_en.SHEET_NAMES[which]}'!")
+    return text
+
+
+def _cells(wb: Workbook, lang: str) -> dict[str, object]:
+    ws = wb["앱 계약" if lang == "ko" else "App contract"]
+    return {c.coordinate: c.value for row in ws.iter_rows() for c in row if c.value is not None}
+
+
+def test_the_names_are_the_same_in_both_builds_and_point_at_the_same_content(
+    books: dict[str, Workbook],
+) -> None:
+    ko, en = _names(books["ko"]), _names(books["en"])
+    assert {n: _in_english(ref) for n, ref in ko.items()} == en
+    ko_cells, en_cells = _cells(books["ko"], "ko"), _cells(books["en"], "en")
+    language = _target(books["ko"], "owl_language")[1]
+    assert (ko_cells.pop(language), en_cells.pop(language)) == ("ko", "en")
+    assert {at: _in_english(str(v)) for at, v in ko_cells.items()} == {
+        at: str(v) for at, v in en_cells.items()
+    }
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_the_contract_sheet_is_hidden_and_holds_only_references(
+    books: dict[str, Workbook], lang: str
+) -> None:
+    wb = books[lang]
+    ws = wb["앱 계약" if lang == "ko" else "App contract"]
+    assert ws.sheet_state == "hidden"
+    version = _target(wb, "owl_contract_version")[1]
+    assert ws[version].value == CONTRACT_VERSION == 1
+    cells = _cells(wb, lang)
+    headings = {at: v for at, v in cells.items() if at[-1] == "1" and at[-2].isalpha()}
+    assert set(headings.values()) == set(OWN) | {e.name for e in ENTRIES if e.app == "read"}
+    rest = {at: str(v) for at, v in cells.items() if at not in headings}
+    assert rest.pop(version) == "1"
+    assert rest.pop(_target(wb, "owl_language")[1]) == lang
+    pattern = rf"=(?:{ONE_REF}|ARRAYFORMULA\({ONE_REF}\))"
+    assert [f"{at}: {v}" for at, v in rest.items() if not re.fullmatch(pattern, v)] == []
+    assert all(_target(wb, e.name)[0] == ws.title for e in ENTRIES if e.app == "read")
+
+
+def test_layout_json_prints_the_version_and_every_name(books: dict[str, Workbook]) -> None:
+    done = subprocess.run(
+        [sys.executable, "-m", "owlfolio", "layout", "--json"],
+        capture_output=True, text=True, check=False, cwd=Path(__file__).parent,
+    )  # fmt: skip
+    assert done.returncode == 0, done.stderr
+    printed = json.loads(done.stdout)
+    assert printed["version"] == 1
+    names = printed["names"]
+    assert set(names) == set(_names(books["ko"]))
+    assert names["owl_total_assets"]["app"] == "read"
+    assert names["owl_trades"]["app"] == "write"
+    assert names["owl_holdings"]["rows"] == 200
+    for name, about in names.items():
+        assert about["app"] in {"read", "write"}, name
+        assert about["about"], name
+        assert "\n" not in about["about"], name
