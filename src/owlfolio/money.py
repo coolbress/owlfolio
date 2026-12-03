@@ -39,6 +39,16 @@ def guess(code: str) -> str | None:
     return next((cur for pattern, cur in GUESSES if re.search(pattern, code)), None)
 
 
+#: Marks a number format as a rate into the base, `1 foreign = ? base`, for `shown`.
+RATE_MARK: Final = "≈"
+#: Bases in which every currency on the list (`labels.CURRENCIES`) is worth more than one
+#: unit of the base, so a rate never falls below 1 and two decimals always read (#95). In
+#: any other base a rate below 1 (1 KRW = 0.000757 USD) shows up to six decimals instead
+#: of `0.00`. A currency added to the list may change this: a test names the list.
+WHOLE_RATES: Final = frozenset({"KRW"})
+#: A rate below 1, as a format section and as `TEXT`'s format: two to six decimals.
+SMALL_RATE: Final = "0.00####"
+
 #: An amount with no decimals in a number format: `#,##0` not followed by `.` or a digit.
 _WHOLE = re.compile(r"#,##0(?![.0-9])")
 
@@ -63,10 +73,35 @@ def shown(fmt: str) -> str:
 
     A whole amount (`#,##0`) in a number format is money in the base; an amount in a
     row's own currency, a price or a rate, already has two decimals and is kept, since
-    Google Sheets cannot vary a format by row (#38).
+    Google Sheets cannot vary a format by row (#38). A rate into the base (`RATE_MARK`
+    first) gets conditions in a base where it can be below 1 (`rate_format`).
     """
+    if fmt.startswith(RATE_MARK):
+        return rate_format(fmt.removeprefix(RATE_MARK))
     places = DECIMALS[_base.get()]
     return _WHOLE.sub("#,##0" + ("." + "0" * places if places else ""), fmt)
+
+
+def rate_format(fmt: str) -> str:
+    """A rate's format `fmt` (`#,##0.00`, or with a negative and a `"-"` zero section) as
+    the base shows it: unchanged in `WHOLE_RATES`; otherwise a rate below 1 shows with
+    `SMALL_RATE` and zero keeps its own section, if `fmt` has one. A format holds at most
+    two conditions, so the negative section goes: a rate below zero, only ever a typing
+    mistake, shows with `SMALL_RATE`."""
+    if _base.get() in WHOLE_RATES:
+        return fmt
+    sections = fmt.split(";")
+    zero = f"[=0]{sections[2]};" if len(sections) > 2 else ""
+    return f"{zero}[<1]{SMALL_RATE};{sections[0]}"
+
+
+def rate_text(value: str) -> str:
+    """Formula text showing the rate `value` inside a sentence: one decimal in
+    `WHOLE_RATES` (1,450.3 won); elsewhere two decimals, as the tables show it (1.08 for
+    the euro in dollars), and `SMALL_RATE` below 1."""
+    if _base.get() in WHOLE_RATES:
+        return f'TEXT({value},"#,##0.0")'
+    return f'IF({value}<1,TEXT({value},"{SMALL_RATE}"),TEXT({value},"#,##0.00"))'
 
 
 def check_base(code: str) -> str:

@@ -39,7 +39,7 @@ from ..labels import (
 )  # fmt: skip
 from ..layout import Check, Found, Hold, In, Set, Tx
 from ..refs import any_of, arr, down, normal_code, sheet, text
-from ..style import ALERT, F_FX, F_KRW, F_LOCAL, F_QTY, INPUT_FG, put
+from ..style import ALERT, F_FX, F_KRW, F_LOCAL, F_PRICE, F_QTY, INPUT_FG, put
 
 FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 SLOT_LAST = layout.HOLDING_LAST_ROW
@@ -52,7 +52,7 @@ WIDTHS = (13, 10, 15, 16, 9, 10, 17, 11, 11, 18, 18, 13, 12, 36, 2, 16, 18, 11, 
 WIDTHS_EN = {"C": 20, "E": 12, "F": 13, "G": 23, "I": 13, "R": 20, "S": 13}
 HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros.
-FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.PRICE: F_LOCAL,
+FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.PRICE: F_PRICE,
            In.FEE: F_LOCAL, In.RATE: F_FX}  # fmt: skip
 CHECK_FORMATS = ((Check.NAME, None), (Check.NET_KRW, F_KRW),
                  (Check.REALIZED_KRW, '+#,##0;-#,##0;"-"'), (Check.MESSAGE, None))  # fmt: skip
@@ -73,7 +73,7 @@ TRADE_INPUTS = (In.DAY, In.ACCOUNT, In.KIND, In.CODE, In.CUR, In.QTY, In.PRICE, 
                 In.RATE, In.MEMO)  # fmt: skip
 #: The ticker settings table's columns a person writes, in the order of a sample `Setting`.
 SETTING_INPUTS = (Set.CODE, Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)
-SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_LOCAL}
+SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
 
 
 def rows(col: str, last_col: str | None = None) -> str:

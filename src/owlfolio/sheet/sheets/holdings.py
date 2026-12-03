@@ -16,7 +16,7 @@ from ..context import Build
 from ..labels import HOLDINGS_CALC, HOLDINGS_CALC_HEADS, AssetClass, Sheet, class_name
 from ..layout import Cur, Hold, Set, Tx
 from ..refs import down, normal_code
-from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, heads, paint, put, put_arr, title
+from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, F_PRICE, heads, paint, put, put_arr, title
 
 tc = layout.trades
 FIRST = layout.HOLDING_FIRST_ROW
@@ -60,7 +60,7 @@ def _settings() -> list[tuple[str, str, str | None]]:
         (Hold.SET_ROW, row, "0"),
         (Hold.NAME_SET, _setting(Set.NAME), None),
         (Hold.CLASS_SET, _setting(Set.CLASS), None),
-        (Hold.MANUAL, _setting(Set.MANUAL), F_LOCAL),
+        (Hold.MANUAL, _setting(Set.MANUAL), F_PRICE),
         (Hold.TARGET, _setting(Set.TARGET), "0.0%"),
     ]
 
@@ -95,7 +95,7 @@ def _columns() -> list[tuple[str, str, str | None]]:
         (Hold.COST_KRW, _each(f"ROUND({_sum_trades(Tx.COST_KRW_CHANGE)},4)"), F_KRW),
         (Hold.AVG, _each(f"IF({f}=0,0,{k}/{f})"), F_LOCAL),
         (Hold.PRICE, _each(f'IF({e}<>"",{e},IF(ISNUMBER({live}),{live},'
-                           f"IF(({saved_code}={a})*ISNUMBER({saved})>0,{saved},0)))"), F_LOCAL),
+                           f"IF(({saved_code}={a})*ISNUMBER({saved})>0,{saved},0)))"), F_PRICE),
         (Hold.POS52, _each(f"IF(ISNUMBER({low})*ISNUMBER({high})*ISNUMBER({live})>0,"
                            f'IFERROR(({price}-{low})/({high}-{low}),""),"")'), "0%"),
         (Hold.VALUE, _each(f"{f}*{price}"), F_LOCAL),

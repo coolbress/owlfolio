@@ -20,7 +20,7 @@ from openpyxl.utils.indexed_list import IndexedList
 from openpyxl.worksheet.dimensions import ColumnDimension
 from openpyxl.worksheet.worksheet import Worksheet
 
-from ..money import shown
+from ..money import RATE_MARK, shown
 from .refs import Later, arr
 
 if TYPE_CHECKING:
@@ -70,7 +70,13 @@ AMOUNT = Later(lambda: shown("#,##0"))
 F_LOCAL = '#,##0.00;-#,##0.00;"-"'
 F_QTY = "General"
 F_PCT = '0.0%;-0.0%;"-"'
-F_FX = '#,##0.00;-#,##0.00;"-"'
+#: A rate into the base: two decimals, or more below 1 where that can happen (`money.shown`).
+F_FX = RATE_MARK + '#,##0.00;-#,##0.00;"-"'
+#: The same with no sign or zero sections, where the currency view shows a rate.
+F_RATE = RATE_MARK + "#,##0.00"
+#: A typed price, or a price shown from one: the same rule as a rate, since an exchange
+#: row's price is its rate (#95) and a share can cost less than 1.
+F_PRICE = F_FX
 
 _THIN = Side(style="thin", color=LINE)
 BOX = Border(left=_THIN, right=_THIN, top=_THIN, bottom=_THIN)

@@ -11,6 +11,7 @@ from openpyxl.formatting.rule import Rule
 from openpyxl.styles import Border, Font, Side
 from openpyxl.utils import get_column_letter as col_of
 
+from ...money import rate_text
 from .. import layout, short, style
 from ..context import Build
 from ..labels import DASHBOARD, SHORT, Sheet, english, sheet_name
@@ -213,7 +214,7 @@ def _signals(ui: Ui) -> None:
          f'&"{t["is"]}"))'),
         (t["fx"], f'=IF({avg}=0,{note},IF({now}/{avg}-1<-0.05,{note},{good}))',
          f'="{t["fx_share"]}"&TEXT({fx_share},"0.0%")&"{t["is"]}"&IF({avg}=0,"",'
-         f'"  "&{fx}&"{t["fx_bought"]}"&TEXT({avg},"#,##0.0")&"{t["fx_now"]}"&TEXT({now},"#,##0.0")'
+         f'"  "&{fx}&"{t["fx_bought"]}"&{rate_text(avg)}&"{t["fx_now"]}"&{rate_text(now)}'
          f'&"{t["fx_open"]}"&TEXT({now}/{avg}-1,"+0.0%;-0.0%")&"{t["fx_end"]}")'),
         (t["div"], f'={note}',
          f'="{t["div_year"]}"&TEXT({layout.DIV_YTD.ref()},"{AMOUNT}")&"{t["div_12"]}"&'

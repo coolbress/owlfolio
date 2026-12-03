@@ -13,7 +13,7 @@ from ..context import Build
 from ..labels import HISTORY, HISTORY_HEADS, ORDER_NAMES, Order, Sheet, english
 from ..layout import Hist, Tx
 from ..refs import arr
-from ..style import F_KRW, F_LOCAL, F_QTY
+from ..style import F_KRW, F_LOCAL, F_PRICE, F_QTY
 from ..ui import Ui
 
 HEAD_ROW = layout.HISTORY_FIRST_ROW - 1
@@ -23,7 +23,7 @@ LAST_ROW = layout.HISTORY_FIRST_ROW + layout.TRADE_ROWS - 1
 WIDTHS = (2, 13, 10, 15, 16, 18, 10, 16, 12, 13, 13, 26, 7)  # from column A
 #: Wider columns in English, so that each heading shows whole in its two lines (#36).
 WIDTHS_EN = {"G": 11, "K": 16, "M": 8}
-FORMATS = {Hist.DAY: "yyyy-mm-dd", Hist.QTY: F_QTY, Hist.PRICE: F_LOCAL, Hist.FEE: F_LOCAL,
+FORMATS = {Hist.DAY: "yyyy-mm-dd", Hist.QTY: F_QTY, Hist.PRICE: F_PRICE, Hist.FEE: F_LOCAL,
            Hist.NET_KRW: F_KRW, Hist.REALIZED_KRW: '+#,##0;-#,##0;"-"',
            Hist.INPUT_ROW: "0"}  # fmt: skip
 ORDER_ROW = 3

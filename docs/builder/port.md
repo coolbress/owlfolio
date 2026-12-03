@@ -197,3 +197,8 @@ its pull request.
   stored sheet changes. Blank builds in the dollar and the yen have their own
   stored digests, `tests/data/base_build_digests.json`, made from this
   package (`tests/base_digests.py`).
+- #95, a rate below 1 readable: outside the won (`money.WHOLE_RATES`) every
+  cell showing a rate into the base has a format that gives a rate below 1
+  two to six decimals (`[<1]0.00####;#,##0.00`), and the dashboard's exchange
+  sentence does the same with `TEXT`. No KRW cell changes; the dollar and yen
+  digests are written again.
