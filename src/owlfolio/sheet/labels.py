@@ -36,8 +36,8 @@ def in_base[T](word: T) -> T:
     if english():
         return word.replace(BASE_MARK, base())  # type: ignore[return-value]
     name = BASE_NAMES[base()]
-    closed = (ord(name[-1]) - 0xAC00) % 28 != 0  # the last syllable ends in a consonant
-    for after, open_ in (("으로", "로"), ("을", "를")):
+    final = (ord(name[-1]) - 0xAC00) % 28  # the last syllable's final consonant, 0 for none
+    for after, open_, closed in (("으로", "로", final not in (0, 8)), ("을", "를", final != 0)):
         word = word.replace(BASE_MARK + after, name + (after if closed else open_))  # type: ignore[assignment]
     return word.replace(BASE_MARK, name)  # type: ignore[return-value]
 
