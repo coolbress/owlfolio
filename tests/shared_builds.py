@@ -37,7 +37,7 @@ class Builds:
         self, lang: str, *, base: str = "KRW", sample: bool = False, edge: bool = False
     ) -> Workbook:
         """The workbook as `build_workbook` returns it, built on first use."""
-        k = (lang, base, sample, edge)
+        k = (lang, base, sample or edge, edge)  # an edge build is a sample build
         if k not in self.built:
             self.built[k] = build_workbook(lang=lang, base=base, sample=sample, edge=edge)
         return self.built[k]
@@ -46,7 +46,7 @@ class Builds:
         self, lang: str, *, base: str = "KRW", sample: bool = False, edge: bool = False
     ) -> Path:
         """The file that build was saved to, saved on first use."""
-        k = (lang, base, sample, edge)
+        k = (lang, base, sample or edge, edge)  # an edge build is a sample build
         if k not in self.saved:
             name = "-".join([lang, base, "edge" if edge else "sample" if sample else "blank"])
             path = self.folder / f"{name}.xlsx"
@@ -58,7 +58,7 @@ class Builds:
         self, lang: str, *, base: str = "KRW", sample: bool = False, edge: bool = False
     ) -> Workbook:
         """That file read back, as a person's file is: read on first use."""
-        k = (lang, base, sample, edge)
+        k = (lang, base, sample or edge, edge)  # an edge build is a sample build
         if k not in self.loaded:
             self.loaded[k] = load_workbook(self.path(lang, base=base, sample=sample, edge=edge))
         return self.loaded[k]
