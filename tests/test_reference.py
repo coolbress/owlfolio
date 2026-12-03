@@ -232,11 +232,12 @@ def test_a_foreign_trade_with_no_rate_and_no_currency_held_is_refused() -> None:
         (Trade(date(2026, 1, 1), "a", Kind.DEPOSIT, currency="JPY"), "JPY"),
         (Trade(date(2026, 1, 1), "a", Kind.FX_BUY), None),  # no longer the dollar (#38)
         # An exchange's currency is its code; its money must be the base (#47, #49).
-        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, " usd", "KRW"), "USD"),
-        (Trade(date(2026, 1, 1), "a", Kind.FX_SELL, "EUR"), "EUR"),
-        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "EUR", "USD"), None),
-        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "KRW"), None),
-        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "NASDAQ:X"), None),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, " usd", " krw", 1), "USD"),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_SELL, "EUR", None, 1), "EUR"),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_SELL, "EUR", None, 0), None),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "EUR", "USD", 1), None),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "KRW", None, 1), None),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "NASDAQ:X", None, 1), None),
         (Trade(date(2026, 1, 1), "a", Kind.DEPOSIT), "KRW"),
         (Trade(date(2026, 1, 1), "a", Kind.BUY, "TYO:7203"), "JPY"),
         (Trade(date(2026, 1, 1), "a", Kind.BUY, "LON:VOD"), None),

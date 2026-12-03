@@ -233,7 +233,8 @@ its pull request.
   the won paid or received in I, where it held the rate. `거래 계산` takes
   the row's currency from F (E), leaves its code empty (D), so no holding
   lists a currency, and its kind empty (C) when F is not three letters, is
-  the base, or G is another foreign currency (#49); the won moved (R) is
+  the base, G is another foreign currency (#49), or H is not above zero;
+  the won moved (R) is
   the amount, and the rate (M) the amount over the quantity. `입력`'s check
   column says which of the three it is; its headings F, G and I say the
   new meanings. The samples' exchanges are written so, every checked value

@@ -76,11 +76,14 @@ def currency_of(trade: Trade, base: str = "KRW") -> str | None:
 
     An exchange's currency is the one bought or sold, its code (#47): three letters
     and not the base. Its money must be the base (blank is the base); one between two
-    foreign currencies is #49's, and until then it is left out too."""
+    foreign currencies is #49's, and until then it is left out too, as is one whose
+    foreign amount is not above zero (the money alone would move). The money's currency
+    is compared as the sheet compares it: trimmed, whatever its case."""
     if trade.kind in FX_KINDS:
-        code, money = normal_code(trade.code), trade.currency
+        code, money = normal_code(trade.code), (trade.currency or "").strip().upper()
         three = code is not None and re.fullmatch("[A-Z]{3}", code) is not None
-        return code if three and code != base and money in (None, base) else None
+        bought = (trade.quantity or 0) > 0
+        return code if three and code != base and money in ("", base) and bought else None
     if trade.currency:
         return trade.currency
     if trade.code:

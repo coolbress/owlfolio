@@ -93,7 +93,8 @@ def test_the_heading_formula_shows_the_heading_text() -> None:
 def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
     """#35: typing 005930, the row's check says to write KRX:005930.
 
-    It comes right after the missing date, before every other message.
+    It comes right after the missing date, before every other message, on every row but an
+    exchange's, whose code is a currency (#47).
     """
     ctx = new_build()
     inputs.build(ctx)
@@ -101,8 +102,8 @@ def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
     c = In.CODE
     code = f"TRIM(${c}$5:INDEX(${c}:${c},ROWS(${c}:${c})))"
     assert (
-        '"날짜 필요",'
-        f'IF(REGEXMATCH({code}&"","^[0-9]{{6}}$"),'
+        '"날짜 필요",IF((1-((kc="fx_buy")+(kc="fx_sell")>0))*'
+        f'REGEXMATCH({code}&"","^[0-9]{{6}}$")>0,'
         f'"KRX:"&{code}&" 처럼 적기 (코스닥은 KOSDAQ:)",'
         'IF(((kc="buy")'  # the row's type as its code (#36)
     ) in formula

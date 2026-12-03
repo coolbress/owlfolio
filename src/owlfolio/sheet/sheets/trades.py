@@ -72,9 +72,10 @@ def _pulled() -> list[Column]:
     known = f'IFERROR(VLOOKUP(cd,{curs},{layout.nth(Hold.CODE, Hold.CUR)},FALSE),"")'
     fx = any_of("kc", k(Kind.FX_BUY), k(Kind.FX_SELL))
     let = f"LET(kc,{layout.kind_code(src(In.KIND))},cd,{normal_code(src(In.CODE))},"
-    money = src(In.CUR)
+    money, paid = src(In.CUR), f"TRIM({src(In.CUR)})"
+    # Left out too while its foreign amount is not above zero: the money alone would move.
     fx_off = (f'(1-REGEXMATCH(cd&"","^[A-Z]{{3}}$"))+(cd={base()})'
-              f'+({money}<>"")*({money}<>{base()})')  # fmt: skip
+              f'+({paid}<>"")*({paid}<>{base()})+({src(In.QTY)}<=0)')  # fmt: skip
     kind = f'{let}IF(((1-{fx})*(cd<>"")*({known}="")+{fx}*({fx_off}))>0,"",kc))'
     pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, src(In.ACCOUNT)), (Tx.KIND, kind),
              (Tx.CODE, f'{let}IF({fx},"",cd))'), (Tx.CUR_IN, f"{let}IF({fx},cd,{money}))"),

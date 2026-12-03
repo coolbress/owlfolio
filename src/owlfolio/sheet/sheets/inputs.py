@@ -153,19 +153,20 @@ def _check_message() -> str:
     known = f'IFERROR(VLOOKUP({cd},{curs},{layout.nth(Hold.CODE, Hold.CUR)},FALSE),"")'
     unknown = f'(1-{fx})*({cd}<>"")*({known}="")'
     # An exchange's code is the currency bought or sold, and its money is the base (#47).
-    base, money = layout.BASE.ref(), box(In.CUR)
+    base, money = layout.BASE.ref(), f"TRIM({box(In.CUR)})"
     not_currency = f'(1-REGEXMATCH({cd}&"","^[A-Z]{{3}}$"))'
     between = f'({money}<>"")*({money}<>{base})'
     return (
         f"=ARRAYFORMULA(LET({kc},{layout.kind_code(kind)},"
         f'IF({kind}="",,IF({kc}="","{t["unknown_kind"]}",IF({day}="","{t["need_date"]}",'
-        f'IF(REGEXMATCH({typed}&"","^[0-9]{{6}}$"),"KRX:"&{typed}&"{t["bare_code_end"]}",'
+        f'IF((1-{fx})*REGEXMATCH({typed}&"","^[0-9]{{6}}$")>0,'
+        f'"KRX:"&{typed}&"{t["bare_code_end"]}",'
         f'IF({need_code}*({code}="")>0,"{t["need_code"]}",'
         f'IF({unknown}>0,"{t["need_currency"]}",'
         f'IF({fx}*{not_currency}>0,"{t["fx_currency"]}",'
         f'IF({fx}*({cd}={base})>0,{base}&"{t["fx_base"]}",'
         f'IF({fx}*{between}>0,"{t["fx_between"]}",'
-        f'IF({need_qty}*({qty}="")>0,"{t["need_qty"]}",'
+        f'IF({need_qty}*({qty}="")+{fx}*({qty}<=0)>0,"{t["need_qty"]}",'
         f'IF({cash}*({qty}<>"")>0,"{t["no_qty"]}",'
         f'IF(({kc}<>"{k(Kind.SPLIT)}")*({amount}="")>0,"{t["need_amount"]}",'
         f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}","")))))))))))))))'

@@ -76,8 +76,8 @@ from its exchange whatever the base (below).
   until then every row of it, cash movements, dividends and realised gains
   included, is left out of every total, its rows ask for a currency, and the
   dashboard and the holdings view name it. An exchange row is left out the
-  same way while its code is not three letters, is the base, or its money is
-  another foreign currency (#49).
+  same way while its code is not three letters, is the base, its money is
+  another foreign currency (#49), or its quantity is not above zero.
 - Target weight, manual price, name and asset class live in the ticker
   settings table, one row per code, and are looked up by code (normalised as
   above), never by row position: reordering or adding trades leaves each
