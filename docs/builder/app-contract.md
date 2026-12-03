@@ -57,6 +57,9 @@ version, or reads it knowing what changed.
   - The input sheet's other names keep what they hold and move two columns
     right with it: `owl_ticker_settings` (R:V), `owl_goal` (AC5),
     `owl_contribution` (AC6), `owl_manual_fx` (AC9:AC13).
+  - Still version 3, the price per unit (#47) put a column before them, and
+    they moved one more with their cells: `owl_ticker_settings` (S:W),
+    `owl_goal` (AD5), `owl_contribution` (AD6), `owl_manual_fx` (AD9:AD13).
 - **2** (#38, the dollar is no longer a second base):
   - `owl_usdkrw` and `owl_total_usd` are removed. The rate of the largest
     foreign currency held is in `owl_currencies` (its row's rate), and no

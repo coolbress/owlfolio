@@ -17,18 +17,18 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "d21b8233dfa057688f5359a429b24ad2fed3ff4ac1975d8c281bbf95d0c58a84",
-      "Input": "b50ecf9e5be8df9907764e25b807311abc1989f7e3c1bce3d811df7ee4d15144",
+      "Dashboard": "4c82318db414684b8bafa47b98489b62826630c826a605dfd6c9df892f9edd6a",
+      "Input": "81b3e669a3336ad05a6fefe6b6970c0acdaef0068682ca9ffd2672f9435bee5c",
       "Trade history": "86cee693ea889cc16d4fbc05fae389fe81253d641ef7a0f986f520d60d56a154",
-      "Holdings": "4d2a470634ed91265a4cd7e315a49726e75ed4417da3ec896ec62c4d4531bc23",
+      "Holdings": "8c12a6d9bbbedb84d5624692215a23dac73479616f0a7fd25839709e78a622b5",
       "Currencies": "93c7693fc009b216e0ad99a2a08b386212ff8da483be50a362cb77876e874a0a",
       "Dividends": "502e88397400f21cb76246c17e2dbcc94d611df30be73b0cada506e37982cf95",
-      "Rebalance": "02011e353ee5b63146d1531d27c68d29848c3507b222ba3201f861e5462b0ae5",
+      "Rebalance": "5f9daac6d7f1f0166a88a075f25cea49b7aab8d623ef3bbb5ceccac82d073eaa",
       "Performance": "6f4fc64cbc42a3fce235cdcc175a9e2c5e178e45ba7962e71ef7c03fe9eac9d2",
       "Guide": "09f236f629b17a7b99bc7c08bb80c0c71102a5bbf29302982b36840b7f7588c9",
       "Trade calc": "f1195287c181d09c6b3ffa36bed39689ccc3fcce7d1a9ee64c381f070630b2a1",
-      "Holding calc": "b42efdc0434e80de52f81a2ccf87148c8afaf5f1b0621cb21f0dfa53db034f76",
-      "Currency calc": "148a1c5f01a559cd872583ed7deac65c6378ab72ad23bc14166677ec20b5befa",
+      "Holding calc": "ea8219a4e16535083c9c74506da4d84b6465875d825e916249a8cb4885b09616",
+      "Currency calc": "c4f50675c05f15f0ce00f787d9ccbfa34a70f5b7b2baab423100801b0e808977",
       "Rates and lists": "260b84d3969ea30af26eb3cb16e9362dda549f34254cae4c264e945b70338076",
       "App contract": "62f2e1cbf3eb99a60e730af31d84a788bd3d79bd6aa7e17b21922f570c417f63"
     }
@@ -52,19 +52,19 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "d21b8233dfa057688f5359a429b24ad2fed3ff4ac1975d8c281bbf95d0c58a84",
-      "Input": "2d1cd4d4cc70fdbfb639653b3a253b305af7e56445d0f5cbecdf8e648b997633",
+      "Dashboard": "4c82318db414684b8bafa47b98489b62826630c826a605dfd6c9df892f9edd6a",
+      "Input": "c542fd101fd256e5e61b3dbd7d1df751551170125304ab6dfd0f087523688edb",
       "Trade history": "86cee693ea889cc16d4fbc05fae389fe81253d641ef7a0f986f520d60d56a154",
-      "Holdings": "4d2a470634ed91265a4cd7e315a49726e75ed4417da3ec896ec62c4d4531bc23",
+      "Holdings": "8c12a6d9bbbedb84d5624692215a23dac73479616f0a7fd25839709e78a622b5",
       "Currencies": "93c7693fc009b216e0ad99a2a08b386212ff8da483be50a362cb77876e874a0a",
       "Dividends": "502e88397400f21cb76246c17e2dbcc94d611df30be73b0cada506e37982cf95",
-      "Rebalance": "02011e353ee5b63146d1531d27c68d29848c3507b222ba3201f861e5462b0ae5",
+      "Rebalance": "5f9daac6d7f1f0166a88a075f25cea49b7aab8d623ef3bbb5ceccac82d073eaa",
       "Performance": "6f4fc64cbc42a3fce235cdcc175a9e2c5e178e45ba7962e71ef7c03fe9eac9d2",
       "Guide": "09f236f629b17a7b99bc7c08bb80c0c71102a5bbf29302982b36840b7f7588c9",
       "Check": "f37b09ac97d945d4b537b909449bb09488072d9bcd172b82dc830e8364d61221",
       "Trade calc": "f1195287c181d09c6b3ffa36bed39689ccc3fcce7d1a9ee64c381f070630b2a1",
-      "Holding calc": "b42efdc0434e80de52f81a2ccf87148c8afaf5f1b0621cb21f0dfa53db034f76",
-      "Currency calc": "148a1c5f01a559cd872583ed7deac65c6378ab72ad23bc14166677ec20b5befa",
+      "Holding calc": "ea8219a4e16535083c9c74506da4d84b6465875d825e916249a8cb4885b09616",
+      "Currency calc": "c4f50675c05f15f0ce00f787d9ccbfa34a70f5b7b2baab423100801b0e808977",
       "Rates and lists": "260b84d3969ea30af26eb3cb16e9362dda549f34254cae4c264e945b70338076",
       "App contract": "62f2e1cbf3eb99a60e730af31d84a788bd3d79bd6aa7e17b21922f570c417f63"
     }

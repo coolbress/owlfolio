@@ -25,7 +25,7 @@ SCRIPT_POSITIONS = [
     (Sheet.LISTS, "F5:F14", layout.ACCOUNT_LIST),
     (Sheet.LISTS, "A5:A10", layout.CURRENCY_LIST),
     (Sheet.LISTS, "S5:V16", layout.MONTHS),
-    (Sheet.INPUT, "AC5", layout.GOAL),  # AA5 until #47 added two hidden trade columns
+    (Sheet.INPUT, "AD5", layout.GOAL),  # AA5 before #47's hidden columns and price per unit
     (Sheet.DIVIDENDS, "B4", layout.DIV_YTD),
     (Sheet.DIVIDENDS, "C4", layout.DIV_TTM),
     (Sheet.DASHBOARD, "B2", layout.WARNING),
@@ -95,7 +95,7 @@ def test_every_position_is_defined_once() -> None:
 def test_refs_name_the_sheet_on_both_ends() -> None:
     assert layout.TOTAL.ref() == "'환율과 목록'!$B$16"
     assert layout.KIND_LIST.ref() == "'환율과 목록'!$H$5:$H$13"
-    assert layout.MANUAL_FX.ref() == "'입력'!$AB$9:$AC$13"
+    assert layout.MANUAL_FX.ref() == "'입력'!$AC$9:$AD$13"
     assert layout.column(Sheet.TRADES, "D", 5) == (
         "'거래 계산'!$D$5:INDEX('거래 계산'!$D:$D,ROWS('거래 계산'!$D:$D))"
     )

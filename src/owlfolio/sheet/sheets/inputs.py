@@ -1,10 +1,10 @@
 """The input sheet ("입력"): the only sheet a person writes in.
 
-① trades (A:L, B and D hidden) with an automatic check beside each row (M:P);
-② the ticker settings table (R:V, its check in W), one row per code a person sets
-something for, and beside it the codes found in the trades (Y:Z), read-only;
-③ settings (AB:AC). Picking a row's type lights up the cells it needs and dims the
-ones it does not use. The automatic columns (M:P, W, Y:Z) fill from their heading
+① trades (A:L, B and D hidden) with an automatic check beside each row (M:Q);
+② the ticker settings table (S:W, its check in X), one row per code a person sets
+something for, and beside it the codes found in the trades (Z:AA), read-only;
+③ settings (AC:AD). Picking a row's type lights up the cells it needs and dims the
+ones it does not use. The automatic columns (M:Q, X, Z:AA) fill from their heading
 cell, so a sort of the data rows leaves their formulas in place.
 """
 
@@ -44,24 +44,24 @@ from ..style import ALERT, F_FX, F_KRW, F_LOCAL, F_PRICE, F_QTY, INPUT_FG, put
 FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 SLOT_LAST = layout.HOLDING_LAST_ROW
 TICKER_LAST = layout.TICKER_LAST_ROW
-WIDTHS = (13, 8, 10, 12, 15, 16, 9, 10, 17, 11, 11, 18, 18, 13, 12, 36, 2, 16, 18, 11, 10, 13,
-          18, 2, 16, 26, 2, 26, 14)  # fmt: skip
+WIDTHS = (13, 8, 10, 12, 15, 16, 9, 10, 17, 11, 11, 18, 18, 12, 13, 12, 36, 2, 16, 18, 11, 10,
+          13, 18, 2, 16, 26, 2, 26, 14)  # fmt: skip
 #: Wider columns in English, so that a heading's words and a drop-down's choice
 #: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47); the
 #: heading row is taller for its four lines.
-WIDTHS_EN = {In.KIND: 20, In.CUR: 12, In.QTY: 13, In.PRICE: 23, In.RATE: 13, Set.CLASS: 21,
-             Set.TARGET: 13}  # fmt: skip
+WIDTHS_EN = {In.KIND: 20, In.CUR: 12, In.QTY: 13, In.PRICE: 23, In.RATE: 13, Check.UNIT: 13,
+             Set.CLASS: 21, Set.TARGET: 13}  # fmt: skip
 HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros.
 FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.PRICE: F_PRICE,
            In.FEE: F_LOCAL, In.RATE: F_FX}  # fmt: skip
-CHECK_FORMATS = ((Check.NAME, None), (Check.NET_KRW, F_KRW),
+CHECK_FORMATS = ((Check.NAME, None), (Check.UNIT, F_PRICE), (Check.NET_KRW, F_KRW),
                  (Check.REALIZED_KRW, '+#,##0;-#,##0;"-"'), (Check.MESSAGE, None))  # fmt: skip
 
 
 #: The spacer column between the check and the ticker table. Its last-trade-row cell holds
 #: one value drawn in the ground's own colour, so an import keeps every styled row above it.
-ANCHOR = "Q"
+ANCHOR = "R"
 
 
 def k(kind: Kind) -> str:
@@ -205,6 +205,12 @@ def _trade_cells(ws: Worksheet) -> None:
                               (Check.REALIZED_KRW, Tx.KIND, Tx.REALIZED_KRW)):  # fmt: skip
         on, tx = (layout.column(Sheet.TRADES, c, FIRST) for c in (when, source))
         headed(ws, col, arr(f'IF({on}="",,{tx})'))
+    # A buy's or a sale's gross amount over its quantity, so that once the amount is a
+    # total (#47), a price per share typed into it shows at a glance.
+    kind, gross, qty = (layout.column(Sheet.TRADES, c, FIRST) for c in (Tx.KIND, Tx.GROSS,
+                                                                         Tx.QTY))  # fmt: skip
+    trade = f'(({kind}="{k(Kind.BUY)}")+({kind}="{k(Kind.SELL)}"))'
+    headed(ws, Check.UNIT, arr(f'IF({kind}="",,IF({trade}>0,IFERROR({gross}/{qty},""),""))'))
     headed(ws, Check.MESSAGE, _check_message())
     style.updown(ws, f"{Check.REALIZED_KRW}{FIRST}:{Check.REALIZED_KRW}{LAST}")
 
