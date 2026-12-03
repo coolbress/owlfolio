@@ -32,7 +32,7 @@ CORE_CELLS = [
 #: the live rates the record script read to save them.
 WRITTEN: list[Cell | Area] = [
     layout.TRADE_COLS, layout.TICKER_SETTINGS, layout.GOAL, layout.CONTRIBUTION,
-    Area(Sheet.INPUT, "AC", 9, "AC", 13), layout.HOLDING_SAVED, layout.CURRENCY_SAVED,
+    Area(Sheet.INPUT, "AD", 9, "AD", 13), layout.HOLDING_SAVED, layout.CURRENCY_SAVED,
     layout.RECORD, layout.HOLDING_READ, layout.CURRENCY_READ,
     Area(Sheet.CURRENCIES, layout.CURRENCY_LIVE, 5, layout.CURRENCY_LIVE, 16),
 ]  # fmt: skip

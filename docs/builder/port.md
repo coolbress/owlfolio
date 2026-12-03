@@ -210,3 +210,11 @@ its pull request.
   `리밸런싱`, `거래 계산`, `보유 계산`, `통화 계산`. `앱 계약` is version 3.
   Moved back two columns, main's build equals this one cell for cell but for
   the two new headings (B4, D4) and the version (A2).
+- #47, the price per unit: `입력` gains N (단가 (자동)), a Buy or Sell row's
+  gross over its quantity from `거래 계산`, empty on every other row. Every
+  input-sheet column from N on moves one right (checks M:Q, ticker settings
+  S:W and X, codes found Z:AA, settings AC:AD), and every formula that reads
+  them follows: `대시보드`, `보유종목`, `리밸런싱`, `보유 계산`, `통화 계산`.
+  The contract's names move with their cells, so its version stays 3.
+  Moved back one column, main's build equals this one cell for cell but for
+  the new column's heading formula (N4).

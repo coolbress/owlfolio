@@ -15,7 +15,7 @@ from old_build import KINDS, built_digest, stored_digest
 from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet
-from owlfolio.sheet.layout import Check, Found, In, Set
+from owlfolio.sheet.layout import Check, Found, In, Set, Tx
 from owlfolio.sheet.sheets import inputs
 from shared_builds import Builds
 
@@ -36,7 +36,7 @@ def test_the_order_and_id_columns_are_hidden_empty_and_apart(builds: Builds) -> 
 
 
 #: Each automatic column beside a typed table, and the last row its formula fills.
-AUTOMATIC = [(c, layout.TRADE_LAST_ROW) for c in (Check.NAME, Check.NET_KRW,
+AUTOMATIC = [(c, layout.TRADE_LAST_ROW) for c in (Check.NAME, Check.UNIT, Check.NET_KRW,
                                                    Check.REALIZED_KRW, Check.MESSAGE)] + [
     (c, layout.TICKER_LAST_ROW) for c in (Set.CHECK, Found.CODE, Found.CHECK)
 ]  # fmt: skip
@@ -57,6 +57,19 @@ def test_automatic_columns_are_filled_from_their_heading(col: str, last: int) ->
     assert head.startswith("=VSTACK("), head
     assert ",ARRAYFORMULA(" in head
     assert [r for r in range(inputs.FIRST, last + 1) if ws[f"{col}{r}"].value is not None] == []
+
+
+def test_the_price_per_unit_is_a_buys_or_sales_gross_over_its_quantity() -> None:
+    """#47: once a buy's amount is its total, a price per share typed there shows here.
+
+    Only Buy and Sell rows get one; every other row's cell stays empty.
+    """
+    ctx = new_build()
+    inputs.build(ctx)
+    formula = str(ctx[Sheet.INPUT][f"{Check.UNIT}{inputs.FIRST - 1}"].value)
+    kind, gross, qty = (layout.column(Sheet.TRADES, c, inputs.FIRST)
+                        for c in (Tx.KIND, Tx.GROSS, Tx.QTY))  # fmt: skip
+    assert f'IF((({kind}="buy")+({kind}="sell"))>0,IFERROR({gross}/{qty},""),"")' in formula
 
 
 def test_the_heading_formula_shows_the_heading_text() -> None:
