@@ -9,6 +9,13 @@ rules apart is the evidence that the formulas are right.
 Carried over from the earlier private prototype's README, unchanged in
 substance.
 
+The base currency. Where these rules say "won", read the template's base
+currency (#38): the one written on the contract sheet when the template is
+built (`owl_base_currency`). Every other currency is foreign. The base's own
+rate is 1, a foreign currency's rate is fetched as `CURRENCY:<x><base>`, and
+realised and open FX gains are in the base. The guess for a code with no
+currency written (below) still names the won and the dollar; #38 replaces it.
+
 ## Trades
 
 - The input sheet is the only source. Every other sheet is calculated from it.

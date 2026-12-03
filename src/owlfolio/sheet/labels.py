@@ -170,6 +170,12 @@ def kind_words(kind: Kind) -> tuple[str, ...]:
 CURRENCIES: tuple[str, ...] = ("KRW", "USD", "JPY", "EUR", "HKD", "CNY")
 
 
+def currencies(base: str) -> tuple[str, ...]:
+    """`CURRENCIES` with the base first and the others in their order, as the drop-down,
+    the lists sheet and the manual rates (every one after the base) list them."""
+    return (base, *(cur for cur in CURRENCIES if cur != base))
+
+
 class AssetClass(StrEnum):
     """The asset classes the input sheet suggests; any other name may be written. The
     codes name no country, so the names can follow the base currency (#38)."""

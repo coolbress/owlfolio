@@ -151,7 +151,7 @@ def _trends(ui: Ui) -> None:
     line = layout.SPARK["line"].ref()
     for i in range(FOREIGN):
         r = layout.CV_TREND_FIRST + i
-        pair = f'"CURRENCY:"&$B{r}&"KRW"'
+        pair = f'"CURRENCY:"&$B{r}&{layout.BASE.ref()}'
         ago = f'INDEX(GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY()-80),2,2)'
         ui.td(f"B{r}", f"={cur(Cur.CODE, FIRST + 1 + i)}", bold=True, align="center")
         ui.td(f"C{r}", f"={cur(Cur.RATE, FIRST + 1 + i)}", "#,##0.00", align="right")

@@ -1,7 +1,8 @@
-"""The hidden currency calculation sheet ("통화 계산"): one row per currency, KRW first.
+"""The hidden currency calculation sheet ("통화 계산"): one row per currency, the base first.
 
-Each currency's stocks and cash, valued in won and in dollars; the exchange
-summary; and the rate per currency (manual, live, then the script's saved one).
+Each currency's stocks and cash, valued in the base currency and in dollars; the
+exchange summary; and the rate into the base per currency (manual, live, then the
+script's saved one; the base's own is 1).
 Only the currencies that appear in the trades are listed.
 """
 
@@ -44,22 +45,22 @@ def build(ctx: Build) -> None:
     title(ws, CURRENCY_CALC["title"], CURRENCY_CALC["sub"])
     code, cash, rate, krw = u(Cur.CODE), u(Cur.CASH), u(Cur.RATE), u(Cur.KRW)
     track, usdkrw, total = layout.TRACK_CASH.ref(), layout.USDKRW.ref(), _abs(layout.TOTAL_KRW)
-    lc = tc(Tx.CUR)
+    lc, base = tc(Tx.CUR), layout.BASE.ref()
     put(
         ws,
         f"{Cur.CODE}{FIRST}",
-        f'=UNIQUE(VSTACK("KRW",IFERROR(FILTER({lc},{lc}<>"",{lc}<>"KRW"),"KRW")))',
+        f'=UNIQUE(VSTACK({base},IFERROR(FILTER({lc},{lc}<>"",{lc}<>{base}),{base})))',
         kind="help",
     )
     columns = [
         (Cur.STOCK, _each(f"SUMIF({hc(Hold.CUR)},{code},{hc(Hold.VALUE)})"), F_LOCAL),
         (Cur.CASH, _each(f'IF({track}="{layout.TRACKED}",SUMIF({lc},{code},{tc(Tx.CASH)})'
-                         f'+IF({code}="KRW",SUM({tc(Tx.KRW_FX)}),0),0)'), F_LOCAL),
+                         f'+IF({code}={base},SUM({tc(Tx.KRW_FX)}),0),0)'), F_LOCAL),
         (Cur.SUM, _each(f"{u(Cur.STOCK)}+{cash}"), F_LOCAL),
         (Cur.KRW, _each(f"{u(Cur.SUM)}*{rate}"), F_KRW),
         (Cur.USD, _each(f"IF({usdkrw}=0,0,{krw}/{usdkrw})"), F_USD),
         (Cur.SHARE, _each(f"IF({total}=0,0,{krw}/{total})"), F_PCT),
-        (Cur.FX_OPEN, _each(f'IF(({code}="KRW")+({track}<>"{layout.TRACKED}")>0,0,'
+        (Cur.FX_OPEN, _each(f'IF(({code}={base})+({track}<>"{layout.TRACKED}")>0,0,'
                             f'{cash}*{rate}-SUMIF({lc},{code},{tc(Tx.FX_COST_CHANGE)}))'), F_KRW),
         (Cur.BOUGHT, _by_currency(Tx.QTY, Kind.FX_BUY), F_LOCAL),
         (Cur.SPENT, _by_currency(Tx.KRW_FX, Kind.FX_BUY, "-"), F_KRW),
@@ -84,11 +85,11 @@ def build(ctx: Build) -> None:
         put(
             ws,
             f"{live}{r}",
-            f'=IF(OR({a}="",{a}="KRW"),"",IFERROR(GOOGLEFINANCE("CURRENCY:"&{a}&"KRW"),""))',
+            f'=IF(OR({a}="",{a}={base}),"",IFERROR(GOOGLEFINANCE("CURRENCY:"&{a}&{base}),""))',
             F_FX,
             kind="help",
         )
-        put(ws, f"{Cur.RATE}{r}", f'=IF({a}="","",IF({a}="KRW",1,IF({manual}<>"",{manual},'
+        put(ws, f"{Cur.RATE}{r}", f'=IF({a}="","",IF({a}={base},1,IF({manual}<>"",{manual},'
                                   f"IF(ISNUMBER(${live}{r}),${live}{r},"
                                   f"IF(AND(${saved_code}{r}={a},ISNUMBER(${saved}{r})),${saved}{r},0)))))",
             F_FX, kind="help")  # fmt: skip
@@ -97,7 +98,7 @@ def build(ctx: Build) -> None:
     for cell, col, fmt in ((layout.TOTAL_KRW, Cur.KRW, F_KRW), (layout.TOTAL_USD, Cur.USD, F_USD),
                            (layout.FX_GAIN_OPEN, Cur.FX_OPEN, F_KRW)):  # fmt: skip
         put(ws, cell.a1, f"=SUM({u(col)})", fmt, kind="help", bold=True)
-    put(ws, layout.KRW_ASSETS.a1, f'=MAX(SUMIFS({krw},{code},"KRW"),0)', F_KRW, kind="help")
+    put(ws, layout.KRW_ASSETS.a1, f"=MAX(SUMIFS({krw},{code},{base}),0)", F_KRW, kind="help")
     put(
         ws,
         layout.FOREIGN_ASSETS.a1,

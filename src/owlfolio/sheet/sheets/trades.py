@@ -26,6 +26,11 @@ FIRST = layout.TRADE_FIRST_ROW
 Column = tuple[str, str, str | None]
 
 
+def base() -> str:
+    """The base currency's cell, in the language built: every other currency is foreign."""
+    return layout.BASE.ref()
+
+
 def c(col: str) -> str:
     """One of this sheet's columns, from the first trade row on."""
     return down(col, FIRST)
@@ -88,7 +93,7 @@ def _settled() -> list[Column]:
         (Tx.NAME, f'IF({code}="",,IFERROR(VLOOKUP({code},{names},{name_at},FALSE),'
                   f'"{unknown}"))', None),
         (Tx.CUR, f'IF({kind}="",,IF({code}<>"",IFERROR(VLOOKUP({code},{curs},{cur_at},FALSE),""),'
-                 f'IF({cur_in}<>"",{cur_in},IF({is_fx},"USD","KRW"))))', None),
+                 f'IF({cur_in}<>"",{cur_in},IF({is_fx},"USD",{base()}))))', None),
         (Tx.GROSS, f'IF({kind}="",,IF({kind}="{k(Kind.SPLIT)}",0,IF({is_fx},{qty},'
                    f"IF({ty(Kind.BUY, Kind.SELL)},{qty}*{price},{price}))))", F_LOCAL),
         (Tx.NET, f'IF({kind}="",,IF({kind}="{k(Kind.BUY)}",{gross}+{fee},'
@@ -117,7 +122,7 @@ def _foreign_cash() -> list[Column]:
     )
     rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
     today = f"IFERROR(VLOOKUP({cur},{rates},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),1)"
-    foreign = f'(({kind}<>"")*({cur}<>"")*({cur}<>"KRW")>0)'
+    foreign = f'(({kind}<>"")*({cur}<>"")*({cur}<>{base()})>0)'
     fx_buy, fx_sell = k(Kind.FX_BUY), k(Kind.FX_SELL)
     # Money coming in whose won value is known by itself.
     explicit = (f'({foreign}*(({kind}="{fx_buy}")+({cash}>0)*({rate_in}<>"")'
@@ -136,9 +141,9 @@ def _foreign_cash() -> list[Column]:
         (Tx.FX_COST, f"IF({foreign},EXP({logsum})*{_run_in(weighted, cur, epoch)},)", F_KRW),
         (Tx.FX_COST_BEFORE, f"IF({foreign},EXP({logsum}-{log})*"
                             f'{_run_in(weighted, cur, epoch, "<", gone)},0)', F_KRW),
-        # The won rate: the exchange's own, the one written, the average held, today's.
+        # The base rate: the exchange's own, the one written, the average held, today's.
         (Tx.RATE, f'IF({kind}="",,IF({ty(Kind.FX_BUY, Kind.FX_SELL)},{c(Tx.PRICE)},'
-                  f'IF({rate_in}<>"",{rate_in},IF({cur}="KRW",1,'
+                  f'IF({rate_in}<>"",{rate_in},IF({cur}={base()},1,'
                   f"IF({before}>0,{cost_before}/{before},{today})))))", F_FX),
         (Tx.NET_KRW, f'IF({kind}="",,{net}*{c(Tx.RATE)})', F_KRW),
         (Tx.FX_GAIN, f"IF({foreign}*({cash}<0)>0,IF({before}<=0,0,"
