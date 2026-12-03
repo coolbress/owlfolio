@@ -158,7 +158,7 @@ class Tx:
     TO_ACCOUNT, MEMO, NAME, CUR, RATE, GROSS, NET, NET_KRW = "I", "J", "K", "L", "M", "N", "O", "P"
     CASH, KRW_FX, REALIZED, REALIZED_KRW, INCOME_KRW = "Q", "R", "S", "T", "U"
     FX_GAIN, FLOW, HELD, COST, COST_KRW, MONTH, ORDER = "V", "W", "X", "Y", "Z", "AA", "AB"
-    FX_BEFORE, FX_AFTER, FX_COST = "AC", "AD", "AE"
+    FX_BEFORE, FX_AFTER, FX_COST, AT_TODAY = "AC", "AD", "AE", "AF"
     TAX, MONTH_NUM, FLOW_DAY, YEAR = "AM", "AN", "AO", "AQ"
     FX_ADD, FX_LOG, FX_GONE, FX_LOGSUM, FX_EPOCH = "AR", "AS", "AT", "AU", "AV"
     FX_WEIGHTED, FX_COST_BEFORE, QTY_CHANGE, HELD_BEFORE = "AW", "AX", "AY", "AZ"

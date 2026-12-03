@@ -61,4 +61,4 @@ def test_an_english_build_calls_a_base_currency_stock_domestic(base: str, builds
 
 def test_the_trade_types_keep_their_names_in_every_base() -> None:
     with language("ko"), base_currency("USD"):
-        assert KIND_NAMES[Kind.FX_BUY] == "환전(원→외화)"
+        assert KIND_NAMES[Kind.FX_BUY] == "외화 사기"

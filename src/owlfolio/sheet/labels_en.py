@@ -66,6 +66,7 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "W": "Money in or out\n(¤)", "X": "Held\n(after)", "Y": "Cost\n(after)",
     "Z": "Cost\n(¤, after)", "AA": "Month", "AB": "Order\n(date, row)",
     "AC": "FX balance\n(before)", "AD": "FX balance\n(after)", "AE": "FX cost\n(¤, after)",
+    "AF": "At the rate\ntoday",
     "AM": "Tax withheld\n(¤)", "AN": "Month (number)", "AO": "Date\nfor returns",
     "AQ": "Year", "AR": "FX cost added", "AS": "FX ratio log", "AT": "FX all spent",
     "AU": "FX log sum", "AV": "FX round", "AW": "FX weighted cost",
@@ -168,6 +169,7 @@ INPUT: dict[str, str] = {
     "no_qty": "Leave the quantity empty",
     "need_amount": "Amount needed",
     "short": "Not enough held",
+    "at_today": "At the rate today (none of the currency held)",
     "retry": "Please type it again",
     "date_error": "Write the date like 2026-01-05.",
     "number_error": "Write a number of 0 or more.",
@@ -595,8 +597,8 @@ GUIDE_HOW: tuple[tuple[str, str], ...] = (
     ("Realized gain", "What a sale brought, less its fees and tax and its average cost."),
     ("¤ and foreign","Average cost and price are in the currency of the code; value and gain in "
      "¤ (FX moves included)."),
-    ("Foreign in ¤", "A foreign trade is valued at the average cost of that currency held; at "
-     "today's rate only when none is held."),
+    ("Foreign in ¤", "A foreign trade is valued at the average cost of its currency held; "
+     "with none held, at today's rate, noted in grey."),
     ("FX gain", "Taken only when foreign cash is sold for ¤; a stock bought with it carries its "
      "cost. The foreign cash left is valued today."),
     ("Cash", "With any deposit or exchange, cash is counted too; with none, only stocks are."),

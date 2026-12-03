@@ -145,6 +145,9 @@ def _check_message() -> str:
     # arrays of different heights do not combine: its value is looked up by row instead.
     held_col = layout.column(Sheet.TRADES, Tx.HELD, FIRST)
     held = f'XLOOKUP(ROW({kind}),ROW({held_col}),{held_col},"")'
+    today_col = layout.column(Sheet.TRADES, Tx.AT_TODAY, FIRST)
+    # An error there (an amount typed as text) leaves the note out, not shows the error.
+    at_today = f"IFERROR(XLOOKUP(ROW({kind}),ROW({today_col}),{today_col},0),0)"
     typed = f"TRIM({code})"
     # A row left out of the totals because its currency is unknown (#38).
     # The trade calculation's own test (`trades._pulled`): the same code key and range.
@@ -169,7 +172,9 @@ def _check_message() -> str:
         f'IF({need_qty}*({qty}="")+{fx}*({qty}<=0)>0,"{t["need_qty"]}",'
         f'IF({cash}*({qty}<>"")>0,"{t["no_qty"]}",'
         f'IF(({kc}<>"{k(Kind.SPLIT)}")*({amount}="")>0,"{t["need_amount"]}",'
-        f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}","")))))))))))))))'
+        f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}",'
+        # Not a problem, a note, in grey (`_trade_cells`): no other message hides it.
+        f'IF({at_today}=1,"{t["at_today"]}",""))))))))))))))))'
     )
 
 
@@ -218,6 +223,13 @@ def _trade_cells(ws: Worksheet) -> None:
     trade = f'(({kind}="{k(Kind.BUY)}")+({kind}="{k(Kind.SELL)}"))'
     headed(ws, Check.UNIT, arr(f'IF({kind}="",,IF({trade}>0,IFERROR({gross}/{qty},""),""))'))
     headed(ws, Check.MESSAGE, _check_message())
+    # A row valued at today's rate is noted, not warned of (#47): grey, not red. It stays
+    # bold: openpyxl writes no "not bold" into a conditional format.
+    msg = f"{Check.MESSAGE}{FIRST}"
+    ws.conditional_formatting.add(
+        f"{msg}:{Check.MESSAGE}{LAST}",
+        style.when(f'${msg}="{INPUT["at_today"]}"', Font(color=style.MUTED)),
+    )
     style.updown(ws, f"{Check.REALIZED_KRW}{FIRST}:{Check.REALIZED_KRW}{LAST}")
 
 
