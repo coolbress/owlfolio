@@ -21,7 +21,10 @@ from its exchange whatever the base (below).
 - The input sheet is the only source. Every other sheet is calculated from it.
 - A row counts only when it has both a type and a date. Types that carry only
   an amount (deposit, withdrawal, dividend, interest) ignore the quantity
-  column; their amount goes in the price column.
+  column; their amount goes in the amount column.
+- A buy's or a sale's amount is its executed total before fees and tax, not
+  the price per share (#47); its price per unit is that amount over its
+  quantity. An exchange's amount column holds its rate.
 - Trades may be written in any order. Every running value (quantity held,
   moving-average cost, foreign cash and its won cost, the "sold out" epochs)
   is calculated in date order; trades of the same date count in their row

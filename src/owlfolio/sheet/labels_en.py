@@ -59,7 +59,7 @@ TRADES_CALC: dict[str, str] = {
 TRADES_CALC_HEADS: dict[str, str] = {
     "A": "Date", "B": "Account", "C": "Type", "D": "Code", "E": "Currency\n(typed)",
     "F": "Quantity", "G": "Amount", "H": "Fees and tax", "I": "Trade rate\n(typed)",
-    "J": "Note", "K": "Name", "L": "Currency", "M": "Rate used", "N": "Amount",
+    "J": "Note", "K": "Name", "L": "Currency", "M": "Rate used", "N": "Gross",
     "O": "Settled", "P": "Settled\n(¤)", "Q": "Cash change",
     "R": "¤ cash change\n(exchange)", "S": "Realized gain", "T": "Realized gain\n(¤)",
     "U": "Dividends and interest\n(¤)", "V": "Realized FX gain\n(¤)",
