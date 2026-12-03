@@ -10,8 +10,9 @@ from collections.abc import Callable
 
 
 class Later:
-    """Formula text made where it is used, not when its module loads: it names other
-    sheets, and their names are those of the language being built (#36)."""
+    """Formula text made where it is used, not when its module loads: it depends on the
+    build, such as other sheets' names in the language being built (#36) or the base's
+    decimals (#38)."""
 
     def __init__(self, make: Callable[[], str]) -> None:
         self.make = make
