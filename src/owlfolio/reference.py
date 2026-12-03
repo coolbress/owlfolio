@@ -17,10 +17,8 @@ import re
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 
+from .money import guess
 from .trades import FX_KINDS, Kind, Trade
-
-#: Codes on these exchanges trade in won; every other code in dollars.
-WON_EXCHANGES = ("KRX:", "KOSDAQ:")
 
 _INFLOW = frozenset({Kind.DEPOSIT, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST})
 
@@ -70,14 +68,16 @@ def normal_code(code: str | None) -> str | None:
     return re.sub(" +", " ", code).strip(" ").upper()  # Google Sheets' TRIM
 
 
-def currency_of(trade: Trade, base: str = "KRW") -> str:
-    """The trade's currency: the one written, else the code's exchange's, else a default:
-    the dollar for an exchange, the base for any other row without a code."""
+def currency_of(trade: Trade, base: str = "KRW") -> str | None:
+    """The trade's currency: the one written, else a near-certain guess from its code
+    (`money.GUESSES`), else the base for a row with no code that is no exchange. None is
+    unknown: the sheet leaves the row out of every total (#38). Google's own currency
+    for a code is not known here; a trade relying on it names its currency instead."""
     if trade.currency:
         return trade.currency
     if trade.code:
-        return "KRW" if trade.code.startswith(WON_EXCHANGES) else "USD"
-    return "USD" if trade.kind in FX_KINDS else base
+        return guess(trade.code)
+    return None if trade.kind in FX_KINDS else base
 
 
 def _spend(pool: Pool, amount: float, base_out: float, totals: Totals) -> None:
@@ -197,6 +197,8 @@ def calculate(trades: Iterable[Trade], base: str = "KRW") -> Result:
     out = Result()
     for trade in sorted(_as_the_sheet_reads(trades), key=lambda t: t.day):  # sorted() is stable
         cur = currency_of(trade, base)
+        if cur is None:
+            continue  # left out until a currency is written
         pool = out.pools.setdefault(cur, Pool())
         if trade.kind in FX_KINDS:
             _exchange(trade, cur, pool, out, base)

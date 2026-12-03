@@ -13,8 +13,8 @@ The base currency. Where these rules say "won", read the template's base
 currency (#38): the one written on the contract sheet when the template is
 built (`owl_base_currency`). Every other currency is foreign. The base's own
 rate is 1, a foreign currency's rate is fetched as `CURRENCY:<x><base>`, and
-realised and open FX gains are in the base. The guess for a code with no
-currency written (below) still names the won and the dollar; #38 replaces it.
+realised and open FX gains are in the base. A code's currency is guessed
+from its exchange whatever the base (below).
 
 ## Trades
 
@@ -58,7 +58,16 @@ currency written (below) still names the won and the dollar; #38 replaces it.
   currency written on a trade row overrides Google's; written on several rows
   of a code, the bottom row wins.
 - A code Google Finance does not know shows its code as its name. Its
-  currency is won when the code is on `KRX:` or `KOSDAQ:`, otherwise dollars.
+  currency is guessed only where near certain (`money.GUESSES`, #38): `KRX:`
+  and `KOSDAQ:` the won, `TYO:` the yen, `NYSE:`, `NASDAQ:`, `NYSEARCA:`,
+  `NYSEAMERICAN:` and a plain US ticker (one to five letters, no prefix, a
+  share class such as `.B` allowed) the dollar.
+  The ticker table says "currency guessed". Any other code, a bare six-digit
+  code included, has no currency until one is written on one of its rows;
+  until then every row of it, cash movements, dividends and realised gains
+  included, is left out of every total, its rows ask for a currency, and the
+  dashboard and the holdings view name it. An exchange row with no currency
+  written is left out the same way.
 - Target weight, manual price, name and asset class live in the ticker
   settings table, one row per code, and are looked up by code (normalised as
   above), never by row position: reordering or adding trades leaves each
@@ -143,9 +152,10 @@ runs the trades in (date, row) order (#33), keys codes as the sheet does
 a code hold for all its rows (the bottom row on the sheet wins), counts a sale of a code
 never bought, and needs no rate for a split (#32). What remains different:
 
-- Google Finance is not consulted: a code with no currency written is won on
-  `KRX:` or `KOSDAQ:` and dollars otherwise, as for a code Google Finance does
-  not know.
+- Google Finance is not consulted: a code with no currency written takes the
+  guess (`money.GUESSES`) or, with none, is left out, as for a code Google
+  Finance does not know. Where Google knows a currency the guess lacks, the
+  sheet counts the code and the model does not.
 - A won trade with a rate written uses 1; the sheet uses the rate written.
 - A dividend of a code never bought or sold adds no position; the sheet lists
   the code with nothing held.

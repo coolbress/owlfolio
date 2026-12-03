@@ -63,7 +63,15 @@ def _pulled() -> list[Column]:
     """The input columns, for rows with both a type and a date."""
     active = f'(({src(In.KIND)}<>"")*({src(In.DAY)}<>"")>0)'
     # The type becomes its code, whatever language it was typed in; "" if none has it.
-    kind = layout.kind_code(src(In.KIND))
+    # It is "" too while the row's currency is unknown, so every total leaves the row out
+    # (#38): a code no currency is known for, or an exchange with no currency written.
+    curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR)
+    known = f'IFERROR(VLOOKUP(cd,{curs},{layout.nth(Hold.CODE, Hold.CUR)},FALSE),"")'
+    fx = any_of("kc", k(Kind.FX_BUY), k(Kind.FX_SELL))
+    kind = (
+        f"LET(kc,{layout.kind_code(src(In.KIND))},cd,{normal_code(src(In.CODE))},"
+        f'IF(((cd<>"")*({known}="")+{fx}*({src(In.CUR)}=""))>0,"",kc))'
+    )
     pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, src(In.ACCOUNT)), (Tx.KIND, kind),
              (Tx.CODE, normal_code(src(In.CODE))), (Tx.CUR_IN, src(In.CUR)),
              (Tx.QTY, src(In.QTY)), (Tx.PRICE, src(In.PRICE)), (Tx.FEE, src(In.FEE)),
@@ -93,7 +101,7 @@ def _settled() -> list[Column]:
         (Tx.NAME, f'IF({code}="",,IFERROR(VLOOKUP({code},{names},{name_at},FALSE),'
                   f'"{unknown}"))', None),
         (Tx.CUR, f'IF({kind}="",,IF({code}<>"",IFERROR(VLOOKUP({code},{curs},{cur_at},FALSE),""),'
-                 f'IF({cur_in}<>"",{cur_in},IF({is_fx},"USD",{base()}))))', None),
+                 f'IF({cur_in}<>"",{cur_in},{base()})))', None),
         (Tx.GROSS, f'IF({kind}="",,IF({kind}="{k(Kind.SPLIT)}",0,IF({is_fx},{qty},'
                    f"IF({ty(Kind.BUY, Kind.SELL)},{qty}*{price},{price}))))", F_LOCAL),
         (Tx.NET, f'IF({kind}="",,IF({kind}="{k(Kind.BUY)}",{gross}+{fee},'

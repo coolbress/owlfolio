@@ -9,6 +9,7 @@ out once per ticker slot.
 
 from __future__ import annotations
 
+from ...money import GUESSES
 from ...trades import Kind
 from .. import layout
 from ..context import Build
@@ -75,13 +76,16 @@ def _columns() -> list[tuple[str, str, str | None]]:
     rate_at = layout.nth(Cur.CODE, Cur.RATE)
     row, pl = h(Hold.ROW), h(Hold.PL_KRW)
     dividend = Kind.DIVIDEND.value
+    # Written, else Google's, else a near-certain guess, else none: left out (#38).
+    guessed = '""'
+    for pattern, code in reversed(GUESSES):
+        guessed = f'IF(REGEXMATCH({a},"{pattern}"),"{code}",{guessed})'
     return [
         (Hold.ROW, f"ROW({a})", "0"),
         (Hold.NAME, _each(f'IF({h(Hold.NAME_SET)}<>"",{h(Hold.NAME_SET)},'
                           f'IF({h(Hold.GF_NAME)}<>"",{h(Hold.GF_NAME)},{a}))'), None),
         (Hold.CUR, _each(f'IF({h(Hold.CUR_SET)}<>"",{h(Hold.CUR_SET)},'
-                         f'IF({h(Hold.GF_CUR)}<>"",{h(Hold.GF_CUR)},'
-                         f'IF(REGEXMATCH({a},"^(KRX|KOSDAQ):"),"KRW","USD")))'), None),
+                         f'IF({h(Hold.GF_CUR)}<>"",{h(Hold.GF_CUR)},{guessed}))'), None),
         (Hold.CLASS, _each(f'IF({h(Hold.CLASS_SET)}<>"",{h(Hold.CLASS_SET)},'
                            f'IF(REGEXMATCH(UPPER({h(Hold.NAME)}),"{ETF_WORDS}"),"{etf}",'
                            f'IF({cur}={layout.BASE.ref()},"{domestic}","{foreign}")))'),
@@ -115,8 +119,9 @@ def _columns() -> list[tuple[str, str, str | None]]:
         (Hold.PL_RANK, f'IF({a}="",0,{_order(h(Hold.TOTAL_PL))})', "0"),
         (Hold.HELD_ORDER, f'IF({a}="",0,IF({f}>0,MAP({q},{row},LAMBDA(q,r,COUNTIFS({f},">0",'
                           f'{q},">"&q)+COUNTIFS({f},">0",{q},q,{row},"<"&r)+1)),0))', "0"),
-        (Hold.CLOSED_ORDER, f'IF({a}="",,IF({f}=0,MAP({row},LAMBDA(r,COUNTIFS({a},"<>",{f},0,'
-                            f'{row},"<="&r))),))', "0"),
+        # A code whose currency is unknown is named above the tables, not listed as closed.
+        (Hold.CLOSED_ORDER, f'IF({a}="",,IF(({f}=0)*({cur}<>""),MAP({row},LAMBDA(r,'
+                            f'COUNTIFS({a},"<>",{f},0,{cur},"<>",{row},"<="&r))),))', "0"),
     ]  # fmt: skip
 
 

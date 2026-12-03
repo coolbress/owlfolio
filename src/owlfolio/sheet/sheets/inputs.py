@@ -145,16 +145,24 @@ def _check_message() -> str:
     held_col = layout.column(Sheet.TRADES, Tx.HELD, FIRST)
     held = f'XLOOKUP(ROW({kind}),ROW({held_col}),{held_col},"")'
     typed = f"TRIM({code})"
+    # A row left out of the totals because its currency is unknown (#38).
+    # The trade calculation's own test (`trades._pulled`): the same code key and range.
+    curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR)
+    cd = normal_code(code)
+    known = f'IFERROR(VLOOKUP({cd},{curs},{layout.nth(Hold.CODE, Hold.CUR)},FALSE),"")'
+    unknown = f'({cd}<>"")*({known}="")'
     return (
         f"=ARRAYFORMULA(LET({kc},{layout.kind_code(kind)},"
         f'IF({kind}="",,IF({kc}="","{t["unknown_kind"]}",IF({day}="","{t["need_date"]}",'
         f'IF(REGEXMATCH({typed}&"","^[0-9]{{6}}$"),"KRX:"&{typed}&"{t["bare_code_end"]}",'
         f'IF({need_code}*({code}="")>0,"{t["need_code"]}",'
+        f'IF({unknown}>0,"{t["need_currency"]}",'
+        f'IF({fx}*({box(In.CUR)}="")>0,"{t["fx_currency"]}",'
         f'IF({need_qty}*({qty}="")>0,"{t["need_qty"]}",'
         f'IF({cash}*({qty}<>"")>0,"{t["no_qty"]}",'
         f'IF(({kc}<>"{k(Kind.SPLIT)}")*({price}="")>0,IF({fx},"{t["rate_in_price"]}",'
         f'IF({cash},"{t["amount_in_price"]}","{t["need_price"]}")),'
-        f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}","")))))))))))'
+        f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}","")))))))))))))'
     )
 
 
@@ -286,8 +294,16 @@ def _found(ws: Worksheet) -> None:
         put(ws, f"{Found.CHECK}{r}", None, color=ALERT, bold=True)
     codes = rows_on(Sheet.HOLDINGS, Hold.CODE, FIRST, SLOT_LAST)
     headed(ws, Found.CODE, arr(f'IF({codes}="",,{codes})'))
-    price = rows_on(Sheet.HOLDINGS, Hold.PRICE, FIRST, SLOT_LAST)
-    headed(ws, Found.CHECK, arr(f'IF({codes}="",,IF({price}=0,"{INPUT["no_quote"]}",""))'))
+    price, cur, written, google = (
+        rows_on(Sheet.HOLDINGS, col, FIRST, SLOT_LAST)
+        for col in (Hold.PRICE, Hold.CUR, Hold.CUR_SET, Hold.GF_CUR)
+    )
+    # The currency unknown or guessed first (#38), then a missing price.
+    guessed = f'IF(({written}="")*({google}="")>0,"{INPUT["guessed"]}"&{cur}&"  ","")'
+    note = (
+        f'IF({cur}="","{INPUT["need_currency"]}",{guessed}&IF({price}=0,"{INPUT["no_quote"]}",""))'
+    )
+    headed(ws, Found.CHECK, arr(f'IF({codes}="",,{note})'))
 
 
 def _settings(ws: Worksheet, ctx: Build) -> None:

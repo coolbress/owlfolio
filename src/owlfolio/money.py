@@ -19,7 +19,26 @@ BASES: Final = ("KRW", "USD", "JPY", "EUR")
 #: How many decimals money in each base shows. Display only: no calculation rounds.
 DECIMALS: Final = {"KRW": 0, "USD": 2, "JPY": 0, "EUR": 2}
 
+#: A code's currency where its form makes it near certain (#38), the first pattern that
+#: matches the code (upper case, as the sheet keys it) winning: a plain ticker is the US
+#: form, one to five letters with no exchange prefix, a share class (`.B`, `-B`) allowed.
+#: Any other code is not guessed: `TSE:` is Toronto, not Tokyo, London lines are often
+#: quoted in pence, and `KODEX 200` or `7203.T` is no US ticker.
+GUESSES: Final = (
+    ("^(KRX|KOSDAQ):", "KRW"),
+    ("^TYO:", "JPY"),
+    ("^(NYSE|NASDAQ|NYSEARCA|NYSEAMERICAN):", "USD"),
+    ("^[A-Z]{1,5}([.-][A-Z])?$", "USD"),
+)
+
 _base: ContextVar[str] = ContextVar("base", default="KRW")
+
+
+def guess(code: str) -> str | None:
+    """The currency `GUESSES` gives `code`, or None."""
+    return next((cur for pattern, cur in GUESSES if re.search(pattern, code)), None)
+
+
 #: An amount with no decimals in a number format: `#,##0` not followed by `.` or a digit.
 _WHOLE = re.compile(r"#,##0(?![.0-9])")
 
