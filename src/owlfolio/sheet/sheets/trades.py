@@ -80,7 +80,7 @@ def _pulled() -> list[Column]:
     pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, src(In.ACCOUNT)), (Tx.KIND, kind),
              (Tx.CODE, f'{let}IF({fx},"",cd))'), (Tx.CUR_IN, f"{let}IF({fx},cd,{money}))"),
              (Tx.QTY, src(In.QTY)), (Tx.AMOUNT, src(In.AMOUNT)), (Tx.FEE, src(In.FEE)),
-             (Tx.RATE_IN, src(In.RATE)), (Tx.MEMO, src(In.MEMO))]  # fmt: skip
+             (Tx.TO_ACCOUNT, src(In.TO_ACCOUNT)), (Tx.MEMO, src(In.MEMO))]  # fmt: skip
     out: list[Column] = [
         (col, f"IF({active},{value},)", "yyyy-mm-dd" if col == Tx.DAY else None)
         for col, value in pulls
@@ -124,29 +124,23 @@ def _settled() -> list[Column]:
 
 def _foreign_cash() -> list[Column]:
     """Each foreign currency as one balance carrying a won cost."""
-    kind, cur, cash, net, rate_in = (c(x) for x in (Tx.KIND, Tx.CUR, Tx.CASH, Tx.NET,
-                                                    Tx.RATE_IN))  # fmt: skip
+    kind, cur, cash, net = (c(x) for x in (Tx.KIND, Tx.CUR, Tx.CASH, Tx.NET))
     before, after, add, log, gone = (c(x) for x in (Tx.FX_BEFORE, Tx.FX_AFTER, Tx.FX_ADD,
                                                     Tx.FX_LOG, Tx.FX_GONE))  # fmt: skip
     logsum, epoch, weighted = c(Tx.FX_LOGSUM), c(Tx.FX_EPOCH), c(Tx.FX_WEIGHTED)
-    cost, cost_before, krw_fx, net_krw = (
-        c(Tx.FX_COST),
-        c(Tx.FX_COST_BEFORE),
-        c(Tx.KRW_FX),
-        c(Tx.NET_KRW),
-    )
+    cost, cost_before, krw_fx = c(Tx.FX_COST), c(Tx.FX_COST_BEFORE), c(Tx.KRW_FX)
     rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
     today = f"IFERROR(VLOOKUP({cur},{rates},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),1)"
     foreign = f'(({kind}<>"")*({cur}<>"")*({cur}<>{base()})>0)'
     fx_buy, fx_sell = k(Kind.FX_BUY), k(Kind.FX_SELL)
-    # Money coming in whose won value is known by itself.
-    explicit = (f'({foreign}*(({kind}="{fx_buy}")+({cash}>0)*({rate_in}<>"")'
-                f"+({cash}>0)*({before}<=0))>0)")  # fmt: skip
+    # Money coming in whose base value is known by itself: a currency bought, or money
+    # arriving with none of its currency held, at today's rate. Other money coming in is
+    # valued at the average cost held, and money going out leaves at it (#47).
+    explicit = f'({foreign}*(({kind}="{fx_buy}")+({cash}>0)*({before}<=0))>0)'
     return [
         (Tx.FX_BEFORE, f'IF({foreign},{_run(cash, cur, "<")},)', F_LOCAL),
         (Tx.FX_AFTER, f"IF({foreign},{before}+{cash},)", F_LOCAL),
-        (Tx.FX_ADD, f'IF({explicit},IF({kind}="{fx_buy}",-{krw_fx},'
-                    f'{net}*IF({rate_in}<>"",{rate_in},{today})),0)', F_KRW),
+        (Tx.FX_ADD, f'IF({explicit},IF({kind}="{fx_buy}",-{krw_fx},{net}*{today}),0)', F_KRW),
         (Tx.FX_LOG, f"IF({foreign}*(1-{explicit})*({before}>0)*({after}>0)>0,"
                     f"LN({after}/{before}),0)", None),
         (Tx.FX_GONE, f"IF({foreign}*({cash}<0)*({before}>0)*({after}<=0)>0,1,0)", "0"),
@@ -156,14 +150,14 @@ def _foreign_cash() -> list[Column]:
         (Tx.FX_COST, f"IF({foreign},EXP({logsum})*{_run_in(weighted, cur, epoch)},)", F_KRW),
         (Tx.FX_COST_BEFORE, f"IF({foreign},EXP({logsum}-{log})*"
                             f'{_run_in(weighted, cur, epoch, "<", gone)},0)', F_KRW),
-        # The base rate: the exchange's own, the one written, the average held, today's.
+        # The base rate: the exchange's own, the average held, today's.
         (Tx.RATE, f'IF({kind}="",,IF({ty(Kind.FX_BUY, Kind.FX_SELL)},'
-                  f"IFERROR({c(Tx.AMOUNT)}/{c(Tx.QTY)},0),"
-                  f'IF({rate_in}<>"",{rate_in},IF({cur}={base()},1,'
-                  f"IF({before}>0,{cost_before}/{before},{today})))))", F_FX),
+                  f"IFERROR({c(Tx.AMOUNT)}/{c(Tx.QTY)},0),IF({cur}={base()},1,"
+                  f"IF({before}>0,{cost_before}/{before},{today}))))", F_FX),
         (Tx.NET_KRW, f'IF({kind}="",,{net}*{c(Tx.RATE)})', F_KRW),
-        (Tx.FX_GAIN, f"IF({foreign}*({cash}<0)>0,IF({before}<=0,0,"
-                     f'IF({kind}="{fx_sell}",{krw_fx},{net_krw})-({cost_before}-{cost})),)', F_KRW),
+        # Only foreign money sold for the base books an FX gain: money spent carries its cost.
+        (Tx.FX_GAIN, f"IF({foreign}*({cash}<0)>0,IF(({before}<=0)+({kind}<>\"{fx_sell}\")>0,0,"
+                     f"{krw_fx}-({cost_before}-{cost})),)", F_KRW),
         (Tx.FX_COST_CHANGE, f"IF({foreign},{cost}-{cost_before},0)", F_KRW),
     ]  # fmt: skip
 

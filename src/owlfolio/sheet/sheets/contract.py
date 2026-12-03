@@ -26,7 +26,8 @@ from ..layout import Area, Cell
 #: position to the right of the trades. 4: #47 made a buy's and a sale's amount its total
 #: before fees, where it was the price per share. 5: #47 put an exchange's currency in its
 #: code and the money paid or received in its amount, where they held the currency and rate.
-CONTRACT_VERSION: Final = 5
+#: 6: #47 made the trade rate column the empty To account column (#75), read by nothing.
+CONTRACT_VERSION: Final = 6
 VERSION_NAME, LANGUAGE_NAME = "owl_contract_version", "owl_language"
 BASE_NAME: Final = "owl_base_currency"
 
@@ -97,7 +98,7 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "the trade rows: day, order (hidden, empty), account, ID (hidden, empty), type, code "
           "(an exchange's: the currency bought or sold), currency (of the money), quantity, "
           "amount (a buy's or a sale's total before fees; an exchange's money paid or "
-          "received), fee, rate, memo"),
+          "received), fee, to account (empty until #75), memo"),
     Entry("owl_ticker_settings", layout.TICKER_SETTINGS, "write",
           "one code per row: code, name, asset class, target weight, manual price"),
     Entry("owl_goal", layout.GOAL, "write", "the target assets, in the base currency"),

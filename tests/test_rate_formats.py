@@ -73,7 +73,7 @@ RATE_CELLS = [
     (Sheet.CURRENCIES, f"{Cur.RATE}6"), (Sheet.CURRENCIES, f"{layout.CURRENCY_LIVE}6"),
     (Sheet.CURRENCIES, f"{Cur.AVG_BUY}5"), (Sheet.CURRENCIES, f"{Cur.NOW}5"),
     (Sheet.TRADES, f"{Tx.RATE}5"), (Sheet.HOLDINGS, f"{Hold.RATE}5"),
-    (Sheet.INPUT, f"{In.RATE}5"), (Sheet.INPUT, f"{layout.MANUAL_FX.last_col}9"),
+    (Sheet.INPUT, f"{layout.MANUAL_FX.last_col}9"),
     # A typed price, which is an exchange row's rate, and where it is shown again.
     (Sheet.INPUT, f"{In.AMOUNT}5"),
     (Sheet.INPUT, f"{Set.MANUAL}{layout.TICKER_SETTINGS.first_row}"),

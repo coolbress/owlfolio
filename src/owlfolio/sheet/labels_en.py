@@ -58,7 +58,7 @@ TRADES_CALC: dict[str, str] = {
 }
 TRADES_CALC_HEADS: dict[str, str] = {
     "A": "Date", "B": "Account", "C": "Type", "D": "Code", "E": "Currency\n(typed)",
-    "F": "Quantity", "G": "Amount", "H": "Fees and tax", "I": "Trade rate\n(typed)",
+    "F": "Quantity", "G": "Amount", "H": "Fees and tax", "I": "To account\n(typed)",
     "J": "Note", "K": "Name", "L": "Currency", "M": "Rate used", "N": "Gross",
     "O": "Settled", "P": "Settled\n(¤)", "Q": "Cash change",
     "R": "¤ cash change\n(exchange)", "S": "Realized gain", "T": "Realized gain\n(¤)",
@@ -185,8 +185,8 @@ INPUT_TRADE_HEADS: tuple[str, ...] = (
     "Date", "Order", "Account", "ID", "Type", "Code\n(exchange:\nthe currency)",
     "Currency\n(of the money)", "Quantity\n(exchange:\nforeign amount)",
     "Amount\n(buy, sell: total\nbefore fees)", "Fees and tax",
-    "Trade rate\n(optional)", "Note", "Name", "Price per unit\n(automatic)", "Settled\n(¤)",
-    "Realized gain\n(¤)", "Check",
+    "To account\n(transfer,\nnot yet)", "Note", "Name", "Price per unit\n(automatic)",
+    "Settled\n(¤)", "Realized gain\n(¤)", "Check",
 )  # fmt: skip
 INPUT_TICKER_HEADS: tuple[str, ...] = (
     "Code", "Name\n(to change it)", "Asset class\n(to change it)", "Target weight\n(optional)",
@@ -463,9 +463,9 @@ CURRENCY_VIEW: dict[str, str] = {
     "by_currency": "Assets by currency  ·  stocks + cash",
     "sum": "Total",
     "exchanges": "Exchanges  ·  what each currency was bought and sold at",
-    "exchanges_note": "Realized FX gain is taken when foreign cash is spent (a stock buy) or "
-    "sold for ¤, against its average cost so far. Cash gain values the foreign cash left "
-    "at the rate today.",
+    "exchanges_note": "Realized FX gain is taken only when foreign cash is sold for ¤, "
+    "against its average cost so far; a stock bought with it carries that cost. Cash gain "
+    "values the foreign cash left at the rate today.",
     "trend": "Rates  ·  last 3 months",
 }
 CURRENCY_VIEW_HEADS: dict[str, str] = {
@@ -537,16 +537,16 @@ GUIDE_EXAMPLE_ROWS: tuple[tuple[str, ...], ...] = (
      "400,000", "920"),
 )  # fmt: skip
 GUIDE_FIELD_HEADS: tuple[str, ...] = (
-    "Type", "Code", "Currency", "Quantity", "Amount", "Fees and tax", "Trade rate",
+    "Type", "Code", "Currency", "Quantity", "Amount", "Fees and tax", "To account",
 )  # fmt: skip
 GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
     ((Kind.DEPOSIT, Kind.WITHDRAWAL),
-     ("Empty", "If foreign", "Empty", "Amount", "Empty", "Optional")),
+     ("Empty", "If foreign", "Empty", "Amount", "Empty", "Empty")),
     ((Kind.BUY, Kind.SELL),
-     ("Required", "Optional", "Shares", "Before fees", "Fees and tax", "Optional")),
+     ("Required", "Optional", "Shares", "Before fees", "Fees and tax", "Empty")),
     ((Kind.DIVIDEND,),
-     ("Required", "Empty", "Empty", "Pre-tax amount", "Tax withheld", "Optional")),
-    ((Kind.INTEREST,), ("Empty", "If foreign", "Empty", "Amount", "Tax withheld", "Optional")),
+     ("Required", "Empty", "Empty", "Pre-tax amount", "Tax withheld", "Empty")),
+    ((Kind.INTEREST,), ("Empty", "If foreign", "Empty", "Amount", "Tax withheld", "Empty")),
     ((Kind.FX_BUY,),
      ("Its code", "¤ or empty", "Amount bought", "¤ paid", "Fee (¤)", "Empty")),
     ((Kind.FX_SELL,),
@@ -595,10 +595,10 @@ GUIDE_HOW: tuple[tuple[str, str], ...] = (
     ("Realized gain", "What a sale brought, less its fees and tax and its average cost."),
     ("¤ and foreign","Average cost and price are in the currency of the code; value and gain in "
      "¤ (FX moves included)."),
-    ("Trade rate", "Left empty, the average rate of the foreign cash held is used; the rate today "
-     "only if no exchange exists."),
-    ("FX gain", "Taken against the average cost when foreign cash is spent or sold for ¤; the "
-     "foreign cash left is valued today."),
+    ("Foreign in ¤", "A foreign trade is valued at the average cost of that currency held; at "
+     "today's rate only when none is held."),
+    ("FX gain", "Taken only when foreign cash is sold for ¤; a stock bought with it carries its "
+     "cost. The foreign cash left is valued today."),
     ("Cash", "With any deposit or exchange, cash is counted too; with none, only stocks are."),
     ("Colors", "Up is green, down is red. Blue text cells are only on the Input sheet."),
     ("Limits", "Trade rows have no limit (Input is formatted to 2,000; add rows below). Up to 200 "

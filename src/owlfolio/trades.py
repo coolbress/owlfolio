@@ -38,7 +38,8 @@ class Trade:
     dividend or interest the amount. A currency exchange (#47) holds the currency
     bought or sold in `code`, the money's currency in `currency` (the base, or blank
     for it), the foreign amount in `quantity` and the money paid or received in
-    `amount`. `rate` is the optional won rate the trade used.
+    `amount`. No row holds a rate (#47): a foreign row's base value comes from the
+    currency held. `to_account` is where a transfer goes, read by nothing until #75.
     """
 
     day: date
@@ -49,5 +50,5 @@ class Trade:
     quantity: float | None = None
     amount: float | None = None
     fee: float | None = None
-    rate: float | None = None
+    to_account: str | None = None
     memo: str | None = None

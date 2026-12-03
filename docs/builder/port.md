@@ -240,3 +240,12 @@ its pull request.
   new meanings. The samples' exchanges are written so, every checked value
   unchanged. `사용법` says the same in step 3, an example row and the two
   exchange rows of its field table. `앱 계약` is version 5.
+- #47, no rate column: `입력` K (거래 환율) becomes 받는 계좌 (#75): text,
+  uncoloured, unchecked and read by nothing; the sample writes no rate in it.
+  `거래 계산` I pulls it, M (the rate) is an exchange's own, else the average
+  held, else today's; V (the won added) values only an exchange or money
+  arriving with none held, at today's rate; AR (the FX gain) is booked only
+  on a Sell currency row. Eight checked values of the sample and two of the
+  edge sample move, each listed in its pull request; `검증` holds the new
+  ones. `사용법` says so in its field table (H26:H30) and two how-it-works
+  rows (B63:C64). `앱 계약` is version 6.

@@ -19,11 +19,12 @@ from openpyxl.worksheet.cell_range import CellRange
 from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio import sample
+from owlfolio.reference import currency_of
 from owlfolio.sheet import labels, labels_en
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import In
 from owlfolio.sheet.workbook import build_workbook
-from owlfolio.trades import Kind, Trade
+from owlfolio.trades import FX_KINDS, Kind, Trade
 from shared_builds import Builds, own_build
 from test_kind_codes import formulas
 
@@ -288,6 +289,14 @@ def shown_amount(value: float, number_format: str) -> str:
     return f"{abs(value):,.2f}" if ".00" in number_format else f"{abs(value):,.0f}"
 
 
+def _most_won_per_unit(trade: Trade) -> float:
+    """At most what one unit of the row's money is worth in won: a foreign row is valued at
+    its currency's average cost (#47), below 1,500 won for every currency in the samples."""
+    if trade.kind in FX_KINDS or currency_of(trade) in (None, "KRW"):
+        return 1
+    return 1500
+
+
 @pytest.mark.parametrize("lang", labels.LANGS)
 def test_the_trade_history_amount_columns_show_the_widest_sample_amount(
     lang: str, builds: Builds
@@ -300,7 +309,7 @@ def test_the_trade_history_amount_columns_show_the_widest_sample_amount(
         "H": lambda t: t.amount,
         "I": lambda t: t.fee,
         # Every row's amount is its money (#47): a buy's total, an exchange's won.
-        "J": lambda t: (t.amount or 0) * (t.rate or 1),
+        "J": lambda t: (t.amount or 0) * _most_won_per_unit(t),
     }
     cut = []
     for col, amount in amounts.items():

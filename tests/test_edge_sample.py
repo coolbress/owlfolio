@@ -30,9 +30,9 @@ RESULT = calculate(sample.EDGE_TRADES)
         ("realized", 249900),
         ("income", 0),
         ("tax", 0),
-        # 480 * (1,410 - 1,400) on the NVDA buy; then 3,000 dollars sold at 1,450 take
-        # out only the 3,528,000 won held: 4,350,000 - 3,528,000.
-        ("fx_gain", 4800 + 822000),
+        # None on the NVDA buy, whose dollars carry their cost (#47); then 3,000 dollars
+        # sold at 1,450 take out only the 3,528,000 won held: 4,350,000 - 3,528,000.
+        ("fx_gain", 822000),
     ],
 )
 def test_totals(name: str, expected: float) -> None:
@@ -63,7 +63,8 @@ POSITIONS = [
     ("005930", 2, 160000, 160000),  # a holding of its own (#35)
     ("OWL:EUROFUND", 6, 620, 992000),  # in euros on both rows, written on the second
     ("KRX:035720", -3, 0, 0),  # sold, never bought
-    ("NASDAQ:NVDA", 16, 480, 676800),  # 4 bought, 12 added by the split at no cost
+    # 4 bought at the dollars' average 1,400 (#47), 12 added by the split at no cost
+    ("NASDAQ:NVDA", 16, 480, 672000),
 ]
 
 
@@ -80,7 +81,7 @@ def test_no_dollars_are_held_when_the_split_comes() -> None:
     """With dollars held, a split that asked for a rate would find their average (#32)."""
     split = next(t for t in sample.EDGE_TRADES if t.kind is Kind.SPLIT)
     before = calculate([t for t in sample.EDGE_TRADES if t.day < split.day])
-    assert (split.code, split.rate) == ("NASDAQ:NVDA", None)
+    assert split.code == "NASDAQ:NVDA"
     assert before.pools["USD"].units <= 0
 
 
@@ -92,14 +93,14 @@ def built(builds: Builds) -> Workbook:
 #: The check sheet's rows from row 5: (label, the value it compares the sheet against).
 CHECKED = [
     ("넣은 돈 (원)", 28000000), ("실현손익 합계 (원)", 249900), ("배당·이자 합계 (원)", 0),
-    ("뗀 세금 합계 (원)", 0), ("실현 환차익 합계 (원)", 826800),
+    ("뗀 세금 합계 (원)", 0), ("실현 환차익 합계 (원)", 822000),
     ("현금 EUR", 380), ("현금 KRW", 25439900), ("현금 USD", -480),
     ("외화 현금 원가 EUR (원)", 608000), ("외화 현금 원가 USD (원)", 0),
     ("KRX:005930 수량", 15), ("KRX:005930 원가", 1200000), ("KRX:005930 원가 (원)", 1200000),
     ("005930 수량", 2), ("005930 원가", 160000), ("005930 원가 (원)", 160000),
     ("OWL:EUROFUND 수량", 6), ("OWL:EUROFUND 원가", 620), ("OWL:EUROFUND 원가 (원)", 992000),
     ("KRX:035720 수량", -3), ("KRX:035720 원가", 0), ("KRX:035720 원가 (원)", 0),
-    ("NASDAQ:NVDA 수량", 16), ("NASDAQ:NVDA 원가", 480), ("NASDAQ:NVDA 원가 (원)", 676800),
+    ("NASDAQ:NVDA 수량", 16), ("NASDAQ:NVDA 원가", 480), ("NASDAQ:NVDA 원가 (원)", 672000),
 ]  # fmt: skip
 
 
@@ -143,9 +144,8 @@ def test_each_case_is_on_its_input_row(built: Workbook, case: str) -> None:
 def test_the_rows_around_the_cases_leave_out_what_each_case_needs(built: Workbook) -> None:
     ws = built["입력"]
     assert ws[f"{In.CODE}10"].number_format == "@"  # the bare code keeps its zeros
-    # The euro code's upper row writes no currency, and the split writes no rate.
+    # The euro code's upper row writes no currency (no row writes a rate, #47).
     assert (ws[f"{In.CODE}12"].value, ws[f"{In.CUR}12"].value) == ("OWL:EUROFUND", None)
-    assert ws[f"{In.RATE}18"].value is None
     assert ws["A19"].value is None  # 14 trades, rows 5 to 18
 
 

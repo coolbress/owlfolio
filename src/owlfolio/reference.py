@@ -91,10 +91,11 @@ def currency_of(trade: Trade, base: str = "KRW") -> str | None:
     return base
 
 
-def _spend(pool: Pool, amount: float, base_out: float, totals: Totals) -> None:
-    """Take `amount` out of the pool, worth `base_out` in the base, and book the FX gain."""
+def _spend(pool: Pool, amount: float, base_out: float, totals: Totals, sold: bool) -> None:
+    """Take `amount` out of the pool at its average cost. Only foreign money `sold` for the
+    base, worth `base_out` there, books an FX gain (#47): money spent carries its cost."""
     gone = pool.basis_krw * min(1, amount / pool.units) if pool.units > 0 else 0
-    totals.fx_gain += (base_out - gone) if pool.units > 0 else 0
+    totals.fx_gain += (base_out - gone) if sold and pool.units > 0 else 0
     pool.units -= amount
     pool.basis_krw -= gone
 
@@ -110,14 +111,12 @@ def _exchange(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> Non
         pool.units += qty
         pool.basis_krw += paid
     else:
-        _spend(pool, qty, paid, out.totals)
+        _spend(pool, qty, paid, out.totals, sold=True)
 
 
 def _base_rate(trade: Trade, cur: str, pool: Pool, base: str) -> float:
     if cur == base:
         return 1
-    if trade.rate:
-        return trade.rate
     if pool.units > 0:
         return pool.basis_krw / pool.units  # the average rate of the currency held
     msg = f"{trade.day} {trade.kind}: the base value depends on today's rate"
@@ -162,7 +161,7 @@ def _move_cash(trade: Trade, cur: str, pool: Pool, out: Result, net: float, wort
         pool.units += net
         pool.basis_krw += worth
     else:
-        _spend(pool, net, worth, out.totals)
+        _spend(pool, net, worth, out.totals, sold=False)
 
 
 def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> None:
