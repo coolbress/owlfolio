@@ -147,8 +147,11 @@ its pull request.
   the build's base, `KRW` in every stored build; each mirror after it moves one
   column right, D:CF where it was C:CE, and its name moves with it). No other
   sheet's cells change.
-- #38, the calculations read the base: wherever a formula wrote `"KRW"`, it
-  reads `'앱 계약'!$C$2` instead, and nothing else changes in those cells:
+- #38, the calculations read the base: where a formula wrote `"KRW"` to mean
+  the template's own currency, it reads `'앱 계약'!$C$2` instead, and nothing
+  else changes in those cells. The guess for a code's currency (`보유 계산` C)
+  and the dollar's rate (`환율과 목록` B25) still name the won; later parts of
+  #38 replace them. The cells changed:
   `거래 계산` (L, M, V, AC:AE, AR:AV, AX, BL), `통화 계산` (A5's list, C5, J5,
   L5, and each slot's live rate W5:W16, now `CURRENCY:<x>` and the base, and
   its rate E5:E16), `보유 계산` (D, the domestic/foreign class) and `통화·환전`

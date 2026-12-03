@@ -91,11 +91,12 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_goal", layout.GOAL, "write", "the target assets, in won"),
     Entry("owl_contribution", layout.CONTRIBUTION, "write", "the next amount to put in, in won"),
     Entry("owl_manual_fx", layout.MANUAL_RATES, "write",
-          "a manual rate per currency after KRW, in owl_currency_list's order; empty: live"),
+          "a manual rate into the base per currency after the base, in owl_currency_list's "
+          "order; empty: live"),
     Entry("owl_saved_prices", layout.HOLDING_SAVED, "write",
           "beside each holdings row: the saved price, the day saved, the code"),
     Entry("owl_saved_rates", layout.CURRENCY_SAVED, "write",
-          "beside each currency row: the saved rate, the currency"),
+          "beside each currency row: the saved rate into the base, the currency"),
     Entry("owl_asset_record", layout.RECORD, "write",
           "one day per row: day, total assets, net deposits"),
 )
