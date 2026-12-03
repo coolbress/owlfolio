@@ -25,8 +25,9 @@ FIRST = 5
 NUMBER = "#,##0.00"
 
 
-def _items(trades: tuple[Trade, ...]) -> list[tuple[str, float, str]]:
-    """(label, the reference model's value, the sheet's formula), in the old order."""
+def _items(trades: tuple[Trade, ...], base: str) -> list[tuple[str, float, str]]:
+    """(label, the reference model's value in `base`, the sheet's formula), in the old
+    order."""
     tc, hc = layout.trades, layout.holdings
     cur_sheet = sheet(sheet_name(Sheet.CURRENCIES))
     missing = t["missing"]
@@ -39,7 +40,7 @@ def _items(trades: tuple[Trade, ...]) -> list[tuple[str, float, str]]:
         codes = down(Cur.CODE, layout.CURRENCY_FIRST_ROW, cur_sheet)
         return f'=IFERROR(INDEX({rows},MATCH("{cur}",{codes},0)),"{missing}")'
 
-    out = reference.calculate(trades)
+    out = reference.calculate(trades, base)
     totals = out.totals
     items: list[tuple[str, float, str]] = [
         (t["net_in"], totals.net_in, f"={layout.NET_IN.ref()}"),
@@ -51,7 +52,7 @@ def _items(trades: tuple[Trade, ...]) -> list[tuple[str, float, str]]:
     for cur in sorted(out.cash):
         items.append((t["cash"].format(cur=cur), out.cash[cur], per_currency(cur, Cur.CASH)))
     for cur, pool in sorted(out.pools.items()):
-        if cur != "KRW":
+        if cur != base:
             formula = f'=SUMIFS({tc(Tx.FX_COST_CHANGE)},{tc(Tx.CUR)},"{cur}")'
             items.append((t["fx_cost"].format(cur=cur), pool.basis_krw, formula))
     for code, position in out.positions.items():
@@ -70,7 +71,7 @@ def build(ctx: Build) -> None:
     style.paint(ws, 40, 8)
     style.title(ws, t["title"], t["sub"])
     style.header(ws, 4, 1, CHECK_HEADS)
-    items = _items(ctx.example.trades)  # in their written order, whatever the shuffle
+    items = _items(ctx.example.trades, ctx.base)  # in their written order, whatever the shuffle
     match, differ = t["match"], t["differ"]
     for i, (label, expected, formula) in enumerate(items):
         r = FIRST + i

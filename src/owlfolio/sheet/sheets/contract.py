@@ -3,8 +3,8 @@
 Each value or block the app reads is mirrored here, in a fixed place, by a plain
 reference to its sheet, and named; each range the app writes is named where it
 is. The names are English and the same in every build, so the app depends on
-neither a sheet's name, its language nor a cell address. A version number and
-the build's language sit in named cells of their own. When the version goes up:
+neither a sheet's name, its language nor a cell address. A version number, the
+build's language and its base currency sit in named cells of their own. When the version goes up:
 docs/builder/app-contract.md.
 """
 
@@ -23,6 +23,7 @@ from ..layout import Area, Cell
 
 CONTRACT_VERSION: Final = 1
 VERSION_NAME, LANGUAGE_NAME = "owl_contract_version", "owl_language"
+BASE_NAME: Final = "owl_base_currency"
 
 
 @dataclass(frozen=True)
@@ -100,10 +101,12 @@ ENTRIES: Final[tuple[Entry, ...]] = (
 )
 # fmt: on
 
-#: The names of the contract sheet's own two cells, and what they hold.
+#: The names of the contract sheet's own cells, and what they hold.
 OWN: Final = {
     VERSION_NAME: "the contract's version; it goes up when a name is removed or changes meaning",
     LANGUAGE_NAME: 'the language the template was built in: "ko" or "en"',
+    BASE_NAME: "the base currency every total, cost and profit is in, written when the "
+    "template is built and never changed: KRW, USD, JPY or EUR",
 }
 
 
@@ -145,6 +148,7 @@ def build(ctx: Build) -> None:
     cells: dict[str, int | str] = {
         VERSION_NAME: CONTRACT_VERSION,
         LANGUAGE_NAME: "en" if english() else "ko",
+        BASE_NAME: ctx.base,
     }
     for e in ENTRIES:
         if e.app == "read":

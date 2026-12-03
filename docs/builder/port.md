@@ -143,3 +143,7 @@ its pull request.
   named in N) and `대시보드` (C15:C20 hold the code 1, 2 or 3 where they held
   `주의`, `참고` or `양호`; the cells' number format shows the code as that
   word, and the three colour rules compare the number).
+- #38, the base currency named: `앱 계약` (C1:C2 hold `owl_base_currency` and
+  the build's base, `KRW` in every stored build; each mirror after it moves one
+  column right, D:CF where it was C:CE, and its name moves with it). No other
+  sheet's cells change.

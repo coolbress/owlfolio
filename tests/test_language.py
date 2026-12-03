@@ -88,7 +88,9 @@ def korean_in(book: Workbook) -> list[tuple[str, str, str]]:
 def test_no_part_of_an_english_build_holds_korean(kind: dict[str, bool]) -> None:
     """The whole workbook, blank and both samples: sheet names, cells, number formats,
     validations and conditional formats (#36's first criterion)."""
-    assert korean_in(build_workbook(lang="en", **kind)) == []
+    sample, edge = kind.get("sample", False), kind.get("edge", False)
+    built = build_workbook(lang="en", sample=sample, edge=edge)
+    assert korean_in(built) == []
 
 
 def test_the_korean_check_finds_korean_in_a_sheet_name_and_a_cell() -> None:

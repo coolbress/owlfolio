@@ -14,7 +14,9 @@ uv run owlfolio layout --json
   name points at the mirror. A range the app writes is named where it is.
 - The names start with `owl_`, are English, and are the same in every build.
 - `owl_contract_version` holds the contract's version; `owl_language` holds
-  the build's language, `ko` or `en`.
+  the build's language, `ko` or `en`; `owl_base_currency` holds the base
+  currency every total, cost and profit is in, `KRW`, `USD`, `JPY` or `EUR`,
+  written when the template is built and never changed (#38).
 - Each verdict the app reads (`owl_verdict_*`) holds a code, 1 warn, 2 note,
   3 good, or nothing when there is nothing to judge: the app reads it with
   `UNFORMATTED_VALUE`, and turns a trade type
