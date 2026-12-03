@@ -141,7 +141,7 @@ from its exchange whatever the base (below).
   first and the row breaks ties within a day; up to 99,999 rows fit, and the
   key stays at ten digits. No formula compares row numbers alone. The (date,
   row) key cost no measurable time over the row key at 2,000 trades (#4).
-  `owlfolio build --lang ko --sample --shuffle SEED` writes the sample trades in a
+  `owlfolio build --lang ko --base KRW --sample --shuffle SEED` writes the sample trades in a
   shuffled order, to see the check sheet still match.
 
 ## Where the reference model is narrower than the sheet

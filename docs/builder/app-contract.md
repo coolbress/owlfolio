@@ -16,12 +16,13 @@ uv run owlfolio layout --json
 - `owl_contract_version` holds the contract's version; `owl_language` holds
   the build's language, `ko` or `en`; `owl_base_currency` holds the base
   currency every total, cost and profit is in, `KRW`, `USD`, `JPY` or `EUR`,
-  written when the template is built and never changed (#38). Until the rest
-  of #38 lands, the command builds only `KRW`. The calculations read the base,
-  money shows its decimals (`money.DECIMALS`, display only), the headings
-  name it, and a code's currency is guessed from its exchange whatever the
-  base; a build in another base is possible from Python alone until the
-  command takes one.
+  written when the template is built (`--base`, which has no default) and
+  never changed (#38). The calculations read the base, money shows its
+  decimals (`money.DECIMALS`, display only), the headings name it, and a
+  code's currency is guessed from its exchange whatever the base. Outside
+  `KRW`, numbers involving exchanges are not yet checked against a sample:
+  the example trades are in won, so `--sample` and `--edge-sample` need
+  `--base KRW` until #47 brings the other bases' samples.
 - Each verdict the app reads (`owl_verdict_*`) holds a code, 1 warn, 2 note,
   3 good, or nothing when there is nothing to judge: the app reads it with
   `UNFORMATTED_VALUE`, and turns a trade type

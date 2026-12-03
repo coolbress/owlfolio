@@ -19,7 +19,7 @@ validations and the conditional formats identical.
 
 ## Building and comparing
 
-`owlfolio build --lang ko --out PATH [--sample]` writes the template
+`owlfolio build --lang ko --base KRW --out PATH [--sample]` writes the template
 (`owlfolio.sheet.workbook.build_workbook`: every sheet module, then the
 finalize step that hides the calculation sheets and trims the views).
 `tests/test_workbook.py` checks the whole workbook against the prototype's for
@@ -29,7 +29,7 @@ lint that finds nothing); `tests/test_entry_point.py` runs the command itself.
 To compare a build with the prototype's file by hand:
 
 ```bash
-uv run owlfolio build --lang ko --out new.xlsx --sample
+uv run owlfolio build --lang ko --base KRW --out new.xlsx --sample
 uv run python -m owlfolio.sheet.digest old-sample.xlsx new.xlsx
 ```
 
@@ -193,3 +193,7 @@ its pull request.
   or guessed), `대시보드` (B2) and `보유종목` (B6) name the codes left out, the
   ones X marks so (an exchange row with no currency is named in N only). No
   value changes while every code's currency is known, as in the samples.
+- #38, the base chosen on the command line: `--base` is required, and no
+  stored sheet changes. Blank builds in the dollar and the yen have their own
+  stored digests, `tests/data/base_build_digests.json`, made from this
+  package (`tests/base_digests.py`).
