@@ -113,7 +113,8 @@ from its exchange whatever the base (below).
 - Money going out (a buy, a withdrawal, an exchange back to won) removes the
   balance's share of the won cost, and that cost moves with it: a stock bought
   costs it. Only an exchange back to won books a realised FX gain, the won
-  received less the cost that left (#47).
+  received less the cost that left (#47); money spent beyond what is held
+  still books its value at the average until #47 settles that case.
 - What remains is valued at today's rate.
 - So the money made is: unrealised gain + realised gain + dividends and
   interest + FX gain.

@@ -166,9 +166,9 @@ def test_spending_more_dollars_than_held_takes_only_the_won_cost_held() -> None:
             Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=15, amount=15),
         ]
     )
-    # 15 dollars leave a pool of 10 that cost 14,000: all of it goes, and money spent
-    # books no FX gain (#47).
-    assert result.totals.fx_gain == 0
+    # 15 dollars at the average 1,400 leave a pool of 10 that cost 14,000: all of it goes.
+    # The 10 held book no gain (#47); the 5 beyond the pool still do, until piece 6.
+    assert result.totals.fx_gain == pytest.approx(5 * 1400)
     assert result.pools["USD"] == Pool(-5, 0.0)
     assert result.cash["USD"] == -5
 

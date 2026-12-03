@@ -128,7 +128,8 @@ def _foreign_cash() -> list[Column]:
     before, after, add, log, gone = (c(x) for x in (Tx.FX_BEFORE, Tx.FX_AFTER, Tx.FX_ADD,
                                                     Tx.FX_LOG, Tx.FX_GONE))  # fmt: skip
     logsum, epoch, weighted = c(Tx.FX_LOGSUM), c(Tx.FX_EPOCH), c(Tx.FX_WEIGHTED)
-    cost, cost_before, krw_fx = c(Tx.FX_COST), c(Tx.FX_COST_BEFORE), c(Tx.KRW_FX)
+    cost, cost_before, krw_fx, net_krw = (c(x) for x in (Tx.FX_COST, Tx.FX_COST_BEFORE,
+                                                          Tx.KRW_FX, Tx.NET_KRW))  # fmt: skip
     rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
     today = f"IFERROR(VLOOKUP({cur},{rates},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),1)"
     foreign = f'(({kind}<>"")*({cur}<>"")*({cur}<>{base()})>0)'
@@ -155,9 +156,11 @@ def _foreign_cash() -> list[Column]:
                   f"IFERROR({c(Tx.AMOUNT)}/{c(Tx.QTY)},0),IF({cur}={base()},1,"
                   f"IF({before}>0,{cost_before}/{before},{today}))))", F_FX),
         (Tx.NET_KRW, f'IF({kind}="",,{net}*{c(Tx.RATE)})', F_KRW),
-        # Only foreign money sold for the base books an FX gain: money spent carries its cost.
-        (Tx.FX_GAIN, f"IF({foreign}*({cash}<0)>0,IF(({before}<=0)+({kind}<>\"{fx_sell}\")>0,0,"
-                     f"{krw_fx}-({cost_before}-{cost})),)", F_KRW),
+        # Money spent leaves at the average held, its cost with it, so it books no FX gain
+        # (#47); only the part spent beyond what is held does, until piece 6 of #47 gives
+        # that part a cost equal to its value. Money sold for the base books its gain.
+        (Tx.FX_GAIN, f"IF({foreign}*({cash}<0)>0,IF({before}<=0,0,"
+                     f'IF({kind}="{fx_sell}",{krw_fx},{net_krw})-({cost_before}-{cost})),)', F_KRW),
         (Tx.FX_COST_CHANGE, f"IF({foreign},{cost}-{cost_before},0)", F_KRW),
     ]  # fmt: skip
 

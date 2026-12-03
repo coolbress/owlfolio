@@ -91,11 +91,14 @@ def currency_of(trade: Trade, base: str = "KRW") -> str | None:
     return base
 
 
-def _spend(pool: Pool, amount: float, base_out: float, totals: Totals, sold: bool) -> None:
-    """Take `amount` out of the pool at its average cost. Only foreign money `sold` for the
-    base, worth `base_out` there, books an FX gain (#47): money spent carries its cost."""
+def _spend(pool: Pool, amount: float, base_out: float, totals: Totals) -> None:
+    """Take `amount` out of the pool, worth `base_out` in the base, and book the FX gain.
+
+    Money spent is worth the pool's average (`_base_rate`), so it carries its cost and
+    books no gain (#47), but for the part spent beyond what is held, until piece 6 of #47.
+    Money sold for the base books the base received less the cost that left."""
     gone = pool.basis_krw * min(1, amount / pool.units) if pool.units > 0 else 0
-    totals.fx_gain += (base_out - gone) if sold and pool.units > 0 else 0
+    totals.fx_gain += (base_out - gone) if pool.units > 0 else 0
     pool.units -= amount
     pool.basis_krw -= gone
 
@@ -111,7 +114,7 @@ def _exchange(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> Non
         pool.units += qty
         pool.basis_krw += paid
     else:
-        _spend(pool, qty, paid, out.totals, sold=True)
+        _spend(pool, qty, paid, out.totals)
 
 
 def _base_rate(trade: Trade, cur: str, pool: Pool, base: str) -> float:
@@ -161,7 +164,7 @@ def _move_cash(trade: Trade, cur: str, pool: Pool, out: Result, net: float, wort
         pool.units += net
         pool.basis_krw += worth
     else:
-        _spend(pool, net, worth, out.totals, sold=False)
+        _spend(pool, net, worth, out.totals)
 
 
 def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> None:
@@ -204,8 +207,8 @@ def calculate(trades: Iterable[Trade], base: str = "KRW") -> Result:
     Every currency but `base` is foreign: it is held as a pool carrying its cost
     in `base`. Trades of the same date keep the order they are given in, as rows
     of one day keep their row order on the sheet. Raises ValueError for a foreign
-    trade with no rate written and no currency held: its base value depends on
-    today's rate.
+    trade, not an exchange, with none of its currency held: its base value depends
+    on today's rate.
     """
     out = Result()
     for trade in sorted(_as_the_sheet_reads(trades), key=lambda t: t.day):  # sorted() is stable
