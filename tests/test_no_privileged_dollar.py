@@ -43,25 +43,16 @@ def built(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFacto
     return Built(load_workbook(path), request.param)
 
 
-def texts(wb: Workbook) -> list[tuple[str, str, str]]:
-    """Every cell's value or formula, and its number format, on every sheet."""
-    return [(ws.title, c.coordinate, f"{getattr(c.value, 'text', c.value) or ''}\t"
-             f"{c.number_format}")
-            for ws in wb.worksheets for row in ws.iter_rows() for c in row]  # fmt: skip
-
-
 def test_no_cell_asks_for_the_dollars_rate_or_shows_a_dollar_sign(built: Built) -> None:
-    found = [(s, at, t) for s, at, t in texts(built.wb) if "USDKRW" in t or "$#,##0" in t
-             or '"$"' in t]  # fmt: skip
-    assert found == []
+    cells = [c for ws in built.wb.worksheets for row in ws.iter_rows() for c in row]
+    texts = [f"{getattr(c.value, 'text', c.value)}\t{c.number_format}" for c in cells]
+    assert [t for t in texts if "USDKRW" in t or "$#,##0" in t or '"$"' in t] == []
 
 
 def test_the_dollar_cells_are_empty(built: Built) -> None:
-    assert built[Sheet.LISTS]["A25"].value is None
-    assert built[Sheet.LISTS]["B25"].value is None
-    assert built[Sheet.CURRENCIES]["G3"].value is None
-    assert built[Sheet.CURRENCIES][f"G{layout.CURRENCY_FIRST_ROW}"].value is None
-    assert built[Sheet.HOLDINGS][f"T{layout.HOLDING_FIRST_ROW}"].value is None
+    gone = [(Sheet.LISTS, "A25"), (Sheet.LISTS, "B25"), (Sheet.CURRENCIES, "G3"),
+            (Sheet.CURRENCIES, "G5"), (Sheet.HOLDINGS, "T5")]  # fmt: skip
+    assert [at for which, at in gone if built[which][at].value is not None] == []
 
 
 def test_the_market_strip_has_three_markets_and_no_rate(built: Built) -> None:
