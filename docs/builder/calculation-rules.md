@@ -19,7 +19,9 @@ from its exchange whatever the base (below).
 ## Trades
 
 - The input sheet is the only source. Every other sheet is calculated from it.
-- A row counts only when it has both a type and a date. Types that carry only
+- A row counts only when it has both a type and a date. A type the sheet does
+  not know hands on nothing, its code included (#107): no name or price is
+  looked up for it, and its check column says so. Types that carry only
   an amount (deposit, withdrawal, dividend, interest) ignore the quantity
   column; their amount goes in the amount column.
 - A buy's or a sale's amount is its executed total before fees and tax, not

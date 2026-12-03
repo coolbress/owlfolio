@@ -8,11 +8,13 @@ from pathlib import Path
 import pytest
 
 from old_build import KINDS, built_digest, stored_digest
+from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
-from owlfolio.sheet.labels import Sheet
-from owlfolio.sheet.layout import Tx
+from owlfolio.sheet.labels import Sheet, sheet_name
+from owlfolio.sheet.layout import Check, Found, Hold, Tx
 from owlfolio.sheet.refs import down
-from owlfolio.sheet.sheets import trades
+from owlfolio.sheet.sheets import inputs, trades
+from shared_builds import Builds
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -52,6 +54,30 @@ def test_the_rate_today_flag_is_the_rates_last_branch_where_money_moves() -> Non
     assert "(1-((" in flag
     assert '="fx_buy")+(' in flag
     assert flag.endswith(f"*({before}<=0)*({net}<>0)>0,1,0)))")
+
+
+def test_a_row_of_an_unknown_type_hands_on_no_code() -> None:
+    """#107: `외화사기` or `매 수` with `USD` or `KRX:005930` in Code gives no code, as it
+    gives no type; an exchange gives none either. A row left out for its unknown currency
+    (#38) keeps its code: the rule is on the typed type `kc`, not on the type column."""
+    code = _formulas()[f"{Tx.CODE}{trades.FIRST}"]
+    assert code.endswith(',IF((((kc="fx_buy")+(kc="fx_sell")>0))+(kc="")>0,"",cd)),))')
+    assert down(Tx.KIND, trades.FIRST) not in code
+
+
+def test_every_list_of_codes_reads_the_trade_codes_alone(builds: Builds) -> None:
+    """#107: the holdings' codes, the input sheet's codes found and a row's name all come
+    from the trade calculation's code, so a code it does not hand on is in none of them."""
+    wb = builds.read("ko", sample=True)
+    d = layout.column(Sheet.TRADES, Tx.CODE, trades.FIRST)
+    first, last = layout.HOLDING_FIRST_ROW, layout.HOLDING_LAST_ROW
+    held = f"'{sheet_name(Sheet.HOLDINGS)}'!${Hold.CODE}${first}:${Hold.CODE}${last}"
+    codes = wb[sheet_name(Sheet.HOLDINGS)][f"{Hold.CODE}{first}"].value
+    assert codes == f'=IFERROR(UNIQUE(FILTER({d},{d}<>"")),)'
+    found = str(wb[sheet_name(Sheet.INPUT)][f"{Found.CODE}{inputs.FIRST - 1}"].value)
+    assert f'ARRAYFORMULA(IF({held}="",,{held}))' in found
+    name = str(wb[sheet_name(Sheet.INPUT)][f"{Check.NAME}{inputs.FIRST - 1}"].value)
+    assert f'ARRAYFORMULA(IF({d}="",,' in name
 
 
 def test_every_earlier_or_later_test_compares_the_order_key() -> None:
