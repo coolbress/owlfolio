@@ -15,7 +15,7 @@ from ..context import Build
 from ..labels import HOLDINGS_CALC, HOLDINGS_CALC_HEADS, AssetClass, Sheet, class_name
 from ..layout import Cur, Hold, Set, Tx
 from ..refs import down, normal_code
-from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, F_USD, heads, paint, put, put_arr, title
+from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, heads, paint, put, put_arr, title
 
 tc = layout.trades
 FIRST = layout.HOLDING_FIRST_ROW
@@ -73,7 +73,7 @@ def _columns() -> list[tuple[str, str, str | None]]:
     domestic, foreign, etf = map(class_name, classes)
     rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
     rate_at = layout.nth(Cur.CODE, Cur.RATE)
-    usdkrw, row, pl = layout.USDKRW.ref(), h(Hold.ROW), h(Hold.PL_KRW)
+    row, pl = h(Hold.ROW), h(Hold.PL_KRW)
     dividend = Kind.DIVIDEND.value
     return [
         (Hold.ROW, f"ROW({a})", "0"),
@@ -101,7 +101,6 @@ def _columns() -> list[tuple[str, str, str | None]]:
         (Hold.VALUE_KRW, _each(f"{value}*{h(Hold.RATE)}"), F_KRW),
         (Hold.PL_KRW, _each(f"{q}-{cost_krw}"), F_KRW),
         (Hold.RET_KRW, _each(f"IF({cost_krw}=0,0,({q}-{cost_krw})/{cost_krw})"), F_PCT),
-        (Hold.VALUE_USD, _each(f"IF({usdkrw}=0,0,{q}/{usdkrw})"), F_USD),
         (Hold.WEIGHT, _each(f"IF(SUM({q})=0,0,{q}/SUM({q}))"), F_PCT),
         (Hold.TODAY_KRW, _each(f"IF(ISNUMBER({i}),{q}*{i}/(1+{i}),0)"), F_KRW),
         (Hold.REALIZED, _each(_sum_trades(Tx.REALIZED_KRW)), F_KRW),

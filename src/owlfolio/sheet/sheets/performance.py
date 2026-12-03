@@ -60,7 +60,7 @@ def _cards(ui: Ui) -> None:
         t["now"],
         f"={total}",
         F_KRW,
-        f'="{t["in_usd"]}"&TEXT({layout.TOTAL_USD.ref()},"$#,##0")',
+        f'="{t["base_is"]}"&{layout.BASE.ref()}',
         color=ACCENT,
     )
     ui.kpi(

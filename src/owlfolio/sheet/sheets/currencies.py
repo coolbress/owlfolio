@@ -1,8 +1,8 @@
 """The hidden currency calculation sheet ("통화 계산"): one row per currency, the base first.
 
-Each currency's stocks and cash, valued in the base currency and in dollars; the
-exchange summary; and the rate into the base per currency (manual, live, then the
-script's saved one; the base's own is 1).
+Each currency's stocks and cash, valued in the base currency; the foreign currency
+held with the largest value (L3); the exchange summary; and the rate into the base
+per currency (manual, live, then the script's saved one; the base's own is 1).
 Only the currencies that appear in the trades are listed.
 """
 
@@ -14,7 +14,7 @@ from ..context import Build
 from ..labels import CURRENCY_CALC, CURRENCY_CALC_HEADS, MANUAL_FX, Sheet
 from ..layout import Cur, Hold, Tx
 from ..refs import down
-from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, F_USD, heads, paint, put, put_arr, title
+from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, heads, paint, put, put_arr, title
 
 tc, hc = layout.trades, layout.holdings
 FIRST = layout.CURRENCY_FIRST_ROW
@@ -44,7 +44,7 @@ def build(ctx: Build) -> None:
     paint(ws, 8, 30)
     title(ws, CURRENCY_CALC["title"], CURRENCY_CALC["sub"])
     code, cash, rate, krw = u(Cur.CODE), u(Cur.CASH), u(Cur.RATE), u(Cur.KRW)
-    track, usdkrw, total = layout.TRACK_CASH.ref(), layout.USDKRW.ref(), _abs(layout.TOTAL_KRW)
+    track, total = layout.TRACK_CASH.ref(), _abs(layout.TOTAL_KRW)
     lc, base = tc(Tx.CUR), layout.BASE.ref()
     put(
         ws,
@@ -58,7 +58,6 @@ def build(ctx: Build) -> None:
                          f'+IF({code}={base},SUM({tc(Tx.KRW_FX)}),0),0)'), F_LOCAL),
         (Cur.SUM, _each(f"{u(Cur.STOCK)}+{cash}"), F_LOCAL),
         (Cur.KRW, _each(f"{u(Cur.SUM)}*{rate}"), F_KRW),
-        (Cur.USD, _each(f"IF({usdkrw}=0,0,{krw}/{usdkrw})"), F_USD),
         (Cur.SHARE, _each(f"IF({total}=0,0,{krw}/{total})"), F_PCT),
         (Cur.FX_OPEN, _each(f'IF(({code}={base})+({track}<>"{layout.TRACKED}")>0,0,'
                             f'{cash}*{rate}-SUMIF({lc},{code},{tc(Tx.FX_COST_CHANGE)}))'), F_KRW),
@@ -95,9 +94,13 @@ def build(ctx: Build) -> None:
             F_FX, kind="help")  # fmt: skip
 
     put(ws, "E3", CURRENCY_CALC["total"], kind="help", bold=True)
-    for cell, col, fmt in ((layout.TOTAL_KRW, Cur.KRW, F_KRW), (layout.TOTAL_USD, Cur.USD, F_USD),
-                           (layout.FX_GAIN_OPEN, Cur.FX_OPEN, F_KRW)):  # fmt: skip
-        put(ws, cell.a1, f"=SUM({u(col)})", fmt, kind="help", bold=True)
+    for cell, col in ((layout.TOTAL_KRW, Cur.KRW), (layout.FX_GAIN_OPEN, Cur.FX_OPEN)):
+        put(ws, cell.a1, f"=SUM({u(col)})", F_KRW, kind="help", bold=True)
+    # The foreign currency held with the largest value in the base; "" when none is held.
+    held = f'{code}<>"",{code}<>{base},{krw}>0'
+    top = f'=IFERROR(INDEX(SORT(FILTER({code},{held}),FILTER({krw},{held}),FALSE),1),"")'
+    put(ws, f"K{layout.TOP_FOREIGN.row}", CURRENCY_CALC["top_foreign"], kind="help", bold=True)
+    put(ws, layout.TOP_FOREIGN.a1, top, kind="help")
     put(ws, layout.KRW_ASSETS.a1, f"=MAX(SUMIFS({krw},{code},{base}),0)", F_KRW, kind="help")
     put(
         ws,

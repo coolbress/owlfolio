@@ -2,7 +2,8 @@
 
 The expected values are copied from the prototype's `server.gs` and
 `record.gs` (their constants and `getRange` calls), so a move in layout.py that
-the script would not follow fails here.
+the script would not follow fails here. The script's dollar rate (B25 of the
+lists sheet) and dollar total (G3 of the currency sheet) are gone since #38.
 """
 
 from __future__ import annotations
@@ -20,12 +21,10 @@ SCRIPT_POSITIONS = [
     (Sheet.LISTS, "B14", layout.TRACK_CASH),
     (Sheet.LISTS, "B16", layout.TOTAL),
     (Sheet.LISTS, "B17", layout.NET_IN),
-    (Sheet.LISTS, "B25", layout.USDKRW),
     (Sheet.LISTS, "H5:H13", layout.KIND_LIST),
     (Sheet.LISTS, "F5:F14", layout.ACCOUNT_LIST),
     (Sheet.LISTS, "A5:A10", layout.CURRENCY_LIST),
     (Sheet.LISTS, "S5:V16", layout.MONTHS),
-    (Sheet.CURRENCIES, "G3", layout.TOTAL_USD),
     (Sheet.INPUT, "AA5", layout.GOAL),
     (Sheet.DIVIDENDS, "B4", layout.DIV_YTD),
     (Sheet.DIVIDENDS, "C4", layout.DIV_TTM),
@@ -92,7 +91,7 @@ def test_every_position_is_defined_once() -> None:
 
 
 def test_refs_name_the_sheet_on_both_ends() -> None:
-    assert layout.USDKRW.ref() == "'환율과 목록'!$B$25"
+    assert layout.TOTAL.ref() == "'환율과 목록'!$B$16"
     assert layout.KIND_LIST.ref() == "'환율과 목록'!$H$5:$H$13"
     assert layout.MANUAL_FX.ref() == "'입력'!$Z$9:$AA$13"
     assert layout.column(Sheet.TRADES, "D", 5) == (

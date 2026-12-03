@@ -17,20 +17,20 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "5c918e0e48732a6d1c4db3b2b8cd0cf0547f8ce4c01e2307c2f96ef561d3376c",
+      "Dashboard": "9f9d18a4883bae91e7b7dc51ada7589b06355a3df26ee46aaabf2ba8e3656f31",
       "Input": "c592900378a1f703de2a833f5da466fac278e7240eed4e663b8ebb599cc0c0f7",
       "Trade history": "86cee693ea889cc16d4fbc05fae389fe81253d641ef7a0f986f520d60d56a154",
-      "Holdings": "fb6030099fb5afc78f5752e7ce5c35b4679800738f285488b46d64eb1a6f4118",
-      "Currencies": "b43a76e0125047c9fe667d532db38179797d0c9e928c3c5316a5e909eb22d9eb",
+      "Holdings": "ff5de88a172135ee762464246af89f6b766440b6715db4e8bbdc26f55e85b477",
+      "Currencies": "04208d6c8a1b0da58e3058311bf23d0768b32a1a59e51727a44b511c0d3c6726",
       "Dividends": "502e88397400f21cb76246c17e2dbcc94d611df30be73b0cada506e37982cf95",
       "Rebalance": "cc73dd8ab823347a6280deec0e60d33f5531182f39550848a99318685c6d8668",
-      "Performance": "555b571f9af1839ed1c05924117a16e231d6da1b656f9f955a6e15bc7f91208f",
+      "Performance": "6f4fc64cbc42a3fce235cdcc175a9e2c5e178e45ba7962e71ef7c03fe9eac9d2",
       "Guide": "23a60f40d083ce8996988437438308fb4520fcbf0ed469ac7222eba86e448ab3",
       "Trade calc": "a6d7684a28646280a441af7194f78d5dcafc0d97318414766b5fdc805293a063",
-      "Holding calc": "ef153f0e450b83a593fb17e2699a42c3ada2564b241d1e1eb817e0f5c675d02f",
-      "Currency calc": "c58c85d52eabec0ae242615e811987e76c9c2cae41131befc171836e1f5fb4bd",
-      "Rates and lists": "4bcc6cb8f1ebcf73f47e5181082a938f7f17665935f6cb951f39f81c280c85f5",
-      "App contract": "bb2deef4fe0eebf7c5f75ab069e8214cab43cae13782c3d446714a9b8d220854"
+      "Holding calc": "07bb828d11c97de3fb187ee3eb4768129b13c8b70f984226cc5f869464ea7b7e",
+      "Currency calc": "d0cb8328f1ee1f1cb521547ccb8f4c855321085b732dc88a97df816036af5d27",
+      "Rates and lists": "260b84d3969ea30af26eb3cb16e9362dda549f34254cae4c264e945b70338076",
+      "App contract": "cb7005a646a6305e83ae9f4f6af0eb62559c5a54e40437a34e323bfd3d690305"
     }
   },
   "sample": {
@@ -52,21 +52,21 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "5c918e0e48732a6d1c4db3b2b8cd0cf0547f8ce4c01e2307c2f96ef561d3376c",
+      "Dashboard": "9f9d18a4883bae91e7b7dc51ada7589b06355a3df26ee46aaabf2ba8e3656f31",
       "Input": "752f940f6f8219c75317acae9e30dd95138d98161b694a422a3f36711b7a9256",
       "Trade history": "86cee693ea889cc16d4fbc05fae389fe81253d641ef7a0f986f520d60d56a154",
-      "Holdings": "fb6030099fb5afc78f5752e7ce5c35b4679800738f285488b46d64eb1a6f4118",
-      "Currencies": "b43a76e0125047c9fe667d532db38179797d0c9e928c3c5316a5e909eb22d9eb",
+      "Holdings": "ff5de88a172135ee762464246af89f6b766440b6715db4e8bbdc26f55e85b477",
+      "Currencies": "04208d6c8a1b0da58e3058311bf23d0768b32a1a59e51727a44b511c0d3c6726",
       "Dividends": "502e88397400f21cb76246c17e2dbcc94d611df30be73b0cada506e37982cf95",
       "Rebalance": "cc73dd8ab823347a6280deec0e60d33f5531182f39550848a99318685c6d8668",
-      "Performance": "555b571f9af1839ed1c05924117a16e231d6da1b656f9f955a6e15bc7f91208f",
+      "Performance": "6f4fc64cbc42a3fce235cdcc175a9e2c5e178e45ba7962e71ef7c03fe9eac9d2",
       "Guide": "23a60f40d083ce8996988437438308fb4520fcbf0ed469ac7222eba86e448ab3",
       "Check": "f37b09ac97d945d4b537b909449bb09488072d9bcd172b82dc830e8364d61221",
       "Trade calc": "a6d7684a28646280a441af7194f78d5dcafc0d97318414766b5fdc805293a063",
-      "Holding calc": "ef153f0e450b83a593fb17e2699a42c3ada2564b241d1e1eb817e0f5c675d02f",
-      "Currency calc": "c58c85d52eabec0ae242615e811987e76c9c2cae41131befc171836e1f5fb4bd",
-      "Rates and lists": "4bcc6cb8f1ebcf73f47e5181082a938f7f17665935f6cb951f39f81c280c85f5",
-      "App contract": "bb2deef4fe0eebf7c5f75ab069e8214cab43cae13782c3d446714a9b8d220854"
+      "Holding calc": "07bb828d11c97de3fb187ee3eb4768129b13c8b70f984226cc5f869464ea7b7e",
+      "Currency calc": "d0cb8328f1ee1f1cb521547ccb8f4c855321085b732dc88a97df816036af5d27",
+      "Rates and lists": "260b84d3969ea30af26eb3cb16e9362dda549f34254cae4c264e945b70338076",
+      "App contract": "cb7005a646a6305e83ae9f4f6af0eb62559c5a54e40437a34e323bfd3d690305"
     }
   }
 }

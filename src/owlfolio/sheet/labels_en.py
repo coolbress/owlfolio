@@ -79,7 +79,7 @@ HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",
     "F": "Quantity", "G": "Average price", "H": "Price", "I": "Today", "J": "52-week position",
     "K": "Cost", "L": "Value", "M": "Gain", "N": "Return", "O": "Rate", "P": "Cost\n(KRW)",
-    "Q": "Value\n(KRW)", "R": "Gain\n(KRW)", "S": "Return\n(KRW)", "T": "Value\n(USD)",
+    "Q": "Value\n(KRW)", "R": "Gain\n(KRW)", "S": "Return\n(KRW)",
     "U": "Weight", "W": "Today\n(KRW)", "X": "Realized gain\n(KRW)", "Y": "Dividends\n(KRW)",
     "Z": "Total gain\n(KRW)", "AB": "Value\nrank", "AC": "52-week low", "AD": "52-week high",
     "AE": "Quote code", "AF": "Live price", "AG": "Saved price\n(script)",
@@ -91,13 +91,14 @@ HOLDINGS_CALC_HEADS: dict[str, str] = {
 }  # fmt: skip
 CURRENCY_CALC: dict[str, str] = {
     "title": "Currency calc",
-    "sub": "Adds up stocks and cash per currency and values them in KRW and USD. "
+    "sub": "Adds up stocks and cash per currency and values them in the base currency. "
     "Nothing here is edited.",
     "total": "Total",
+    "top_foreign": "Largest foreign",
 }
 CURRENCY_CALC_HEADS: dict[str, str] = {
     "A": "Currency", "B": "Stocks", "C": "Cash", "D": "Total", "E": "Rate (KRW)",
-    "F": "Value in KRW", "G": "Value in USD", "H": "Weight", "J": "Cash\nFX gain",
+    "F": "Value in KRW", "H": "Weight", "J": "Cash\nFX gain",
     "L": "KRW assets", "M": "Foreign assets", "N": "Foreign bought", "O": "KRW spent",
     "P": "Average buy rate", "Q": "Foreign sold", "R": "KRW received",
     "S": "Average sell rate", "T": "Realized FX gain", "U": "Rate now",
@@ -234,7 +235,7 @@ DASHBOARD: dict[str, str] = {
     "saved_end": " code(s).",
     "market": "Market, last 3 months",
     "total": "Total assets (KRW)",
-    "in_usd": "In USD ",
+    "base_is": "Base currency ",
     "net_in": "Money in",
     "net_in_cash": "Deposits - withdrawals",
     "net_in_stock": "Buys - sells - dividends",
@@ -274,10 +275,10 @@ DASHBOARD: dict[str, str] = {
     "cash_share": " KRW, ",
     "fx": "FX",
     "fx_share": "Foreign assets are ",
-    "fx_bought": "  USD bought at ",
+    "fx_bought": " bought at ",
     "fx_now": " KRW on average, now ",
     "fx_end": ").  → Currencies sheet",
-    "won_open": " KRW (",
+    "fx_open": " KRW (",
     "div": "Dividends",
     "div_year": "Dividends and interest this year: ",
     "div_12": " KRW; last 12 months: ",
@@ -351,7 +352,7 @@ PERFORMANCE: dict[str, str] = {
     "since": " to today: ",
     "days": " days",
     "now": "Assets now",
-    "in_usd": "In USD ",
+    "base_is": "Base currency ",
     "made": "Gain",
     "made_fmt": '"Return "+0.0%;"Return "-0.0%;"Return 0.0%"',
     "xirr": "Annualized return",
@@ -405,7 +406,7 @@ HOLDINGS_VIEW: dict[str, str] = {
     "count": "Codes held",
     "count_sub": "Held right now",
     "value": "Stock value",
-    "in_usd": "In USD ",
+    "base_is": "Base currency ",
     "cost": "Cost",
     "cost_sub": "Of the codes held",
     "pl": "Unrealized gain",
@@ -434,17 +435,17 @@ HOLDINGS_VIEW_CLOSED_HEADS: dict[str, str] = {
 
 CURRENCY_VIEW: dict[str, str] = {
     "bar": "CURRENCY  Currencies and exchanges",
-    "bar_right": "The same assets in KRW and in USD  ",
+    "bar_right": "Each currency in the base currency  ",
     "total": "Total assets (KRW)",
     "total_sub": "Stocks + cash",
-    "total_usd": "Total assets (USD)",
-    "total_usd_sub": "At the rate today",
+    "base": "Base currency",
+    "base_sub": "Fixed when built",
     "krw": "KRW assets",
     "foreign": "Foreign assets",
     "won": " KRW",
-    "usdkrw": "USD/KRW now",
-    "usdkrw_sub": "Google Finance rate",
-    "avg": "My average USD rate",
+    "rate_now": "Rate now",
+    "rate_sub": "Google Finance rate",
+    "avg": "Average exchange rate",
     "no_fx": "No exchanges yet",
     "avg_fmt": '"Now "+0.0%;"Now "-0.0%;"Now the same"',
     "fx_gain": "FX gain: realized + cash",
@@ -461,7 +462,7 @@ CURRENCY_VIEW: dict[str, str] = {
 }
 CURRENCY_VIEW_HEADS: dict[str, str] = {
     "B": "Currency", "C:D": "Stocks (in it)", "E:F": "Cash (in it)", "G": "Rate (KRW)",
-    "H:I": "In KRW", "J:K": "In USD", "L": "Share", "M:N": "",
+    "H:I": "In KRW", "J:K": "", "L": "Share", "M:N": "",
 }  # fmt: skip
 CURRENCY_VIEW_FX_HEADS: dict[str, str] = {
     "B": "Currency", "C": "Bought", "D": "KRW spent", "E": "Average\nbuy rate", "F": "Sold",

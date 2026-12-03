@@ -1,6 +1,6 @@
 """The hidden lists sheet ("환율과 목록"): shared lists, chart options, core values.
 
-The core values (`layout.CORE`, B14:B25) are computed here once and read by
+The core values (`layout.CORE`, B14:B24) are computed here once and read by
 the dashboard, the performance sheet and the scripts.
 """
 
@@ -13,7 +13,7 @@ from .. import layout
 from ..context import Build
 from ..labels import LISTS, Sheet, currencies, kind_name, kind_words
 from ..layout import Hold, Month, Rec, Tx
-from ..style import F_FX, F_KRW, heads, paint, put, title
+from ..style import F_KRW, heads, paint, put, title
 
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 
@@ -111,11 +111,6 @@ def build(ctx: Build) -> None:
     put(ws, f"A{track.row}", t["track_cash"], kind="help", bold=True)
     put(ws, track.a1, f'=IF(COUNTIF({tc(Tx.KIND)},"{deposit}")+COUNTIF({tc(Tx.KIND)},"{fx_buy}")>0,'
                       f'"{layout.TRACKED}","{layout.UNTRACKED}")', kind="help")  # fmt: skip
-    usd, fx = layout.USDKRW, layout.column(Sheet.CURRENCIES, "A", layout.CURRENCY_FIRST_ROW, "E")
-    manual = layout.MANUAL_USD.ref()
-    put(ws, f"A{usd.row}", "USD/KRW", kind="help", bold=True)
-    put(ws, usd.a1, f'=IF({manual}<>"",{manual},IFERROR(GOOGLEFINANCE("CURRENCY:USDKRW"),'
-                    f'IFERROR(VLOOKUP("USD",{fx},5,FALSE),0)))', F_FX, kind="help")  # fmt: skip
     for cell, label, formula, fmt in _core(t):
         put(ws, f"A{cell.row}", label, kind="help")
         put(ws, cell.a1, formula, fmt, bold=True)
