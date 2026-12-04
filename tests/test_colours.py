@@ -14,7 +14,7 @@ from openpyxl import Workbook
 from old_build import KINDS
 from owlfolio.sheet import layout, style
 from owlfolio.sheet.labels import Sheet, sheet_name
-from owlfolio.sheet.layout import Check, Hist
+from owlfolio.sheet.layout import Check
 from shared_builds import Builds
 
 GREEN, RED, ALERT, AMBER = "22C55E", "EF4444", "FF6B6B", "FFA028"
@@ -72,10 +72,10 @@ def test_todays_change_is_green_above_zero_and_red_below(wb: Workbook) -> None:
     assert font_rules(wb, Sheet.DASHBOARD, "O30:O35") == [("0", GREEN), ("0", RED)]
 
 
-def test_the_trade_historys_realised_gain_is_green_or_red(wb: Workbook) -> None:
-    first = layout.HISTORY_FIRST_ROW
-    gains = f"{Hist.REALIZED_KRW}{first}:{Hist.REALIZED_KRW}{first + layout.TRADE_ROWS - 1}"
-    assert font_rules(wb, Sheet.HISTORY, gains) == [("0", GREEN), ("0", RED)]
+def test_a_trades_realised_gain_is_green_or_red(wb: Workbook) -> None:
+    """On the input sheet's check columns, since the trade history is gone (#47)."""
+    col, first, last = Check.REALIZED_KRW, layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
+    assert font_rules(wb, Sheet.INPUT, f"{col}{first}:{col}{last}") == [("0", GREEN), ("0", RED)]
 
 
 def test_the_in_cell_charts_draw_a_rise_green_and_a_fall_red(wb: Workbook) -> None:

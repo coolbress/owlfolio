@@ -132,19 +132,6 @@ def settings(col: str) -> str:
     return f"{sheet(sheet_name(t.on))}${col}${t.first_row}:${col}${t.last_row}"
 
 
-# ---- Trade history: a read-only view of the trades in date order
-HISTORY_FIRST_ROW: Final = 6  # the first trade shown; the headings are on the row above
-
-
-class Hist:
-    """The trade history's columns, left to right, as its one formula spills them."""
-
-    # fmt: off
-    DAY, ACCOUNT, KIND, CODE, NAME, QTY = "B", "C", "D", "E", "F", "G"
-    AMOUNT, FEE, NET_KRW, REALIZED_KRW, MEMO, INPUT_ROW = "H", "I", "J", "K", "L", "M"
-    # fmt: on
-
-
 # ---- Trades calculation: the input sheet's rows, one for one
 class Tx:
     """The trades sheet's columns; the other calculation sheets and views sum them."""

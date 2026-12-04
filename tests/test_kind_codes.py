@@ -12,7 +12,7 @@ from openpyxl import Workbook
 
 from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet, sheet_name
-from owlfolio.sheet.layout import Check, Hist, In, Tx
+from owlfolio.sheet.layout import Check, In, Tx
 from owlfolio.sheet.sheets import lists
 from owlfolio.trades import Kind
 from shared_builds import Builds
@@ -165,15 +165,6 @@ def test_the_type_hints_read_the_code_through_indirect(workbook: Workbook) -> No
     codes = [f for f in on_type if re.search(r'="[a-z_]+"', f)]
     assert codes
     assert [f for f in codes if alias not in f] == []
-
-
-def test_the_history_shows_each_code_as_this_languages_name(workbook: Workbook) -> None:
-    """The first alias row for a code is this language's name (checked above)."""
-    ws = workbook[sheet_name(Sheet.HISTORY)]
-    listed = str(ws[f"{Hist.DAY}{layout.HISTORY_FIRST_ROW}"].value)
-    area = layout.KIND_ALIASES
-    words, codes = (layout.column_area(area, c) for c in (area.first_col, area.last_col))
-    assert f"IFNA(XLOOKUP(kinds,{codes},{words}),kinds)" in listed
 
 
 def test_no_formula_compares_with_an_asset_class_word(workbook: Workbook) -> None:
