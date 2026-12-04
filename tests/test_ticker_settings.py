@@ -18,7 +18,7 @@ from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Hold, Set
 from owlfolio.sheet.refs import down, normal_code, sheet
-from owlfolio.sheet.sheets import inputs, rebalance
+from owlfolio.sheet.sheets import inputs, rebalance, settings
 from shared_builds import Builds
 
 TABLE = layout.TICKER_SETTINGS
@@ -38,6 +38,7 @@ SAMPLE = {
 def test_the_sample_settings_stay_with_their_codes_in_any_trade_order(seed: int | None) -> None:
     ctx = new_build(sample=True, shuffle=seed)
     inputs.build(ctx)
+    settings.build(ctx)
     ws = ctx[Sheet.INPUT]
     got = {}
     for r in range(TABLE.first_row, TABLE.last_row + 1):
@@ -101,7 +102,7 @@ def test_the_rebalance_target_is_the_holdings_rows_target() -> None:
 def test_a_settings_row_with_values_but_no_code_is_flagged() -> None:
     """A target typed on a row without a code is read by nothing, so the row says why."""
     ctx = new_build()
-    inputs.build(ctx)
+    settings.build(ctx)
     check = str(ctx[Sheet.INPUT][f"{Set.CHECK}{TABLE.first_row - 1}"].value)  # heading row
     rows = [f"${c}${TABLE.first_row}:${c}${TABLE.last_row}"
             for c in (Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)]  # fmt: skip

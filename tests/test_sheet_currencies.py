@@ -12,7 +12,7 @@ from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import CURRENCY_VIEW, DASHBOARD, GUIDE_STUCK_ROWS, Sheet, sheet_name
 from owlfolio.sheet.layout import Cur, Tx
 from owlfolio.sheet.refs import sheet
-from owlfolio.sheet.sheets import currencies, currency_view, dashboard, inputs
+from owlfolio.sheet.sheets import currencies, currency_view, dashboard, inputs, settings
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -81,6 +81,7 @@ def test_no_rate_is_typed_on_the_input_sheet() -> None:
     ctx = new_build(sample=False)
     currencies.build(ctx)
     inputs.build(ctx)
+    settings.build(ctx)  # ③, whose last row is the new money (#47)
     entry = sheet(sheet_name(Sheet.INPUT))
     for col in (Cur.RATE, Cur.TRADE_DAY):
         assert entry not in _cell(col)
