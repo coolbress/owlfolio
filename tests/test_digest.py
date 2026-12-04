@@ -88,6 +88,6 @@ def test_compare_reports_same_and_different(tmp_path: Path) -> None:
 def test_new_build_has_every_sheet_by_final_name() -> None:
     blank, sample = new_build(), new_build(sample=True)
     assert Sheet.CHECK not in blank.sheets
-    assert sheets(sample.wb)[9] == "검증 visible"
+    assert sheets(sample.wb)[8] == "검증 visible"
     assert len(sample.wb.worksheets) == len(Sheet) == len(blank.wb.worksheets) + 1
     assert sample[Sheet.INPUT].sheet_properties.tabColor is not None

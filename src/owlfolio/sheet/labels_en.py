@@ -12,7 +12,6 @@ from ..trades import Kind
 SHEET_NAMES: dict[str, str] = {
     "dashboard": "Dashboard",
     "input": "Input",
-    "history": "Trade history",
     "holdings_view": "Holdings",
     "currency_view": "Currencies",
     "dividends": "Dividends",
@@ -146,8 +145,8 @@ LISTS: dict[str, str] = {
 
 INPUT: dict[str, str] = {
     "title": "Input",
-    "sub": "This is the only sheet you type in. Pick a type, and the cells to fill turn bright "
-    "and the ones to leave turn dark. The Date heading button sorts by date. "
+    "sub": "Type only here. Pick a type: cells to fill turn bright, others dark. Sort by date "
+    "with the Date heading button. "
     "To the right are ② Code settings and ③ Settings.",
     "trades": "① Trades (one per row, in any order)",
     "check": "Automatic check",
@@ -559,8 +558,6 @@ GUIDE_SHEETS: tuple[tuple[str, str], ...] = (
      "How did today go?"),
     ("Input", "(where you type) ① trades, ② code settings (target weight, manual price, name, "
      "asset class), ③ target assets, new money."),
-    ("Trade history", "The trades by date: newest or oldest first, picked at the top (read only; "
-     "type and fix on the Input sheet)."),
     ("Holdings", "What do I hold, how much, and what is each code making?"),
     ("Currencies", "How much is in ¤ and how much in foreign currencies? Did my exchanges go "
      "well?"),
@@ -588,6 +585,8 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "an amount. Add the exchange you made: its rate is used."),
     ("I added an old trade", "It is recalculated by date. Code settings such as target weights "
      "stay with the code."),
+    ("I want the trades by date", "Pick a sort on the Input sheet Date heading button. Rows "
+     "move whole. A filter by value hides ② and ③ on the hidden rows too."),
     ("Numbers do not change", "Prices and rates are up to 20 min late, and Google Finance "
      "sometimes gives no value for a while."),
     ("Today shows as yesterday", "The time zone is not Korea: set File > Settings > Time zone to "

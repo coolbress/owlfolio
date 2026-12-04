@@ -133,7 +133,6 @@ class Sheet(StrEnum):
 
     DASHBOARD = "dashboard"
     INPUT = "input"
-    HISTORY = "history"
     HOLDINGS_VIEW = "holdings_view"
     CURRENCY_VIEW = "currency_view"
     DIVIDENDS = "dividends"
@@ -151,7 +150,6 @@ class Sheet(StrEnum):
 SHEET_NAMES: dict[Sheet, str] = {
     Sheet.DASHBOARD: "대시보드",
     Sheet.INPUT: "입력",
-    Sheet.HISTORY: "거래 내역",
     Sheet.HOLDINGS_VIEW: "보유종목",
     Sheet.CURRENCY_VIEW: "통화·환전",
     Sheet.DIVIDENDS: "배당",
@@ -733,11 +731,6 @@ GUIDE_SHEETS = Heads[tuple[str, str]](
             "(적는 곳) ① 거래, ② 종목 설정 (목표 비중, 수동 현재가, 종목명, 자산군), ③ 목표 "
             "자산과 넣을 금액.",
         ),
-        (
-            "거래 내역",
-            "거래를 날짜순으로 보면? 최신순과 오래된순을 맨 위에서 고릅니다 (보기 전용, "
-            "적고 고치는 곳은 입력 시트).",
-        ),
         ("보유종목", "무엇을 얼마나 들고 있고, 종목마다 얼마나 벌고 있나?"),
         ("통화·환전", "¤화 자산과 외화 자산은 각각 얼마인가? 환전은 잘했나?"),
         ("배당", "배당을 한 해에 얼마 받고, 어느 종목이 몇 월에 주나?"),
@@ -766,6 +759,8 @@ GUIDE_STUCK_ROWS = Heads[tuple[str, str]]("GUIDE_STUCK_ROWS", (
      "외화 사기나 외화 팔기 줄도 없습니다. 실제로 환전한 줄을 넣으면 그 환율로 계산합니다."),
     ("예전 거래를 중간에 넣었다", "날짜대로 다시 계산합니다. 목표 비중 같은 종목 설정은 "
      "종목코드에 붙어 있어 그대로입니다."),
+    ("거래를 날짜순으로 보고 싶다", "입력 시트 날짜 제목의 단추에서 정렬을 고릅니다. 줄이 통째로 "
+     "움직입니다. 값으로 거르면 숨는 줄의 ② 종목 설정, ③ 설정도 함께 숨습니다."),
     ("숫자가 한참 안 바뀐다", "주가와 환율은 최대 20분쯤 늦습니다. 구글 금융이 잠시 값을 못 줄 "
      "때도 있습니다."),
     ("오늘 날짜가 하루 늦다", "시간대가 한국이 아닙니다. 파일 > 설정 > 시간대를 (GMT+09:00) "

@@ -30,7 +30,7 @@ from test_kind_codes import formulas
 
 #: The English sheet names, in the workbook's order (the check sheet last, in a sample).
 ENGLISH_SHEETS = [
-    "Dashboard", "Input", "Trade history", "Holdings", "Currencies", "Dividends",
+    "Dashboard", "Input", "Holdings", "Currencies", "Dividends",
     "Rebalance", "Performance", "Guide", "Check", "Trade calc", "Holding calc",
     "Currency calc", "Rates and lists", "App contract",
 ]  # fmt: skip
@@ -355,7 +355,7 @@ def test_the_english_type_column_fits_its_longest_type(builds: Builds) -> None:
 
 
 def test_a_korean_build_is_still_korean(builds: Builds) -> None:
-    assert builds.book("ko").sheetnames[:3] == ["대시보드", "입력", "거래 내역"]
+    assert builds.book("ko").sheetnames[:3] == ["대시보드", "입력", "보유종목"]
 
 
 def test_an_unknown_language_is_refused_naming_both() -> None:

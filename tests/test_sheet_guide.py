@@ -9,8 +9,10 @@ the rows above the first of those sections, made once from the prototype's
 blank and sample output and replaced when #33 reworded two sentences, when #34
 moved per-ticker settings to their own table, when #40 added the trade
 history's line, which moved the first left-out row down by one, when #35
-took the US defaults, and when #47 added a row on money beyond what is held
-(docs/builder/port.md lists such changes).
+took the US defaults, when #47 added a row on money beyond what is held, and
+when #47 took the trade history's line out and added a row on sorting the
+input sheet by date, which kept the cut (docs/builder/port.md lists such
+changes).
 """
 
 from __future__ import annotations
@@ -77,16 +79,18 @@ def test_the_guide_teaches_the_us_defaults(builds: Builds) -> None:
     assert "KOSDAQ:" in no_price
 
 
-def test_the_sheet_questions_include_the_trade_history_after_the_input_sheet(
-    builds: Builds,
-) -> None:
-    """#40."""
+def test_the_trades_by_date_are_the_input_sheets_sort(builds: Builds) -> None:
+    """#47: the trade history (#40) is gone; reading the trades by date is a row of the
+    stuck table, right after adding an old trade, and no sheet line names it. While ②
+    and ③ share the input rows, the row says a filter hides them too."""
     ws = built("blank", builds)
     rows = {ws[f"B{r}"].value: r for r in range(1, ws.max_row + 1)}
-    assert rows["거래 내역"] == rows["입력"] + 1
-    assert ws[f"C{rows['거래 내역']}"].value == (
-        "거래를 날짜순으로 보면? 최신순과 오래된순을 맨 위에서 고릅니다 "
-        "(보기 전용, 적고 고치는 곳은 입력 시트)."
+    assert "거래 내역" not in rows
+    row = rows["거래를 날짜순으로 보고 싶다"]
+    assert row == rows["예전 거래를 중간에 넣었다"] + 1
+    assert ws[f"C{row}"].value == (
+        "입력 시트 날짜 제목의 단추에서 정렬을 고릅니다. 줄이 통째로 움직입니다. 값으로 "
+        "거르면 숨는 줄의 ② 종목 설정, ③ 설정도 함께 숨습니다."
     )
 
 

@@ -297,3 +297,8 @@ its pull request.
 - #47, the trade history's module gone: `거래 내역` is an empty tab, in its place
   and colour, for one merge; every other sheet is as before. The next piece
   removes the tab, its name and the guide's line on it.
+- #47, the trade history tab gone: the workbook has 13 sheets (14 with `검증`),
+  `입력` then `보유종목`. `사용법` drops the sheet's line and gains a stuck row,
+  거래를 날짜순으로 보고 싶다, after 예전 거래를 중간에 넣었다, which keeps
+  the cut row. English `Input` A2 is shorter, so its sort sentence shows in a
+  window about 1,090 pixels wide.
