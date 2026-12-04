@@ -18,7 +18,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from owlfolio.sheet import labels, layout
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import Check, In
-from owlfolio.sheet.sheets import inputs
+from owlfolio.sheet.sheets import inputs, settings
 from shared_builds import Builds
 from test_language import WORD_MARGIN
 
@@ -138,3 +138,15 @@ def test_the_rows_a_filter_hides_hold_only_trades(lang: str, builds: Builds) -> 
     rows = ws.iter_rows(min_row=layout.TRADE_FIRST_ROW, min_col=last_check + 1)
     beside = [c.coordinate for row in rows for c in row if c.value is not None]
     assert beside == [f"{inputs.ANCHOR}{layout.TRADE_LAST_ROW}"]
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_settings_sheet_keeps_its_styled_rows_through_an_import(
+    lang: str, builds: Builds
+) -> None:
+    """Like the input sheet (#62), its last styled row holds one value, so an import keeps
+    the empty rows above it styled (review of #47's 7e)."""
+    with labels.language(lang):
+        name = labels.sheet_name(Sheet.SETTINGS)
+    ws = builds.read(lang)[name]
+    assert ws[f"{settings.ANCHOR}{layout.TICKER_LAST_ROW}"].value == "."

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from openpyxl.styles import Border
 from openpyxl.utils import column_index_from_string
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -46,6 +47,7 @@ SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
 #: so that a drop-down's choice (`Domestic stocks`) with its arrow shows whole (#36).
 WIDTHS = (16, 18, 11, 10, 13, 18, 2, 16, 26, 2, 26, 14)
 WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13}
+ANCHOR = "G"  # the spacer between the ticker settings and the codes found
 
 
 def rows_on(on: Sheet, col: str, first: int, last: int) -> str:
@@ -132,6 +134,10 @@ def build(ctx: Build) -> None:
     style.title(ws, INPUT["settings_title"], INPUT["settings_sub"])
     _tickers(ws, ctx)
     _settings(ws, ctx)
+    # One value in the ground's own colour on the last styled row, in the spacer column,
+    # so an import keeps every styled row above it, as on the input sheet (#62).
+    anchor = put(ws, f"{ANCHOR}{TICKER_LAST}", ".", color=style.BG, border=Border())
+    anchor.fill = style.fill(style.BG)
     style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
     ws.freeze_panes = f"A{FIRST}"
     style.trim_right(ws, edge, TICKER_LAST)
