@@ -29,7 +29,8 @@ from ..layout import Area, Cell
 #: 6: #47 made the trade rate column the empty To account column (#75), read by nothing.
 #: 7: #47 removed owl_manual_fx: no rate is typed; today's rate comes from Google, Google
 #: through the dollar, the app's saved rate or the latest exchange.
-CONTRACT_VERSION: Final = 7
+#: 8: #47 moved owl_ticker_settings, owl_goal and owl_contribution to the settings sheet.
+CONTRACT_VERSION: Final = 8
 VERSION_NAME, LANGUAGE_NAME = "owl_contract_version", "owl_language"
 BASE_NAME: Final = "owl_base_currency"
 

@@ -3,6 +3,7 @@
     "sheets": [
       "대시보드 visible",
       "입력 visible",
+      "설정 visible",
       "보유종목 visible",
       "통화·환전 visible",
       "배당 visible",
@@ -16,25 +17,27 @@
       "앱 계약 hidden"
     ],
     "digests": {
-      "대시보드": "0c1002a76c823360eb7a53ae9a5403513f6bbbd3451a79efb6a5efb4f16562b3",
-      "입력": "11609c7224a7dfff2124938c83524cc3048a5c99ec86d82f2392a85980e09dbb",
-      "보유종목": "622b0af4724ced105635289561595a81b44109a5ce05bc0d975358ee2e710684",
+      "대시보드": "16f7d4d4c3f33e0ebd64fdf10bec9a63031d2084964803c6d4e381558dc15b7e",
+      "입력": "4acea4424f1fb333378bc391460534cab03a7aa18020350d564104146f42bf7c",
+      "설정": "a3c2394d3a0b54bc7a032874528bbf436992132456818e35ddc1bdf860c384d4",
+      "보유종목": "e6335e1d6b002147d92dced3322fdb260657bcbcc9ad8de3a1ce4617aa5f5b7b",
       "통화·환전": "ca3f2aa043caf8b0732a6c68098f826fcf55383014532ec36d1fea346d805833",
       "배당": "ba418b4c13d210c29688df2b6d5291ce03dee0d79630fea9c835b07e6d6dea91",
-      "리밸런싱": "109ea3396fa8f60a60ffd60f9ff62a4aed81a0dd4814364851ad652f13c7cddc",
+      "리밸런싱": "35eabaf71392e27ba867363e1b1e4919035986e2195d4acb95fd99ee96457050",
       "성과": "463bf7c225583b91f82ce9ea51004f3f1132a6b984e2599826fd6a36ea7ce408",
-      "사용법": "dcdf972c8f7b1d04467593398aa31920d0e662e340baf71c38dbf0d78f011c41",
+      "사용법": "be35e46282c95945f9b9fc1fdc4a0d8dde29d377a9c9ec257a7442988622b59f",
       "거래 계산": "8a24f9779e4e6b77fe77e0f6ecef992bf3dbc1d22d42f91cd7c9efba38bf5c4d",
-      "보유 계산": "44d77beed2e1af6175a13f360b935fd11433b6cc9f903f6b49807f2666b7fd68",
+      "보유 계산": "40776464550a48ce8b04a2fc46ab9ebbacdb0671cc237544b9b20679c96c980f",
       "통화 계산": "865200e987d9a69232238675f91a2ef80f5efbefd2f828decdc084e2af837ee7",
       "환율과 목록": "bba314d4091007e0dc4f877eb4c5a0fa457e2a2054e827cf08ab924d17417194",
-      "앱 계약": "686d6d967e88a2c52bbcb32c5c2a82aae933074f8a34eff19e001dbf6c8afb68"
+      "앱 계약": "d41e57b2ff5a5384c928b285393486cc5671e9c46f2aa39f04fd56c02571b534"
     }
   },
   "sample": {
     "sheets": [
       "대시보드 visible",
       "입력 visible",
+      "설정 visible",
       "보유종목 visible",
       "통화·환전 visible",
       "배당 visible",
@@ -49,20 +52,21 @@
       "앱 계약 hidden"
     ],
     "digests": {
-      "대시보드": "0c1002a76c823360eb7a53ae9a5403513f6bbbd3451a79efb6a5efb4f16562b3",
-      "입력": "1813ccef9035df72c0e1fd62c681a9d2d41298541f74712a5310e1d6b7add1ec",
-      "보유종목": "622b0af4724ced105635289561595a81b44109a5ce05bc0d975358ee2e710684",
+      "대시보드": "16f7d4d4c3f33e0ebd64fdf10bec9a63031d2084964803c6d4e381558dc15b7e",
+      "입력": "4a5b6d2573274133de0f5976ae09f0e7251cc96419198a2720dd87ec9f1aa25b",
+      "설정": "ee1d9eb6de4ab15ebc53d0f3831f7ced2633d6d1110f60ae83f164861e720e0a",
+      "보유종목": "e6335e1d6b002147d92dced3322fdb260657bcbcc9ad8de3a1ce4617aa5f5b7b",
       "통화·환전": "ca3f2aa043caf8b0732a6c68098f826fcf55383014532ec36d1fea346d805833",
       "배당": "ba418b4c13d210c29688df2b6d5291ce03dee0d79630fea9c835b07e6d6dea91",
-      "리밸런싱": "109ea3396fa8f60a60ffd60f9ff62a4aed81a0dd4814364851ad652f13c7cddc",
+      "리밸런싱": "35eabaf71392e27ba867363e1b1e4919035986e2195d4acb95fd99ee96457050",
       "성과": "463bf7c225583b91f82ce9ea51004f3f1132a6b984e2599826fd6a36ea7ce408",
-      "사용법": "dcdf972c8f7b1d04467593398aa31920d0e662e340baf71c38dbf0d78f011c41",
+      "사용법": "be35e46282c95945f9b9fc1fdc4a0d8dde29d377a9c9ec257a7442988622b59f",
       "검증": "b04ce591b65c3b18df193c214ebd1db5880bf50b49e52a16ed380cf08aab23d3",
       "거래 계산": "8a24f9779e4e6b77fe77e0f6ecef992bf3dbc1d22d42f91cd7c9efba38bf5c4d",
-      "보유 계산": "44d77beed2e1af6175a13f360b935fd11433b6cc9f903f6b49807f2666b7fd68",
+      "보유 계산": "40776464550a48ce8b04a2fc46ab9ebbacdb0671cc237544b9b20679c96c980f",
       "통화 계산": "865200e987d9a69232238675f91a2ef80f5efbefd2f828decdc084e2af837ee7",
       "환율과 목록": "bba314d4091007e0dc4f877eb4c5a0fa457e2a2054e827cf08ab924d17417194",
-      "앱 계약": "686d6d967e88a2c52bbcb32c5c2a82aae933074f8a34eff19e001dbf6c8afb68"
+      "앱 계약": "d41e57b2ff5a5384c928b285393486cc5671e9c46f2aa39f04fd56c02571b534"
     }
   }
 }

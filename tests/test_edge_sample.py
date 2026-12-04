@@ -157,19 +157,19 @@ def test_the_bare_codes_memo_says_it_is_another_holding(built: Workbook) -> None
 
 
 def test_its_settings_price_the_invented_code(built: Workbook) -> None:
-    ws = built["입력"]
+    ws = built["설정"]
     cols = (Set.CODE, Set.NAME, Set.MANUAL)
     assert [ws[f"{col}5"].value for col in cols] == ["OWL:EUROFUND", "가상 유로 펀드", 105]
 
 
-def test_only_the_input_and_check_sheets_differ_from_the_first_sample(
+def test_only_the_input_settings_and_check_sheets_differ_from_the_first_sample(
     built: Workbook, builds: Builds
 ) -> None:
     """The same formulas read other rows: what the stored digests pin stays pinned."""
     first = builds.book("ko", sample=True)
     assert built.sheetnames == first.sheetnames
     differ = [t for t in built.sheetnames if digest(built[t]) != digest(first[t])]
-    assert differ == ["입력", "검증"]
+    assert differ == ["입력", "설정", "검증"]
 
 
 def test_a_code_below_zero_is_named_on_the_dashboard_alert_line(built: Workbook) -> None:

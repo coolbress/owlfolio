@@ -25,7 +25,7 @@ SCRIPT_POSITIONS = [
     (Sheet.LISTS, "F5:F14", layout.ACCOUNT_LIST),
     (Sheet.LISTS, "A5:A10", layout.CURRENCY_LIST),
     (Sheet.LISTS, "S5:V16", layout.MONTHS),
-    (Sheet.INPUT, "AD5", layout.GOAL),  # AA5 before #47's hidden columns and price per unit
+    (Sheet.SETTINGS, "L5", layout.GOAL),  # on the input sheet, at AD5, before #47's 7e
     (Sheet.DIVIDENDS, "B4", layout.DIV_YTD),
     (Sheet.DIVIDENDS, "C4", layout.DIV_TTM),
     (Sheet.DASHBOARD, "B2", layout.WARNING),

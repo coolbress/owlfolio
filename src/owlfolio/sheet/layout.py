@@ -79,22 +79,25 @@ TRADE_FIRST_ROW: Final = 5  # first trade row; the trades calculation sheet uses
 TRADE_ROWS: Final = 1000  # rows styled for trades; more can be added below
 TRADE_LAST_ROW: Final = TRADE_FIRST_ROW + TRADE_ROWS - 1
 TRADE_COLS: Final = Area(Sheet.INPUT, "A", TRADE_FIRST_ROW, "L", TRADE_LAST_ROW)  # the app writes
-GOAL: Final = Cell(Sheet.INPUT, "AD", 5)  # target assets (won)
-CONTRIBUTION: Final = Cell(Sheet.INPUT, "AD", 6)  # next amount to put in (won)
-SETTINGS_LABEL_COL: Final = "AC"  # beside GOAL and CONTRIBUTION
+
+# ---- Settings sheet (#47): ② and ③, laid out as they were beside the trades, from column A.
+# Their rows start on the trades' first row, as they did there.
+GOAL: Final = Cell(Sheet.SETTINGS, "L", 5)  # target assets (in the base)
+CONTRIBUTION: Final = Cell(Sheet.SETTINGS, "L", 6)  # next amount to put in (in the base)
+SETTINGS_LABEL_COL: Final = "K"  # beside GOAL and CONTRIBUTION
 #: The ticker settings table: code, name, asset class, target weight, manual price. The app
 #: writes it; every reader looks a setting up by the code in its first column.
 TICKER_ROWS: Final = 200  # one per holdings slot
 TICKER_LAST_ROW: Final = TRADE_FIRST_ROW + TICKER_ROWS - 1
-TICKER_SETTINGS: Final = Area(Sheet.INPUT, "S", TRADE_FIRST_ROW, "W", TICKER_LAST_ROW)
+TICKER_SETTINGS: Final = Area(Sheet.SETTINGS, "A", TRADE_FIRST_ROW, "E", TICKER_LAST_ROW)
 #: The codes found in the trades, read-only, beside the settings table.
-TICKERS_FOUND: Final = Area(Sheet.INPUT, "Z", TRADE_FIRST_ROW, "AA", TICKER_LAST_ROW)
+TICKERS_FOUND: Final = Area(Sheet.SETTINGS, "H", TRADE_FIRST_ROW, "I", TICKER_LAST_ROW)
 
 
 class Set:
     """The ticker settings table's columns (`TICKER_SETTINGS`), then its own check column."""
 
-    CODE, NAME, CLASS, TARGET, MANUAL, CHECK = "S", "T", "U", "V", "W", "X"
+    CODE, NAME, CLASS, TARGET, MANUAL, CHECK = "A", "B", "C", "D", "E", "F"
 
 
 class Found:
@@ -352,4 +355,4 @@ HV_CLOSED: Final = Area(Sheet.HOLDINGS_VIEW, "B", 53, "N", 62)  # 10 codes sold 
 HV_LAST_ROW: Final = HV_CLOSED.last_row
 CV_TREND_FIRST: Final = 28  # the currency view's rate trends, one row per foreign currency
 CV_LAST_ROW: Final = CV_TREND_FIRST + CURRENCY_LIST.rows - 2  # less KRW, less one
-GD_LAST_ROW: Final = 71  # the guide's last line; its Apps Script sections are not ported
+GD_LAST_ROW: Final = 72  # the guide's last line; its Apps Script sections are not ported

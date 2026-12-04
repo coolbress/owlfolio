@@ -90,8 +90,8 @@ def test_a_row_whose_currency_is_unknown_has_no_type_in_the_calculation(built: B
     [
         (Sheet.INPUT, f"{Check.MESSAGE}4", INPUT, "need_currency"),
         (Sheet.INPUT, f"{Check.MESSAGE}4", INPUT, "fx_currency"),
-        (Sheet.INPUT, f"{Found.CHECK}4", INPUT, "need_currency"),
-        (Sheet.INPUT, f"{Found.CHECK}4", INPUT, "guessed"),
+        (Sheet.SETTINGS, f"{Found.CHECK}4", INPUT, "need_currency"),
+        (Sheet.SETTINGS, f"{Found.CHECK}4", INPUT, "guessed"),
         (Sheet.DASHBOARD, "B2", SHORT, "unknown"), (Sheet.HOLDINGS_VIEW, "B6", SHORT, "unknown"),
     ],
 )  # fmt: skip

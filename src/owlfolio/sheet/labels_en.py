@@ -12,6 +12,7 @@ from ..trades import Kind
 SHEET_NAMES: dict[str, str] = {
     "dashboard": "Dashboard",
     "input": "Input",
+    "settings": "Settings",
     "holdings_view": "Holdings",
     "currency_view": "Currencies",
     "dividends": "Dividends",
@@ -145,9 +146,8 @@ LISTS: dict[str, str] = {
 
 INPUT: dict[str, str] = {
     "title": "Input",
-    "sub": "Type only here. Pick a type: cells to fill turn bright, others dark. Sort by date "
-    "with the Date heading button. "
-    "To the right are ② Code settings and ③ Settings.",
+    "sub": "Type trades here. Pick a type: cells to fill turn bright. Sort or filter by the "
+    "heading buttons. Settings: the next tab.",
     "trades": "① Trades (one per row, in any order)",
     "check": "Automatic check",
     "rows_note": "Need more rows? Right-click row {last} → Insert 1 row below "
@@ -186,6 +186,9 @@ INPUT: dict[str, str] = {
     "settings": "③ Settings (only if you want)",
     "goal": "Target assets (¤)",
     "contribution": "Amount to add now (¤)",
+    "settings_title": "Settings",
+    "settings_sub": "② Code settings and ③ Settings, only if you want. Trades go on the Input "
+    "sheet.",
 }
 INPUT_TRADE_HEADS: tuple[str, ...] = (
     "Date", "Order", "Account", "ID", "Type", "Code\n(exchange:\nthe currency)",
@@ -231,7 +234,7 @@ DASHBOARD: dict[str, str] = {
     "bar": "PORTFOLIO  My portfolio",
     "no_price": "No price for ",
     "no_price_end": " code(s), so the total is too low. See the check column of ② on the "
-    "Input sheet.  ",
+    "Settings sheet.  ",
     "no_rate": "No rate for a currency: see A rate shows 0 on the Guide sheet.  ",
     "trade_rate": "Could not fetch ",
     "trade_rate_mid": "; using the rate of the ",
@@ -254,7 +257,7 @@ DASHBOARD: dict[str, str] = {
     "kospi": "KOSPI ",
     "now": "Assets now",
     "goal": "Target assets",
-    "goal_unset": "Target assets (Input ③)",
+    "goal_unset": "Target assets (Settings ③)",
     "reached": "Reached ",
     "trend": "Assets over time",
     "trend_wait": "Assets over time (shown once 2 records exist)",
@@ -269,7 +272,7 @@ DASHBOARD: dict[str, str] = {
     "focus_over": "  One code is over 20%.",
     "focus_none": "No holdings yet. They fill in once trades are typed on the Input sheet.",
     "targets": "Targets",
-    "targets_unset": "Type target weights to see which codes are off target (Input sheet ②).",
+    "targets_unset": "Type target weights to see which codes are off target (Settings sheet ②).",
     "targets_ok": "Every code is within its target range.",
     "targets_off": " code(s) off target. The furthest is ",
     "targets_end": ").  → Rebalance sheet",
@@ -556,8 +559,9 @@ GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
 GUIDE_SHEETS: tuple[tuple[str, str], ...] = (
     ("Dashboard", "What are my assets worth, and how much have they grown over the money put in? "
      "How did today go?"),
-    ("Input", "(where you type) ① trades, ② code settings (target weight, manual price, name, "
-     "asset class), ③ target assets, new money."),
+    ("Input", "(where you type) ① trades."),
+    ("Settings", "(where you type) ② code settings (target weight, manual price, name, asset "
+     "class), ③ target assets, new money."),
     ("Holdings", "What do I hold, how much, and what is each code making?"),
     ("Currencies", "How much is in ¤ and how much in foreign currencies? Did my exchanges go "
      "well?"),
@@ -616,7 +620,7 @@ GUIDE_HOW: tuple[tuple[str, str], ...] = (
 
 REBALANCE: dict[str, str] = {
     "bar": "REBALANCE  Rebalance",
-    "bar_right": "Targets go in Input ②, new money in ③  ",
+    "bar_right": "Targets go in Settings ②, new money in ③  ",
     "target_sum": "Targets, total",
     "over_100": "Over 100%",
     "left": "Left over (cash target)",
@@ -628,7 +632,7 @@ REBALANCE: dict[str, str] = {
     "to_buy": "To buy, to rebalance",
     "to_sell": "To sell ",
     "new_money": "New money this time",
-    "new_money_none": "Type it in Input ③",
+    "new_money_none": "Type it in Settings ③",
     "new_money_use": "For new-money buys",
     "tolerance": "Tolerance",
     "tolerance_sub": "Within it, keep",

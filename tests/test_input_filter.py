@@ -12,12 +12,13 @@ from __future__ import annotations
 import unicodedata
 
 import pytest
-from openpyxl.utils import get_column_letter
+from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import labels, layout
 from owlfolio.sheet.labels import Sheet
-from owlfolio.sheet.layout import In
+from owlfolio.sheet.layout import Check, In
+from owlfolio.sheet.sheets import inputs
 from shared_builds import Builds
 from test_language import WORD_MARGIN
 
@@ -114,16 +115,26 @@ A2_MARGIN = 10
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)
-def test_the_input_sheet_teaches_the_sort_where_it_shows(lang: str) -> None:
-    """Sorting moves the rows whole; filtering hides whole rows, ② and ③ beside them too,
-    so the words teach the sort only (#47). The sentence ends inside what showed of A2 in a
-    narrow window, ahead of the one on ② and ③, which goes when they move to their own
-    sheet."""
+def test_the_input_sheet_teaches_the_sort_and_the_filter_where_they_show(lang: str) -> None:
+    """With ② and ③ on their own sheet, a filter hides only trades, so A2 teaches both
+    (#47). Their sentence ends inside what showed of A2 in a narrow window; the one after
+    it names the settings sheet."""
     with labels.language(lang):
-        sub = labels.INPUT["sub"]
-    sort, heading = ("정렬", "날짜 제목") if lang == "ko" else ("sort", "Date heading")
-    assert sort in sub.lower()
-    assert heading in sub
-    sentence_end = sub.index(".", sub.index(heading)) + 1
+        sub, settings = labels.INPUT["sub"], labels.sheet_name(Sheet.SETTINGS)
+    sort, kept = ("정렬", "거를") if lang == "ko" else ("Sort", "filter")
+    sentence_end = sub.index(".", sub.index(kept)) + 1
+    assert sort in sub[:sentence_end]
     assert shown(sub[:sentence_end]) + A2_MARGIN <= shown(SEEN_A2[lang])
-    assert sub.index(heading) < sub.index("②")
+    assert settings in sub[sentence_end:]
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_rows_a_filter_hides_hold_only_trades(lang: str, builds: Builds) -> None:
+    """#47 (owner, 2026-12-04, 3): from the first trade row down, nothing on the input sheet
+    sits beside the trade columns and their checks but the import anchor, so a filter by
+    value hides trades alone; ② and ③ are on the settings sheet."""
+    ws = builds.read(lang, sample=True)[input_sheet(builds, lang).title]
+    last_check = column_index_from_string(Check.MESSAGE)
+    rows = ws.iter_rows(min_row=layout.TRADE_FIRST_ROW, min_col=last_check + 1)
+    beside = [c.coordinate for row in rows for c in row if c.value is not None]
+    assert beside == [f"{inputs.ANCHOR}{layout.TRADE_LAST_ROW}"]

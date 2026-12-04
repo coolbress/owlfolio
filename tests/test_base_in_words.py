@@ -51,7 +51,7 @@ def test_an_english_build_calls_a_base_currency_stock_domestic(base: str, builds
     """The class of a stock in the base is `Domestic stocks` in every base (#47): the
     drop-down offers it and the holdings' class formula writes it; no text says Korean."""
     wb = builds.read("en", base=base)
-    lists = [str(dv.formula1) for dv in wb["Input"].data_validations.dataValidation]
+    lists = [str(dv.formula1) for dv in wb["Settings"].data_validations.dataValidation]
     assert '"Domestic stocks,Foreign stocks,ETF,Bonds,Options,Other"' in lists
     text = [str(c.value) for ws in wb.worksheets for row in ws.iter_rows() for c in row
             if isinstance(c.value, str)]  # fmt: skip

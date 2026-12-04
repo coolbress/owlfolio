@@ -11,8 +11,8 @@ moved per-ticker settings to their own table, when #40 added the trade
 history's line, which moved the first left-out row down by one, when #35
 took the US defaults, when #47 added a row on money beyond what is held, and
 when #47 took the trade history's line out and added a row on sorting the
-input sheet by date, which kept the cut (docs/builder/port.md lists such
-changes).
+input sheet by date, which kept the cut, and when #47 added the settings
+sheet's line (docs/builder/port.md lists such changes).
 """
 
 from __future__ import annotations
