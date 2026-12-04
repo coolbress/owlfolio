@@ -12,9 +12,9 @@ from owlfolio.reference import DUST
 from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet, sheet_name
-from owlfolio.sheet.layout import Check, Found, Hold, Tx
+from owlfolio.sheet.layout import Check, Cur, Found, Hold, Tx
 from owlfolio.sheet.refs import down
-from owlfolio.sheet.sheets import inputs, trades
+from owlfolio.sheet.sheets import currencies, inputs, trades
 from shared_builds import Builds
 
 
@@ -98,6 +98,51 @@ def test_a_foreign_balance_is_not_rounded_by_round_but_snapped_to_zero() -> None
         balance = f[f"{col}{trades.FIRST}"]
         assert "ROUND(" not in balance, col
         assert f"<{DUST},0," in balance, col
+
+
+def test_a_buys_shortfall_is_read_without_the_balance_reading_itself() -> None:
+    """#47: a buy spending more than is held converts the rest from the base at today's
+    rate, so the currency is at zero after it. The balances add up the conversions, so
+    the shortfall comes from the running sum without them (FX_RAW), less what earlier
+    buys converted: the most any of them left that sum below zero (FX_COVER)."""
+    formulas = _formulas()
+
+    def f(col: str) -> str:
+        return formulas[f"{col}{trades.FIRST}"]
+
+    kind, cur, cash, raw, cover, short, before = (down(x, trades.FIRST) for x in (
+        Tx.KIND, Tx.CUR, Tx.CASH, Tx.FX_RAW, Tx.FX_COVER, Tx.FX_SHORT, Tx.FX_BEFORE))  # fmt: skip
+    net = down(Tx.NET, trades.FIRST)  # a buy of 0 converts nothing, so covers nothing
+    lowest = f'MINIFS({raw},{cur},q,{kind},"buy",{net},">0",{ORDER},"<"&r),IF(m<0,-m,0)'
+    assert lowest in f(Tx.FX_COVER)
+    assert '="buy")*(' in f(Tx.FX_SHORT)
+    assert f"LET(s,-{raw}-{cover},IF(s<{DUST},0,s))" in f(Tx.FX_SHORT)
+    assert f"LET(s,{raw}-{cash}+{cover},IF(ABS(s)<{DUST},0,s))" in f(Tx.FX_BEFORE)
+    assert f"LET(s,{before}+{cash}+{short},IF(ABS(s)<{DUST},0,s))" in f(Tx.FX_AFTER)
+    assert f"-{short}*IFERROR(VLOOKUP({cur}," in f(Tx.KRW_FX)  # the base pays it
+
+
+def test_a_shortfall_carries_the_cost_held_into_the_stock_with_no_gain() -> None:
+    """#47's worked example: the 1,000 USD held leave with their cost, 1,300,000, and the
+    850 short at today's rate; the currency's cost starts again at zero."""
+    f = _formulas()
+    short, net, cost_before = (down(x, trades.FIRST) for x in (Tx.FX_SHORT, Tx.NET,
+                                                                Tx.FX_COST_BEFORE))  # fmt: skip
+    at = trades.FIRST
+    assert f"IF({short}>0,({cost_before}+{short}*IFERROR(" in f[f"{Tx.RATE}{at}"]
+    assert f"/{net},IF(" in f[f"{Tx.RATE}{at}"]
+    assert f"+({short}>0)>0,1,0)" in f[f"{Tx.FX_GONE}{at}"]
+    assert f"-{short}*IFERROR(" in f[f"{Tx.FX_GAIN}{at}"]
+    assert f"*({short}=0)" in f[f"{Tx.FX_EXCESS}{at}"]  # converted, so not beyond the pool
+
+
+def test_a_currencys_cash_takes_in_the_shortfalls_converted() -> None:
+    ctx = new_build(sample=False)
+    currencies.build(ctx)
+    first = layout.CURRENCY_FIRST_ROW
+    cash = str(ctx[Sheet.CURRENCIES][f"{Cur.CASH}{first}"].value)
+    code, tc = down(Cur.CODE, first), layout.trades
+    assert f"+SUMIF({tc(Tx.CUR)},{code},{tc(Tx.FX_SHORT)})+" in cash
 
 
 def test_every_earlier_or_later_test_compares_the_order_key() -> None:

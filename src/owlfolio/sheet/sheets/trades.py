@@ -52,6 +52,12 @@ def ty(*kinds: Kind) -> str:
     return any_of(c(Tx.KIND), *(k(x) for x in kinds))
 
 
+def _today() -> str:
+    """The row's currency's rate into the base today, 1 when the currency sheet has none."""
+    rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
+    return f"IFERROR(VLOOKUP({c(Tx.CUR)},{rates},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),1)"
+
+
 def _run(what: str, key: str, op: str = "<=") -> str:
     return run(what, key, c(Tx.ORDER), op)
 
@@ -122,9 +128,11 @@ def _settled() -> list[Column]:
         (Tx.CASH, f'IF({kind}="",,IF({ty(Kind.DEPOSIT, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST,
                                          Kind.FX_BUY)},{net},'
                   f"IF({ty(Kind.WITHDRAWAL, Kind.BUY, Kind.FX_SELL)},-{net},0)))", F_LOCAL),
-        # An exchange's amount is the money paid or received, in the base (#47).
+        # An exchange's amount is the money paid or received, in the base (#47), and a
+        # buy's shortfall is bought with the base at today's rate.
         (Tx.KRW_FX, f'IF({kind}="",,IF({kind}="{k(Kind.FX_BUY)}",-({amount}+{fee}),'
-                    f'IF({kind}="{k(Kind.FX_SELL)}",{amount}-{fee},0)))', F_KRW),
+                    f'IF({kind}="{k(Kind.FX_SELL)}",{amount}-{fee},'
+                    f"-{c(Tx.FX_SHORT)}*{_today()})))", F_KRW),
     ]  # fmt: skip
 
 
@@ -136,10 +144,21 @@ def _foreign_cash() -> list[Column]:
     logsum, epoch, weighted = c(Tx.FX_LOGSUM), c(Tx.FX_EPOCH), c(Tx.FX_WEIGHTED)
     cost, cost_before, krw_fx, net_krw = (c(x) for x in (Tx.FX_COST, Tx.FX_COST_BEFORE,
                                                           Tx.KRW_FX, Tx.NET_KRW))  # fmt: skip
-    rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
-    today = f"IFERROR(VLOOKUP({cur},{rates},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),1)"
+    today = _today()
     foreign = f'(({kind}<>"")*({cur}<>"")*({cur}<>{base()})>0)'
     fx_buy, fx_sell = k(Kind.FX_BUY), k(Kind.FX_SELL)
+    # A buy spending more than is held converts the rest from the base at today's rate
+    # first (#47), so after it the currency is at zero, one below zero included. Its own
+    # balance cannot be read here (the balances would read themselves), so the shortfall
+    # comes from the running sum without conversions (FX_RAW): the conversions up to a buy
+    # are the largest amount any buy of the currency left it below zero (FX_COVER, before
+    # the row), and a buy's shortfall is what it adds to them (FX_SHORT).
+    raw, cover, short, order = (c(x) for x in (Tx.FX_RAW, Tx.FX_COVER, Tx.FX_SHORT, Tx.ORDER))
+    buy = k(Kind.BUY)
+    # Only buys that spend: one of 0 converts nothing, so it covers nothing either.
+    lowest = f'MINIFS({raw},{cur},q,{kind},"{buy}",{net},">0",{order},"<"&r)'
+    covered = f'MAP({cur},{order},LAMBDA(q,r,IF(q="",0,LET(m,{lowest},IF(m<0,-m,0)))))'
+    shortfall = f"LET(s,-{raw}-{cover},IF(s<{DUST},0,s))"
     # Money coming in whose base value is known by itself: a currency bought, or money
     # arriving with none of its currency held, at today's rate. Other money coming in is
     # valued at the average cost held, and money going out leaves at it (#47).
@@ -152,21 +171,28 @@ def _foreign_cash() -> list[Column]:
     # average here instead would make the cost columns read themselves.
     sell, flip, sign, excess = (f'({kind}="{fx_sell}")', c(Tx.FX_FLIP), c(Tx.FX_SIGN),
                                 c(Tx.FX_EXCESS))  # fmt: skip
-    spent = f"{foreign}*({cash}<0)"
+    # Money going out beyond what is held: a buy's shortfall is converted, not beyond.
+    spent = f"{foreign}*({cash}<0)*({short}=0)"
     out_add = (f"IF({sell},-IFERROR({krw_fx}*{excess}/-{cash},0),"
                f"IF({before}<=0,{cash}*{today},0))")  # fmt: skip
     return [
+        (Tx.FX_RAW, f"IF({foreign},{_run(cash, cur)},)", F_LOCAL),
+        (Tx.FX_COVER, f"IF({foreign},{covered},0)", F_LOCAL),
+        (Tx.FX_SHORT, f'IF({foreign}*({kind}="{buy}")*({net}>0)>0,{shortfall},0)', F_LOCAL),
         # Zero within `reference.DUST` of zero, else the sum itself: amounts with cents
         # spent to the last cent leave zero, not a remainder read as money beyond the pool.
-        (Tx.FX_BEFORE, f'IF({foreign},LET(s,{_run(cash, cur, "<")},IF(ABS(s)<{DUST},0,s)),)',
+        (Tx.FX_BEFORE, f"IF({foreign},LET(s,{raw}-{cash}+{cover},IF(ABS(s)<{DUST},0,s)),)",
          F_LOCAL),
-        (Tx.FX_AFTER, f"IF({foreign},LET(s,{before}+{cash},IF(ABS(s)<{DUST},0,s)),)", F_LOCAL),
+        (Tx.FX_AFTER, f"IF({foreign},LET(s,{before}+{cash}+{short},IF(ABS(s)<{DUST},0,s)),)",
+         F_LOCAL),
         # Row by row: MAX inside an array formula would take the whole column's largest.
         (Tx.FX_EXCESS, f"IF({spent}>0,IF({after}<0,-{after},0)-IF({before}<0,-{before},0),0)",
          F_LOCAL),
         (Tx.FX_ADD, f'IF({explicit},IF({kind}="{fx_buy}",-{krw_fx},{net}*{today}),'
                     f"IF({spent}>0,{out_add},0))", F_KRW),
-        (Tx.FX_GONE, f"IF({spent}*({before}>0)*(({after}=0)+({after}<0)*{sell})>0,1,0)", "0"),
+        # A buy's shortfall spends all the currency, its cost carried into the stock.
+        (Tx.FX_GONE, f"IF({spent}*({before}>0)*(({after}=0)+({after}<0)*{sell})+({short}>0)>0,"
+                     f"1,0)", "0"),
         (Tx.FX_FLIP, f"IF({spent}*({before}>0)*({after}<0)*(1-{sell})>0,1,0)", "0"),
         (Tx.FX_LOG, f"IF({foreign}*(1-{explicit})*({before}>0)*({after}<>0)*(1-{gone})>0,"
                     f"LN(ABS({after}/{before})),0)", None),
@@ -178,10 +204,12 @@ def _foreign_cash() -> list[Column]:
          F_KRW),
         (Tx.FX_COST_BEFORE, f"IF({foreign},EXP({logsum}-{log})*{sign}*(1-2*{flip})*"
                             f'{_run_in(weighted, cur, epoch, "<", gone)},0)', F_KRW),
-        # The base rate: the exchange's own, the average held, today's.
+        # The base rate: the exchange's own, the average held, today's; a buy with a
+        # shortfall pays the cost held plus the shortfall at today's rate.
         (Tx.RATE, f'IF({kind}="",,IF({ty(Kind.FX_BUY, Kind.FX_SELL)},'
                   f"IFERROR({c(Tx.AMOUNT)}/{c(Tx.QTY)},0),IF({cur}={base()},1,"
-                  f"IF({before}>0,{cost_before}/{before},{today}))))", F_FX),
+                  f"IF({short}>0,({cost_before}+{short}*{today})/{net},"
+                  f"IF({before}>0,{cost_before}/{before},{today})))))", F_FX),
         # 1 where that rate is today's and money moves: the input sheet notes it in grey.
         (Tx.AT_TODAY, f'IF({kind}="",,IF({foreign}*(1-{ty(Kind.FX_BUY, Kind.FX_SELL)})*'
                       f"({before}<=0)*({net}<>0)>0,1,0))", "0"),
@@ -189,8 +217,10 @@ def _foreign_cash() -> list[Column]:
         # Money spent leaves at the average held, its cost with it, and any part beyond
         # the pool at a cost equal to its value, so neither books an FX gain (#47). Money
         # sold for the base books what it got for the part held less that part's cost.
+        # A shortfall bought at today's rate is no part of what the currency held was worth.
         (Tx.FX_GAIN, f"IF({foreign}*({cash}<0)>0,IF({before}<=0,0,"
-                     f'IF({kind}="{fx_sell}",{krw_fx},{net_krw})-({cost_before}-{cost})),)', F_KRW),
+                     f'IF({kind}="{fx_sell}",{krw_fx},{net_krw}-{short}*{today})'
+                     f"-({cost_before}-{cost})),)", F_KRW),
         (Tx.FX_COST_CHANGE, f"IF({foreign},{cost}-{cost_before},0)", F_KRW),
     ]  # fmt: skip
 

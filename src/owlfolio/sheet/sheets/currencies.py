@@ -54,7 +54,9 @@ def build(ctx: Build) -> None:
     )
     columns = [
         (Cur.STOCK, _each(f"SUMIF({hc(Hold.CUR)},{code},{hc(Hold.VALUE)})"), F_LOCAL),
+        # A buy's shortfall (#47) comes into its currency and leaves the base (KRW_FX).
         (Cur.CASH, _each(f'IF({track}="{layout.TRACKED}",SUMIF({lc},{code},{tc(Tx.CASH)})'
+                         f"+SUMIF({lc},{code},{tc(Tx.FX_SHORT)})"
                          f'+IF({code}={base},SUM({tc(Tx.KRW_FX)}),0),0)'), F_LOCAL),
         (Cur.SUM, _each(f"{u(Cur.STOCK)}+{cash}"), F_LOCAL),
         (Cur.KRW, _each(f"{u(Cur.SUM)}*{rate}"), F_KRW),

@@ -158,19 +158,38 @@ def test_a_withdrawal_lowers_net_deposits_and_cash() -> None:
     assert result.cash["KRW"] == 700
 
 
-def test_spending_more_dollars_than_held_takes_only_the_won_cost_held() -> None:
-    day = date(2026, 1, 1)
-    result = calculate(
-        [
-            Trade(day, "a", Kind.FX_BUY, "USD", quantity=10, amount=14000),
-            Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=15, amount=15),
-        ]
-    )
-    # 15 dollars at the average 1,400 leave a pool of 10 that cost 14,000: all of it goes,
-    # and the 5 beyond the pool leave at a cost equal to their value (#47): no gain.
-    assert result.totals.fx_gain == pytest.approx(0)
-    assert result.pools["USD"] == Pool(-5, pytest.approx(-5 * 1400))  # type: ignore[arg-type]
-    assert result.cash["USD"] == -5
+def _short(*before: Trade, today: dict[str, float] | None = None) -> Result:
+    """`before`, then 10 shares bought for 1,850 USD, no fee."""
+    buy = Trade(date(2026, 1, 9), "a", Kind.BUY, "NASDAQ:AAPL", "USD", 10, 1850)
+    return calculate([*before, buy], today=today)
+
+
+HELD = Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "USD", "KRW", 1000, 1300000)
+
+
+def test_a_buy_beyond_the_dollars_held_converts_the_shortfall_at_todays_rate() -> None:
+    """#47's worked example: the 1,000 USD held leave at their cost, 1,300,000, with no
+    gain; the 850 short are converted from the won at today's 1,450 (1,232,500)."""
+    out = _short(HELD, today={"USD": 1450})
+    assert out.positions["NASDAQ:AAPL"].cost_krw == pytest.approx(2532500)
+    assert out.totals.fx_gain == pytest.approx(0)
+    assert out.cash == {"USD": 0, "KRW": -1300000 - 1232500}
+    assert out.pools["USD"] == Pool(0, pytest.approx(0, abs=1e-6))  # type: ignore[arg-type]
+
+
+def test_a_shortfall_depends_on_todays_rate() -> None:
+    with pytest.raises(ValueError, match="today's rate"):
+        _short(HELD)
+
+
+def test_a_buy_with_a_currency_below_zero_converts_what_brings_it_back_to_zero() -> None:
+    """1,500 USD withdrawn with 1,000 held leave 500 owed at a cost of -650,000; a buy of
+    1,850 then converts 2,350 at 1,450: the stock costs 2,350 x 1,450 - 650,000."""
+    out = _short(HELD, Trade(date(2026, 1, 2), "a", Kind.WITHDRAWAL, None, "USD", amount=1500),
+                 today={"USD": 1450})  # fmt: skip
+    assert out.positions["NASDAQ:AAPL"].cost_krw == pytest.approx(2350 * 1450 - 650000)
+    assert out.cash["USD"] == 0
+    assert out.pools["USD"] == Pool(0, pytest.approx(0, abs=1e-6))  # type: ignore[arg-type]
 
 
 def _overdraw(last: Trade) -> Result:

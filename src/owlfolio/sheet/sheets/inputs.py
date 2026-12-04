@@ -152,13 +152,21 @@ def _check_message() -> str:
     over_col, cur_col = (layout.column(Sheet.TRADES, x, FIRST) for x in (Tx.FX_EXCESS, Tx.CUR))
     # Rounded to cents before it is shown or tested whole: a remainder of 1e-8 showed
     # 700,000.00 KRW (#109).
-    over = f"ROUND(IFERROR(XLOOKUP(ROW({kind}),ROW({over_col}),{over_col},0),0),2)"
+    over, short = (
+        f"ROUND(IFERROR(XLOOKUP(ROW({kind}),ROW({col}),{col},0),0),2)"
+        for col in (over_col, layout.column(Sheet.TRADES, Tx.FX_SHORT, FIRST))
+    )
     over_cur = f'XLOOKUP(ROW({kind}),ROW({cur_col}),{cur_col},"")'
     over_kind = any_of(kc, k(Kind.WITHDRAWAL), k(Kind.FX_SELL))
-    # In the currency held, not the base: cents only when it has them (always above zero).
-    over_text = (f'"{t["over_start"]}"&TEXT({over},IF({over}=INT({over}),"#,###","#,##0.00"))'
-                 f'&" "&{over_cur}&IF({kc}="{k(Kind.WITHDRAWAL)}","{t["over_withdrawn"]}",'
-                 f'"{t["over_sold"]}")')  # fmt: skip
+
+    def amount_of(x: str) -> str:
+        """In the currency held, not the base: cents only when it has them (always above 0)."""
+        return f'TEXT({x},IF({x}=INT({x}),"#,###","#,##0.00"))&" "&{over_cur}'
+
+    over_text = (f'"{t["over_start"]}"&{amount_of(over)}&IF({kc}="{k(Kind.WITHDRAWAL)}",'
+                 f'"{t["over_withdrawn"]}","{t["over_sold"]}")')  # fmt: skip
+    # A buy's shortfall converted from the base at today's rate (#47): a note, in grey.
+    converted = f'{amount_of(short)}&"{t["converted_end"]}"'
     typed = f"TRIM({code})"
     # A row left out of the totals because its currency is unknown (#38).
     # The trade calculation's own test (`trades._pulled`): the same code key and range.
@@ -186,7 +194,8 @@ def _check_message() -> str:
         f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}",'
         f"IF({over_kind}*({over}>0)>0,{over_text},"
         # Not a problem, a note, in grey (`_trade_cells`): any red message comes first.
-        f'IF({at_today}=1,"{t["at_today"]}","")))))))))))))))))'
+        f"IF({short}>0,{converted},"
+        f'IF({at_today}=1,"{t["at_today"]}",""))))))))))))))))))'
     )
 
 
@@ -237,10 +246,10 @@ def _trade_cells(ws: Worksheet) -> None:
     headed(ws, Check.MESSAGE, _check_message())
     # A row valued at today's rate is noted, not warned of (#47): grey, not red. It stays
     # bold: openpyxl writes no "not bold" into a conditional format.
-    msg = f"{Check.MESSAGE}{FIRST}"
+    msg, end = f"{Check.MESSAGE}{FIRST}", INPUT["converted_end"]
+    grey = f'OR(${msg}="{INPUT["at_today"]}",RIGHT(${msg},{len(end)})="{end}")'
     ws.conditional_formatting.add(
-        f"{msg}:{Check.MESSAGE}{LAST}",
-        style.when(f'${msg}="{INPUT["at_today"]}"', Font(color=style.MUTED)),
+        f"{msg}:{Check.MESSAGE}{LAST}", style.when(grey, Font(color=style.MUTED))
     )
     style.updown(ws, f"{Check.REALIZED_KRW}{FIRST}:{Check.REALIZED_KRW}{LAST}")
 
