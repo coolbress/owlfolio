@@ -8,8 +8,9 @@ ported unchanged. `data/old_guide_prefix.json` holds the old guide's digest of
 the rows above the first of those sections, made once from the prototype's
 blank and sample output and replaced when #33 reworded two sentences, when #34
 moved per-ticker settings to their own table, when #40 added the trade
-history's line, which moved the first left-out row down by one, and when #35
-took the US defaults (docs/builder/port.md lists such changes).
+history's line, which moved the first left-out row down by one, when #35
+took the US defaults, and when #47 added a row on money beyond what is held
+(docs/builder/port.md lists such changes).
 """
 
 from __future__ import annotations

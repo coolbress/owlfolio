@@ -250,3 +250,13 @@ its pull request.
   edge sample move, each listed in its pull request; `검증` holds the new
   ones. `사용법` says so in its field table (H26:H30) and two how-it-works
   rows (B63:C64). `앱 계약` is version 6.
+- #47, money out beyond the pool: `거래 계산` AG (the balance turns
+  negative), AH (the cost's sign) and AI (the units beyond what is held) are
+  new; AR, AS, AT, AW, AX and AE take the sign and the excess's cost, so V
+  (the FX gain) books none on the excess. `입력` Q names a withdrawal or a
+  Sell currency beyond the pool in red, short enough for its column; the
+  guide's "when this happens" table has a new row saying what to check, so
+  `GD_LAST_ROW` is 70 and `old_guide_prefix.json` cuts before row 72. AC and
+  AD (the balance before and after) are zero within a tenth of a cent of
+  zero, not rounded with ROUND. Two checked values of the edge sample move;
+  the app contract is unchanged.

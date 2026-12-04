@@ -14,6 +14,7 @@ calculation-rules.md says the same in full.
 
 from __future__ import annotations
 
+from ...reference import DUST
 from ...trades import Kind
 from .. import layout
 from ..context import Build
@@ -143,18 +144,39 @@ def _foreign_cash() -> list[Column]:
     # arriving with none of its currency held, at today's rate. Other money coming in is
     # valued at the average cost held, and money going out leaves at it (#47).
     explicit = f'({foreign}*(({kind}="{fx_buy}")+({cash}>0)*({before}<=0))>0)'
+    # Money going out beyond what is held carries a cost equal to its value (#47), so it
+    # books no FX gain and the pool's cost goes below zero with its balance. A sale's
+    # excess is valued at its own rate and starts a new epoch at that cost; any other's
+    # leaves at the average, which scales the cost by after/before, a negative factor:
+    # its sign is kept apart (FX_FLIP, FX_SIGN), as a logarithm takes none. Reading the
+    # average here instead would make the cost columns read themselves.
+    sell, flip, sign, excess = (f'({kind}="{fx_sell}")', c(Tx.FX_FLIP), c(Tx.FX_SIGN),
+                                c(Tx.FX_EXCESS))  # fmt: skip
+    spent = f"{foreign}*({cash}<0)"
+    out_add = (f"IF({sell},-IFERROR({krw_fx}*{excess}/-{cash},0),"
+               f"IF({before}<=0,{cash}*{today},0))")  # fmt: skip
     return [
-        (Tx.FX_BEFORE, f'IF({foreign},{_run(cash, cur, "<")},)', F_LOCAL),
-        (Tx.FX_AFTER, f"IF({foreign},{before}+{cash},)", F_LOCAL),
-        (Tx.FX_ADD, f'IF({explicit},IF({kind}="{fx_buy}",-{krw_fx},{net}*{today}),0)', F_KRW),
-        (Tx.FX_LOG, f"IF({foreign}*(1-{explicit})*({before}>0)*({after}>0)>0,"
-                    f"LN({after}/{before}),0)", None),
-        (Tx.FX_GONE, f"IF({foreign}*({cash}<0)*({before}>0)*({after}<=0)>0,1,0)", "0"),
+        # Zero within `reference.DUST` of zero, else the sum itself: amounts with cents
+        # spent to the last cent leave zero, not a remainder read as money beyond the pool.
+        (Tx.FX_BEFORE, f'IF({foreign},LET(s,{_run(cash, cur, "<")},IF(ABS(s)<{DUST},0,s)),)',
+         F_LOCAL),
+        (Tx.FX_AFTER, f"IF({foreign},LET(s,{before}+{cash},IF(ABS(s)<{DUST},0,s)),)", F_LOCAL),
+        # Row by row: MAX inside an array formula would take the whole column's largest.
+        (Tx.FX_EXCESS, f"IF({spent}>0,IF({after}<0,-{after},0)-IF({before}<0,-{before},0),0)",
+         F_LOCAL),
+        (Tx.FX_ADD, f'IF({explicit},IF({kind}="{fx_buy}",-{krw_fx},{net}*{today}),'
+                    f"IF({spent}>0,{out_add},0))", F_KRW),
+        (Tx.FX_GONE, f"IF({spent}*({before}>0)*(({after}=0)+({after}<0)*{sell})>0,1,0)", "0"),
+        (Tx.FX_FLIP, f"IF({spent}*({before}>0)*({after}<0)*(1-{sell})>0,1,0)", "0"),
+        (Tx.FX_LOG, f"IF({foreign}*(1-{explicit})*({before}>0)*({after}<>0)*(1-{gone})>0,"
+                    f"LN(ABS({after}/{before})),0)", None),
+        (Tx.FX_SIGN, f"IF({foreign},1-2*MOD({_run(flip, cur)},2),1)", "0"),
         (Tx.FX_LOGSUM, f"IF({foreign},{_run(log, cur)},0)", None),
         (Tx.FX_EPOCH, f"IF({foreign},{_run(gone, cur)},0)", "0"),
-        (Tx.FX_WEIGHTED, f"{add}*EXP(-{logsum})", None),
-        (Tx.FX_COST, f"IF({foreign},EXP({logsum})*{_run_in(weighted, cur, epoch)},)", F_KRW),
-        (Tx.FX_COST_BEFORE, f"IF({foreign},EXP({logsum}-{log})*"
+        (Tx.FX_WEIGHTED, f"{add}*EXP(-{logsum})*{sign}", None),
+        (Tx.FX_COST, f"IF({foreign},EXP({logsum})*{sign}*{_run_in(weighted, cur, epoch)},)",
+         F_KRW),
+        (Tx.FX_COST_BEFORE, f"IF({foreign},EXP({logsum}-{log})*{sign}*(1-2*{flip})*"
                             f'{_run_in(weighted, cur, epoch, "<", gone)},0)', F_KRW),
         # The base rate: the exchange's own, the average held, today's.
         (Tx.RATE, f'IF({kind}="",,IF({ty(Kind.FX_BUY, Kind.FX_SELL)},'
@@ -164,9 +186,9 @@ def _foreign_cash() -> list[Column]:
         (Tx.AT_TODAY, f'IF({kind}="",,IF({foreign}*(1-{ty(Kind.FX_BUY, Kind.FX_SELL)})*'
                       f"({before}<=0)*({net}<>0)>0,1,0))", "0"),
         (Tx.NET_KRW, f'IF({kind}="",,{net}*{c(Tx.RATE)})', F_KRW),
-        # Money spent leaves at the average held, its cost with it, so it books no FX gain
-        # (#47); only the part spent beyond what is held does, until piece 6 of #47 gives
-        # that part a cost equal to its value. Money sold for the base books its gain.
+        # Money spent leaves at the average held, its cost with it, and any part beyond
+        # the pool at a cost equal to its value, so neither books an FX gain (#47). Money
+        # sold for the base books what it got for the part held less that part's cost.
         (Tx.FX_GAIN, f"IF({foreign}*({cash}<0)>0,IF({before}<=0,0,"
                      f'IF({kind}="{fx_sell}",{krw_fx},{net_krw})-({cost_before}-{cost})),)', F_KRW),
         (Tx.FX_COST_CHANGE, f"IF({foreign},{cost}-{cost_before},0)", F_KRW),

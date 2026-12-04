@@ -22,6 +22,16 @@ from .trades import FX_KINDS, Kind, Trade
 
 _INFLOW = frozenset({Kind.DEPOSIT, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST})
 
+#: A foreign balance closer to zero than this is zero, here and on the sheet: amounts with
+#: cents spent to the last cent leave zero, not a remainder of 1e-15 read as money beyond
+#: the pool. A tenth of a cent: no currency here has a smaller unit. Not ROUND: Google
+#: Sheets' ROUND(1300000, 8) gives 1300000.00000001 (#109).
+DUST = 0.001
+
+
+def _settled(units: float) -> float:
+    return 0 if abs(units) < DUST else units
+
 
 @dataclass
 class Position:
@@ -94,13 +104,17 @@ def currency_of(trade: Trade, base: str = "KRW") -> str | None:
 def _spend(pool: Pool, amount: float, base_out: float, totals: Totals) -> None:
     """Take `amount` out of the pool, worth `base_out` in the base, and book the FX gain.
 
-    Money spent is worth the pool's average (`_base_rate`), so it carries its cost and
-    books no gain (#47), but for the part spent beyond what is held, until piece 6 of #47.
-    Money sold for the base books the base received less the cost that left."""
-    gone = pool.basis_krw * min(1, amount / pool.units) if pool.units > 0 else 0
-    totals.fx_gain += (base_out - gone) if pool.units > 0 else 0
-    pool.units -= amount
-    pool.basis_krw -= gone
+    The part held leaves with its share of the cost; the part beyond the pool leaves at a
+    cost equal to its value, so the pool's cost goes below zero with its balance (#47).
+    Only the part held is weighed against its cost: money spent is worth the pool's
+    average (`_base_rate`), so it books no gain, and money sold for the base books the
+    base received for the part held less that part's cost."""
+    held = min(amount, max(pool.units, 0))
+    gone = pool.basis_krw * held / pool.units if held > 0 else 0
+    each = base_out / amount if amount else 0
+    totals.fx_gain += each * held - gone
+    pool.units = _settled(pool.units - amount)
+    pool.basis_krw -= gone + each * (amount - held)
 
 
 def _exchange(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> None:
@@ -111,7 +125,7 @@ def _exchange(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> Non
     out.cash[cur] = out.cash.get(cur, 0) + sign * qty
     out.cash[base] = out.cash.get(base, 0) - sign * paid
     if buy:
-        pool.units += qty
+        pool.units = _settled(pool.units + qty)
         pool.basis_krw += paid
     else:
         _spend(pool, qty, paid, out.totals)
@@ -161,7 +175,7 @@ def _move_cash(trade: Trade, cur: str, pool: Pool, out: Result, net: float, wort
     if cur == base:
         return
     if inflow:
-        pool.units += net
+        pool.units = _settled(pool.units + net)
         pool.basis_krw += worth
     else:
         _spend(pool, net, worth, out.totals)

@@ -166,11 +166,62 @@ def test_spending_more_dollars_than_held_takes_only_the_won_cost_held() -> None:
             Trade(day, "a", Kind.BUY, "NASDAQ:X", quantity=15, amount=15),
         ]
     )
-    # 15 dollars at the average 1,400 leave a pool of 10 that cost 14,000: all of it goes.
-    # The 10 held book no gain (#47); the 5 beyond the pool still do, until piece 6.
-    assert result.totals.fx_gain == pytest.approx(5 * 1400)
-    assert result.pools["USD"] == Pool(-5, 0.0)
+    # 15 dollars at the average 1,400 leave a pool of 10 that cost 14,000: all of it goes,
+    # and the 5 beyond the pool leave at a cost equal to their value (#47): no gain.
+    assert result.totals.fx_gain == pytest.approx(0)
+    assert result.pools["USD"] == Pool(-5, pytest.approx(-5 * 1400))  # type: ignore[arg-type]
     assert result.cash["USD"] == -5
+
+
+def _overdraw(last: Trade) -> Result:
+    """1,000 USD held at an average 1,300 (cost 1,300,000), then `last`."""
+    first = Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "USD", quantity=1000, amount=1300000)
+    return calculate([first, last])
+
+
+def test_a_withdrawal_beyond_the_pool_carries_a_cost_equal_to_its_value() -> None:
+    """#47: 1,500 USD withdrawn with 1,000 held. All of it leaves at the average 1,300:
+    the 1,000 with their cost, the 500 beyond at their value; the pool owes 500 at 1,300."""
+    out = _overdraw(Trade(date(2026, 1, 2), "a", Kind.WITHDRAWAL, None, "USD", amount=1500))
+    assert out.totals.net_in == pytest.approx(-1500 * 1300)
+    assert out.totals.fx_gain == pytest.approx(0)
+    assert out.pools["USD"] == Pool(-500, pytest.approx(-500 * 1300))  # type: ignore[arg-type]
+
+
+def test_a_currency_sold_beyond_the_pool_books_a_gain_on_the_part_held_only() -> None:
+    """#47: 1,500 USD sold for 2,100,000 (1,400 each) with 1,000 held at 1,300. The 1,000
+    held book 1,000 x (1,400 - 1,300); the 500 beyond leave at their value, 1,400 each."""
+    out = _overdraw(Trade(date(2026, 1, 2), "a", Kind.FX_SELL, "USD", quantity=1500,
+                          amount=2100000))  # fmt: skip
+    assert out.totals.fx_gain == pytest.approx(100000)
+    assert out.pools["USD"] == Pool(-500, pytest.approx(-500 * 1400))  # type: ignore[arg-type]
+    assert out.cash == {"USD": -500, "KRW": -1300000 + 2100000}
+
+
+def test_cents_spent_to_the_last_cent_leave_an_empty_pool() -> None:
+    """100.30 - 50.10 - 50.20 is 7e-15 short of zero in floating point; within `DUST` of
+    zero it is zero, here as on the sheet, so nothing is beyond the pool."""
+    day = date(2026, 1, 1)
+    out = calculate([
+        Trade(day, "a", Kind.FX_BUY, "USD", quantity=100.30, amount=140420),
+        Trade(day, "a", Kind.WITHDRAWAL, None, "USD", amount=50.10),
+        Trade(day, "a", Kind.WITHDRAWAL, None, "USD", amount=50.20),
+    ])  # fmt: skip
+    assert out.pools["USD"].units == 0
+    assert out.pools["USD"].basis_krw == pytest.approx(0, abs=1e-6)
+
+
+def test_a_currency_bought_into_a_pool_below_zero_adds_its_cost_to_what_is_owed() -> None:
+    """After the sale above, 1,000 USD bought for 1,450,000: 500 held at a cost of
+    1,450,000 - 700,000. No gain is booked until money leaves again."""
+    first, sold = (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "USD", quantity=1000,
+                         amount=1300000),
+                   Trade(date(2026, 1, 2), "a", Kind.FX_SELL, "USD", quantity=1500,
+                         amount=2100000))  # fmt: skip
+    again = Trade(date(2026, 1, 3), "a", Kind.FX_BUY, "USD", quantity=1000, amount=1450000)
+    out = calculate([first, sold, again])
+    assert out.totals.fx_gain == pytest.approx(100000)
+    assert out.pools["USD"] == Pool(500, pytest.approx(750000))  # type: ignore[arg-type]
 
 
 def test_a_currency_bought_holds_the_money_paid_as_its_cost() -> None:

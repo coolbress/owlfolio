@@ -148,6 +148,17 @@ def _check_message() -> str:
     today_col = layout.column(Sheet.TRADES, Tx.AT_TODAY, FIRST)
     # An error there (an amount typed as text) leaves the note out, not shows the error.
     at_today = f"IFERROR(XLOOKUP(ROW({kind}),ROW({today_col}),{today_col},0),0)"
+    # A withdrawal or a sale of a currency beyond what is held (#47), named with its amount.
+    over_col, cur_col = (layout.column(Sheet.TRADES, x, FIRST) for x in (Tx.FX_EXCESS, Tx.CUR))
+    # Rounded to cents before it is shown or tested whole: a remainder of 1e-8 showed
+    # 700,000.00 KRW (#109).
+    over = f"ROUND(IFERROR(XLOOKUP(ROW({kind}),ROW({over_col}),{over_col},0),0),2)"
+    over_cur = f'XLOOKUP(ROW({kind}),ROW({cur_col}),{cur_col},"")'
+    over_kind = any_of(kc, k(Kind.WITHDRAWAL), k(Kind.FX_SELL))
+    # In the currency held, not the base: cents only when it has them (always above zero).
+    over_text = (f'"{t["over_start"]}"&TEXT({over},IF({over}=INT({over}),"#,###","#,##0.00"))'
+                 f'&" "&{over_cur}&IF({kc}="{k(Kind.WITHDRAWAL)}","{t["over_withdrawn"]}",'
+                 f'"{t["over_sold"]}")')  # fmt: skip
     typed = f"TRIM({code})"
     # A row left out of the totals because its currency is unknown (#38).
     # The trade calculation's own test (`trades._pulled`): the same code key and range.
@@ -173,8 +184,9 @@ def _check_message() -> str:
         f'IF({cash}*({qty}<>"")>0,"{t["no_qty"]}",'
         f'IF(({kc}<>"{k(Kind.SPLIT)}")*({amount}="")>0,"{t["need_amount"]}",'
         f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}",'
-        # Not a problem, a note, in grey (`_trade_cells`): no other message hides it.
-        f'IF({at_today}=1,"{t["at_today"]}",""))))))))))))))))'
+        f"IF({over_kind}*({over}>0)>0,{over_text},"
+        # Not a problem, a note, in grey (`_trade_cells`): any red message comes first.
+        f'IF({at_today}=1,"{t["at_today"]}","")))))))))))))))))'
     )
 
 

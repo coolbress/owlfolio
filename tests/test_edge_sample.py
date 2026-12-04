@@ -31,8 +31,9 @@ RESULT = calculate(sample.EDGE_TRADES)
         ("income", 0),
         ("tax", 0),
         # None on the NVDA buy, whose dollars carry their cost (#47); then 3,000 dollars
-        # sold at 1,450 take out only the 3,528,000 won held: 4,350,000 - 3,528,000.
-        ("fx_gain", 822000),
+        # sold at 1,450 with 2,520 held at 1,400: the 2,520 book 2,520 x (1,450 - 1,400),
+        # and the 480 beyond the pool leave at their value, so they book none (#47).
+        ("fx_gain", 126000),
     ],
 )
 def test_totals(name: str, expected: float) -> None:
@@ -52,8 +53,9 @@ def test_cash() -> None:
 
 def test_foreign_pool_won_costs() -> None:
     won_costs = {cur: p.basis_krw for cur, p in RESULT.pools.items() if cur != "KRW"}
-    # EUR: 1,600,000 less 620 spent at 1,600. USD: nothing, all of it was sold.
-    assert won_costs == pytest.approx({"EUR": 608000, "USD": 0}, abs=1e-6)
+    # EUR: 1,600,000 less 620 spent at 1,600. USD: the 480 sold beyond the pool are owed
+    # at the sale's 1,450 (#47).
+    assert won_costs == pytest.approx({"EUR": 608000, "USD": -480 * 1450}, abs=1e-6)
 
 
 # (code, quantity, cost in its currency, cost in won)
@@ -93,9 +95,9 @@ def built(builds: Builds) -> Workbook:
 #: The check sheet's rows from row 5: (label, the value it compares the sheet against).
 CHECKED = [
     ("넣은 돈 (원)", 28000000), ("실현손익 합계 (원)", 249900), ("배당·이자 합계 (원)", 0),
-    ("뗀 세금 합계 (원)", 0), ("실현 환차익 합계 (원)", 822000),
+    ("뗀 세금 합계 (원)", 0), ("실현 환차익 합계 (원)", 126000),
     ("현금 EUR", 380), ("현금 KRW", 25439900), ("현금 USD", -480),
-    ("외화 현금 원가 EUR (원)", 608000), ("외화 현금 원가 USD (원)", 0),
+    ("외화 현금 원가 EUR (원)", 608000), ("외화 현금 원가 USD (원)", -696000),
     ("KRX:005930 수량", 15), ("KRX:005930 원가", 1200000), ("KRX:005930 원가 (원)", 1200000),
     ("005930 수량", 2), ("005930 원가", 160000), ("005930 원가 (원)", 160000),
     ("OWL:EUROFUND 수량", 6), ("OWL:EUROFUND 원가", 620), ("OWL:EUROFUND 원가 (원)", 992000),
