@@ -2,7 +2,8 @@
 
 Each currency's stocks and cash, valued in the base currency; the foreign currency
 held with the largest value (L3); the exchange summary; and the rate into the base
-per currency (manual, live, then the script's saved one; the base's own is 1).
+per currency (Google's, Google's through the dollar, the app's saved one, then the latest
+exchange's; the base's own is 1).
 Only the currencies that appear in the trades are listed.
 """
 
@@ -14,7 +15,7 @@ from ...money import BRIDGE
 from ...trades import Kind
 from .. import layout
 from ..context import Build
-from ..labels import CURRENCY_CALC, CURRENCY_CALC_HEADS, MANUAL_FX, Sheet
+from ..labels import CURRENCY_CALC, CURRENCY_CALC_HEADS, Sheet
 from ..layout import Cur, Hold, Tx
 from ..refs import down
 from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, heads, paint, put, put_arr, title
@@ -59,15 +60,14 @@ def _last_exchange(a: str, of: str) -> str:
 
 
 def _rates(ws: Worksheet) -> None:
-    """Today's rate per currency slot (#47): the manual one while it lasts, Google's, Google's
-    through the dollar, the app's saved one, then the latest exchange's own, whose date is
-    kept beside it so the views can name it; 0 when there is none, which the dashboard warns
-    of. GOOGLEFINANCE cannot be an array formula, so each slot gets its own cells."""
-    manual_table, base = layout.MANUAL_FX.ref(), layout.BASE.ref()
+    """Today's rate per currency slot (#47): Google's, Google's through the dollar, the app's
+    saved one, then the latest exchange's own, whose date is kept beside it so the views can
+    name it; 0 when there is none, which the dashboard warns of. GOOGLEFINANCE cannot be an
+    array formula, so each slot gets its own cells."""
+    base = layout.BASE.ref()
     live, saved, saved_code = layout.CURRENCY_LIVE, Cur.SAVED, Cur.SAVED_CODE
     for r in range(FIRST, FIRST + layout.CURRENCY_SLOTS):
         a = f"${Cur.CODE}{r}"
-        manual = f'IFERROR(VLOOKUP({a}&"{MANUAL_FX["suffix"]}",{manual_table},2,FALSE),"")'
 
         def gf(pair: str) -> str:
             return f'GOOGLEFINANCE("CURRENCY:"&{pair})'
@@ -83,9 +83,9 @@ def _rates(ws: Worksheet) -> None:
         own = _last_exchange(a, f"{_at(Tx.AMOUNT)}/{_at(Tx.QTY)}")
         put(ws, f"{Cur.TRADE_RATE}{r}", f'=IF(OR({a}="",{a}={base}),"",IFERROR({own},""))',
             F_FX, kind="help")  # fmt: skip
-        found = [f'{manual}<>""', f"ISNUMBER(${live}{r})", f"ISNUMBER(${Cur.VIA_USD}{r})",
+        found = [f"ISNUMBER(${live}{r})", f"ISNUMBER(${Cur.VIA_USD}{r})",
                  f"AND(${saved_code}{r}={a},ISNUMBER(${saved}{r}))"]  # fmt: skip
-        values = [manual, f"${live}{r}", f"${Cur.VIA_USD}{r}", f"${saved}{r}"]
+        values = [f"${live}{r}", f"${Cur.VIA_USD}{r}", f"${saved}{r}"]
         rate = f"IF(ISNUMBER(${Cur.TRADE_RATE}{r}),${Cur.TRADE_RATE}{r},0)"
         for test, value in reversed(list(zip(found, values, strict=True))):
             rate = f"IF({test},{value},{rate})"

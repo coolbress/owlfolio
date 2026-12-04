@@ -28,7 +28,6 @@ from ..labels import (
     INPUT_SETTINGS_HEADS,
     INPUT_TICKER_HEADS,
     INPUT_TRADE_HEADS,
-    MANUAL_FX,
     AssetClass,
     Sheet,
     class_name,
@@ -39,7 +38,7 @@ from ..labels import (
 )  # fmt: skip
 from ..layout import Check, Found, Hold, In, Set, Tx
 from ..refs import any_of, arr, down, normal_code, sheet, text
-from ..style import ALERT, F_FX, F_KRW, F_LOCAL, F_PRICE, F_QTY, INPUT_FG, put
+from ..style import ALERT, F_KRW, F_LOCAL, F_PRICE, F_QTY, INPUT_FG, put
 
 FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 SLOT_LAST = layout.HOLDING_LAST_ROW
@@ -361,16 +360,11 @@ def _settings(ws: Worksheet, ctx: Build) -> None:
     for cell, key, value in values:
         put(ws, f"{label}{cell.row}", INPUT[key])
         put(ws, cell.a1, value if ctx.sample else None, F_KRW, kind="input", align="center")
-    style.note(ws, f"{label}{layout.MANUAL_FX.first_row - 1}", INPUT["manual_fx"])
-    for i, cur in enumerate(currencies(ctx.base)[1:]):  # the base is always 1
-        r = layout.MANUAL_FX.first_row + i
-        put(ws, f"{label}{r}", f"{cur}{MANUAL_FX['suffix']}")  # the currency sheet looks this up
-        put(ws, f"{layout.MANUAL_FX.last_col}{r}", None, F_FX, kind="input")
 
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.INPUT]
-    edge = column_index_from_string(layout.MANUAL_FX.last_col)  # the last column in use
+    edge = column_index_from_string(layout.GOAL.col)  # the last column in use
     style.paint(ws, LAST, edge + 1)
     style.title(ws, INPUT["title"], INPUT["sub"])
     _trades(ws, ctx)

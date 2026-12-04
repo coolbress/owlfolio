@@ -199,7 +199,7 @@ CURRENCIES: tuple[str, ...] = ("KRW", "USD", "JPY", "EUR", "HKD", "CNY")
 
 def currencies(base: str) -> tuple[str, ...]:
     """`CURRENCIES` with the base first and the others in their order, as the drop-down,
-    the lists sheet and the manual rates (every one after the base) list them."""
+    the lists sheet and the currency sheet list them."""
     return (base, *(cur for cur in CURRENCIES if cur != base))
 
 
@@ -223,10 +223,6 @@ ASSET_CLASSES: dict[AssetClass, str] = {
     AssetClass.OPTIONS: "옵션",
     AssetClass.OTHER: "기타",
 }
-
-#: What follows a currency code in the input sheet's manual-rate labels ("USD 수동 환율");
-#: the currency sheet looks the rate up by this text.
-MANUAL_FX = Words("MANUAL_FX", {"suffix": " 수동 환율"})
 
 #: The holdings calculation sheet's own words.
 HOLDINGS_CALC = Words("HOLDINGS_CALC", {
@@ -336,7 +332,6 @@ INPUT = Words("INPUT", {
     "settings": "③ 설정 (원할 때만)",
     "goal": "목표 자산 (¤)",
     "contribution": "이번에 넣을 금액 (¤)",
-    "manual_fx": "구글 환율이 안 나올 때만",
 })  # fmt: skip
 INPUT_TRADE_HEADS = Heads("INPUT_TRADE_HEADS", (
     "날짜", "순서", "계좌", "ID", "구분", "종목·외화\n(환전은 외화)", "통화\n(돈의 통화)",
@@ -380,7 +375,7 @@ DASHBOARD = Words("DASHBOARD", {
     "bar": "PORTFOLIO  내 포트폴리오",
     "no_price": "시세를 못 가져온 종목이 ",
     "no_price_end": "개 있어 합계가 실제보다 작습니다. 입력 시트 ② 의 확인 칸을 보세요.  ",
-    "no_rate": "환율을 못 가져온 통화가 있습니다. 입력 시트 ③ 에 수동 환율을 적으세요.  ",
+    "no_rate": "환율을 못 가져온 통화가 있습니다. 사용법의 환율이 0 으로 나온다 를 보세요.  ",
     # "GBP 환율을 못 가져와 2023-05-02 환전의 환율로 계산합니다." (#47)
     "trade_rate": "",
     "trade_rate_mid": " 환율을 못 가져와 ",
@@ -785,7 +780,8 @@ GUIDE_STUCK_ROWS = Heads[tuple[str, str]]("GUIDE_STUCK_ROWS", (
     ("확인 칸에 … 오늘 환율로 환전 이 뜬다", "가진 외화보다 더 산 만큼을 기준 통화에서 오늘 "
      "환율로 바꾼 것으로 칩니다 (통합증거금). 원가가 날마다 바뀌니, 실제로 환전했다면 그 외화 "
      "사기 줄을 넣습니다."),
-    ("환율이 0 으로 나온다", "입력 시트 ③ 의 수동 환율 칸에 값을 적습니다."),
+    ("환율이 0 으로 나온다", "구글 금융이 그 통화의 환율을 주지 않고, 금액을 적은 그 통화의 "
+     "외화 사기나 외화 팔기 줄도 없습니다. 실제로 환전한 줄을 넣으면 그 환율로 계산합니다."),
     ("예전 거래를 중간에 넣었다", "날짜대로 다시 계산합니다. 목표 비중 같은 종목 설정은 "
      "종목코드에 붙어 있어 그대로입니다."),
     ("숫자가 한참 안 바뀐다", "주가와 환율은 최대 20분쯤 늦습니다. 구글 금융이 잠시 값을 못 줄 "

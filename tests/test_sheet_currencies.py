@@ -7,11 +7,12 @@ from pathlib import Path
 import pytest
 
 from old_build import KINDS, built_digest, stored_digest
-from owlfolio.sheet import layout
+from owlfolio.sheet import labels_en, layout
 from owlfolio.sheet.context import new_build
-from owlfolio.sheet.labels import CURRENCY_VIEW, DASHBOARD, Sheet
+from owlfolio.sheet.labels import CURRENCY_VIEW, DASHBOARD, GUIDE_STUCK_ROWS, Sheet, sheet_name
 from owlfolio.sheet.layout import Cur, Tx
-from owlfolio.sheet.sheets import currencies, currency_view, dashboard
+from owlfolio.sheet.refs import sheet
+from owlfolio.sheet.sheets import currencies, currency_view, dashboard, inputs
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -36,7 +37,7 @@ def test_todays_rate_falls_back_from_google_to_the_dollar_to_the_last_exchange()
     order = [f"ISNUMBER(${layout.CURRENCY_LIVE}{R})", f"ISNUMBER(${Cur.VIA_USD}{R})",
              f"ISNUMBER(${Cur.SAVED}{R})", f"ISNUMBER(${Cur.TRADE_RATE}{R})"]  # fmt: skip
     assert [rate.index(x) for x in order] == sorted(rate.index(x) for x in order)
-    assert rate.endswith(f"${Cur.TRADE_RATE}{R},0)))))))")
+    assert rate.endswith(f"${Cur.TRADE_RATE}{R},0))))))")
     assert '"CURRENCY:"&$A6&"USD")*GOOGLEFINANCE("CURRENCY:"&"USD"&' in _cell(Cur.VIA_USD)
 
 
@@ -72,3 +73,26 @@ def test_the_dashboard_and_the_currency_view_name_the_exchange_used() -> None:
     assert f'"yyyy-mm-dd")&"{DASHBOARD["trade_rate_end"]}",' in warning
     chart = str(ctx[Sheet.CURRENCY_VIEW][f"E{layout.CV_TREND_FIRST}"].value)
     assert chart.endswith(f'"yyyy-mm-dd")&"{CURRENCY_VIEW["trade_rate"]}"))')
+
+
+def test_no_rate_is_typed_on_the_input_sheet() -> None:
+    """#47: the manual-rate cells are gone. Today's rate reads nothing on the input sheet,
+    the settings stop after the new money, and no message sends the person there."""
+    ctx = new_build(sample=False)
+    currencies.build(ctx)
+    inputs.build(ctx)
+    entry = sheet(sheet_name(Sheet.INPUT))
+    for col in (Cur.RATE, Cur.TRADE_DAY):
+        assert entry not in _cell(col)
+    ws, label = ctx[Sheet.INPUT], layout.SETTINGS_LABEL_COL
+    below = range(layout.CONTRIBUTION.row + 1, layout.CONTRIBUTION.row + 9)
+    assert [ws[f"{c}{r}"].value for r in below for c in (label, layout.CONTRIBUTION.col)] == [
+        None
+    ] * 16
+    for table, rows in ((DASHBOARD.korean, GUIDE_STUCK_ROWS.korean),
+                        (labels_en.DASHBOARD, labels_en.GUIDE_STUCK_ROWS)):  # fmt: skip
+        assert "③" not in table["no_rate"]
+        # It names the guide row that says what to do; renaming that row breaks this.
+        assert [title for title, _ in rows if title in table["no_rate"]] != []
+    for rows in (GUIDE_STUCK_ROWS.korean, labels_en.GUIDE_STUCK_ROWS):
+        assert [fix for _, fix in rows if "수동 환율" in fix or "manual rate" in fix] == []

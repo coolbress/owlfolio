@@ -276,3 +276,9 @@ its pull request.
   `통화·환전` E28:E32 show the date where the chart cannot be drawn. The
   manual rates stay until the next piece removes them; the app contract is
   unchanged.
+- #47, no rate is typed: `입력` AC8:AD13 (the manual rates, their note and
+  labels) are empty, and `통화 계산` E5:E16 no longer read them. `앱 계약`
+  loses `owl_manual_fx` and its version is 7. `대시보드` B2's "no rate"
+  sentence and the `사용법` row "환율이 0 으로 나온다" no longer send the
+  person to ③; the row keeps its place, so `GD_LAST_ROW` stays 71 and
+  `old_guide_prefix.json` keeps its cut, with new digests.
