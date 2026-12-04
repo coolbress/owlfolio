@@ -288,3 +288,8 @@ its pull request.
   over three months, F:N the chart; the headings over a rate say "(≥ 1)", and
   the trend's title says so (and "100 JPY" in a won or a yen build). `대시보드` D18's FX sentence names both codes. The app contract is
   unchanged: it reads the currency sheet, whose rates still go into the base.
+- #47, the input sheet sorted by date: `입력` carries a filter over the trade
+  columns (A4:L1004), whose date button sorts the rows whole; F, G, H, J and K
+  are wider by the button (in English also C, G, H and K over their English
+  widths), and A2 says to sort there. The trade history still stands; the
+  pieces after this one remove it.
