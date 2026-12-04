@@ -289,6 +289,7 @@ CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
     "N": "산 외화", "O": "쓴 ¤화", "P": "평균 산 환율", "Q": "판 외화", "R": "받은 ¤화",
     "S": "평균 판 환율", "T": "실현 환차익", "U": "지금 환율", "V": "지금이\n산 환율보다",
     "W": "실시간 환율", "X": "저장된 환율\n(스크립트)", "Y": "저장 통화\n(스크립트)",
+    "Z": "달러 거친\n환율", "AA": "마지막 환전의\n환율", "AB": "쓴 환전의\n날짜",
 })  # fmt: skip
 
 
@@ -380,6 +381,10 @@ DASHBOARD = Words("DASHBOARD", {
     "no_price": "시세를 못 가져온 종목이 ",
     "no_price_end": "개 있어 합계가 실제보다 작습니다. 입력 시트 ② 의 확인 칸을 보세요.  ",
     "no_rate": "환율을 못 가져온 통화가 있습니다. 입력 시트 ③ 에 수동 환율을 적으세요.  ",
+    # "GBP 환율을 못 가져와 2023-05-02 환전의 환율로 계산합니다." (#47)
+    "trade_rate": "",
+    "trade_rate_mid": " 환율을 못 가져와 ",
+    "trade_rate_end": " 환전의 환율로 계산합니다.  ",
     "saved": "실시간 시세 대신 저장해 둔 시세를 쓰는 종목이 ",
     "saved_end": "개 있습니다.",
     "market": "시장, 최근 3개월",
@@ -629,6 +634,7 @@ CURRENCY_VIEW = Words("CURRENCY_VIEW", {
     "잡습니다. 외화로 산 주식은 그 원가를 그대로 가져갑니다. 현금 평가손익은 남은 외화 현금을 "
     "오늘 환율로 본 것입니다.",
     "trend": "환율 흐름  ·  최근 3개월",
+    "trade_rate": " 환전의 환율",  # after the date of the exchange whose rate is used (#47)
 })  # fmt: skip
 CURRENCY_VIEW_HEADS = Words("CURRENCY_VIEW_HEADS", {
     "B": "통화", "C:D": "주식 (그 통화)", "E:F": "현금 (그 통화)", "G": "환율 (¤)",

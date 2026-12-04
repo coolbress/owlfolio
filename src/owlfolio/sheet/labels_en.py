@@ -106,7 +106,8 @@ CURRENCY_CALC_HEADS: dict[str, str] = {
     "P": "Average buy rate", "Q": "Foreign sold", "R": "¤ received",
     "S": "Average sell rate", "T": "Realized FX gain", "U": "Rate now",
     "V": "Now vs\nbuy rate", "W": "Live rate", "X": "Saved rate\n(script)",
-    "Y": "Saved currency\n(script)",
+    "Y": "Saved currency\n(script)", "Z": "Rate through\nthe dollar",
+    "AA": "Last exchange\nrate", "AB": "Exchange date\nused",
 }  # fmt: skip
 SHORT: dict[str, str] = {
     "dash": "More was sold than bought of some tickers: ",
@@ -249,6 +250,9 @@ DASHBOARD: dict[str, str] = {
     "no_price_end": " code(s), so the total is too low. See the check column of ② on the "
     "Input sheet.  ",
     "no_rate": "No rate for a currency. Type a manual rate in ③ on the Input sheet.  ",
+    "trade_rate": "Could not fetch ",
+    "trade_rate_mid": "; using the rate of the ",
+    "trade_rate_end": " exchange.  ",
     "saved": "Saved prices are used instead of live ones for ",
     "saved_end": " code(s).",
     "market": "Market, last 3 months",
@@ -477,6 +481,7 @@ CURRENCY_VIEW: dict[str, str] = {
     "against its average cost so far; a stock bought with it carries that cost. Cash gain "
     "values the foreign cash left at the rate today.",
     "trend": "Rates  ·  last 3 months",
+    "trade_rate": " exchange rate",
 }
 CURRENCY_VIEW_HEADS: dict[str, str] = {
     "B": "Currency", "C:D": "Stocks (in it)", "E:F": "Cash (in it)", "G": "Rate (¤)",

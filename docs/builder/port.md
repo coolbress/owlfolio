@@ -269,3 +269,10 @@ its pull request.
   환전"), and a guide row says what it means, so `GD_LAST_ROW` is 71 and
   `old_guide_prefix.json` cuts before row 73. No checked value moves: no
   sample buy spends more than is held.
+- #47, today's rate: `통화 계산` Z (Google's rate through the dollar), AA (the
+  latest exchange's own rate) and AB (its date, when that rate is used) are
+  new; E reads the manual rate, the live one (W), Z, the saved one, then AA.
+  `대시보드` B2's warning names each currency on an exchange's rate, and
+  `통화·환전` E28:E32 show the date where the chart cannot be drawn. The
+  manual rates stay until the next piece removes them; the app contract is
+  unchanged.

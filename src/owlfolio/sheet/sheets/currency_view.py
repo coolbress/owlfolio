@@ -160,7 +160,12 @@ def _trends(ui: Ui) -> None:
         ui.td(f"B{r}", f"={cur(Cur.CODE, FIRST + 1 + i)}", bold=True, align="center")
         ui.td(f"C{r}", f"={cur(Cur.RATE, FIRST + 1 + i)}", F_RATE, align="right")
         ui.td(f"D{r}", f'=IFERROR(C{r}/{ago}-1,"")', SIGNED_PCT, align="right")
-        chart = f'=IFERROR(SPARKLINE(GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY()),{line}),"")'
-        ui.span(f"E{r}:N{r}", border=UNDER, value=chart)
+        # Google has no history for a currency it cannot fetch: the date of the exchange whose
+        # rate is used instead shows there, in grey (#47).
+        day = cur(Cur.TRADE_DAY, FIRST + 1 + i)
+        instead = f'IF({day}="","",TEXT({day},"yyyy-mm-dd")&"{t["trade_rate"]}")'
+        history = f'GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY())'
+        chart = f"=IFERROR(SPARKLINE({history},{line}),{instead})"
+        ui.span(f"E{r}:N{r}", border=UNDER, value=chart, size=9, color=MUTED)
         ui.ws.row_dimensions[r].height = 26
     updown(ui.ws, f"D{layout.CV_TREND_FIRST}:D{layout.CV_LAST_ROW}")

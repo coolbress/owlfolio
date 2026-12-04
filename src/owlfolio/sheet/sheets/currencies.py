@@ -8,6 +8,9 @@ Only the currencies that appear in the trades are listed.
 
 from __future__ import annotations
 
+from openpyxl.worksheet.worksheet import Worksheet
+
+from ...money import BRIDGE
 from ...trades import Kind
 from .. import layout
 from ..context import Build
@@ -37,6 +40,61 @@ def _by_currency(what: str, kind: Kind, sign: str = "") -> str:
     """Per currency, the sum of a trades column over one exchange type."""
     rows = f'SUMIFS({tc(what)},{tc(Tx.KIND)},"{kind.value}",{tc(Tx.CUR)},k)'
     return f'MAP({u(Cur.CODE)},LAMBDA(k,IF(k="",,{sign}{rows})))'
+
+
+def _at(col: str) -> str:
+    """`col` of the trade row whose order key is `o` (see `_last_exchange`)."""
+    return f"XLOOKUP(o,{tc(Tx.ORDER)},{tc(col)})"
+
+
+def _last_exchange(a: str, of: str) -> str:
+    """`of`, written with `_at`, on the latest-dated Buy or Sell currency row of currency
+    `a` with an amount above 0, the lower row on a tie (the larger order key); "" when
+    there is none."""
+    # Only one with an amount: a rate of 0 would be no rate at all.
+    latest = [f'MAXIFS({tc(Tx.ORDER)},{tc(Tx.CUR)},{a},{tc(Tx.KIND)},"{kind.value}",'
+              f'{tc(Tx.AMOUNT)},">0")'
+              for kind in (Kind.FX_BUY, Kind.FX_SELL)]  # fmt: skip
+    return f'LET(o,MAX({",".join(latest)}),IF(o=0,"",{of}))'
+
+
+def _rates(ws: Worksheet) -> None:
+    """Today's rate per currency slot (#47): the manual one while it lasts, Google's, Google's
+    through the dollar, the app's saved one, then the latest exchange's own, whose date is
+    kept beside it so the views can name it; 0 when there is none, which the dashboard warns
+    of. GOOGLEFINANCE cannot be an array formula, so each slot gets its own cells."""
+    manual_table, base = layout.MANUAL_FX.ref(), layout.BASE.ref()
+    live, saved, saved_code = layout.CURRENCY_LIVE, Cur.SAVED, Cur.SAVED_CODE
+    for r in range(FIRST, FIRST + layout.CURRENCY_SLOTS):
+        a = f"${Cur.CODE}{r}"
+        manual = f'IFERROR(VLOOKUP({a}&"{MANUAL_FX["suffix"]}",{manual_table},2,FALSE),"")'
+
+        def gf(pair: str) -> str:
+            return f'GOOGLEFINANCE("CURRENCY:"&{pair})'
+
+        put(ws, f"{live}{r}", f'=IF(OR({a}="",{a}={base}),"",IFERROR({gf(f"{a}&{base}")},""))',
+            F_FX, kind="help")  # fmt: skip
+        bridge = f'"{BRIDGE}"'
+        via = f"{gf(f'{a}&{bridge}')}*{gf(f'{bridge}&{base}')}"
+        put(ws, f"{Cur.VIA_USD}{r}", f'=IF(OR({a}="",{a}={base},{a}={bridge},{base}={bridge}),"",'
+                                     f'IFERROR({via},""))', F_FX, kind="help")  # fmt: skip
+        # From the typed amount and quantity: the rate column reads today's rate, so reading
+        # it would make the rate read itself.
+        own = _last_exchange(a, f"{_at(Tx.AMOUNT)}/{_at(Tx.QTY)}")
+        put(ws, f"{Cur.TRADE_RATE}{r}", f'=IF(OR({a}="",{a}={base}),"",IFERROR({own},""))',
+            F_FX, kind="help")  # fmt: skip
+        found = [f'{manual}<>""', f"ISNUMBER(${live}{r})", f"ISNUMBER(${Cur.VIA_USD}{r})",
+                 f"AND(${saved_code}{r}={a},ISNUMBER(${saved}{r}))"]  # fmt: skip
+        values = [manual, f"${live}{r}", f"${Cur.VIA_USD}{r}", f"${saved}{r}"]
+        rate = f"IF(ISNUMBER(${Cur.TRADE_RATE}{r}),${Cur.TRADE_RATE}{r},0)"
+        for test, value in reversed(list(zip(found, values, strict=True))):
+            rate = f"IF({test},{value},{rate})"
+        put(ws, f"{Cur.RATE}{r}", f'=IF({a}="","",IF({a}={base},1,{rate}))', F_FX, kind="help")
+        # The date of the exchange whose rate is used, only when it is.
+        used = f'OR({a}="",{a}={base},{",".join(found)},NOT(ISNUMBER(${Cur.TRADE_RATE}{r})))'
+        day = _last_exchange(a, _at(Tx.DAY))
+        put(ws, f"{Cur.TRADE_DAY}{r}", f'=IF({used},"",IFERROR({day},""))', "yyyy-mm-dd",
+            kind="help")  # fmt: skip
 
 
 def build(ctx: Build) -> None:
@@ -77,23 +135,7 @@ def build(ctx: Build) -> None:
     for col, body, fmt in columns:
         put_arr(ws, f"{col}{FIRST}", body, fmt)
 
-    # GOOGLEFINANCE cannot be an array formula, so each currency slot gets its own cells.
-    manual_table = layout.MANUAL_FX.ref()
-    live, saved, saved_code = layout.CURRENCY_LIVE, Cur.SAVED, Cur.SAVED_CODE
-    for r in range(FIRST, FIRST + layout.CURRENCY_SLOTS):
-        a = f"${Cur.CODE}{r}"
-        manual = f'IFERROR(VLOOKUP({a}&"{MANUAL_FX["suffix"]}",{manual_table},2,FALSE),"")'
-        put(
-            ws,
-            f"{live}{r}",
-            f'=IF(OR({a}="",{a}={base}),"",IFERROR(GOOGLEFINANCE("CURRENCY:"&{a}&{base}),""))',
-            F_FX,
-            kind="help",
-        )
-        put(ws, f"{Cur.RATE}{r}", f'=IF({a}="","",IF({a}={base},1,IF({manual}<>"",{manual},'
-                                  f"IF(ISNUMBER(${live}{r}),${live}{r},"
-                                  f"IF(AND(${saved_code}{r}={a},ISNUMBER(${saved}{r})),${saved}{r},0)))))",
-            F_FX, kind="help")  # fmt: skip
+    _rates(ws)
 
     put(ws, "E3", CURRENCY_CALC["total"], kind="help", bold=True)
     for cell, col in ((layout.TOTAL_KRW, Cur.KRW), (layout.FX_GAIN_OPEN, Cur.FX_OPEN)):

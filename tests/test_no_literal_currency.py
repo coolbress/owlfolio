@@ -23,7 +23,7 @@ from dataclasses import dataclass
 import pytest
 from openpyxl import Workbook
 
-from owlfolio.money import GUESSES
+from owlfolio.money import BRIDGE, GUESSES
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import BASE_NAMES, Sheet, currencies, language, sheet_name
 from shared_builds import Builds
@@ -78,6 +78,11 @@ def test_no_formula_names_a_currency_but_the_guess_table(built: Built) -> None:
                 found[(ws.title, c.coordinate)] = sorted(set(words))
     guesses = sorted({cur for _, cur in GUESSES} - {built.base})
     assert found.pop(guessed) == guesses
+    with language(built.lang):  # today's rate through the dollar (#47), in its own cells
+        rates = sheet_name(Sheet.CURRENCIES)
+    bridge = [] if built.base == BRIDGE else [BRIDGE]
+    for r in range(layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW + 1):
+        assert found.pop((rates, f"{layout.Cur.VIA_USD}{r}"), []) == bridge
     assert found == {}
 
 
