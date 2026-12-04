@@ -3,7 +3,8 @@
 The check sheet sets these numbers beside the formulas' results for the same
 trades; two separate implementations that agree are the evidence the formulas
 are right. Only what the trades alone decide is computed here: nothing that
-depends on today's prices or exchange rates. The rules it follows are in
+depends on today's prices or exchange rates, but for a buy's shortfall when
+today's rates are given (#47). The rules it follows are in
 docs/builder/calculation-rules.md.
 
 Every amount is in the base currency the model is given (#38), the won unless
@@ -14,7 +15,7 @@ first base, and hold amounts in whichever base is used.
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
 
 from .money import guess
@@ -181,12 +182,33 @@ def _move_cash(trade: Trade, cur: str, pool: Pool, out: Result, net: float, wort
         _spend(pool, net, worth, out.totals)
 
 
-def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> None:
+def _convert_shortfall(trade: Trade, cur: str, pool: Pool, out: Result, base: str,
+                       today: Mapping[str, float] | None) -> None:  # fmt: skip
+    """A buy spending more of a currency than is held first converts the rest from the
+    base at today's rate (#47, the integrated-margin case), so the buy leaves the currency
+    at zero: one already below zero is brought back too."""
+    short = _settled(_net(trade) - pool.units)
+    if short <= 0 or _net(trade) <= 0:  # a buy of 0 spends nothing, so converts nothing
+        return
+    if today is None or cur not in today:
+        msg = f"{trade.day} {trade.kind}: the shortfall depends on today's rate"
+        raise ValueError(msg)
+    worth = short * today[cur]
+    out.cash[base] = out.cash.get(base, 0) - worth
+    out.cash[cur] = out.cash.get(cur, 0) + short
+    pool.units = _net(trade)
+    pool.basis_krw += worth
+
+
+def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str,
+            today: Mapping[str, float] | None) -> None:  # fmt: skip
     kind = trade.kind
     if kind is Kind.SPLIT:  # moves no money, so needs no rate
         out.positions.setdefault(trade.code or "", Position()).quantity += trade.quantity or 0
         return
     net = _net(trade)
+    if kind is Kind.BUY and cur != base:
+        _convert_shortfall(trade, cur, pool, out, base, today)
     rate = _base_rate(trade, cur, pool, base)
     worth = net * rate  # in the base
     totals = out.totals
@@ -215,14 +237,16 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
             for t, s in zip(rows, stock, strict=True)]  # fmt: skip
 
 
-def calculate(trades: Iterable[Trade], base: str = "KRW") -> Result:
+def calculate(trades: Iterable[Trade], base: str = "KRW",
+              today: Mapping[str, float] | None = None) -> Result:  # fmt: skip
     """Run the trades in (date, row) order and return what they decide, in `base`.
 
     Every currency but `base` is foreign: it is held as a pool carrying its cost
     in `base`. Trades of the same date keep the order they are given in, as rows
-    of one day keep their row order on the sheet. Raises ValueError for a foreign
-    trade, not an exchange, with none of its currency held: its base value depends
-    on today's rate.
+    of one day keep their row order on the sheet. `today` is each foreign currency's
+    rate into `base`, read only for a buy's shortfall. Raises ValueError for a foreign
+    trade, not an exchange, whose base value depends on today's rate and is not given:
+    a buy beyond what is held, or another trade with none of its currency held.
     """
     out = Result()
     for trade in sorted(_as_the_sheet_reads(trades), key=lambda t: t.day):  # sorted() is stable
@@ -233,5 +257,5 @@ def calculate(trades: Iterable[Trade], base: str = "KRW") -> Result:
         if trade.kind in FX_KINDS:
             _exchange(trade, cur, pool, out, base)
         else:
-            _settle(trade, cur, pool, out, base)
+            _settle(trade, cur, pool, out, base, today)
     return out

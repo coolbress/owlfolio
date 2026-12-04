@@ -67,7 +67,8 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "Z": "Cost\n(¤, after)", "AA": "Month", "AB": "Order\n(date, row)",
     "AC": "FX balance\n(before)", "AD": "FX balance\n(after)", "AE": "FX cost\n(¤, after)",
     "AF": "At the rate\ntoday", "AG": "FX balance\nturns negative", "AH": "FX cost\nsign",
-    "AI": "Beyond\nwhat is held",
+    "AI": "Beyond\nwhat is held", "AJ": "FX running sum\n(unconverted)",
+    "AK": "Converted by\nearlier buys", "AL": "Converted at\nthe rate today",
     "AM": "Tax withheld\n(¤)", "AN": "Month (number)", "AO": "Date\nfor returns",
     "AQ": "Year", "AR": "FX cost added", "AS": "FX ratio log", "AT": "FX all spent",
     "AU": "FX log sum", "AV": "FX round", "AW": "FX weighted cost",
@@ -176,6 +177,7 @@ INPUT: dict[str, str] = {
     "over_start": "Over held by ",
     "over_withdrawn": "",
     "over_sold": "",
+    "converted_end": " at the rate today",
     "retry": "Please type it again",
     "date_error": "Write the date like 2026-01-05.",
     "number_error": "Write a number of 0 or more.",
@@ -589,6 +591,8 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "no deposits or exchanges at all."),
     ("Check says Over held by", "More was withdrawn or sold than held. Check for a missing "
      "Buy currency or deposit."),
+    ("Check: at the rate today","A buy spent more than held: the rest is bought with "
+     "the base currency at the rate today. Add the Buy currency row if you exchanged."),
     ("A rate shows 0", "Type a manual rate in ③ on the Input sheet."),
     ("I added an old trade", "It is recalculated by date. Code settings such as target weights "
      "stay with the code."),

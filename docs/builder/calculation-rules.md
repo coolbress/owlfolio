@@ -121,8 +121,16 @@ from its exchange whatever the base (below).
   beyond leaves at a cost equal to its value: an exchange's at its own rate,
   any other at the average held. It books no FX gain, and the balance and its
   won cost both go below zero, so a later deposit or exchange from won adds
-  to what is owed (#47). A buy larger than the cash held does the same for
-  now; #47 converts its shortfall from won instead.
+  to what is owed (#47).
+- A buy larger than the cash held converts the rest from won at today's rate
+  first (the integrated-margin case, #47), noted in grey on its row: the
+  currency is at zero after it, and the stock costs the won cost held plus
+  the shortfall at today's rate, so it moves daily and books no FX gain. A
+  currency already below zero is brought back to zero by the same buy. The
+  formulas cannot read the balance a buy leaves (it would read itself): the
+  won converted up to a buy is the most that any buy of the currency left its
+  running sum without conversions below zero, and a buy's shortfall is what
+  it adds to that. The reference model is given today's rate for it.
 - What remains is valued at today's rate.
 - So the money made is: unrealised gain + realised gain + dividends and
   interest + FX gain.

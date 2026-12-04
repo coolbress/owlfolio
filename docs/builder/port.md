@@ -260,3 +260,12 @@ its pull request.
   AD (the balance before and after) are zero within a tenth of a cent of
   zero, not rounded with ROUND. Two checked values of the edge sample move;
   the app contract is unchanged.
+- #47, a buy's shortfall: `거래 계산` AJ (the running sum without
+  conversions), AK (what earlier buys converted) and AL (the buy's shortfall)
+  are new; AC and AD add the conversions, R (the won side) pays the shortfall
+  at today's rate, M and P cost it into the stock, AT ends the currency's
+  cost there, and V books no FX gain on it. `통화 계산` C adds the shortfall to
+  its currency's cash. `입력` Q notes it in grey ("850 USD 오늘 환율로
+  환전"), and a guide row says what it means, so `GD_LAST_ROW` is 71 and
+  `old_guide_prefix.json` cuts before row 73. No checked value moves: no
+  sample buy spends more than is held.

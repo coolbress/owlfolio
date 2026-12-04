@@ -97,14 +97,27 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
     first = f"{Check.MESSAGE}{inputs.FIRST}"
     rules = [r for cf in ws.conditional_formatting if str(cf.sqref).startswith(first)
              for r in cf.rules]  # fmt: skip
-    assert [(r.formula, r.dxf.font.color.rgb[-6:]) for r in rules] == [
-        ([f'${first}="{INPUT["at_today"]}"'], style.MUTED)
-    ]
+    end = INPUT["converted_end"]  # a buy's shortfall converted, also a note (#47)
+    grey = f'OR(${first}="{INPUT["at_today"]}",RIGHT(${first},{len(end)})="{end}")'
+    assert [(r.formula, r.dxf.font.color.rgb[-6:]) for r in rules] == [([grey], style.MUTED)]
+
+
+def test_a_buys_shortfall_is_noted_with_its_amount_after_every_red_message() -> None:
+    """#47: "850 USD 오늘 환율로 환전", from the calculation's shortfall and currency,
+    rounded to cents before it is shown, as the excess is (#109)."""
+    ctx = new_build()
+    inputs.build(ctx)
+    formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
+    short = layout.column(Sheet.TRADES, Tx.FX_SHORT, inputs.FIRST)
+    assert f"ROW({short}),{short},0),0),2)>0,TEXT(ROUND(" in formula
+    assert f'{short},0),0),2)),"#,###","#,##0.00"))&" "&XLOOKUP(' in formula
+    end = formula.index(INPUT["converted_end"])
+    assert formula.index(INPUT["over_sold"]) < end < formula.index(INPUT["at_today"])
 
 
 def test_a_withdrawal_or_a_sale_beyond_what_is_held_names_the_excess() -> None:
     """#47: "480 USD more than held was sold", from the calculation's excess and currency,
-    on a Withdrawal or Sell currency row only; a buy beyond the cash held is piece 6b's."""
+    on a Withdrawal or Sell currency row only; a buy's shortfall is converted instead."""
     ctx = new_build()
     inputs.build(ctx)
     formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
