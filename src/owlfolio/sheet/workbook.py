@@ -28,9 +28,9 @@ from .sheets import (
     trades,
 )  # fmt: skip
 
-#: Each sheet's module. Each writes only its own sheet, so the order does not
-#: matter; this is the old builder's. `settings` still writes on the input sheet,
-#: after `inputs` (#47's piece 7e moves it to a sheet of its own).
+#: Each sheet's module, in the old builder's order. Each writes only its own sheet,
+#: so the order does not matter, save one: `settings` still writes ② and ③ on the
+#: input sheet and runs after `inputs` (#47's piece 7e moves them to their own sheet).
 SHEETS: tuple[Callable[[Build], None], ...] = (
     inputs.build, settings.build, trades.build, holdings.build, currencies.build, lists.build,
     dashboard.build, dividends.build, rebalance.build, performance.build,
