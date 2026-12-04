@@ -78,8 +78,12 @@ def _cards(ui: Ui) -> None:
         return f'="{word}"&IF({fx}="",""," · "&{fx}{pair})'
 
     rate = top(Cur.RATE)
+    # Not Google's when it is an exchange's own rate (#47): that exchange's date instead.
+    days = down(Cur.CODE, FIRST, str(CUR), Cur.TRADE_DAY)
+    day = f'IFERROR(VLOOKUP({fx},{days},{layout.nth(Cur.CODE, Cur.TRADE_DAY)},FALSE),"")'
+    sub = f'=IF({day}="","{t["rate_sub"]}",TEXT({day},"yyyy-mm-dd")&"{t["trade_rate"]}")'
     ui.kpi("I", "J", follows(t["rate_now"], f'&"/"&{base}'), f'=IF({rate}=0,"",{rate})',
-           F_RATE, f'="{t["rate_sub"]}"')  # fmt: skip
+           F_RATE, sub)  # fmt: skip
     ui.kpi(
         "K",
         "L",

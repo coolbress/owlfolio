@@ -481,7 +481,7 @@ CURRENCY_VIEW: dict[str, str] = {
     "against its average cost so far; a stock bought with it carries that cost. Cash gain "
     "values the foreign cash left at the rate today.",
     "trend": "Rates  ·  last 3 months",
-    "trade_rate": " exchange rate",
+    "trade_rate": " exch. rate",  # short enough for the rate card's sub line
 }
 CURRENCY_VIEW_HEADS: dict[str, str] = {
     "B": "Currency", "C:D": "Stocks (in it)", "E:F": "Cash (in it)", "G": "Rate (¤)",
