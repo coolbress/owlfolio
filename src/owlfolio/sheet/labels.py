@@ -348,29 +348,6 @@ INPUT_FOUND_HEADS = Heads("INPUT_FOUND_HEADS", ("종목코드", "확인"))
 INPUT_SETTINGS_HEADS = Heads("INPUT_SETTINGS_HEADS", ("항목", "값"))
 
 
-#: The trade history sheet's own words.
-HISTORY = Words("HISTORY", {
-    "bar": "HISTORY  거래 내역",
-    "bar_right": "날짜순으로 읽는 곳입니다  ",
-    "view_only": "보기 전용입니다. 거래를 적고 고치는 곳은 입력 시트입니다.",
-    "order": "정렬",
-})  # fmt: skip
-
-
-class Order(StrEnum):
-    """The orders the trade history can be read in, by internal value."""
-
-    NEWEST = "newest"  # what a new sheet shows
-    OLDEST = "oldest"
-
-
-ORDER_NAMES = Words("ORDER_NAMES", {Order.NEWEST.value: "최신순", Order.OLDEST.value: "오래된순"})
-HISTORY_HEADS = Heads("HISTORY_HEADS", (
-    "날짜", "계좌", "구분", "종목코드", "종목명", "수량", "금액", "수수료·세금",
-    "정산금액\n(¤)", "실현손익\n(¤)", "메모", "입력\n행",
-))  # fmt: skip
-
-
 #: The dashboard's own words; sentence pieces are joined by its formulas.
 DASHBOARD = Words("DASHBOARD", {
     "bar": "PORTFOLIO  내 포트폴리오",

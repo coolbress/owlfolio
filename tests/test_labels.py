@@ -44,6 +44,5 @@ def test_no_label_contains_a_quote() -> None:
         *labels.KIND_NAMES.values(),
         *labels.ASSET_CLASSES.values(),
         *(w for name in ENGLISH for w in english_words(getattr(labels_en, name))),
-        *labels.ORDER_NAMES.values(),
     ]
     assert not [w for w in words if "'" in w or '"' in w]

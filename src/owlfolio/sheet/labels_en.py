@@ -202,18 +202,6 @@ INPUT_TICKER_HEADS: tuple[str, ...] = (
 INPUT_FOUND_HEADS: tuple[str, ...] = ("Code", "Check")
 INPUT_SETTINGS_HEADS: tuple[str, ...] = ("Item", "Value")
 
-HISTORY: dict[str, str] = {
-    "bar": "HISTORY  Trade history",
-    "bar_right": "Read in date order  ",
-    "view_only": "View only. Trades are typed and changed on the Input sheet.",
-    "order": "Order",
-}
-ORDER_NAMES: dict[str, str] = {"newest": "Newest first", "oldest": "Oldest first"}
-HISTORY_HEADS: tuple[str, ...] = (
-    "Date", "Account", "Type", "Code", "Name", "Quantity", "Amount", "Fees and tax",
-    "Settled\n(¤)", "Realized gain\n(¤)", "Note", "Input\nrow",
-)  # fmt: skip
-
 CHECK: dict[str, str] = {
     "title": "Check",
     "sub": "Compares the example trades, worked out separately in Python, with the values of "

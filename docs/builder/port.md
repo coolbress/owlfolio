@@ -294,3 +294,6 @@ its pull request.
   widths), and A2 says to sort there, ahead of its sentence on ② and ③. The
   trade history still stands; the
   pieces after this one remove it.
+- #47, the trade history's module gone: `거래 내역` is an empty tab, in its place
+  and colour, for one merge; every other sheet is as before. The next piece
+  removes the tab, its name and the guide's line on it.

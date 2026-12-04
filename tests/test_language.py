@@ -20,9 +20,9 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio import sample
 from owlfolio.reference import currency_of
-from owlfolio.sheet import labels, labels_en
+from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet
-from owlfolio.sheet.layout import In
+from owlfolio.sheet.layout import Check, In
 from owlfolio.sheet.workbook import build_workbook
 from owlfolio.trades import FX_KINDS, Kind, Trade
 from shared_builds import Builds, own_build
@@ -140,7 +140,7 @@ WORD_MARGIN = 3
 #: Points a wrapped heading line takes.
 LINE_HEIGHT = 15
 #: The heading row of each sheet whose headings are checked.
-HEAD_ROWS = {"Input": 4, "Trade history": 5, "Check": 4}
+HEAD_ROWS = {"Input": 4, "Check": 4}
 
 
 def lines_at(text: str, width: float) -> int:
@@ -298,22 +298,21 @@ def _most_won_per_unit(trade: Trade) -> float:
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)
-def test_the_trade_history_amount_columns_show_the_widest_sample_amount(
-    lang: str, builds: Builds
-) -> None:
-    """The price, fee and won amount columns of the trade history hold the widest amount
+def test_the_input_amount_columns_show_the_widest_sample_amount(lang: str, builds: Builds) -> None:
+    """The amount, fee and settled amount columns of the input sheet hold the widest amount
     the samples put in them whole, at the column's number format and font (#84: a
-    deposit of 20,000,000 showed as `20,000,000.`)."""
-    ws = builds.book(lang)["거래 내역" if lang == "ko" else "Trade history"]
+    deposit of 20,000,000 showed as `20,000,000.`). Measured on the trade history until
+    it was removed (#47), whose columns showed the same amounts."""
+    ws = builds.book(lang)["입력" if lang == "ko" else "Input"]
     amounts: dict[str, Callable[[Trade], float | None]] = {
-        "H": lambda t: t.amount,
-        "I": lambda t: t.fee,
+        In.AMOUNT: lambda t: t.amount,
+        In.FEE: lambda t: t.fee,
         # Every row's amount is its money (#47): a buy's total, an exchange's won.
-        "J": lambda t: (t.amount or 0) * _most_won_per_unit(t),
+        Check.NET_KRW: lambda t: (t.amount or 0) * _most_won_per_unit(t),
     }
     cut = []
     for col, amount in amounts.items():
-        cell = ws[f"{col}6"]
+        cell = ws[f"{col}{layout.TRADE_FIRST_ROW}"]
         widest = max(
             (
                 len(shown_amount(v, cell.number_format))
