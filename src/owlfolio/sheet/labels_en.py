@@ -172,9 +172,10 @@ INPUT: dict[str, str] = {
     "short": "Not enough held",
     "at_today": "At the rate today (none of the currency held)",
     # "480 USD more than held was sold: …": the amount and currency come first.
-    "over_start": "",
-    "over_withdrawn": " more than held was withdrawn: check for a missing Buy currency or deposit",
-    "over_sold": " more than held was sold: check for a missing Buy currency or deposit",
+    # Short enough for the Check column (#109); what to do is in the guide.
+    "over_start": "Over held by ",
+    "over_withdrawn": "",
+    "over_sold": "",
     "retry": "Please type it again",
     "date_error": "Write the date like 2026-01-05.",
     "number_error": "Write a number of 0 or more.",
@@ -586,6 +587,8 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "Left empty, it is guessed from the name and currency."),
     ("Cash shows below zero", "A deposit or an exchange is missing. To follow stocks only, write "
      "no deposits or exchanges at all."),
+    ("Check says Over held by", "More was withdrawn or sold than held. Check for a missing "
+     "Buy currency or deposit."),
     ("A rate shows 0", "Type a manual rate in ③ on the Input sheet."),
     ("I added an old trade", "It is recalculated by date. Code settings such as target weights "
      "stay with the code."),

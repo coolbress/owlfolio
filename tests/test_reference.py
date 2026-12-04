@@ -199,8 +199,8 @@ def test_a_currency_sold_beyond_the_pool_books_a_gain_on_the_part_held_only() ->
 
 
 def test_cents_spent_to_the_last_cent_leave_an_empty_pool() -> None:
-    """100.30 - 50.10 - 50.20 is 7e-15 short of zero in floating point; rounded to
-    `UNITS` decimals, as the sheet rounds its balance, nothing is beyond the pool."""
+    """100.30 - 50.10 - 50.20 is 7e-15 short of zero in floating point; within `DUST` of
+    zero it is zero, here as on the sheet, so nothing is beyond the pool."""
     day = date(2026, 1, 1)
     out = calculate([
         Trade(day, "a", Kind.FX_BUY, "USD", quantity=100.30, amount=140420),

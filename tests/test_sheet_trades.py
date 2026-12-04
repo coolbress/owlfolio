@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from old_build import KINDS, built_digest, stored_digest
+from owlfolio.reference import DUST
 from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet, sheet_name
@@ -85,6 +86,18 @@ def test_no_column_takes_a_max_or_a_min_of_a_whole_column() -> None:
     row: the money beyond a pool was every row's same number once (#47's review)."""
     found = {cell: f for cell, f in _formulas().items() if re.search(r"\b(MAX|MIN)\(", f)}
     assert found == {}
+
+
+def test_a_foreign_balance_is_not_rounded_by_round_but_snapped_to_zero() -> None:
+    """Google Sheets' ROUND(1300000, 8) gives 1300000.00000001 (read in its formula bar,
+    #109), so 2,000,000 won sold with 1,300,000 held in a USD base left 699,999.99999999
+    beyond the pool. A balance keeps its sum and is zero only when it is within `DUST`
+    of zero. Python cannot reproduce Google's ROUND, so the formula itself is checked."""
+    f = _formulas()
+    for col in (Tx.FX_BEFORE, Tx.FX_AFTER):
+        balance = f[f"{col}{trades.FIRST}"]
+        assert "ROUND(" not in balance, col
+        assert f"<{DUST},0," in balance, col
 
 
 def test_every_earlier_or_later_test_compares_the_order_key() -> None:

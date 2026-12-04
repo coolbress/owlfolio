@@ -22,9 +22,15 @@ from .trades import FX_KINDS, Kind, Trade
 
 _INFLOW = frozenset({Kind.DEPOSIT, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST})
 
-#: Decimals a foreign balance is rounded to, here and on the sheet: amounts with cents
-#: spent to the last cent leave zero, not a remainder read as money beyond the pool.
-UNITS = 8
+#: A foreign balance closer to zero than this is zero, here and on the sheet: amounts with
+#: cents spent to the last cent leave zero, not a remainder of 1e-15 read as money beyond
+#: the pool. A tenth of a cent: no currency here has a smaller unit. Not ROUND: Google
+#: Sheets' ROUND(1300000, 8) gives 1300000.00000001 (#109).
+DUST = 0.001
+
+
+def _settled(units: float) -> float:
+    return 0 if abs(units) < DUST else units
 
 
 @dataclass
@@ -107,7 +113,7 @@ def _spend(pool: Pool, amount: float, base_out: float, totals: Totals) -> None:
     gone = pool.basis_krw * held / pool.units if held > 0 else 0
     each = base_out / amount if amount else 0
     totals.fx_gain += each * held - gone
-    pool.units = round(pool.units - amount, UNITS)
+    pool.units = _settled(pool.units - amount)
     pool.basis_krw -= gone + each * (amount - held)
 
 
@@ -119,7 +125,7 @@ def _exchange(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> Non
     out.cash[cur] = out.cash.get(cur, 0) + sign * qty
     out.cash[base] = out.cash.get(base, 0) - sign * paid
     if buy:
-        pool.units = round(pool.units + qty, UNITS)
+        pool.units = _settled(pool.units + qty)
         pool.basis_krw += paid
     else:
         _spend(pool, qty, paid, out.totals)
@@ -169,7 +175,7 @@ def _move_cash(trade: Trade, cur: str, pool: Pool, out: Result, net: float, wort
     if cur == base:
         return
     if inflow:
-        pool.units = round(pool.units + net, UNITS)
+        pool.units = _settled(pool.units + net)
         pool.basis_krw += worth
     else:
         _spend(pool, net, worth, out.totals)

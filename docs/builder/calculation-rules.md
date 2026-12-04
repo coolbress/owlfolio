@@ -159,7 +159,10 @@ from its exchange whatever the base (below).
   logarithm takes its size, and a running count of such rows gives the sign
   (#47). A sale past zero starts an epoch instead, at the cost of its excess.
   No cost column reads the average held, since that would make them read
-  themselves.
+  themselves. A foreign balance within a tenth of a cent of zero is zero, so
+  cents spent to the last cent leave nothing beyond the pool; it is not
+  rounded with ROUND, which in Google Sheets adds 1e-8 to 1,300,000 at eight
+  decimals.
 - "Earlier" in those running sums is decided by one order key per row: the
   date's serial number (any time of day dropped) times 100,000 plus the row
   number. So the date comes

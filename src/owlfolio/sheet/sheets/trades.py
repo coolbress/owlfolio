@@ -14,7 +14,7 @@ calculation-rules.md says the same in full.
 
 from __future__ import annotations
 
-from ...reference import UNITS
+from ...reference import DUST
 from ...trades import Kind
 from .. import layout
 from ..context import Build
@@ -156,10 +156,11 @@ def _foreign_cash() -> list[Column]:
     out_add = (f"IF({sell},-IFERROR({krw_fx}*{excess}/-{cash},0),"
                f"IF({before}<=0,{cash}*{today},0))")  # fmt: skip
     return [
-        # Rounded, so that amounts with cents spent to the last cent leave zero, not a
-        # remainder of 1e-15 read as money beyond the pool (`reference.UNITS`).
-        (Tx.FX_BEFORE, f'IF({foreign},ROUND({_run(cash, cur, "<")},{UNITS}),)', F_LOCAL),
-        (Tx.FX_AFTER, f"IF({foreign},ROUND({before}+{cash},{UNITS}),)", F_LOCAL),
+        # Zero within `reference.DUST` of zero, else the sum itself: amounts with cents
+        # spent to the last cent leave zero, not a remainder read as money beyond the pool.
+        (Tx.FX_BEFORE, f'IF({foreign},LET(s,{_run(cash, cur, "<")},IF(ABS(s)<{DUST},0,s)),)',
+         F_LOCAL),
+        (Tx.FX_AFTER, f"IF({foreign},LET(s,{before}+{cash},IF(ABS(s)<{DUST},0,s)),)", F_LOCAL),
         # Row by row: MAX inside an array formula would take the whole column's largest.
         (Tx.FX_EXCESS, f"IF({spent}>0,IF({after}<0,-{after},0)-IF({before}<0,-{before},0),0)",
          F_LOCAL),

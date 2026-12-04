@@ -150,7 +150,9 @@ def _check_message() -> str:
     at_today = f"IFERROR(XLOOKUP(ROW({kind}),ROW({today_col}),{today_col},0),0)"
     # A withdrawal or a sale of a currency beyond what is held (#47), named with its amount.
     over_col, cur_col = (layout.column(Sheet.TRADES, x, FIRST) for x in (Tx.FX_EXCESS, Tx.CUR))
-    over = f"IFERROR(XLOOKUP(ROW({kind}),ROW({over_col}),{over_col},0),0)"
+    # Rounded to cents before it is shown or tested whole: a remainder of 1e-8 showed
+    # 700,000.00 KRW (#109).
+    over = f"ROUND(IFERROR(XLOOKUP(ROW({kind}),ROW({over_col}),{over_col},0),0),2)"
     over_cur = f'XLOOKUP(ROW({kind}),ROW({cur_col}),{cur_col},"")'
     over_kind = any_of(kc, k(Kind.WITHDRAWAL), k(Kind.FX_SELL))
     # In the currency held, not the base: cents only when it has them (always above zero).

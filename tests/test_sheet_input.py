@@ -109,8 +109,10 @@ def test_a_withdrawal_or_a_sale_beyond_what_is_held_names_the_excess() -> None:
     inputs.build(ctx)
     formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
     over = layout.column(Sheet.TRADES, Tx.FX_EXCESS, inputs.FIRST)
-    assert 'IF(((kc="withdrawal")+(kc="fx_sell")>0)*(IFERROR(XLOOKUP(ROW(' in formula
-    assert f"{over},0),0)>0)>0," in formula
+    # Rounded to cents first: a remainder of 1e-8 showed 700,000.00 KRW (#109).
+    assert 'IF(((kc="withdrawal")+(kc="fx_sell")>0)*(ROUND(IFERROR(XLOOKUP(ROW(' in formula
+    assert f"{over},0),0),2)>0)>0," in formula
+    assert f'{over},0),0),2)),"#,###","#,##0.00"))' in formula
     for key in ("over_withdrawn", "over_sold"):
         assert INPUT[key] in formula
     assert formula.index(INPUT["over_sold"]) < formula.index(INPUT["at_today"])
