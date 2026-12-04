@@ -424,10 +424,9 @@ DASHBOARD = Words("DASHBOARD", {
     "cash_share": "¤으로 총자산의 ",
     "fx": "환율",
     "fx_share": "외화 자산은 총자산의 ",
-    "fx_bought": " 평균 ",
-    "fx_now": "¤에 샀고 지금은 ",
+    # The rate the way that is 1 or more, both codes named (#47).
+    "fx_rate": "  {n} {a}당 평균 {avg} {b}에 샀고 지금은 {now} {b}입니다 (",
     "fx_end": ").  → 통화·환전 시트",
-    "fx_open": "¤입니다 (",
     "div": "배당",
     "div_year": "올해 배당·이자로 ",
     "div_12": "¤, 최근 12개월 ",
@@ -616,6 +615,10 @@ CURRENCY_VIEW = Words("CURRENCY_VIEW", {
     "rate_now": "지금 환율",
     "rate_sub": "구글 금융 환율",
     "avg": "평균 환전 환율",
+    # A card's label once a currency is held (#47): "지금 · 1 USD당 KRW".
+    "rate_now_at": "지금 · ",
+    "avg_at": "평균 · ",
+    "pair": "{n} {a}당 {b}",
     "no_fx": "환전 기록이 없습니다",
     "avg_fmt": '"지금 환율이 "+0.0%;"지금 환율이 "-0.0%;"지금 환율과 같음"',
     "fx_gain": "환차익 (실현 + 현금)",
@@ -628,21 +631,22 @@ CURRENCY_VIEW = Words("CURRENCY_VIEW", {
     "exchanges_note": "실현 환차익은 외화를 ¤화로 되팔 때만 그때까지의 평균 원가와 견주어 "
     "잡습니다. 외화로 산 주식은 그 원가를 그대로 가져갑니다. 현금 평가손익은 남은 외화 현금을 "
     "오늘 환율로 본 것입니다.",
-    "trend": "환율 흐름  ·  최근 3개월",
+    "trend": "환율 흐름  ·  최근 3개월  ·  환율은 1 이상이 되는 쪽으로",
+    "trend_per_100": ", 원과 엔은 100 JPY 당",  # only in a won or a yen build (#47)
     "trade_rate": " 환전의 환율",  # after the date of the exchange whose rate is used (#47)
 })  # fmt: skip
 CURRENCY_VIEW_HEADS = Words("CURRENCY_VIEW_HEADS", {
-    "B": "통화", "C:D": "주식 (그 통화)", "E:F": "현금 (그 통화)", "G": "환율 (¤)",
+    "B": "통화", "C:D": "주식 (그 통화)", "E:F": "현금 (그 통화)", "G": "환율 (≥ 1)",
     "H:I": "¤화 평가", "J": "비중", "K:N": "",
 })  # fmt: skip
 CURRENCY_VIEW_FX_HEADS = Words("CURRENCY_VIEW_FX_HEADS", {
-    "B": "통화", "C": "산 외화", "D": "쓴 ¤화", "E": "평균\n산 환율", "F": "판 외화",
-    "G": "받은 ¤화", "H": "평균\n판 환율", "I": "지금 환율",
+    "B": "통화", "C": "산 외화", "D": "쓴 ¤화", "E": "평균 산\n환율 (≥ 1)", "F": "판 외화",
+    "G": "받은 ¤화", "H": "평균 판\n환율 (≥ 1)", "I": "지금 환율\n(≥ 1)",
     "J": "지금 환율이\n산 환율보다", "K": "실현 환차익\n(¤)", "L": "남은 외화\n현금",
     "M": "현금\n평가손익 (¤)", "N": "",
 })  # fmt: skip
 CURRENCY_VIEW_TREND_HEADS = Words("CURRENCY_VIEW_TREND_HEADS", {
-    "B": "통화", "C": "지금 (¤)", "D": "3개월 전보다", "E:N": "흐름",
+    "B": "통화", "C:D": "지금", "E": "3개월 전보다", "F:N": "흐름",
 })  # fmt: skip
 
 

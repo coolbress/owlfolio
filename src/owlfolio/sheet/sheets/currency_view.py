@@ -7,8 +7,12 @@ written here.
 
 from __future__ import annotations
 
+from typing import Final
+
 from openpyxl.styles import Font
 
+from ... import money
+from ...money import PER_100, rate_sentence, rate_way
 from .. import layout, style
 from ..context import Build
 from ..labels import (
@@ -20,7 +24,7 @@ from ..labels import (
     sheet_name,
 )  # fmt: skip
 from ..layout import Cur, Tx
-from ..refs import Later, down, sheet
+from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_FX, F_KRW, F_LOCAL, F_RATE, MUTED, UNDER, updown
 from ..ui import Ui
 
@@ -33,9 +37,19 @@ LISTED = layout.CURRENCY_LIST.rows  # currencies shown: KRW and the foreign ones
 FOREIGN = LISTED - 1
 
 
+#: The currency sheet's columns that hold a rate into the base, shown the way that is 1
+#: or more (#47).
+RATES: Final = (Cur.RATE, Cur.AVG_BUY, Cur.AVG_SELL, Cur.NOW)
+
+
 def cur(col: str, row: int) -> str:
     """A relative reference to one cell of the currency sheet."""
     return f"{CUR}{col}{row}"
+
+
+def _shown(row: int, col: str) -> str:
+    """The rate in `col` of the currency sheet's `row`, the way its today's rate reads."""
+    return rate_way(cur(Cur.CODE, row), cur(col, row), by=cur(Cur.RATE, row)).value
 
 
 def build(ctx: Build) -> None:
@@ -73,22 +87,25 @@ def _cards(ui: Ui) -> None:
             f'=TEXT({at},"{AMOUNT}")&"{t["won"]}"',
         )
 
-    def follows(word: str, pair: str = "") -> str:
-        """A card's label naming the currency it follows, when one is held."""
-        return f'="{word}"&IF({fx}="",""," · "&{fx}{pair})'
+    # Today's rate and the average, the way that is 1 or more (#47); both read the way
+    # today's does, and the label names the pair: "지금 · 1 USD당 KRW".
+    named = f"LET(fx_code,{fx},now_rate,{top(Cur.RATE)},avg_rate,{avg},"
 
-    rate = top(Cur.RATE)
+    def card(word: str, at: str, of: str) -> tuple[str, str]:
+        way = rate_way("fx_code", of, by="now_rate")
+        pair = joined(t["pair"], n=way.n, a=way.left, b=way.right)
+        label = f'={named}IF(fx_code="","{word}","{at}"&{pair}))'
+        return label, f'={named}IF({of}=0,"",{way.value}))'
+
     # Not Google's when it is an exchange's own rate (#47): that exchange's date instead.
     days = down(Cur.CODE, FIRST, str(CUR), Cur.TRADE_DAY)
     day = f'IFERROR(VLOOKUP({fx},{days},{layout.nth(Cur.CODE, Cur.TRADE_DAY)},FALSE),"")'
     sub = f'=IF({day}="","{t["rate_sub"]}",TEXT({day},"yyyy-mm-dd")&"{t["trade_rate"]}")'
-    ui.kpi("I", "J", follows(t["rate_now"], f'&"/"&{base}'), f'=IF({rate}=0,"",{rate})',
-           F_RATE, sub)  # fmt: skip
+    ui.kpi("I", "J", *card(t["rate_now"], t["rate_now_at"], "now_rate"), F_RATE, sub)
     ui.kpi(
         "K",
         "L",
-        follows(t["avg"]),
-        f'=IF({avg}=0,"",{avg})',
+        *card(t["avg"], t["avg_at"], "avg_rate"),
         F_RATE,
         f'=IF({avg}=0,"{t["no_fx"]}",{top(Cur.VS_BUY)})',
         t["avg_fmt"],
@@ -112,7 +129,7 @@ def _by_currency(ui: Ui) -> None:
                 border=UNDER)  # fmt: skip
         ui.span(f"E{r}:F{r}", value=f"={cur(Cur.CASH, s)}", fmt=F_LOCAL, align="right",
                 border=UNDER)  # fmt: skip
-        ui.td(f"G{r}", f"={cur(Cur.RATE, s)}", F_RATE, align="right", color=MUTED)
+        ui.td(f"G{r}", f"={_shown(s, Cur.RATE)}", F_RATE, align="right", color=MUTED)
         ui.span(f"H{r}:I{r}", value=f"={cur(Cur.KRW, s)}", fmt=F_KRW, align="right",
                 border=UNDER, bold=True)  # fmt: skip
         # The share sits in J, where the value in dollars was until #38, and its bar widens.
@@ -145,7 +162,8 @@ def _exchanges(ui: Ui) -> None:
         ui.td(f"B{r}", f"={cur(Cur.CODE, s)}", bold=True, align="center")
         for k, (col, fmt, extra) in enumerate(columns):
             at = chr(ord("C") + k)
-            ui.td(f"{at}{r}", f"={cur(col, s)}", fmt, align="right", **extra)
+            value = _shown(s, col) if col in RATES else cur(col, s)
+            ui.td(f"{at}{r}", f"={value}", fmt, align="right", **extra)
         ui.td(f"N{r}")
     updown(ui.ws, "J19:K23")
     updown(ui.ws, "M19:M23")
@@ -154,22 +172,26 @@ def _exchanges(ui: Ui) -> None:
 
 
 def _trends(ui: Ui) -> None:
-    ui.section(26, t["trend"])
+    ui.section(26, t["trend"] + (t["trend_per_100"] if money.base() in PER_100 else ""))
     ui.head(27, list(CURRENCY_VIEW_TREND_HEADS.items()))
     line = layout.SPARK["line"].ref()
     for i in range(FOREIGN):
         r = layout.CV_TREND_FIRST + i
         pair = f'"CURRENCY:"&$B{r}&{layout.BASE.ref()}'
         ago = f'INDEX(GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY()-80),2,2)'
+        rate = cur(Cur.RATE, FIRST + 1 + i)
         ui.td(f"B{r}", f"={cur(Cur.CODE, FIRST + 1 + i)}", bold=True, align="center")
-        ui.td(f"C{r}", f"={cur(Cur.RATE, FIRST + 1 + i)}", F_RATE, align="right")
-        ui.td(f"D{r}", f'=IFERROR(C{r}/{ago}-1,"")', SIGNED_PCT, align="right")
+        # "1 USD = 1,400.00 KRW", both codes, the way that is 1 or more (#47).
+        ui.span(f"C{r}:D{r}", value=f'=IF(OR($B{r}="",N({rate})<=0),"",'
+                f"{rate_sentence(f'$B{r}', rate)})", align="right", border=UNDER)  # fmt: skip
+        # The change of the currency's value in the base, whichever way the rate reads.
+        ui.td(f"E{r}", f'=IFERROR({rate}/{ago}-1,"")', SIGNED_PCT, align="right")
         # Google has no history for a currency it cannot fetch: the date of the exchange whose
         # rate is used instead shows there, in grey (#47).
         day = cur(Cur.TRADE_DAY, FIRST + 1 + i)
         instead = f'IF({day}="","",TEXT({day},"yyyy-mm-dd")&"{t["trade_rate"]}")'
         history = f'GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY())'
         chart = f"=IFERROR(SPARKLINE({history},{line}),{instead})"
-        ui.span(f"E{r}:N{r}", border=UNDER, value=chart, size=9, color=MUTED)
+        ui.span(f"F{r}:N{r}", border=UNDER, value=chart, size=9, color=MUTED)
         ui.ws.row_dimensions[r].height = 26
-    updown(ui.ws, f"D{layout.CV_TREND_FIRST}:D{layout.CV_LAST_ROW}")
+    updown(ui.ws, f"E{layout.CV_TREND_FIRST}:E{layout.CV_LAST_ROW}")

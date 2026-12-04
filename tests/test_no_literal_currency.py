@@ -7,8 +7,10 @@ that look like money but are not: 원가 (cost).
 
 Allowed, each once and checked to be only that: the guess table in the holdings
 calculation's currency column (`money.GUESSES`), and the currency drop-down's list
-(`labels.currencies`). A text pattern (a string starting with `^`) is searched without
-its closing `$`, which ends the text.
+(`labels.currencies`). Allowed in named cells only: the dollar in today's rate through
+it, and the other of the won and the yen where a rate is shown per 100 JPY (#47). A text
+pattern (a string starting with `^`) is searched without its closing `$`, which ends the
+text.
 
 The base's own code and Korean name are not searched: the words that name the base
 come from `labels.in_base`, and text alone cannot tell them from a base written in by
@@ -23,7 +25,7 @@ from dataclasses import dataclass
 import pytest
 from openpyxl import Workbook
 
-from owlfolio.money import BRIDGE, GUESSES
+from owlfolio.money import BRIDGE, GUESSES, PER_100
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import BASE_NAMES, Sheet, currencies, language, sheet_name
 from shared_builds import Builds
@@ -83,7 +85,23 @@ def test_no_formula_names_a_currency_but_the_guess_table(built: Built) -> None:
     bridge = [] if built.base == BRIDGE else [BRIDGE]
     for r in range(layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW + 1):
         assert found.pop((rates, f"{layout.Cur.VIA_USD}{r}"), []) == bridge
+    # The won and the yen are shown per 100 JPY (#47): the other of the pair, where a rate
+    # is shown, and only in a won or a yen build.
+    pair = sorted(set(PER_100) - {built.base}) if built.base in PER_100 else []
+    for cell in _shown_rates(built):
+        assert found.pop(cell, []) == pair
     assert found == {}
+
+
+def _shown_rates(built: Built) -> list[tuple[str, str]]:
+    """The cells that show a rate the way that is 1 or more (#47)."""
+    with language(built.lang):
+        view, board = sheet_name(Sheet.CURRENCY_VIEW), sheet_name(Sheet.DASHBOARD)
+    listed = layout.CURRENCY_LIST.rows
+    cells = ["I3", "I4", "K3", "K4", *(f"G{9 + i}" for i in range(listed))]
+    cells += [f"{c}{19 + i}" for i in range(listed - 1) for c in "EHI"]
+    cells += [f"C{r}" for r in range(layout.CV_TREND_FIRST, layout.CV_LAST_ROW + 1)]
+    return [(view, at) for at in cells] + [(board, "D18")]
 
 
 def test_no_list_rule_or_format_names_a_currency_but_the_currency_list(built: Built) -> None:

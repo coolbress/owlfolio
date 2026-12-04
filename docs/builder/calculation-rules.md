@@ -106,6 +106,11 @@ from its exchange whatever the base (below).
 - Only when none of that currency is held does it use today's rate. The
   reference model leaves such a trade out of what it can check: its value
   depends on the day the sheet is opened.
+- Rates are kept into the base and only shown otherwise (#47, `money.rate_way`):
+  the won and the yen per 100 JPY, any other pair the way that is 1 or more,
+  decided by today's rate so an average reads the same way, with both codes
+  where there is room ("1 USD = 1,400.00 KRW"). A percentage beside a rate is
+  the change of the foreign currency's value in the base, whichever way it reads.
 - Today's rate (#47): Google's pair, then Google's pair through the dollar (the
   currency in dollars times the dollar in the base), then the rate the app
   saved, then the latest-dated exchange's own rate (its amount over its

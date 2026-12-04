@@ -292,10 +292,8 @@ DASHBOARD: dict[str, str] = {
     "cash_share": " ¤, ",
     "fx": "FX",
     "fx_share": "Foreign assets are ",
-    "fx_bought": " bought at ",
-    "fx_now": " ¤ on average, now ",
+    "fx_rate": "  Bought at {avg} {b} per {n} {a} on average, now {now} {b} (",
     "fx_end": ").  → Currencies sheet",
-    "fx_open": " ¤ (",
     "div": "Dividends",
     "div_year": "Dividends and interest this year: ",
     "div_12": " ¤; last 12 months: ",
@@ -463,6 +461,9 @@ CURRENCY_VIEW: dict[str, str] = {
     "rate_now": "Rate now",
     "rate_sub": "Google Finance rate",
     "avg": "Average exchange rate",
+    "rate_now_at": "Now · ",
+    "avg_at": "Avg · ",
+    "pair": "{b} per {n} {a}",
     "no_fx": "No exchanges yet",
     "avg_fmt": '"Now "+0.0%;"Now "-0.0%;"Now the same"',
     "fx_gain": "FX gain: realized + cash",
@@ -475,21 +476,22 @@ CURRENCY_VIEW: dict[str, str] = {
     "exchanges_note": "Realized FX gain is taken only when foreign cash is sold for ¤, "
     "against its average cost so far; a stock bought with it carries that cost. Cash gain "
     "values the foreign cash left at the rate today.",
-    "trend": "Rates  ·  last 3 months",
+    "trend": "Rates  ·  last 3 months  ·  shown the way that is 1 or more",
+    "trend_per_100": ", KRW per 100 JPY",
     "trade_rate": " exch. rate",  # short enough for the rate card's sub line
 }
 CURRENCY_VIEW_HEADS: dict[str, str] = {
-    "B": "Currency", "C:D": "Stocks (in it)", "E:F": "Cash (in it)", "G": "Rate (¤)",
+    "B": "Currency", "C:D": "Stocks (in it)", "E:F": "Cash (in it)", "G": "Rate (≥ 1)",
     "H:I": "In ¤", "J": "Share", "K:N": "",
 }  # fmt: skip
 CURRENCY_VIEW_FX_HEADS: dict[str, str] = {
-    "B": "Currency", "C": "Bought", "D": "¤ spent", "E": "Average\nbuy rate", "F": "Sold",
-    "G": "¤ got", "H": "Average\nsell rate", "I": "Rate now",
+    "B": "Currency", "C": "Bought", "D": "¤ spent", "E": "Avg buy\nrate (≥ 1)", "F": "Sold",
+    "G": "¤ got", "H": "Avg sell\nrate (≥ 1)", "I": "Rate now\n(≥ 1)",
     "J": "Now vs\nbuy rate", "K": "Realized\ngain (¤)", "L": "Foreign\ncash left",
     "M": "Cash\ngain (¤)", "N": "",
 }  # fmt: skip
 CURRENCY_VIEW_TREND_HEADS: dict[str, str] = {
-    "B": "Currency", "C": "Now (¤)", "D": "vs 3 months ago", "E:N": "Trend",
+    "B": "Currency", "C:D": "Now", "E": "vs 3 months ago", "F:N": "Trend",
 }  # fmt: skip
 
 GUIDE: dict[str, str] = {

@@ -12,7 +12,7 @@ import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Final
+from typing import Final, NamedTuple
 
 #: The currencies a template can be built in, in the order `--base` lists them.
 BASES: Final = ("KRW", "USD", "JPY", "EUR")
@@ -99,12 +99,62 @@ def rate_format(fmt: str) -> str:
 
 
 def rate_text(value: str) -> str:
-    """Formula text showing the rate `value` inside a sentence: one decimal in
-    `WHOLE_RATES` (1,450.3 won); elsewhere two decimals, as the tables show it (1.08 for
-    the euro in dollars), and `SMALL_RATE` below 1."""
-    if _base.get() in WHOLE_RATES:
-        return f'TEXT({value},"#,##0.0")'
-    return f'IF({value}<1,TEXT({value},"{SMALL_RATE}"),TEXT({value},"#,##0.00"))'
+    """Formula text showing a rate `value` as `rate_way` gives it (1 or more) inside a
+    sentence: one decimal in `WHOLE_RATES` (1,450.3 won); elsewhere two, as the tables
+    show it (1.08 for the euro in dollars)."""
+    return f'TEXT({value},"{"#,##0.0" if _base.get() in WHOLE_RATES else "#,##0.00"}")'
+
+
+#: The pair shown per 100 of its first currency, as banks quote it (#47): 100 JPY = 930 KRW.
+PER_100: Final = ("JPY", "KRW")
+
+
+class RateWay(NamedTuple):
+    """How a rate into the base is shown (#47), each part formula text: `n` of `left` is
+    `value` of `right`."""
+
+    n: str
+    left: str
+    value: str
+    right: str
+
+
+def shown_rate(
+    code: str, base: str, rate: float, by: float | None = None
+) -> tuple[int, str, float, str]:
+    """The rule `rate_way` writes as a formula, for a rate `rate` of `code` into `base`: the
+    won and the yen per 100 JPY; otherwise the direction that is 1 or more, decided by
+    `by` (today's rate, so an average reads the way today's does) or, when that is 0 or
+    not given, by `rate` itself. No rate (0 or less) is shown as it is."""
+    if rate <= 0:
+        return 1, code, rate, base
+    if {code, base} == set(PER_100):
+        return 100, PER_100[0], 100 * rate if base == PER_100[1] else 100 / rate, PER_100[1]
+    if (by if by else rate) >= 1:
+        return 1, code, rate, base
+    return 1, base, 1 / rate, code
+
+
+def rate_way(code: str, value: str, by: str | None = None) -> RateWay:
+    """`shown_rate` as formula text, for the base being built: `code` is the currency's
+    cell, `value` its rate into the base, `by` today's rate of it."""
+    base = _base.get()
+    up = f"IF(N({by})>0,{by},{value})>=1" if by else f"{value}>=1"
+    way = RateWay("1", f'IF({up},{code},"{base}")', f"IF({up},{value},1/{value})",
+                  f'IF({up},"{base}",{code})')  # fmt: skip
+    if base in PER_100:
+        per = f'{code}="{PER_100[0] if base == PER_100[1] else PER_100[1]}"'
+        hundred = f"100*{value}" if base == PER_100[1] else f"100/{value}"
+        way = RateWay(f"IF({per},100,1)", f'IF({per},"{PER_100[0]}",{way.left})',
+                      f"IF({per},{hundred},{way.value})",
+                      f'IF({per},"{PER_100[1]}",{way.right})')  # fmt: skip
+    return way._replace(value=f"IF(N({value})<=0,{value},{way.value})")
+
+
+def rate_sentence(code: str, value: str, by: str | None = None) -> str:
+    """Formula text for "1 USD = 1,400.00 KRW" (#47), from `rate_way`'s parts."""
+    way = rate_way(code, value, by)
+    return f'{way.n}&" "&{way.left}&" = "&TEXT({way.value},"#,##0.00")&" "&{way.right}'
 
 
 def check_base(code: str) -> str:
