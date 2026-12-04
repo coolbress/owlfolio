@@ -49,6 +49,11 @@ version, or reads it knowing what changed.
 
 ## What each version changed
 
+- **7** (#47, no rate is typed):
+  - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
+    (AC8:AD13). Today's rate comes from Google, Google through the dollar,
+    `owl_saved_rates`, then the latest exchange's own rate. No other name
+    moves.
 - **6** (#47, no rate column):
   - `owl_trades` column K is To account, where a transfer goes (#75): empty,
     and read by nothing yet. It held an optional trade rate; no row holds a

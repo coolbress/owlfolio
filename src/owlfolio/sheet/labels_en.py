@@ -42,10 +42,6 @@ KIND_NAMES: dict[Kind, str] = {
 #: type's old English name goes here.
 KIND_OLD_NAMES: dict[Kind, tuple[str, ...]] = {}
 
-#: The input sheet's manual-rate labels end with this ("USD manual rate"); the currency
-#: calculation looks the rate up by it.
-MANUAL_FX: dict[str, str] = {"suffix": " manual rate"}
-
 HOLDINGS_CALC: dict[str, str] = {
     "title": "Holding calc",
     "sub": "Works out the quantity, cost and value of each code. Nothing here is edited.",
@@ -190,7 +186,6 @@ INPUT: dict[str, str] = {
     "settings": "③ Settings (only if you want)",
     "goal": "Target assets (¤)",
     "contribution": "Amount to add now (¤)",
-    "manual_fx": "Only when Google has no rate",
 }
 INPUT_TRADE_HEADS: tuple[str, ...] = (
     "Date", "Order", "Account", "ID", "Type", "Code\n(exchange:\nthe currency)",
@@ -249,7 +244,7 @@ DASHBOARD: dict[str, str] = {
     "no_price": "No price for ",
     "no_price_end": " code(s), so the total is too low. See the check column of ② on the "
     "Input sheet.  ",
-    "no_rate": "No rate for a currency. Type a manual rate in ③ on the Input sheet.  ",
+    "no_rate": "No rate for a currency: see A rate shows 0 on the Guide sheet.  ",
     "trade_rate": "Could not fetch ",
     "trade_rate_mid": "; using the rate of the ",
     "trade_rate_end": " exchange.  ",
@@ -598,7 +593,8 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "Buy currency or deposit."),
     ("Check: at the rate today","A buy spent more than held: the rest is bought with "
      "the base currency at the rate today. Add the Buy currency row if you exchanged."),
-    ("A rate shows 0", "Type a manual rate in ③ on the Input sheet."),
+    ("A rate shows 0", "Google has no rate for it, and no Buy or Sell currency row of it has "
+     "an amount. Add the exchange you made: its rate is used."),
     ("I added an old trade", "It is recalculated by date. Code settings such as target weights "
      "stay with the code."),
     ("Numbers do not change", "Prices and rates are up to 20 min late, and Google Finance "

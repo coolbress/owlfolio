@@ -95,7 +95,6 @@ def test_every_position_is_defined_once() -> None:
 def test_refs_name_the_sheet_on_both_ends() -> None:
     assert layout.TOTAL.ref() == "'환율과 목록'!$B$16"
     assert layout.KIND_LIST.ref() == "'환율과 목록'!$H$5:$H$13"
-    assert layout.MANUAL_FX.ref() == "'입력'!$AC$9:$AD$13"
     assert layout.column(Sheet.TRADES, "D", 5) == (
         "'거래 계산'!$D$5:INDEX('거래 계산'!$D:$D,ROWS('거래 계산'!$D:$D))"
     )

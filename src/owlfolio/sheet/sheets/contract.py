@@ -27,7 +27,9 @@ from ..layout import Area, Cell
 #: before fees, where it was the price per share. 5: #47 put an exchange's currency in its
 #: code and the money paid or received in its amount, where they held the currency and rate.
 #: 6: #47 made the trade rate column the empty To account column (#75), read by nothing.
-CONTRACT_VERSION: Final = 6
+#: 7: #47 removed owl_manual_fx: no rate is typed; today's rate comes from Google, Google
+#: through the dollar, the app's saved rate or the latest exchange.
+CONTRACT_VERSION: Final = 7
 VERSION_NAME, LANGUAGE_NAME = "owl_contract_version", "owl_language"
 BASE_NAME: Final = "owl_base_currency"
 
@@ -104,9 +106,6 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_goal", layout.GOAL, "write", "the target assets, in the base currency"),
     Entry("owl_contribution", layout.CONTRIBUTION, "write",
           "the next amount to put in, in the base currency"),
-    Entry("owl_manual_fx", layout.MANUAL_RATES, "write",
-          "a manual rate into the base per currency after the base, in owl_currency_list's "
-          "order; empty: live"),
     Entry("owl_saved_prices", layout.HOLDING_SAVED, "write",
           "beside each holdings row: the saved price, the day saved, the code"),
     Entry("owl_saved_rates", layout.CURRENCY_SAVED, "write",

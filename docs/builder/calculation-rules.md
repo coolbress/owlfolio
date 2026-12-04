@@ -106,8 +106,7 @@ from its exchange whatever the base (below).
 - Only when none of that currency is held does it use today's rate. The
   reference model leaves such a trade out of what it can check: its value
   depends on the day the sheet is opened.
-- Today's rate (#47): a manual rate typed on the input sheet while those cells
-  last, then Google's pair, then Google's pair through the dollar (the
+- Today's rate (#47): Google's pair, then Google's pair through the dollar (the
   currency in dollars times the dollar in the base), then the rate the app
   saved, then the latest-dated exchange's own rate (its amount over its
   quantity, among exchanges with an amount; the lower row on one date), else 0, which the dashboard warns of.

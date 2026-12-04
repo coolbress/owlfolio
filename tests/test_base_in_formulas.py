@@ -85,10 +85,6 @@ def test_the_currency_lists_start_with_the_base(built: Built) -> None:
     entry = built[Sheet.INPUT]
     offered = [str(dv.formula1) for dv in entry.data_validations.dataValidation]
     assert f'"{",".join(listed)}"' in offered
-    manual = layout.MANUAL_FX
-    labels = [entry[f"{manual.first_col}{r}"].value
-              for r in range(manual.first_row, manual.last_row + 1)]  # fmt: skip
-    assert [str(label).split(" ")[0] for label in labels] == list(listed[1:])
 
 
 def test_a_build_in_each_base_passes_the_lint(built: Built) -> None:

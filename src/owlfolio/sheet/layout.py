@@ -81,11 +81,7 @@ TRADE_LAST_ROW: Final = TRADE_FIRST_ROW + TRADE_ROWS - 1
 TRADE_COLS: Final = Area(Sheet.INPUT, "A", TRADE_FIRST_ROW, "L", TRADE_LAST_ROW)  # the app writes
 GOAL: Final = Cell(Sheet.INPUT, "AD", 5)  # target assets (won)
 CONTRIBUTION: Final = Cell(Sheet.INPUT, "AD", 6)  # next amount to put in (won)
-MANUAL_FX: Final = Area(Sheet.INPUT, "AC", 9, "AD", 13)  # "<CUR> 수동 환율" and its rate
-#: MANUAL_FX's rates alone, one per currency after the base in the currency list's order; the app
-#: writes them, never the labels beside them.
-MANUAL_RATES: Final = Area(Sheet.INPUT, "AD", 9, "AD", 13)
-SETTINGS_LABEL_COL: Final = "AC"  # beside GOAL, CONTRIBUTION and MANUAL_FX's rates
+SETTINGS_LABEL_COL: Final = "AC"  # beside GOAL and CONTRIBUTION
 #: The ticker settings table: code, name, asset class, target weight, manual price. The app
 #: writes it; every reader looks a setting up by the code in its first column.
 TICKER_ROWS: Final = 200  # one per holdings slot
