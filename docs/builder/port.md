@@ -282,3 +282,9 @@ its pull request.
   sentence and the `사용법` row "환율이 0 으로 나온다" no longer send the
   person to ③; the row keeps its place, so `GD_LAST_ROW` stays 71 and
   `old_guide_prefix.json` keeps its cut, with new digests.
+- #47, rates shown the way that is 1 or more (`money.rate_way`): `통화·환전`
+  I3:L4 (the cards' labels name the pair, their values turn), G9:G14, E19:E23,
+  H19:I23, and the trend rows: C:D says "1 USD = 1,400.00 KRW", E is the change
+  over three months, F:N the chart; the headings over a rate say "(≥ 1)", and
+  the trend's title says so (and "100 JPY" in a won or a yen build). `대시보드` D18's FX sentence names both codes. The app contract is
+  unchanged: it reads the currency sheet, whose rates still go into the base.

@@ -11,12 +11,12 @@ from openpyxl.formatting.rule import Rule
 from openpyxl.styles import Border, Font, Side
 from openpyxl.utils import get_column_letter as col_of
 
-from ...money import rate_text
+from ...money import rate_text, rate_way
 from .. import layout, short, style
 from ..context import Build
 from ..labels import DASHBOARD, SHORT, Sheet, english, sheet_name
 from ..layout import Cur, Hold, Month, Rec, Tx
-from ..refs import Later, down, sheet
+from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
 from ..ui import Ui
 
@@ -203,6 +203,10 @@ def _signals(ui: Ui) -> None:
     avg = f"IFERROR(VLOOKUP({fx},{curs},{layout.nth(Cur.CODE, Cur.AVG_BUY)},FALSE),0)"
     now = f"IFERROR(VLOOKUP({fx},{curs},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)"
     fx_share = f"IF({TOTAL}=0,0,{layout.FOREIGN_ASSETS.ref()}/{TOTAL})"
+    # "1 USD당 평균 1,300.0 KRW에 샀고 지금은 1,450.0 KRW": the way that is 1 or more (#47).
+    bought, today = (rate_way("fx_code", v, by="now_rate") for v in ("avg_rate", "now_rate"))
+    fx_rate = joined(t["fx_rate"], n=bought.n, a=bought.left, b=bought.right,
+                     avg=rate_text(bought.value), now=rate_text(today.value))  # fmt: skip
     signals = [
         (t["focus"], f'=IF({has(1)},IF({top_share}>0.2,{warn},{good}),"")',
          f'=IF({has(1)},"{t["focus_top"]}"&{top(1, Hold.NAME)}&"{t["focus_share"]}"&'
@@ -218,9 +222,9 @@ def _signals(ui: Ui) -> None:
          f'"{t["cash_is"]}"&TEXT({CASH},"{AMOUNT}")&"{t["cash_share"]}"&TEXT({CASH_SHARE},"0.0%")'
          f'&"{t["is"]}"))'),
         (t["fx"], f'=IF({avg}=0,{note},IF({now}/{avg}-1<-0.05,{note},{good}))',
-         f'="{t["fx_share"]}"&TEXT({fx_share},"0.0%")&"{t["is"]}"&IF({avg}=0,"",'
-         f'"  "&{fx}&"{t["fx_bought"]}"&{rate_text(avg)}&"{t["fx_now"]}"&{rate_text(now)}'
-         f'&"{t["fx_open"]}"&TEXT({now}/{avg}-1,"+0.0%;-0.0%")&"{t["fx_end"]}")'),
+         f'="{t["fx_share"]}"&TEXT({fx_share},"0.0%")&"{t["is"]}"&LET(fx_code,{fx},'
+         f'now_rate,{now},avg_rate,{avg},IF(avg_rate=0,"",{fx_rate}'
+         f'&TEXT(now_rate/avg_rate-1,"+0.0%;-0.0%")&"{t["fx_end"]}"))'),
         (t["div"], f'={note}',
          f'="{t["div_year"]}"&TEXT({layout.DIV_YTD.ref()},"{AMOUNT}")&"{t["div_12"]}"&'
          f'TEXT({layout.DIV_TTM.ref()},"{AMOUNT}")&"{t["div_end"]}"'),

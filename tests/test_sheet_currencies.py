@@ -71,7 +71,7 @@ def test_the_dashboard_and_the_currency_view_name_the_exchange_used() -> None:
     warning = str(ctx[Sheet.DASHBOARD][layout.WARNING.a1].value)
     assert f'"{DASHBOARD["trade_rate_mid"]}"&TEXT(' in warning
     assert f'"yyyy-mm-dd")&"{DASHBOARD["trade_rate_end"]}",' in warning
-    chart = str(ctx[Sheet.CURRENCY_VIEW][f"E{layout.CV_TREND_FIRST}"].value)
+    chart = str(ctx[Sheet.CURRENCY_VIEW][f"F{layout.CV_TREND_FIRST}"].value)  # #47 7c: F:N
     assert chart.endswith(f'"yyyy-mm-dd")&"{CURRENCY_VIEW["trade_rate"]}"))')
 
 

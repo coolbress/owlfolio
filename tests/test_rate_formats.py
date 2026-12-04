@@ -47,10 +47,11 @@ def test_the_won_alone_has_no_rate_below_1_for_this_currency_list() -> None:
 
 
 def test_a_rate_in_a_sentence_follows_the_base() -> None:
+    """#47: a sentence's rate is 1 or more (`rate_way`), so it needs no small-rate format."""
     with base_currency("KRW"):
         assert rate_text("x") == 'TEXT(x,"#,##0.0")'
     with base_currency("USD"):
-        assert rate_text("x") == f'IF(x<1,TEXT(x,"{SMALL_RATE}"),TEXT(x,"#,##0.00"))'
+        assert rate_text("x") == 'TEXT(x,"#,##0.00")'
 
 
 @dataclass
@@ -69,7 +70,6 @@ RATE_CELLS = [
     (Sheet.CURRENCY_VIEW, "G10"),  # the table's rate
     (Sheet.CURRENCY_VIEW, "E19"), (Sheet.CURRENCY_VIEW, "H19"),  # average bought, sold
     (Sheet.CURRENCY_VIEW, "I19"),  # today's, beside them
-    (Sheet.CURRENCY_VIEW, f"C{layout.CV_TREND_FIRST}"),  # the trend
     (Sheet.CURRENCIES, f"{Cur.RATE}6"), (Sheet.CURRENCIES, f"{layout.CURRENCY_LIVE}6"),
     (Sheet.CURRENCIES, f"{Cur.AVG_BUY}5"), (Sheet.CURRENCIES, f"{Cur.NOW}5"),
     (Sheet.TRADES, f"{Tx.RATE}5"), (Sheet.HOLDINGS, f"{Hold.RATE}5"),
@@ -101,8 +101,13 @@ def test_every_rate_cell_shows_a_rate_below_1(
         assert fmt in (SMALL, SMALL_OR_DASH)
 
 
-def test_the_dashboard_sentence_shows_a_small_average_and_rate(built: tuple[Built, str]) -> None:
+def test_the_dashboard_sentence_shows_its_rates_at_1_or_more(built: tuple[Built, str]) -> None:
+    """#47: the average and today's rate read the way today's rate is 1 or more, so no
+    small-rate format is needed; one decimal in the won, two elsewhere."""
     wb, base = built
     with language(wb.lang):
         sentence = str(wb.wb[sheet_name(Sheet.DASHBOARD)]["D18"].value)
-    assert sentence.count(f'"{SMALL_RATE}"') == (0 if base == "KRW" else 2)
+    assert f'"{SMALL_RATE}"' not in sentence
+    assert "IF(N(now_rate)>0,now_rate,avg_rate)>=1" in sentence  # the average reads as today
+    decimals = '"#,##0.0")' if base == "KRW" else '"#,##0.00")'
+    assert sentence.count(decimals) == 2

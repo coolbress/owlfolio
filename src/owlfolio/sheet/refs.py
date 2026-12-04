@@ -6,6 +6,7 @@ range is written (the sheet name on both halves, say) holds in one place.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 
 
@@ -22,6 +23,13 @@ class Later:
 
     def __format__(self, spec: str) -> str:
         return format(self.make(), spec)
+
+
+def joined(words: str, **parts: str) -> str:
+    """`words` as formula text: its text quoted, each `{name}` place the formula `parts`
+    gives it, joined with `&`. Lets a language put the places in its own order."""
+    pieces = re.split(r"\{(\w+)\}", words)
+    return "&".join(parts[p] if i % 2 else f'"{p}"' for i, p in enumerate(pieces) if p)
 
 
 def sheet(name: str) -> str:
