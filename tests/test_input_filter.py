@@ -87,12 +87,39 @@ def test_each_heading_keeps_its_room_beside_the_button(lang: str, builds: Builds
     assert cut == []
 
 
+#: Headings seen with a word broken beside the button, and the width they were seen at
+#: (Google Sheets, 2026-12-04: `수수료·세금` showed as `수수료·세` / `금`).
+SEEN_BROKEN = {"ko": {"J": 13}, "en": {}}
+
+
 @pytest.mark.parametrize("lang", labels.LANGS)
-def test_the_input_sheet_teaches_the_sort(lang: str) -> None:
+def test_a_heading_seen_broken_is_wider_now(lang: str, builds: Builds) -> None:
+    ws = input_sheet(builds, lang)
+    narrow = {col: ws.column_dimensions[col].width for col in SEEN_BROKEN[lang]}
+    assert {col: w for col, w in narrow.items() if w <= SEEN_BROKEN[lang][col]} == {}
+
+
+#: The start of A2 that showed in a window about 1,090 pixels wide at 100% (Google Sheets,
+#: 2026-12-04); the rest was past the right edge.
+SEEN_A2 = {
+    "ko": "적는 곳은 이 시트 하나입니다. 구분을 고르면 적어야 할 빈칸은 밝게, 안 적는 칸은 "
+    "어둡게 바뀝니다. 오른쪽으로 가면 ② 종목 설정, ③ 설정이 있습니다. 날짜순으로",
+    "en": "This is the only sheet you type in. Pick a type, and the cells to fill turn bright "
+    "and the ones to leave turn dark. To the right are ② Code settings and ③ Sett",
+}
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_input_sheet_teaches_the_sort_where_it_shows(lang: str) -> None:
     """Sorting moves the rows whole; filtering hides whole rows, ② and ③ beside them too,
-    so the words teach the sort only (#47)."""
+    so the words teach the sort only (#47). The sentence ends inside what showed of A2 in a
+    narrow window, ahead of the one on ② and ③, which goes when they move to their own
+    sheet."""
     with labels.language(lang):
         sub = labels.INPUT["sub"]
     sort, heading = ("정렬", "날짜 제목") if lang == "ko" else ("sort", "Date heading")
     assert sort in sub.lower()
     assert heading in sub
+    sentence_end = sub.index(".", sub.index(heading)) + 1
+    assert shown(sub[:sentence_end]) <= shown(SEEN_A2[lang])
+    assert sub.index(heading) < sub.index("②")

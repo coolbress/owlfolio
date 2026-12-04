@@ -291,5 +291,6 @@ its pull request.
 - #47, the input sheet sorted by date: `입력` carries a filter over the trade
   columns (A4:L1004), whose date button sorts the rows whole; F, G, H, J and K
   are wider by the button (in English also C, G, H and K over their English
-  widths), and A2 says to sort there. The trade history still stands; the
+  widths), and A2 says to sort there, ahead of its sentence on ② and ③. The
+  trade history still stands; the
   pieces after this one remove it.

@@ -147,8 +147,8 @@ LISTS: dict[str, str] = {
 INPUT: dict[str, str] = {
     "title": "Input",
     "sub": "This is the only sheet you type in. Pick a type, and the cells to fill turn bright "
-    "and the ones to leave turn dark. To the right are ② Code settings and ③ Settings. "
-    "To see the trades by date, sort with the button on the Date heading.",
+    "and the ones to leave turn dark. The Date heading button sorts by date. "
+    "To the right are ② Code settings and ③ Settings.",
     "trades": "① Trades (one per row, in any order)",
     "check": "Automatic check",
     "rows_note": "Need more rows? Right-click row {last} → Insert 1 row below "

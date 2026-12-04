@@ -44,8 +44,9 @@ FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 SLOT_LAST = layout.HOLDING_LAST_ROW
 TICKER_LAST = layout.TICKER_LAST_ROW
 #: The trade headings that wrap are wider by the filter button, which takes about three
-#: characters of the cell (seen in Google Sheets, #47): F, G, H, J and K.
-WIDTHS = (13, 8, 10, 12, 15, 19, 11, 13, 17, 13, 14, 18, 18, 12, 13, 12, 36, 2, 16, 18, 11, 10,
+#: characters of the cell (seen in Google Sheets, #47): F, G, H, J and K. J's one word,
+#: 수수료·세금, broke at 13 beside the button.
+WIDTHS = (13, 8, 10, 12, 15, 19, 11, 13, 17, 16, 14, 18, 18, 12, 13, 12, 36, 2, 16, 18, 11, 10,
           13, 18, 2, 16, 26, 2, 26, 14)  # fmt: skip
 #: Wider columns in English, so that a heading's words and a drop-down's choice
 #: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47), each trade
