@@ -99,14 +99,18 @@ def test_a_heading_seen_broken_is_wider_now(lang: str, builds: Builds) -> None:
     assert {col: w for col, w in narrow.items() if w <= SEEN_BROKEN[lang][col]} == {}
 
 
-#: The start of A2 that showed in a window about 1,090 pixels wide at 100% (Google Sheets,
-#: 2026-12-04); the rest was past the right edge.
+#: The start of A2 that showed in a window about 1,090 pixels wide at 100% (Google Sheets:
+#: Korean 2026-12-04, English 2026-12-05); the rest was past the right edge. Each is the
+#: text A2 held then, and only its width is used.
 SEEN_A2 = {
     "ko": "적는 곳은 이 시트 하나입니다. 구분을 고르면 적어야 할 빈칸은 밝게, 안 적는 칸은 "
     "어둡게 바뀝니다. 오른쪽으로 가면 ② 종목 설정, ③ 설정이 있습니다. 날짜순으로",
     "en": "This is the only sheet you type in. Pick a type, and the cells to fill turn bright "
-    "and the ones to leave turn dark. To the right are ② Code settings and ③ Sett",
+    "and the ones to leave turn dark. The Da",
 }
+#: Characters to spare before the edge: counting characters is not measuring pixels, and
+#: an English sentence counted 5 inside the edge did not show (#47).
+A2_MARGIN = 10
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)
@@ -121,5 +125,5 @@ def test_the_input_sheet_teaches_the_sort_where_it_shows(lang: str) -> None:
     assert sort in sub.lower()
     assert heading in sub
     sentence_end = sub.index(".", sub.index(heading)) + 1
-    assert shown(sub[:sentence_end]) <= shown(SEEN_A2[lang])
+    assert shown(sub[:sentence_end]) + A2_MARGIN <= shown(SEEN_A2[lang])
     assert sub.index(heading) < sub.index("②")

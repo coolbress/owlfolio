@@ -33,8 +33,9 @@ uv run owlfolio build --lang ko --base KRW --out new.xlsx --sample
 uv run python -m owlfolio.sheet.digest old-sample.xlsx new.xlsx
 ```
 
-The sheet lists differ by `거래 내역`, added by #40, and the hidden `앱 계약`,
-added by #37 ([app-contract.md](app-contract.md)). Every sheet the two share
+The sheet lists differ by the hidden `앱 계약`, added by #37
+([app-contract.md](app-contract.md)); `거래 내역`, added by #40, was removed
+by #47. Every sheet the two share
 reports `same` except those changed on purpose since the port (the last
 section) and `사용법`, which also leaves out sections (the exception below).
 
@@ -297,3 +298,9 @@ its pull request.
 - #47, the trade history's module gone: `거래 내역` is an empty tab, in its place
   and colour, for one merge; every other sheet is as before. The next piece
   removes the tab, its name and the guide's line on it.
+- #47, the trade history tab gone: the workbook has 13 sheets (14 with `검증`),
+  `입력` then `보유종목`. `사용법` drops the sheet's line and gains a stuck row,
+  거래를 날짜순으로 보고 싶다, after 예전 거래를 중간에 넣었다, which keeps
+  the cut row. English `Input` A2 is shorter, so that its sort sentence ends
+  11 characters inside what showed of A2 in a window about 1,090 pixels wide
+  (counted in characters, not yet seen in Google Sheets).
