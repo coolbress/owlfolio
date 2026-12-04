@@ -1,0 +1,129 @@
+"""② the ticker settings and ③ settings, with the codes found in the trades (#47).
+
+② the ticker settings table (S:W, its check in X), one row per code a person sets
+something for, and beside it the codes found in the trades (Z:AA), read-only;
+③ settings (AC:AD). The automatic columns (X, Z:AA) fill from their heading cell,
+so a sort of the data rows leaves their formulas in place.
+
+They are still written on the input sheet, beside the trades; #47's piece 7e moves
+them to a sheet of their own, so that filtering the input sheet hides only trades.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from openpyxl.utils import column_index_from_string
+from openpyxl.worksheet.worksheet import Worksheet
+
+from ... import sample
+from .. import layout, style
+from ..context import Build
+from ..labels import (
+    INPUT,
+    INPUT_FOUND_HEADS,
+    INPUT_SETTINGS_HEADS,
+    INPUT_TICKER_HEADS,
+    AssetClass,
+    Sheet,
+    class_name,
+    english,
+    sheet_name,
+)  # fmt: skip
+from ..layout import Found, Hold, Set
+from ..refs import arr, normal_code, sheet
+from ..style import ALERT, F_KRW, F_PRICE, INPUT_FG, put
+from .inputs import HEAD_HEIGHT_EN, dropdown, headed, written
+
+FIRST = layout.TRADE_FIRST_ROW
+HEAD_HEIGHT = 56  # the heading row's, taller in English for its four lines
+SLOT_LAST = layout.HOLDING_LAST_ROW
+TICKER_LAST = layout.TICKER_LAST_ROW
+#: The ticker settings table's columns a person writes, in the order of a sample `Setting`.
+SETTING_INPUTS = (Set.CODE, Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)
+SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
+
+
+def rows_on(on: Sheet, col: str, first: int, last: int) -> str:
+    return f"{sheet(sheet_name(on))}${col}${first}:${col}${last}"
+
+
+def _head(ws: Worksheet, col: str, heads: Sequence[str]) -> None:
+    """A table's headings in row 4, from column `col`."""
+    height = HEAD_HEIGHT_EN if english() else HEAD_HEIGHT
+    style.header(ws, 4, column_index_from_string(col), heads, height=height)
+
+
+def _tickers(ws: Worksheet, ctx: Build) -> None:
+    """The ticker settings table, keyed by the code typed in its first column."""
+    style.note(ws, f"{Set.CODE}3", INPUT["tickers"], INPUT_FG)
+    _head(ws, Set.CODE, INPUT_TICKER_HEADS)
+    for r in range(FIRST, TICKER_LAST + 1):
+        for col in SETTING_INPUTS:
+            centre = "center" if col == Set.CLASS else None
+            put(ws, f"{col}{r}", None, SETTING_FORMATS.get(col), kind="input", align=centre)
+        put(ws, f"{Set.CHECK}{r}", None, color=ALERT, bold=True)
+    classes = f"{Set.CLASS}{FIRST}:{Set.CLASS}{TICKER_LAST}"
+    dropdown(ws, classes, written(map(class_name, AssetClass)), strict=False)
+    headed(ws, Set.CHECK, _setting_check())
+    if ctx.sample:
+        for i, setting in enumerate(ctx.example.settings):
+            for col, value in zip(SETTING_INPUTS, setting, strict=True):
+                if value is not None:
+                    ws[f"{col}{FIRST + i}"].value = value
+    _found(ws)
+
+
+def _setting_check() -> str:
+    """A settings row's note: values with no code, its code typed twice, or found in no trade."""
+    t = INPUT
+    keys = normal_code(f"${Set.CODE}${FIRST}:${Set.CODE}${TICKER_LAST}")
+    values = ",".join(f"${c}${FIRST}:${c}${TICKER_LAST}"
+                      for c in (Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL))  # fmt: skip
+    held = rows_on(Sheet.HOLDINGS, Hold.CODE, FIRST, SLOT_LAST)
+    return arr(
+        f"LET(k,{keys},MAP(k,{values},LAMBDA(x,nm,cl,tg,mp,"
+        f'IF(x="",IF(nm&cl&tg&mp="",,"{t["need_code"]}"),'
+        f'IF(SUMPRODUCT(--(k=x))>1,"{t["twice"]}",'
+        f'IF(COUNTIF({held},x)=0,"{t["not_traded"]}",""))))))'
+    )
+
+
+def _found(ws: Worksheet) -> None:
+    """The codes found in the trades, read-only, and a note where one has no price."""
+    style.note(ws, f"{Found.CODE}3", INPUT["found"])
+    _head(ws, Found.CODE, INPUT_FOUND_HEADS)
+    for r in range(FIRST, TICKER_LAST + 1):
+        put(ws, f"{Found.CODE}{r}", None, bold=True)
+        put(ws, f"{Found.CHECK}{r}", None, color=ALERT, bold=True)
+    codes = rows_on(Sheet.HOLDINGS, Hold.CODE, FIRST, SLOT_LAST)
+    headed(ws, Found.CODE, arr(f'IF({codes}="",,{codes})'))
+    price, cur, written, google = (
+        rows_on(Sheet.HOLDINGS, col, FIRST, SLOT_LAST)
+        for col in (Hold.PRICE, Hold.CUR, Hold.CUR_SET, Hold.GF_CUR)
+    )
+    # The currency unknown or guessed first (#38), then a missing price.
+    guessed = f'IF(({written}="")*({google}="")>0,"{INPUT["guessed"]}"&{cur}&"  ","")'
+    note = (
+        f'IF({cur}="","{INPUT["need_currency"]}",{guessed}&IF({price}=0,"{INPUT["no_quote"]}",""))'
+    )
+    headed(ws, Found.CHECK, arr(f'IF({codes}="",,{note})'))
+
+
+def _settings(ws: Worksheet, ctx: Build) -> None:
+    label = layout.SETTINGS_LABEL_COL
+    style.note(ws, f"{label}3", INPUT["settings"], INPUT_FG)
+    _head(ws, label, INPUT_SETTINGS_HEADS)
+    values = ((layout.GOAL, "goal", sample.GOAL),
+              (layout.CONTRIBUTION, "contribution", sample.NEXT_CONTRIBUTION))  # fmt: skip
+    for cell, key, value in values:
+        put(ws, f"{label}{cell.row}", INPUT[key])
+        put(ws, cell.a1, value if ctx.sample else None, F_KRW, kind="input", align="center")
+
+
+def build(ctx: Build) -> None:
+    """Write ② and ③, on the input sheet until 7e moves them (#47): after `inputs.build`,
+    which paints and widens the columns they take."""
+    ws = ctx[Sheet.INPUT]
+    _tickers(ws, ctx)
+    _settings(ws, ctx)

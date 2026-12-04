@@ -13,16 +13,22 @@ import pytest
 
 from old_build import KINDS, built_digest, stored_digest
 from owlfolio.sheet import layout, style
-from owlfolio.sheet.context import new_build
+from owlfolio.sheet.context import Build, new_build
 from owlfolio.sheet.labels import INPUT, Sheet
 from owlfolio.sheet.layout import Check, Found, In, Set, Tx
-from owlfolio.sheet.sheets import inputs
+from owlfolio.sheet.sheets import inputs, settings
 from shared_builds import Builds
+
+
+def _input_sheet(ctx: Build) -> None:
+    """Both modules that write the input sheet: ② and ③ come from `settings` (#47)."""
+    inputs.build(ctx)
+    settings.build(ctx)
 
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_input_sheet_equals_its_stored_digest(kind: str, tmp_path: Path) -> None:
-    built = built_digest(inputs.build, Sheet.INPUT, kind, tmp_path)
+    built = built_digest(_input_sheet, Sheet.INPUT, kind, tmp_path)
     assert built == stored_digest(Sheet.INPUT, kind)
 
 
@@ -50,7 +56,7 @@ def test_automatic_columns_are_filled_from_their_heading(col: str, last: int) ->
     array formula with its row, leaving the column blank above and misaligned below.
     """
     ctx = new_build(sample=True)
-    inputs.build(ctx)
+    _input_sheet(ctx)
     ws = ctx[Sheet.INPUT]
     head = ws[f"{col}{inputs.FIRST - 1}"].value
     assert isinstance(head, str)
