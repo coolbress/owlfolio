@@ -16,6 +16,9 @@ from typing import Final
 
 #: The currencies a template can be built in, in the order `--base` lists them.
 BASES: Final = ("KRW", "USD", "JPY", "EUR")
+#: The currency today's rate goes through when Google has no direct pair (#47): a rate
+#: into it and one from it to the base, multiplied.
+BRIDGE: Final = "USD"
 #: How many decimals money in each base shows. Display only: no calculation rounds.
 DECIMALS: Final = {"KRW": 0, "USD": 2, "JPY": 0, "EUR": 2}
 

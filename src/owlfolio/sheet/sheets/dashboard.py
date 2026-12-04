@@ -87,8 +87,13 @@ def _top(ui: Ui) -> None:
         f"{cur}${c}${layout.CURRENCY_FIRST_ROW}:${c}${last}" for c in (Cur.SUM, Cur.RATE)
     )
     saved = f"SUM({hc(Hold.USING_SAVED)})"
+    # Each currency valued at its latest exchange's rate, named with that exchange's date.
+    codes, days = (f"{cur}${c}${layout.CURRENCY_FIRST_ROW}:${c}${last}"
+                   for c in (Cur.CODE, Cur.TRADE_DAY))  # fmt: skip
+    traded = (f'IFERROR(TEXTJOIN("",TRUE,FILTER("{t["trade_rate"]}"&{codes}&"{t["trade_rate_mid"]}"'
+              f'&TEXT({days},"yyyy-mm-dd")&"{t["trade_rate_end"]}",{days}<>"")),"")')  # fmt: skip
     warning = (f'=IF({no_px}>0,"{t["no_price"]}"&{no_px}&"{t["no_price_end"]}","")'
-               f'&IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")'
+               f'&IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")&{traded}'
                f'&IF({saved}>0,"{t["saved"]}"&{saved}&"{t["saved_end"]}","")'
                f'&{short.line(SHORT["dash"], SHORT["dash_end"], SHORT["more"], SHORT["more_end"])}'
                f'&{short.line(SHORT["unknown"], SHORT["unknown_end"], SHORT["more"],

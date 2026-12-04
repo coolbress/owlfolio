@@ -227,6 +227,9 @@ class Cur:
     BOUGHT, SPENT, AVG_BUY, SOLD, GOT, AVG_SELL = "N", "O", "P", "Q", "R", "S"
     FX_GAIN, NOW, VS_BUY = "T", "U", "V"
     SAVED, SAVED_CODE = CURRENCY_SAVED.first_col, CURRENCY_SAVED.last_col  # the script writes
+    # Google's rate through the dollar, the latest exchange's own rate, and that exchange's
+    # date when its rate is the one used (#47).
+    VIA_USD, TRADE_RATE, TRADE_DAY = "Z", "AA", "AB"
 
 
 # ---- Lists and core values ("환율과 목록")
