@@ -22,7 +22,7 @@ from owlfolio.sheet.layout import Check, Found, In, Set, Tx
 from owlfolio.sheet.sheets import inputs, settings
 from owlfolio.trades import Kind
 from shared_builds import Builds
-from test_language import WORD_MARGIN
+from test_language import WORD_MARGIN, latin_fits
 
 
 def _input_sheet(ctx: Build) -> None:
@@ -364,11 +364,13 @@ def guide_sheet(lang: str) -> tuple[Worksheet, dict[Kind, str]]:
 @pytest.mark.parametrize("lang", ["ko", "en"])
 def test_every_type_has_a_guide_line_that_fits_its_column(lang: str) -> None:
     """#47's guide column: one line per type, from the word table the app's field help will
-    come from, each line whole in the column (`WORD_MARGIN` as for the headings; owner,
-    2026-12-05: widths 51 and 62)."""
+    come from, each line whole in the column. Korean takes `WORD_MARGIN`, and its longest
+    line showed whole at 51 in Google Sheets; English takes the measured pixels
+    (`latin_fits`): its two longest lines ran past the column at 62 (tower, 2026-12-05)."""
     ws, lines = guide_sheet(lang)
     width = ws.column_dimensions[Check.GUIDE].width
-    assert width == {"ko": 51, "en": 62}[lang]
+    if lang == "en":
+        assert [x for x, line in lines.items() if not latin_fits(line, width)] == []
     with language(lang):
         table = {x: labels.field_help(x) for x in Kind}
     assert all(table.values())

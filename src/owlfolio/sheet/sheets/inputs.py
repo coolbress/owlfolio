@@ -44,9 +44,10 @@ WIDTHS = (13, 8, 10, 12, 15, 19, 11, 13, 17, 16, 14, 18, 18, 12, 13, 12, 36, 51,
 #: Wider columns in English, so that a heading's words and a drop-down's choice
 #: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47), each trade
 #: heading with the filter button beside it (#47: C, G, H and K); the heading row is
-#: taller for its four lines.
+#: taller for its four lines. The guide's longest line, 59 characters, needs 69 by the
+#: pixels measured in Google Sheets: at 62 it ran past the column (tower, 2026-12-05).
 WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 20, In.CUR: 14, In.QTY: 16, In.AMOUNT: 23,
-             In.TO_ACCOUNT: 16, Check.UNIT: 13, Check.GUIDE: 62}  # fmt: skip
+             In.TO_ACCOUNT: 16, Check.UNIT: 13, Check.GUIDE: 69}  # fmt: skip
 HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros, and so is an account name.
 FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.AMOUNT: F_PRICE,

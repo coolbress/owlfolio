@@ -13,6 +13,11 @@ an error in a cell somebody may never open:
   equal height. Ranges that run to the end of sheets of different heights
   differ in size, and the function fails. A sheet's height is taken as the
   rows Google Sheets gives it on import: its used rows, at least 1,000.
+- `bool-number`: no TRUE or FALSE is compared with a number. In Google Sheets
+  one is greater than every number, so `(A="x")>0` is TRUE even where A is
+  not "x" (#124's check message, a type unused by one type alone). A test
+  becomes a number when added, multiplied or written `0+(...)`. Read in
+  conditional formats too.
 """
 
 from __future__ import annotations
@@ -38,6 +43,15 @@ _REF = re.compile(
 )
 _OPEN = re.compile(rf"{_START}({_PREFIX})?\$?[A-Z]{{1,3}}\$?\d+:INDEX\(")
 _PAIRS = ("SUMIFS", "COUNTIFS", "SUMIF", "MAP")
+#: A comparison operator, not part of a longer one.
+_CMP = r"(?:<>|>=|<=|=|<|>)"
+_NUMBER = r"-?\d+(?:\.\d+)?"
+_NUMBER_AFTER = re.compile(rf"(?<![<>=]){_CMP}\s*{_NUMBER}(?![\w.])")
+_NUMBER_BEFORE = re.compile(rf"(?<![\w.$]){_NUMBER}\s*{_CMP}(?![<>=])\s*\(")
+#: Functions that give TRUE or FALSE.
+_LOGICAL = re.compile(r"(?:AND|OR|NOT|XOR|EXACT|REGEXMATCH|IS[A-Z]*)$")
+_TOP_CMP = re.compile(_CMP)
+_ARITHMETIC = set("+-*/&^")
 
 
 def _ranges(name: str, args: list[str]) -> list[str]:
@@ -126,7 +140,61 @@ def _open_sheet(arg: str, own: str) -> str | None:
     return _unquote(match.group(1), own)
 
 
+def _top(operand: str) -> str:
+    """`operand` with everything inside brackets blanked, its own top level kept."""
+    out, depth = [], 0
+    for ch in operand:
+        if ch == ")":
+            depth -= 1
+        out.append(ch if depth == 0 and ch not in "()" else " ")
+        if ch == "(":
+            depth += 1
+    return "".join(out)
+
+
+def _operand(text: str, at: int, step: int) -> str:
+    """The operand that ends at `at` (`step` -1) or starts at it (`step` 1): up to a
+    comma, an unmatched bracket or another comparison on the same level."""
+    depth, i = 0, at
+    while 0 <= i < len(text):
+        ch = text[i]
+        if ch in "()":
+            depth += 1 if (ch == ")") == (step < 0) else -1
+            if depth < 0:
+                break
+        elif depth == 0 and ch in ",;<>=":
+            break
+        i += step
+    return text[i + 1 : at + 1] if step < 0 else text[at:i]
+
+
+def _is_logical(operand: str) -> bool:
+    """Whether `operand` gives TRUE or FALSE: one call of a logical function, or brackets
+    around a comparison, with no arithmetic outside them."""
+    operand = operand.strip()
+    flat = _top(operand)
+    if _ARITHMETIC & set(flat) or not operand.endswith(")"):
+        return False
+    head = flat.strip()
+    if not head:  # bare brackets: a comparison inside, with no arithmetic
+        inner = _top(operand[1:-1])
+        return bool(_TOP_CMP.search(inner)) and not _ARITHMETIC & set(inner)
+    return bool(_LOGICAL.fullmatch(head))
+
+
+def _bool_numbers(text: str) -> Iterator[str]:
+    """Each TRUE or FALSE that `text` compares with a number."""
+    for match in _NUMBER_AFTER.finditer(text):
+        if _is_logical(left := _operand(text, match.start() - 1, -1)):
+            yield f"{left.strip()}{match.group(0)}"
+    for match in _NUMBER_BEFORE.finditer(text):
+        if _is_logical(right := _operand(text, match.end() - 1, 1)):
+            yield f"{match.group(0)[:-1]}{right.strip()}"
+
+
 def _formula_problems(text: str, own: str, heights: dict[str, int]) -> Iterator[tuple[str, str]]:
+    for found in _bool_numbers(text):
+        yield "bool-number", f"compares TRUE or FALSE with a number: {found}"
     for prefix in _PREFIX_AT.findall(text):
         if _unquote(prefix, own) not in heights:
             yield "sheet", f"names a missing sheet {prefix}"
@@ -168,4 +236,9 @@ def lint(wb: Workbook) -> list[Problem]:
                     continue
                 for rule, why in _formula_problems(_blank_strings(value), ws.title, heights):
                     found.append(Problem(rule, ws.title, c.coordinate, why))
+        for cf in ws.conditional_formatting:
+            for r in cf.rules:
+                for formula in r.formula or []:
+                    for why in _bool_numbers(_blank_strings(str(formula))):
+                        found.append(Problem("bool-number", ws.title, str(cf.sqref), why))
     return found

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 from openpyxl import Workbook
+from openpyxl.formatting.rule import FormulaRule
 
 from owlfolio.sheet.lint import Problem, lint
 
@@ -123,6 +124,46 @@ def test_height_counts_a_sheet_shorter_than_1000_rows_as_1000() -> None:
 def test_height_in_map_arrays() -> None:
     formula = f"=MAP({GOOD_OPEN},$B$5:INDEX($B:$B,ROWS($B:$B)),LAMBDA(a,b,a+b))"
     assert rules(book(formula, rows={"Calc": 1200})) == ["height"]
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [
+        '=IF((($E$5="split")>0)*($G$5<>"")>0,"x","")',  # the bug #124 brought in
+        '=IF(($E$5="split")>0,"x","")',
+        "=IF(ISNUMBER($A$5)=0,1,2)",
+        '=IF(AND($A$5>1,$B$5<>"")<>0,1,2)',
+        '=IF(0<($E$5="split"),"x","")',
+    ],
+)
+def test_a_true_or_false_compared_with_a_number(formula: str) -> None:
+    """In Google Sheets a TRUE or FALSE is greater than every number, so `FALSE>0` is TRUE:
+    a test must be a number (added, multiplied, or `0+`) before it meets one."""
+    assert rules(book(formula)) == ["bool-number"]
+
+
+@pytest.mark.parametrize(
+    "formula",
+    [
+        '=IF((0+($E$5="split")>0)*($G$5<>"")>0,"x","")',
+        '=IF((($E$5="buy")+($E$5="sell")>0)*($G$5<>"")>0,"x","")',
+        "=IF(($A$5)>0,1,2)",
+        "=IF(SUM($A$5:$A$9)>0,1,2)",
+        "=IF(($A$5-$B$5)>0,1,2)",
+        '=IF(COUNTIF($A$5:$A$9,"<-0.001")>0,1,2)',
+    ],
+)
+def test_a_number_compared_with_a_number_passes(formula: str) -> None:
+    assert lint(book(formula)) == []
+
+
+def test_a_conditional_format_is_read_for_a_true_or_false_compared_with_a_number() -> None:
+    wb = book("=1")
+    wb["Calc"].conditional_formatting.add(
+        "B1:B9",
+        FormulaRule(formula=['($E1="split")>0']),  # type: ignore[no-untyped-call]
+    )
+    assert [(p.rule, p.cell) for p in lint(wb)] == [("bool-number", "B1:B9")]
 
 
 def test_problem_reads_as_one_line() -> None:

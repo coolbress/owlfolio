@@ -138,6 +138,18 @@ def test_both_languages_check_the_same_quantities_against_the_same_values(
 #: A bold heading's word fits a column three characters wider than it: seen in Google
 #: Sheets, `Account` showed whole at width 10 and `Quantity` broke there (#36).
 WORD_MARGIN = 3
+#: A plain Latin line, measured in Google Sheets (tower, 2026-12-05): a character takes
+#: about 8.0 pixels, one unit of column width about 7.0, and the cell's padding about 6.
+#: `WORD_MARGIN` matches this up to 15 characters and falls short beyond: the guide's
+#: 59-character line ran past its column at width 62.
+CHAR_PX, WIDTH_PX, PAD_PX = 8.0, 7.0, 6.0
+
+
+def latin_fits(text: str, width: float) -> bool:
+    """Whether a plain Latin line stays inside a column `width` wide."""
+    return len(text) * CHAR_PX + PAD_PX <= width * WIDTH_PX
+
+
 #: Points a wrapped heading line takes.
 LINE_HEIGHT = 15
 #: The heading row of each sheet whose headings are checked.
