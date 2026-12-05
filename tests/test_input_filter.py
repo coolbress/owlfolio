@@ -20,7 +20,7 @@ from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import Check, In
 from owlfolio.sheet.sheets import inputs, settings
 from shared_builds import Builds
-from test_language import WORD_MARGIN
+from test_language import CHAR_PX, PAD_PX, WIDTH_PX, WORD_MARGIN, room_of
 
 #: Characters the filter button takes beside a heading (about 20 pixels).
 BUTTON = 3
@@ -198,3 +198,9 @@ def test_the_two_tables_to_type_show_first_on_the_settings_sheet(lang: str, buil
     room = ws.column_dimensions[col].width
     for cell in (layout.GOAL, layout.CONTRIBUTION):
         assert shown(str(ws[f"{col}{cell.row}"].value)) + WORD_MARGIN <= room
+    # ③'s title, `③ 목표 자산과 넣을 금액 (원할 때만)` (#47 piece 12, owner 2026-12-05),
+    # runs over the columns beside it up to the codes found, and ends before them.
+    title = ws[f"{col}3"]
+    scale = (title.font.sz or 10) / 10
+    need = shown(str(title.value)) * CHAR_PX * scale + PAD_PX
+    assert need <= room_of(ws, title) * WIDTH_PX

@@ -1,7 +1,8 @@
-"""The settings sheet ("설정"): ② the ticker settings and ③ settings (#47).
+"""The settings sheet ("설정"): ② the ticker settings and ③ target assets and new money (#47).
 
 ② the ticker settings table (A:E, its check in F), one row per code a person sets
-something for; ③ settings (H:I); then the codes found in the trades (K:L), read-only.
+something for; ③ target assets and new money (H:I); then the codes found in the trades
+(K:L), read-only.
 The two tables a person writes come first, so that both show in a window about 1,090
 pixels wide (#47). The automatic columns (F, K:L) fill from their heading cell, so a
 sort of the data rows leaves their formulas in place.
@@ -49,9 +50,12 @@ SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
 #: stocks`) with its arrow shows whole (#36). ③'s English labels are 22 wide: the font is
 #: monospaced, `Target assets (USD)` is the longest, and at 20 it lost its last two
 #: characters (the headings' margin of 3 is needed); ③'s values still end inside a window
-#: about 1,090 pixels wide (owner, 2026-12-05).
+#: about 1,090 pixels wide (owner, 2026-12-05). ③'s English title runs over its two
+#: columns into the spacer after them, 8 wide for it: at 8 pixels a character it needs
+#: about 302 pixels (#47 piece 12).
 WIDTHS = (16, 18, 11, 10, 13, 18, 2, 26, 14, 2, 16, 26)
-WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13, layout.SETTINGS_LABEL_COL: 22}
+SPACER = "J"  # between ③ and the codes found
+WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13, layout.SETTINGS_LABEL_COL: 22, SPACER: 8}
 ANCHOR = "G"  # the spacer between the ticker settings and ③
 
 

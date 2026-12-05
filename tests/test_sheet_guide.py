@@ -11,24 +11,30 @@ moved per-ticker settings to their own table, when #40 added the trade
 history's line, which moved the first left-out row down by one, when #35
 took the US defaults, when #47 added a row on money beyond what is held, and
 when #47 took the trade history's line out and added a row on sorting the
-input sheet by date, which kept the cut, and when #47 added the settings
-sheet's line (docs/builder/port.md lists such changes).
+input sheet by date, which kept the cut, when #47 added the settings
+sheet's line, and when #47 fitted the guide to a narrow window and added four
+lines, which moved the cut down by four (docs/builder/port.md lists such
+changes).
 """
 
 from __future__ import annotations
 
 import json
+import unicodedata
 from pathlib import Path
 
 import pytest
+from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from old_build import KINDS
-from owlfolio.sheet import layout
+from owlfolio.sheet import labels, layout, style
 from owlfolio.sheet.digest import digest
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.sheets import guide
 from shared_builds import Builds
+from test_input_filter import WINDOW
+from test_language import CHAR_PX, HANGUL_PX, LINE_HEIGHT, PAD_PX, WIDTH_PX, room_of, width_of
 
 PREFIX = json.loads(Path(__file__).with_name("data").joinpath("old_guide_prefix.json").read_text())
 CUT = int(PREFIX["before_row"])
@@ -94,6 +100,83 @@ def test_the_trades_by_date_are_the_input_sheets_sort(builds: Builds) -> None:
         "입력 시트 날짜 제목의 단추에서 정렬을 고릅니다. 줄이 통째로 움직입니다. 값으로 "
         "걸러도 거래 줄만 숨습니다."
     )
+
+
+def wide(text: str) -> int:
+    """A text's width in characters, a Hangul syllable counted twice."""
+    return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)
+
+
+def pixels(text: str, scale: float = 1.0) -> float:
+    """A text's width in pixels as measured in Google Sheets, at `scale` of 10 points."""
+    return scale * sum(HANGUL_PX if unicodedata.east_asian_width(ch) in "WF" else CHAR_PX
+                       for ch in text)  # fmt: skip
+
+
+def wrapped_lines(text: str, room: float, scale: float) -> int:
+    """Lines `text` takes wrapped at `room` pixels, word by word."""
+    lines, used, space = 1, 0.0, pixels(" ", scale)
+    for word in text.split():
+        w = pixels(word, scale)
+        if used and used + space + w > room:
+            lines, used = lines + 1, w
+        else:
+            used = used + space + w if used else w
+    return lines
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_every_line_of_the_guide_shows_inside_a_narrow_window(lang: str, builds: Builds) -> None:
+    """#47 piece 12 (owner, 2026-12-05): in a window about 1,090 pixels wide the stuck
+    table's long answers were cut at the right edge. The guide now ends inside that window,
+    and each text is measured in pixels as Google Sheets showed them (`CHAR_PX`,
+    `HANGUL_PX`): an unwrapped one fits its room, and a wrapped one has a row tall enough
+    for its lines (review of #47 piece 12a: characters alone undercounted the width). A
+    Korean one-line row is one line tall (owner, 2026-12-05: a Hangul syllable counted
+    as two characters made about ten such rows two lines tall)."""
+    with labels.language(lang):
+        ws = builds.read(lang)[labels.sheet_name(Sheet.GUIDE)]
+    last = column_index_from_string(guide.LAST)
+    seen = [ws.column_dimensions[get_column_letter(i)].width for i in range(1, last + 1)]
+    assert sum(seen) <= WINDOW
+    cut, longer = [], set()  # longer: rows with a wrapped text of two lines or more
+    wrapped_rows = set()
+    for c in (c for row in ws.iter_rows() for c in row if isinstance(c.value, str)):
+        assert (c.column or 0) <= last, c.coordinate
+        text, scale, row = str(c.value), (c.font.sz or 10) / 10, c.row or 1
+        height = ws.row_dimensions[row].height or 15
+        if c.alignment.wrap_text:
+            if str(c.fill.start_color.rgb)[-6:] != style.PANEL:  # a heading is two lines
+                wrapped_rows.add(row)
+            room = width_of(ws, c) * WIDTH_PX - PAD_PX
+            longest = max(pixels(word, scale) for word in text.split())
+            lines = wrapped_lines(text, room, scale)
+            if longest > room or lines * LINE_HEIGHT * scale > height:
+                cut.append((c.coordinate, text))
+            if pixels(text, scale) + pixels(" ") > room:  # one space's margin
+                longer.add(row)
+        elif c.row != 1:  # the title bar's words sit at its two ends
+            need = pixels(text, scale) + PAD_PX
+            ends = sum(seen[: (c.column or 1) - 1]) * WIDTH_PX + need
+            if need > room_of(ws, c) * WIDTH_PX or ends > sum(seen) * WIDTH_PX:
+                cut.append((c.coordinate, text))
+    assert cut == []
+    one_line = wrapped_rows - longer
+    assert {r: ws.row_dimensions[r].height for r in one_line
+            if ws.row_dimensions[r].height != guide.ONE_LINE} == {}  # fmt: skip
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_check_columns_currency_message_is_short_and_the_guide_says_what_to_do(
+    lang: str,
+) -> None:
+    """#110 (owner, 2026-12-05): the message fits the check column (about 18 Hangul or 31
+    Latin characters), and a row of the stuck table, named by it, says what to do."""
+    with labels.language(lang):
+        message, rows = labels.INPUT["need_currency"], list(labels.GUIDE_STUCK_ROWS)
+    assert wide(message) <= 36 if lang == "ko" else len(message) <= 31
+    topic = message.split(":")[0]
+    assert [fix for title, fix in rows if topic in title] != []
 
 
 @pytest.mark.parametrize("kind", KINDS)

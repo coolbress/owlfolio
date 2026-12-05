@@ -358,3 +358,13 @@ its pull request.
   (Split) compared TRUE or FALSE with 0, and in Google Sheets either is greater
   than every number. The test is now `0+` it. The English guide column is 69
   wide (was 62): its two longest lines ran past it.
+- #47, the guide inside a narrow window (piece 12a): `사용법` ends at column J,
+  A to J 137 wide, inside a window about 1,090 pixels wide (was K, 167). Each
+  line's text spans C:J and wraps, and its row is as tall as its lines; the
+  tables' cells wrap too. Two lines under the field table (the amount from the
+  transaction history; a dividend shown after tax) and two rows of 막힐 때 (the
+  check's 통화 모름; rows in the old format) are added, so the guide ends at 77
+  and `old_guide_prefix.json` covers the rows above 78. The check column's
+  `통화 모름: 통화 칸에 적기` replaces the longer message (#110), on `입력` and
+  `설정` and in the alert counts of `대시보드` and `보유종목`. `설정`'s ③ is
+  `③ 목표 자산과 넣을 금액 (원할 때만)`.
