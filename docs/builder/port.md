@@ -382,3 +382,10 @@ its pull request.
   `종목의 현재가가 0 이다` names the markets Google gives no quote for (TYO:,
   SHA:, SGX:). A yen build adds one sentence to the line under its examples
   (Tokyo stocks take a manual price). No row moves; only `사용법` changes.
+- #138 (#47 piece 13b): the dollar's example build (`--base USD --sample`).
+  The won's builds do not change.
+- #47 piece 14: `통화·환전`'s columns C, D, F, G and L are 15 wide (were 12),
+  so the exchanges table holds 7,000,000.00 bought and 13,002,000 spent. The
+  average price (`보유 계산` G, `보유종목` E) takes the typed price's format,
+  which outside the won shows a price below 1 with its digits (#96); in the
+  won's builds the format is the same as before, so only those widths change.

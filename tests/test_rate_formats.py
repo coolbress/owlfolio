@@ -17,7 +17,7 @@ from openpyxl import Workbook
 from owlfolio.money import RATE_MARK, SMALL_RATE, WHOLE_RATES, base_currency, rate_text, shown
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import CURRENCIES, Sheet, language, sheet_name
-from owlfolio.sheet.layout import Cur, Hold, In, Set, Tx
+from owlfolio.sheet.layout import Check, Cur, Hold, In, Set, Tx
 from shared_builds import Builds
 
 SMALL = f"[<1]{SMALL_RATE};#,##0.00"
@@ -78,6 +78,10 @@ RATE_CELLS = [
     (Sheet.SETTINGS, f"{Set.MANUAL}{layout.TICKER_SETTINGS.first_row}"),
     (Sheet.HOLDINGS, f"{Hold.MANUAL}5"), (Sheet.HOLDINGS, f"{Hold.PRICE}5"),
     (Sheet.HOLDINGS_VIEW, f"F{layout.HV_HELD.first_row}"),
+    # A price worked out from amounts takes the same rule (#47 piece 14, owner 2026-12-06):
+    # a row's price per unit, and the average price beside today's on the holdings view.
+    (Sheet.INPUT, f"{Check.UNIT}5"),
+    (Sheet.HOLDINGS, f"{Hold.AVG}5"), (Sheet.HOLDINGS_VIEW, f"E{layout.HV_HELD.first_row}"),
 ]  # fmt: skip
 
 

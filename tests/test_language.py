@@ -19,12 +19,12 @@ from openpyxl.worksheet.cell_range import CellRange
 from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio import sample
-from owlfolio.reference import currency_of
+from owlfolio.reference import Result, calculate
 from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import Check, In
 from owlfolio.sheet.workbook import build_workbook
-from owlfolio.trades import FX_KINDS, Kind, Trade
+from owlfolio.trades import Kind, Trade
 from shared_builds import Builds, own_build
 from test_kind_codes import formulas
 
@@ -303,47 +303,86 @@ def test_every_english_label_on_the_report_sheets_shows_whole(english: Workbook)
 
 
 def shown_amount(value: float, number_format: str) -> str:
-    """An amount as its number format shows it: two decimals after `#,##0.00`, none after
-    `#,##0`, with thousands separators."""
-    return f"{abs(value):,.2f}" if ".00" in number_format else f"{abs(value):,.0f}"
+    """An amount as its number format shows it, sign included: two decimals after
+    `#,##0.00`, none after `#,##0`, with thousands separators."""
+    return f"{value:,.2f}" if ".00" in number_format else f"{value:,.0f}"
 
 
-def _most_won_per_unit(trade: Trade) -> float:
-    """At most what one unit of the row's money is worth in won: a foreign row is valued at
-    its currency's average cost (#47), below 1,500 won for every currency in the samples."""
-    if trade.kind in FX_KINDS or currency_of(trade) in (None, "KRW"):
-        return 1
-    return 1500
+def test_an_amount_is_shown_with_its_sign() -> None:
+    """A minus sign takes a character too (#85's review): `-1,234.50` is nine wide."""
+    assert shown_amount(-1234.5, "#,##0.00;-#,##0.00") == "-1,234.50"
+    assert shown_amount(-1234.5, "#,##0;-#,##0") == "-1,234"
+
+
+#: Each example build, by its base: (base, the --sample or --edge-sample flags).
+EXAMPLES = (("KRW", {"sample": True}), ("KRW", {"edge": True}), ("USD", {"sample": True}))
+#: Today's rate into each base, high, for a buy's shortfall: the dollar example's is
+#: converted at it, so its value in dollars is the largest it may show.
+TODAY = {"KRW": {"USD": 1500.0, "JPY": 10.0, "EUR": 1700.0, "HKD": 200.0, "CNY": 210.0},
+         "USD": {"KRW": 1 / 1000, "JPY": 1 / 100}}  # fmt: skip
+
+
+def _example(base: str, flags: dict[str, bool]) -> tuple[tuple[Trade, ...], Result]:
+    trades = sample.example_for(base, edge=flags.get("edge", False)).trades
+    return trades, calculate(trades, base, TODAY[base])
+
+
+def _cut(ws: Worksheet, row: int, widest: dict[str, list[float]]) -> list[tuple[str, str]]:
+    """The columns whose widest value, shown at row `row`'s format and font, does not fit
+    with `SPARE` to spare."""
+    cut = []
+    for col, values in widest.items():
+        cell = ws[f"{col}{row}"]
+        text = max((shown_amount(v, cell.number_format) for v in values), key=len, default="")
+        if len(text) * (cell.font.sz or 10) / 10 + SPARE > (ws.column_dimensions[col].width or 0):
+            cut.append((col, text))
+    return cut
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)
-def test_the_input_amount_columns_show_the_widest_sample_amount(lang: str, builds: Builds) -> None:
-    """The amount, fee and settled amount columns of the input sheet hold the widest amount
-    the samples put in them whole, at the column's number format and font (#84: a
-    deposit of 20,000,000 showed as `20,000,000.`). Measured on the trade history until
-    it was removed (#47), whose columns showed the same amounts."""
-    ws = builds.book(lang)["입력" if lang == "ko" else "Input"]
-    amounts: dict[str, Callable[[Trade], float | None]] = {
-        In.AMOUNT: lambda t: t.amount,
-        In.FEE: lambda t: t.fee,
-        # Every row's amount is its money (#47): a buy's total, an exchange's won.
-        Check.NET_KRW: lambda t: (t.amount or 0) * _most_won_per_unit(t),
+@pytest.mark.parametrize(("base", "flags"), EXAMPLES)
+def test_the_input_amount_columns_show_the_widest_sample_amount(
+    lang: str, base: str, flags: dict[str, bool], builds: Builds
+) -> None:
+    """The amount, fee and settled amount columns of the input sheet hold every amount an
+    example puts in them whole, sign included, at the column's number format and font
+    (#84: a deposit of 20,000,000 showed as `20,000,000.`). The settled amount is the
+    reference model's value of the row in the base, the value the sheet shows (#47)."""
+    ws = builds.book(lang, base=base, **flags)["입력" if lang == "ko" else "Input"]
+    trades, result = _example(base, flags)
+    widest = {
+        In.AMOUNT: [t.amount for t in trades if t.amount],
+        In.FEE: [t.fee for t in trades if t.fee],
+        Check.NET_KRW: list(result.worth.values()),
     }
-    cut = []
-    for col, amount in amounts.items():
-        cell = ws[f"{col}{layout.TRADE_FIRST_ROW}"]
-        widest = max(
-            (
-                len(shown_amount(v, cell.number_format))
-                for t in (*sample.TRADES, *sample.EDGE_TRADES)
-                if (v := amount(t))
-            ),
-            default=0,
-        )
-        need = widest * (cell.font.sz or 10) / 10 + SPARE
-        if need > ws.column_dimensions[col].width:
-            cut.append((col, widest, ws.column_dimensions[col].width))
-    assert cut == []
+    assert _cut(ws, layout.TRADE_FIRST_ROW, widest) == []
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+@pytest.mark.parametrize(("base", "flags"), EXAMPLES)
+def test_the_exchanges_table_shows_the_widest_sample_amount(
+    lang: str, base: str, flags: dict[str, bool], builds: Builds
+) -> None:
+    """The currency view's exchanges table holds each currency's sums whole: bought, spent,
+    sold, received, and the cash held (#47 piece 14: a dollar build cut 1,400,000.00
+    bought to `1,400,000.`)."""
+    ws = builds.book(lang, base=base, **flags)["통화·환전" if lang == "ko" else "Currencies"]
+    trades, result = _example(base, flags)
+
+    def total(kind: Kind, value: Callable[[Trade], float]) -> list[float]:
+        sums: dict[str, float] = {}
+        for t in (t for t in trades if t.kind is kind):
+            sums[t.code or ""] = sums.get(t.code or "", 0) + value(t)
+        return list(sums.values())
+
+    widest = {
+        "C": total(Kind.FX_BUY, lambda t: t.quantity or 0),
+        "D": total(Kind.FX_BUY, lambda t: (t.amount or 0) + (t.fee or 0)),
+        "F": total(Kind.FX_SELL, lambda t: t.quantity or 0),
+        "G": total(Kind.FX_SELL, lambda t: (t.amount or 0) - (t.fee or 0)),
+        "L": [v for cur, v in result.cash.items() if cur != base],
+    }
+    assert _cut(ws, 19, widest) == []
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)

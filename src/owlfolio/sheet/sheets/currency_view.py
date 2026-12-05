@@ -56,7 +56,9 @@ def build(ctx: Build) -> None:
     ws = ctx[Sheet.CURRENCY_VIEW]
     ui = Ui(ws)
     style.paint(ws, 45, 16)
-    style.widths(ws, [2, 24] + [12] * 12 + [2])
+    # The exchanges table's amounts (C, D, F, G and L: bought, spent, sold, received, cash)
+    # are 15 wide, to hold 7,000,000.00 with the fit tests' spare (#47 piece 14).
+    style.widths(ws, [2, 24, 15, 15, 12, 15, 15, 12, 12, 12, 12, 15, 12, 12, 2])
     _cards(ui)
     _by_currency(ui)
     _exchanges(ui)

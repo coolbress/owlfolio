@@ -18,7 +18,7 @@ from ..labels import (
 )
 from ..layout import Hold, Tx
 from ..refs import Later
-from ..style import ACCENT, ALERT, BG, F_KRW, F_LOCAL, F_PRICE, F_QTY, MUTED, UNDER, updown
+from ..style import ACCENT, ALERT, BG, F_KRW, F_PRICE, F_QTY, MUTED, UNDER, updown
 from ..ui import Ui
 
 t = HOLDINGS_VIEW
@@ -130,7 +130,7 @@ def _held(ui: Ui) -> None:
         ui.td(f"C{r}", f'=IF({off},"",{pick(Hold.CLASS)}&" · "&{pick(Hold.CUR)})', size=9,
               color=MUTED, align="center")  # fmt: skip
         ui.td(f"D{r}", f'=IF({off},"",{pick(Hold.QTY)})', F_QTY, align="right")
-        ui.td(f"E{r}", f'=IF({off},"",{pick(Hold.AVG)})', F_LOCAL, align="right", color=MUTED)
+        ui.td(f"E{r}", f'=IF({off},"",{pick(Hold.AVG)})', F_PRICE, align="right", color=MUTED)
         ui.td(f"F{r}", f'=IF({off},"",{pick(Hold.PRICE)})', F_PRICE, align="right")
         ui.td(f"G{r}", f'=IF({off},"",{pick(Hold.CHANGE)})', SIGNED_PCT, align="right")
         ui.td(
