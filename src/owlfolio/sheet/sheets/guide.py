@@ -44,34 +44,32 @@ LAST = "J"  # the guide's last column
 #: The example table uses B to J and the field table B to H; a table's cells wrap, and
 #: each column holds its longest word with the margin of a wrapped heading.
 WIDTHS = [2, 30, 12, 14, 15, 15, 14, 10, 12, 13, 2]
-#: Measured in Google Sheets (tower, 2026-12-05, `tests/test_language.py`): a Latin
-#: character at 10 points takes about 8.0 pixels, a unit of column width about 7.0, and
-#: a cell's padding about 6; a Hangul syllable is taken as two characters.
-CHAR_PX, WIDTH_PX, PAD_PX = 8.0, 7.0, 6.0
-#: Characters kept free in a wrapped line, for words the estimate puts at the edge.
-WRAP_MARGIN = 1
+#: Measured in Google Sheets at 100% (tower, 2026-12-05, `tests/test_language.py`): at
+#: 10 points a Latin character takes about 8.0 pixels and a Hangul syllable about 11.5
+#: to 12, taken as 13 and never less (owner); a unit of column width about 7.0 pixels,
+#: and a cell's padding about 6.
+CHAR_PX, HANGUL_PX, WIDTH_PX, PAD_PX = 8.0, 13.0, 7.0, 6.0
 #: Points a line takes at 10 points, and the height of a one-line row.
 LINE, ONE_LINE = 15, 18
 
 
-def _wide(text: str) -> int:
-    """A text's width in characters, a Hangul syllable counted twice."""
-    return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)
-
-
-def room_in(width: float, size: float) -> float:
-    """Characters a cell `width` wide holds on one line at `size` points."""
-    return (width * WIDTH_PX - PAD_PX) / (CHAR_PX * size / 10) - WRAP_MARGIN
+def _pixels(text: str, size: float) -> float:
+    """A text's width in pixels at `size` points."""
+    return size / 10 * sum(HANGUL_PX if unicodedata.east_asian_width(ch) in "WF" else CHAR_PX
+                           for ch in text)  # fmt: skip
 
 
 def _lines(text: str, width: float, size: float) -> int:
-    """Lines `text` takes, wrapped word by word in columns `width` wide at `size` points."""
-    room, lines, used = room_in(width, size), 1, 0
+    """Lines `text` takes, wrapped word by word in columns `width` wide at `size` points,
+    one space kept free at the end of a line for words the estimate puts at the edge."""
+    space = _pixels(" ", size)
+    room, lines, used = width * WIDTH_PX - PAD_PX - space, 1, 0.0
     for word in text.split():
-        if used and used + 1 + _wide(word) > room:
-            lines, used = lines + 1, _wide(word)
+        w = _pixels(word, size)
+        if used and used + space + w > room:
+            lines, used = lines + 1, w
         else:
-            used = used + 1 + _wide(word) if used else _wide(word)
+            used = used + space + w if used else w
     return lines
 
 

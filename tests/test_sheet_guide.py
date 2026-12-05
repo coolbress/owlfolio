@@ -28,13 +28,13 @@ from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from old_build import KINDS
-from owlfolio.sheet import labels, layout
+from owlfolio.sheet import labels, layout, style
 from owlfolio.sheet.digest import digest
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.sheets import guide
 from shared_builds import Builds
 from test_input_filter import WINDOW
-from test_language import CHAR_PX, LINE_HEIGHT, PAD_PX, WIDTH_PX, room_of, width_of
+from test_language import CHAR_PX, HANGUL_PX, LINE_HEIGHT, PAD_PX, WIDTH_PX, room_of, width_of
 
 PREFIX = json.loads(Path(__file__).with_name("data").joinpath("old_guide_prefix.json").read_text())
 CUT = int(PREFIX["before_row"])
@@ -107,14 +107,21 @@ def wide(text: str) -> int:
     return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)
 
 
-def wrapped_lines(text: str, room: float) -> int:
-    """Lines `text` takes wrapped at `room` characters, word by word."""
-    lines, used = 1, 0
+def pixels(text: str, scale: float = 1.0) -> float:
+    """A text's width in pixels as measured in Google Sheets, at `scale` of 10 points."""
+    return scale * sum(HANGUL_PX if unicodedata.east_asian_width(ch) in "WF" else CHAR_PX
+                       for ch in text)  # fmt: skip
+
+
+def wrapped_lines(text: str, room: float, scale: float) -> int:
+    """Lines `text` takes wrapped at `room` pixels, word by word."""
+    lines, used, space = 1, 0.0, pixels(" ", scale)
     for word in text.split():
-        if used and used + 1 + wide(word) > room:
-            lines, used = lines + 1, wide(word)
+        w = pixels(word, scale)
+        if used and used + space + w > room:
+            lines, used = lines + 1, w
         else:
-            used = used + 1 + wide(word) if used else wide(word)
+            used = used + space + w if used else w
     return lines
 
 
@@ -122,32 +129,41 @@ def wrapped_lines(text: str, room: float) -> int:
 def test_every_line_of_the_guide_shows_inside_a_narrow_window(lang: str, builds: Builds) -> None:
     """#47 piece 12 (owner, 2026-12-05): in a window about 1,090 pixels wide the stuck
     table's long answers were cut at the right edge. The guide now ends inside that window,
-    and each text is measured in pixels as Google Sheets showed them (`CHAR_PX`, a Hangul
-    syllable as two characters): an unwrapped one fits its room, and a wrapped one has a
-    row tall enough for its lines (review of #47 piece 12a: characters alone undercounted
-    the width)."""
+    and each text is measured in pixels as Google Sheets showed them (`CHAR_PX`,
+    `HANGUL_PX`): an unwrapped one fits its room, and a wrapped one has a row tall enough
+    for its lines (review of #47 piece 12a: characters alone undercounted the width). A
+    Korean one-line row is one line tall (owner, 2026-12-05: a Hangul syllable counted
+    as two characters made about ten such rows two lines tall)."""
     with labels.language(lang):
         ws = builds.read(lang)[labels.sheet_name(Sheet.GUIDE)]
     last = column_index_from_string(guide.LAST)
     seen = [ws.column_dimensions[get_column_letter(i)].width for i in range(1, last + 1)]
     assert sum(seen) <= WINDOW
-    cut = []
+    cut, longer = [], set()  # longer: rows with a wrapped text of two lines or more
+    wrapped_rows = set()
     for c in (c for row in ws.iter_rows() for c in row if isinstance(c.value, str)):
         assert (c.column or 0) <= last, c.coordinate
-        text, scale = str(c.value), (c.font.sz or 10) / 10
-        height = ws.row_dimensions[c.row or 1].height or 15
-        char = CHAR_PX * scale
+        text, scale, row = str(c.value), (c.font.sz or 10) / 10, c.row or 1
+        height = ws.row_dimensions[row].height or 15
         if c.alignment.wrap_text:
-            room = (width_of(ws, c) * WIDTH_PX - PAD_PX) / char
-            longest = max(map(wide, text.split()))
-            if longest > room or wrapped_lines(text, room) * LINE_HEIGHT * scale > height:
+            if str(c.fill.start_color.rgb)[-6:] != style.PANEL:  # a heading is two lines
+                wrapped_rows.add(row)
+            room = width_of(ws, c) * WIDTH_PX - PAD_PX
+            longest = max(pixels(word, scale) for word in text.split())
+            lines = wrapped_lines(text, room, scale)
+            if longest > room or lines * LINE_HEIGHT * scale > height:
                 cut.append((c.coordinate, text))
+            if pixels(text, scale) + pixels(" ") > room:  # one space's margin
+                longer.add(row)
         elif c.row != 1:  # the title bar's words sit at its two ends
-            need = wide(text) * char + PAD_PX
+            need = pixels(text, scale) + PAD_PX
             ends = sum(seen[: (c.column or 1) - 1]) * WIDTH_PX + need
             if need > room_of(ws, c) * WIDTH_PX or ends > sum(seen) * WIDTH_PX:
                 cut.append((c.coordinate, text))
     assert cut == []
+    one_line = wrapped_rows - longer
+    assert {r: ws.row_dimensions[r].height for r in one_line
+            if ws.row_dimensions[r].height != guide.ONE_LINE} == {}  # fmt: skip
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)

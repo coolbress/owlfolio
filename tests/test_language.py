@@ -144,6 +144,11 @@ WORD_MARGIN = 3
 #: `WORD_MARGIN` matches this up to 15 characters and falls short beyond: the guide's
 #: 59-character line ran past its column at width 62.
 CHAR_PX, WIDTH_PX, PAD_PX = 8.0, 7.0, 6.0
+#: A Hangul syllable in the same font, measured in Google Sheets at 100% (tower,
+#: 2026-12-05, #47 piece 12a): about 11.5 to 12 pixels (`사용법` row 42, 21 syllables and
+#: 9 other characters, about 314 pixels). Taken as 13 to keep room; never less, since a
+#: wrapped line cut short is worse than a row a line too tall (owner, 2026-12-05).
+HANGUL_PX = 13.0
 
 
 def latin_fits(text: str, width: float) -> bool:
