@@ -19,7 +19,6 @@ from openpyxl.styles import Border
 from openpyxl.utils import column_index_from_string
 from openpyxl.worksheet.worksheet import Worksheet
 
-from ... import sample
 from .. import layout, style
 from ..context import Build
 from ..labels import (
@@ -144,8 +143,8 @@ def _settings(ws: Worksheet, ctx: Build) -> None:
     label = layout.SETTINGS_LABEL_COL
     style.note(ws, f"{label}3", INPUT["settings"], INPUT_FG)
     _head(ws, label, INPUT_SETTINGS_HEADS)
-    values = ((layout.GOAL, "goal", sample.GOAL),
-              (layout.CONTRIBUTION, "contribution", sample.NEXT_CONTRIBUTION))  # fmt: skip
+    values = ((layout.GOAL, "goal", ctx.example.goal),
+              (layout.CONTRIBUTION, "contribution", ctx.example.contribution))  # fmt: skip
     for cell, key, value in values:
         put(ws, f"{label}{cell.row}", INPUT[key])
         put(ws, cell.a1, value if ctx.sample else None, F_KRW, kind="input", align="center")

@@ -107,7 +107,7 @@ def test_each_english_sample_word_is_no_wider_than_its_korean_one() -> None:
     characters wide. A name or an account also shows, through formulas, on narrow
     tiles, so it is no wider; a memo shows only in the input's 18-wide memo column, so
     it may be wider when it still fits there, two characters to spare."""
-    examples = (sample.WALKTHROUGH, sample.EDGE_CASES)
+    examples = (*sample.SAMPLES.values(), sample.EDGE_CASES)
     memos = {t.memo for e in examples for t in e.trades}
     wider = [(ko, en) for ko, en in sample.ENGLISH.items()
              if len(en) > len(ko) + len(HANGUL.findall(ko))

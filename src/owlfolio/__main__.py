@@ -6,8 +6,8 @@
 [--sample [--shuffle SEED] | --edge-sample]`,
 which writes the template in that language and base currency (blank, or with
 example trades and the check sheet) to PATH; neither `--lang` (#36) nor
-`--base` (#38) has a default, and the examples, in won, need `--base KRW`
-until #47 brings the others; `--shuffle` writes
+`--base` (#38) has a default; `--sample` has an example in the won and in the
+dollar (#47), `--edge-sample` in the won only; `--shuffle` writes
 `--sample`'s trades in a shuffled order;
 `--edge-sample` writes the second sample, the cases to check in Google Sheets.
 `owlfolio layout --json` prints the app's contract (#37): its version and, for
@@ -34,6 +34,7 @@ from typing import Any
 from openpyxl import Workbook
 
 from .money import BASES
+from .sample import example_for
 from .sheet.labels import LANGS
 from .sheet.sheets import contract
 from .sheet.workbook import build_workbook
@@ -125,10 +126,12 @@ def main(argv: list[str] | None = None) -> None:
     if args.shuffle is not None and not args.sample:
         build.error("--shuffle needs --sample")
     example = args.sample or args.edge_sample
-    if example and args.base != "KRW":
-        # Their trades are in won, their rates "1 foreign = ? won": in another base
-        # the rates would be wrong. The other bases' samples come with #47.
-        build.error("the example trades are in won: --sample and --edge-sample need --base KRW")
+    if example:
+        # No yen example: Google gives Tokyo stocks no quote (#136, owner 2026-12-05).
+        try:
+            example_for(args.base, edge=args.edge_sample)
+        except ValueError as error:
+            build.error(str(error))
     configure()
     log = logging.getLogger(__package__)
     wb = build_workbook(

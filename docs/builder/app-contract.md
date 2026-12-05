@@ -19,10 +19,10 @@ uv run owlfolio layout --json
   written when the template is built (`--base`, which has no default) and
   never changed (#38). The calculations read the base, money shows its
   decimals (`money.DECIMALS`, display only), the headings name it, and a
-  code's currency is guessed from its exchange whatever the base. Outside
-  `KRW`, numbers involving exchanges are not yet checked against a sample:
-  the example trades are in won, so `--sample` and `--edge-sample` need
-  `--base KRW` until #47 brings the other bases' samples.
+  code's currency is guessed from its exchange whatever the base. `--sample`
+  has an example in `KRW` and in `USD` (#47), and `--edge-sample` in `KRW`
+  only; there is no `JPY` or `EUR` example, so in those bases numbers
+  involving exchanges are checked by the reference model's tests alone.
 - Each verdict the app reads (`owl_verdict_*`) holds a code, 1 warn, 2 note,
   3 good, or nothing when there is nothing to judge: the app reads it with
   `UNFORMATTED_VALUE`, and turns a trade type

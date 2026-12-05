@@ -45,6 +45,7 @@ KINDS: frozenset[tuple[str, str, str]] = frozenset({
     ("ko", "KRW", "blank"), ("ko", "KRW", "sample"), ("ko", "KRW", "edge"),
     ("en", "KRW", "blank"), ("en", "KRW", "sample"), ("en", "KRW", "edge"),
     ("ko", "USD", "blank"), ("en", "USD", "blank"),
+    ("ko", "USD", "sample"), ("en", "USD", "sample"),  # the dollar's example (#47 piece 13b)
     ("ko", "JPY", "blank"), ("en", "JPY", "blank"),
     ("ko", "EUR", "blank"), ("en", "EUR", "blank"),
 })  # fmt: skip
