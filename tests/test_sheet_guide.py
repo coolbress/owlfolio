@@ -54,7 +54,8 @@ def test_the_last_line_is_where_layout_says(builds: Builds) -> None:
 
 
 def test_per_ticker_settings_are_taught_in_the_settings_table(builds: Builds) -> None:
-    """#34: name and asset class are no longer typed on trade rows; settings go in ②."""
+    """#34: name and asset class are no longer typed on trade rows; settings go in ②, on
+    the settings sheet since #47."""
     ws = built("blank", builds)
     text = [str(c.value) for row in ws.iter_rows() for c in row if c.value is not None]
     assert not any("종목명" in t and "처음 한 번" in t for t in text)
@@ -62,7 +63,7 @@ def test_per_ticker_settings_are_taught_in_the_settings_table(builds: Builds) ->
     assert not any(t.startswith("그 종목의 거래 줄") for t in text)
     for topic in ("종목의 현재가가 0 이다", "종목명이 영어로 나온다", "자산군이 틀리게 나온다"):
         answer = text[text.index(topic) + 1]
-        assert "입력 시트 ② 종목 설정" in answer, topic
+        assert "설정 시트 ② 종목 설정" in answer, topic
 
 
 def test_the_guide_teaches_the_us_defaults(builds: Builds) -> None:
@@ -73,7 +74,8 @@ def test_the_guide_teaches_the_us_defaults(builds: Builds) -> None:
     assert text.count("KRX:005930") == 2
     assert not any("여섯 자리 숫자는 알아서" in t or "국내는 여섯 자리" in t for t in text)
     assert any("KRX:005930" in t and "KOSDAQ:" in t and "AAPL" in t for t in text)
-    assert "오르면 초록, 내리면 빨강입니다. 파란 글씨 칸은 입력 시트에만 있습니다." in text
+    colors = "오르면 초록, 내리면 빨강입니다. 파란 글씨 칸은 입력 시트와 설정 시트에만 있습니다."
+    assert colors in text
     no_price = text[text.index("종목의 현재가가 0 이다") + 1]
     assert "거래소" in no_price
     assert "KOSDAQ:" in no_price
@@ -81,8 +83,8 @@ def test_the_guide_teaches_the_us_defaults(builds: Builds) -> None:
 
 def test_the_trades_by_date_are_the_input_sheets_sort(builds: Builds) -> None:
     """#47: the trade history (#40) is gone; reading the trades by date is a row of the
-    stuck table, right after adding an old trade, and no sheet line names it. While ②
-    and ③ share the input rows, the row says a filter hides them too."""
+    stuck table, right after adding an old trade, and no sheet line names it. With ② and
+    ③ on their own sheet, the row says a filter hides only trades."""
     ws = built("blank", builds)
     rows = {ws[f"B{r}"].value: r for r in range(1, ws.max_row + 1)}
     assert "거래 내역" not in rows
@@ -90,7 +92,7 @@ def test_the_trades_by_date_are_the_input_sheets_sort(builds: Builds) -> None:
     assert row == rows["예전 거래를 중간에 넣었다"] + 1
     assert ws[f"C{row}"].value == (
         "입력 시트 날짜 제목의 단추에서 정렬을 고릅니다. 줄이 통째로 움직입니다. 값으로 "
-        "거르면 숨는 줄의 ② 종목 설정, ③ 설정도 함께 숨습니다."
+        "걸러도 거래 줄만 숨습니다."
     )
 
 
