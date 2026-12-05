@@ -49,9 +49,11 @@ SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
 #: stocks`) with its arrow shows whole (#36). ③'s English labels are 22 wide: the font is
 #: monospaced, `Target assets (USD)` is the longest, and at 20 it lost its last two
 #: characters (the headings' margin of 3 is needed); ③'s values still end inside a window
-#: about 1,090 pixels wide (owner, 2026-12-05).
+#: about 1,090 pixels wide (owner, 2026-12-05). ③'s English title runs over its two
+#: columns into the spacer after them, 4 wide for it (#47 piece 12).
 WIDTHS = (16, 18, 11, 10, 13, 18, 2, 26, 14, 2, 16, 26)
-WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13, layout.SETTINGS_LABEL_COL: 22}
+SPACER = "J"  # between ③ and the codes found
+WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13, layout.SETTINGS_LABEL_COL: 22, SPACER: 4}
 ANCHOR = "G"  # the spacer between the ticker settings and ③
 
 

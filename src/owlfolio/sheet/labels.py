@@ -313,7 +313,8 @@ CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
 INPUT = Words("INPUT", {
     "title": "입력",
     "sub": "거래는 이 시트에 적습니다. 구분을 고르면 적을 칸에만 색이 칠해집니다. 제목의 "
-    "단추로 정렬하거나 값으로 거를 수 있습니다. ② 종목 설정과 ③ 설정은 설정 시트에 있습니다.",
+    "단추로 정렬하거나 값으로 거를 수 있습니다. ② 종목 설정과 ③ 목표 자산·넣을 금액은 설정 "
+    "시트에 있습니다.",
     "trades": "① 거래 (한 줄씩, 순서는 상관없습니다)",
     "check": "자동 확인",
     "rows_note": "줄이 더 필요하면 {last}행을 오른쪽 클릭 → '아래에 행 1개 삽입' "
@@ -325,7 +326,9 @@ INPUT = Words("INPUT", {
     "need_date": "날짜 필요",
     "bare_code_end": " 처럼 적기 (코스닥은 KOSDAQ:)",  # after "KRX:" and the six digits typed
     "need_code": "종목코드 필요",
-    "need_currency": "통화 모름: 이 종목의 한 줄에 통화 적기 (그때까지 합계에서 뺌)",
+    # What to do, and that the code is left out of the totals until then, is a row of the
+    # guide's "막힐 때" table (#110, owner 2026-12-05).
+    "need_currency": "통화 모름: 통화 칸에 적기",
     "fx_currency": "산·판 외화를 종목 칸에 세 글자로 (그때까지 합계에서 뺌)",
     "fx_base": "는 외화가 아닙니다: 산·판 외화를 종목 칸에",  # after the base's code
     "fx_between": "외화끼리 바꾸기는 아직 안 됨 (#49, 합계에서 뺌)",
@@ -360,13 +363,13 @@ INPUT = Words("INPUT", {
     "no_quote": "시세 없음: 수동 현재가 적기",
     "not_traded": "거래에 없는 종목코드",
     "twice": "같은 종목코드가 두 번",
-    "settings": "③ 설정 (원할 때만)",
+    "settings": "③ 목표 자산과 넣을 금액 (원할 때만)",
     "goal": "목표 자산 (¤)",
     "contribution": "이번에 넣을 금액 (¤)",
     # The settings sheet's title and the line under it (#47).
     "settings_title": "설정",
-    "settings_sub": "② 종목 설정과 ③ 설정을 적는 곳입니다. 원할 때만 적습니다. 거래는 입력 "
-    "시트에 적습니다.",
+    "settings_sub": "② 종목 설정과 ③ 목표 자산·넣을 금액을 적는 곳입니다. 원할 때만 적습니다. "
+    "거래는 입력 시트에 적습니다.",
 })  # fmt: skip
 INPUT_TRADE_HEADS = Heads("INPUT_TRADE_HEADS", (
     "날짜", "순서", "계좌", "ID", "구분", "종목·외화\n(환전은 외화)", "통화\n(돈의 통화)",
@@ -703,6 +706,12 @@ GUIDE = Words("GUIDE", {
     "적습니다.",
     "field_note": "구분을 고르면 적을 칸에만 색이 칠해집니다. 빠진 것이 있으면 확인 칸에 빨간 "
     "글씨로 나옵니다.",
+    # Under the field table (#47 piece 12): the settled amount, and a dividend after tax.
+    "amount_note": "금액은 주문 화면이 아니라 거래 내역에 찍힌 금액을 적습니다. 주문 때 환율은 "
+    "다음 영업일 정산 때 바뀔 수 있습니다.",
+    "dividend_note": "증권사가 세후 금액만 보여 주면, 받은 금액에 뗀 세금을 더해 금액에, 뗀 "
+    "세금은 수수료·세금에 적습니다. 세금을 모르면 받은 금액만 적고 세금은 비워도 합계는 "
+    "맞습니다.",
 })  # fmt: skip
 GUIDE_GLANCE = Heads[tuple[str, str, bool]]("GUIDE_GLANCE", (
     ("이 파일은", "증권 계좌에서 한 거래를 한 줄씩 적으면, 지금 얼마를 들고 있고 얼마를 "
@@ -777,7 +786,7 @@ GUIDE_SHEETS = Heads[tuple[str, str]](
 )
 GUIDE_STUCK_HEADS = Heads("GUIDE_STUCK_HEADS", ("이런 일이 생기면", "이렇게 합니다"))
 GUIDE_STUCK_ROWS = Heads[tuple[str, str]]("GUIDE_STUCK_ROWS", (
-    ("확인 칸에 빨간 글씨가 뜬다", "글씨가 빠진 것을 알려 줍니다. 예: 수량 필요, 금액 필요, "
+    ("확인: 빨간 글씨", "글씨가 빠진 것을 알려 줍니다. 예: 수량 필요, 금액 필요, "
      "보유수량 부족."),
     ("종목의 현재가가 0 이다", "먼저 거래소를 확인합니다 (KRX:, 코스닥은 KOSDAQ:). 구글 금융에 "
      "없는 종목이면 설정 시트 ② 종목 설정에 종목코드와 수동 현재가를 적습니다."),
@@ -787,16 +796,18 @@ GUIDE_STUCK_ROWS = Heads[tuple[str, str]]("GUIDE_STUCK_ROWS", (
      "비우면 이름과 통화로 짐작합니다."),
     ("현금이 음수로 나온다", "입금이나 환전 기록이 빠졌습니다. 주식만 볼 생각이면 입금과 환전을 "
      "아예 적지 않으면 됩니다."),
-    ("확인 칸에 보유보다 … 더 뺌 (더 팖) 이 뜬다", "가진 외화보다 더 빼거나 팔았습니다. 빠진 "
+    ("확인: 보유보다 … 더 뺌·팖", "가진 외화보다 더 빼거나 팔았습니다. 빠진 "
      "외화 사기나 입금이 있는지 확인합니다."),
-    ("확인 칸에 … 오늘 환율로 환전 이 뜬다", "가진 외화보다 더 산 만큼을 기준 통화에서 오늘 "
+    ("확인: … 오늘 환율로 환전", "가진 외화보다 더 산 만큼을 기준 통화에서 오늘 "
      "환율로 바꾼 것으로 칩니다 (통합증거금). 원가가 날마다 바뀌니, 실제로 환전했다면 그 외화 "
      "사기 줄을 넣습니다."),
-    # The hidden Order column (#47 piece 11a, owner 2026-12-05), as one line of the guide:
-    # no longer than the longest line already there.
-    ("확인 칸에 같은 날 사고팖 이 뜬다", "그날 산 것을 먼저 계산했습니다. 판 것이 먼저였다면 "
+    # The hidden Order column (#47 piece 11a, owner 2026-12-05).
+    ("확인: 같은 날 사고팖", "그날 산 것을 먼저 계산했습니다. 판 것이 먼저였다면 "
      "A~C 열 머리를 오른쪽 클릭 → 열 표시로 순서 열을 열고, 그날 줄에 실제 순서대로 "
      "1, 2, 3 … 을 적습니다."),
+    # The check column's short message, and what to do (#110, owner 2026-12-05).
+    ("확인: 통화 모름", "구글 금융이 이 종목의 통화를 모릅니다. 그 종목의 거래 한 줄의 통화 "
+     "칸에 적습니다 (예: USD). 그때까지 합계에서 뺍니다."),
     ("환율이 0 으로 나온다", "구글 금융이 그 통화의 환율을 주지 않고, 금액을 적은 그 통화의 "
      "외화 사기나 외화 팔기 줄도 없습니다. 실제로 환전한 줄을 넣으면 그 환율로 계산합니다."),
     ("예전 거래를 중간에 넣었다", "날짜대로 다시 계산합니다. 목표 비중 같은 종목 설정은 "
@@ -809,6 +820,10 @@ GUIDE_STUCK_ROWS = Heads[tuple[str, str]]("GUIDE_STUCK_ROWS", (
      "서울로 바꿉니다."),
     ("같은 종목이 두 줄로 나온다", "종목코드를 다르게 적은 것입니다 (AAPL 과 NASDAQ:AAPL). 한 "
      "종목은 늘 같은 모양으로 적습니다. 005930 과 KRX:005930 도 서로 다른 종목입니다."),
+    # The template is not released, so rows in the old form are moved by hand (#47).
+    ("예전 형식으로 적은 줄", "새 파일에 거래를 옮겨 적습니다. 매수·매도는 금액 칸에 수량에 "
+     "단가를 곱한 값을 적고 환율은 버립니다. 환전 줄은 외화 사기·팔기로 바꿔 종목에 외화, "
+     "수량에 외화 금액, 금액에 수량에 환율을 곱한 값을 적습니다."),
 ))  # fmt: skip
 GUIDE_HOW = Heads[tuple[str, str]]("GUIDE_HOW", (
     ("평균단가", "이동평균법이고 종목코드별로 계산합니다 (계좌를 나누지 않습니다). 매수 수수료는 "

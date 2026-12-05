@@ -175,7 +175,7 @@ INPUT: dict[str, str] = {
     "need_date": "Date needed",
     "bare_code_end": " is how to write it (KOSDAQ: for KOSDAQ codes)",
     "need_code": "Code needed",
-    "need_currency": "Currency unknown: type it on one row of this code (left out until then)",
+    "need_currency": "Currency unknown: type it",
     "fx_currency": "Type the currency bought or sold in Code, three letters (left out until then)",
     "fx_base": " is not a foreign currency: type the one bought or sold in Code",
     "fx_between": "Between two foreign currencies: not yet (#49; left out)",
@@ -207,12 +207,12 @@ INPUT: dict[str, str] = {
     "no_quote": "No price: type a manual price",
     "not_traded": "Code not in your trades",
     "twice": "Same code twice",
-    "settings": "③ Settings (only if you want)",
+    "settings": "③ Target assets, new money (optional)",
     "goal": "Target assets (¤)",
     "contribution": "New money (¤)",
     "settings_title": "Settings",
-    "settings_sub": "② Code settings and ③ Settings, only if you want. Trades go on the Input "
-    "sheet.",
+    "settings_sub": "② Code settings and ③ target assets and new money, only if you want. "
+    "Trades go on the Input sheet.",
 }
 INPUT_TRADE_HEADS: tuple[str, ...] = (
     "Date", "Order", "Account", "ID", "Type", "Code\n(exchange:\nthe currency)",
@@ -523,6 +523,11 @@ GUIDE: dict[str, str] = {
     "KOSDAQ: for KOSDAQ). Rename a code in Settings ②.",
     "field_note": "Pick a type: its cells get colour. Anything missing shows in red in the "
     "Check column.",
+    "amount_note": "Type amounts from the transaction history, not the order screen: the "
+    "rate of an order can change when it settles the next business day.",
+    "dividend_note": "If the broker shows only the amount after tax, type what you received "
+    "plus the tax withheld in Amount, and the tax in Fees and tax. If you do not know the "
+    "tax, type what you received and leave the tax empty: the totals are still right.",
 }
 GUIDE_GLANCE: tuple[tuple[str, str, bool], ...] = (
     ("This file", "Write each trade from your brokerage account on one row, and it works out "
@@ -609,9 +614,11 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "Buy currency or deposit."),
     ("Check: at the rate today","A buy spent more than held: the rest is bought with "
      "the base currency at the rate today. Add the Buy currency row if you exchanged."),
-    # One line on the guide, so 147 characters at most (the test of English labels).
     ("Check: Same-day buy & sell", "The day's buy was counted first. If the sale came first, "
      "unhide column B (right-click the A to C headings) and number that day's rows 1, 2, 3 …"),
+    ("Check: Currency unknown", "Google Finance does not know this code's currency. Type it "
+     "in the Currency cell of one row of the code (USD, say). Until then it is left out of "
+     "totals."),
     ("A rate shows 0", "Google has no rate for it, and no Buy or Sell currency row of it has "
      "an amount. Add the exchange you made: its rate is used."),
     ("I added an old trade", "It is recalculated by date. Code settings such as target weights "
@@ -624,6 +631,9 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "(GMT+09:00) Seoul."),
     ("One code shows on two rows", "It was written two ways (AAPL and NASDAQ:AAPL): always write "
      "a code the same way. 005930 and KRX:005930 are different codes too."),
+    ("Rows in the old format", "Copy the trades into a new file. Buy and Sell: quantity "
+     "times price in Amount, drop the rate. An exchange becomes Buy or Sell currency: the "
+     "currency in Code, its amount in Quantity, quantity times rate in Amount."),
 )  # fmt: skip
 GUIDE_HOW: tuple[tuple[str, str], ...] = (
     ("Average cost", "Moving average, per code (not per account). Buy fees are added to the "
