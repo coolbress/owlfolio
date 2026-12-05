@@ -17,6 +17,7 @@ from openpyxl import Workbook
 
 from owlfolio.money import GUESSES, guess
 from owlfolio.reference import calculate
+from owlfolio.sheet import layout
 from owlfolio.sheet.labels import INPUT, SHORT, Sheet, language, sheet_name
 from owlfolio.sheet.layout import Check, Found
 from owlfolio.trades import Kind, Trade
@@ -99,3 +100,23 @@ def test_the_rows_codes_and_alert_lines_ask_for_the_currency(
     built: Built, which: Sheet, at: str, table: Mapping[str, str], key: str
 ) -> None:
     assert built.word(table, key) in built.cell(which, at)
+
+
+@pytest.mark.parametrize("which", [Sheet.DASHBOARD, Sheet.HOLDINGS_VIEW])
+def test_the_alert_lines_count_and_name_the_codes_the_settings_sheet_marks(
+    built: Built, which: Sheet
+) -> None:
+    """The dashboard's and the holdings view's alert line count and name the codes that the
+    settings sheet's list of codes found marks as needing a currency, from that list
+    (K5:L204 since #121). Until this fix they read the input sheet's K:L, To account and
+    Note, so the line never named a code."""
+    at = {Sheet.DASHBOARD: "B2", Sheet.HOLDINGS_VIEW: "B6"}[which]
+    with language(built.lang):
+        on = f"'{sheet_name(Sheet.SETTINGS)}'!"
+        needs = f'"{INPUT["need_currency"]}"'
+    area = layout.TICKERS_FOUND
+    codes, checks = (f"{on}${c}${area.first_row}:${c}${area.last_row}"
+                     for c in (Found.CODE, Found.CHECK))  # fmt: skip
+    line = built.cell(which, at)
+    assert f"COUNTIF({checks},{needs})" in line
+    assert f"FILTER({codes},{checks}={needs})" in line

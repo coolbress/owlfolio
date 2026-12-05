@@ -332,3 +332,7 @@ its pull request.
   below -0.001 (`reference.DUST`), as on the trades sheet; `통화·환전` B6, the
   line on a currency below zero, asks the same, over all twelve currency rows
   (it read the six it lists).
+- #47, the unknown-currency alert reads the settings sheet: `대시보드` B2 and
+  `보유종목` B6 count and name the codes whose currency is unknown from the
+  codes found on `설정` (K5:L204). Since #119 they had read `입력` K5:L204,
+  the trade rows' To account and Note, so the alert could not fire.

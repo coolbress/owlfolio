@@ -141,6 +141,30 @@ def test_the_rows_a_filter_hides_hold_only_trades(lang: str, builds: Builds) -> 
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)
+def test_only_the_trade_calculation_and_the_app_read_the_input_sheet(
+    lang: str, builds: Builds
+) -> None:
+    """The input sheet holds only trades since ② and ③ left it (#119). Every other sheet
+    reads the trades through the trade calculation, so no formula, conditional format or
+    name outside the input sheet names it but that sheet's and `owl_trades`. The alert on
+    codes whose currency is unknown read the codes found at their old place, the input
+    sheet's K:L, which are To account and Note now."""
+    wb = builds.read(lang, sample=True)
+    name = input_sheet(builds, lang).title
+    with labels.language(lang):
+        trades = labels.sheet_name(Sheet.TRADES)
+    texts = [(ws.title, str(getattr(c.value, "text", c.value)))
+             for ws in wb.worksheets if ws.title != name for row in ws.iter_rows() for c in row
+             if c.data_type == "f"]  # fmt: skip
+    texts += [(ws.title, f) for ws in wb.worksheets if ws.title != name
+              for cf in ws.conditional_formatting for rule in cf.rules
+              for f in rule.formula]  # fmt: skip
+    texts += [(n, str(d.attr_text)) for n, d in wb.defined_names.items()]
+    assert len(texts) > 100
+    assert {at for at, text in texts if f"'{name}'!" in text} == {trades, "owl_trades"}
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
 def test_the_settings_sheet_keeps_its_styled_rows_through_an_import(
     lang: str, builds: Builds
 ) -> None:
