@@ -11,15 +11,18 @@ import unicodedata
 from pathlib import Path
 
 import pytest
+from openpyxl.utils import column_index_from_string
+from openpyxl.worksheet.worksheet import Worksheet
 
 from old_build import KINDS, built_digest, stored_digest
-from owlfolio.sheet import layout, style
+from owlfolio.sheet import labels, layout, style
 from owlfolio.sheet.context import Build, new_build
 from owlfolio.sheet.labels import INPUT, Sheet, language
 from owlfolio.sheet.layout import Check, Found, In, Set, Tx
 from owlfolio.sheet.sheets import inputs, settings
 from owlfolio.trades import Kind
 from shared_builds import Builds
+from test_language import WORD_MARGIN
 
 
 def _input_sheet(ctx: Build) -> None:
@@ -343,3 +346,48 @@ def test_the_check_names_a_value_in_an_unused_cell_within_its_column(lang: str) 
         assert kinds_in(branch) == ALL - NEEDED[col] - OPTIONAL[col]
         width = sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in word)
         assert width <= 36 if lang == "ko" else len(word) <= 31
+
+
+def shown(text: str) -> int:
+    """A text's width in characters, a Hangul syllable counted twice."""
+    return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)
+
+
+def guide_sheet(lang: str) -> tuple[Worksheet, dict[Kind, str]]:
+    """The input sheet of a `lang` build, and each type's line from the word table."""
+    with language(lang):
+        ctx = new_build()
+        inputs.build(ctx)
+        return ctx[Sheet.INPUT], {x: labels.guide_line(x) for x in Kind}
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_every_type_has_a_guide_line_that_fits_its_column(lang: str) -> None:
+    """#47's guide column: one line per type, from the word table the app's field help will
+    come from, each line whole in the column (`WORD_MARGIN` as for the headings; owner,
+    2026-12-05: widths 51 and 62)."""
+    ws, lines = guide_sheet(lang)
+    width = ws.column_dimensions[Check.GUIDE].width
+    assert width == {"ko": 51, "en": 62}[lang]
+    with language(lang):
+        table = {x: labels.field_help(x) for x in Kind}
+    assert all(table.values())
+    assert all(" · ".join(f"{name}: {words}" for name, words in table[x]) == lines[x]
+               for x in Kind)  # fmt: skip
+    assert [x for x, line in lines.items() if shown(line) + WORD_MARGIN > width] == []
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_the_guide_column_shows_the_line_of_the_rows_type_in_grey(lang: str) -> None:
+    """Beside the check (R, the spacer and the import anchor one column right): empty until
+    a type is chosen, then that type's line; a word not on the list shows nothing."""
+    ws, lines = guide_sheet(lang)
+    with language(lang):
+        heading = labels.INPUT_TRADE_HEADS[-1]
+    formula = str(ws[f"{Check.GUIDE}{inputs.FIRST - 1}"].value)
+    assert formula.startswith(f'=VSTACK("{heading}",ARRAYFORMULA(')
+    for x, line in lines.items():
+        assert f'"{x.value}","{line}"' in formula or f'kc="{x.value}","{line}"' in formula
+    assert ws[f"{Check.GUIDE}{inputs.FIRST}"].font.color.rgb[-6:] == style.MUTED
+    assert inputs.ANCHOR == "S"
+    assert column_index_from_string(Check.GUIDE) == column_index_from_string(Check.MESSAGE) + 1

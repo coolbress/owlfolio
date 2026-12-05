@@ -1,9 +1,10 @@
 """The input sheet ("입력"): where a person writes the trades.
 
-① trades (A:L, B and D hidden) with an automatic check beside each row (M:Q), and
+① trades (A:L, B and D hidden) with an automatic check beside each row (M:Q) and a
+line on what its type takes (R), and
 nothing else, so that a filter by value hides only trades; ② and ③ are on the
 settings sheet (#47). Picking a row's type colours the cells it needs or may take, and a
-value in a cell it does not use turns red (`ROLES`). The automatic columns (M:Q) fill
+value in a cell it does not use turns red (`ROLES`). The automatic columns (M:R) fill
 from their heading cell, so a sort of the data rows leaves their formulas in place.
 """
 
@@ -27,6 +28,7 @@ from ..labels import (
     Sheet,
     currencies,
     english,
+    guide_line,
     kind_name,
 )  # fmt: skip
 from ..layout import Check, Hold, In, Tx
@@ -37,24 +39,26 @@ FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 #: The trade headings that wrap are wider by the filter button, which takes about three
 #: characters of the cell (seen in Google Sheets, #47): F, G, H, J and K. J's one word,
 #: 수수료·세금, broke at 13 beside the button.
-WIDTHS = (13, 8, 10, 12, 15, 19, 11, 13, 17, 16, 14, 18, 18, 12, 13, 12, 36, 2)
+#: R, the guide column, holds its longest line with the headings' margin (owner, 2026-12-05).
+WIDTHS = (13, 8, 10, 12, 15, 19, 11, 13, 17, 16, 14, 18, 18, 12, 13, 12, 36, 51, 2)
 #: Wider columns in English, so that a heading's words and a drop-down's choice
 #: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47), each trade
 #: heading with the filter button beside it (#47: C, G, H and K); the heading row is
 #: taller for its four lines.
 WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 20, In.CUR: 14, In.QTY: 16, In.AMOUNT: 23,
-             In.TO_ACCOUNT: 16, Check.UNIT: 13}  # fmt: skip
+             In.TO_ACCOUNT: 16, Check.UNIT: 13, Check.GUIDE: 62}  # fmt: skip
 HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros, and so is an account name.
 FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.AMOUNT: F_PRICE,
            In.FEE: F_LOCAL, In.TO_ACCOUNT: "@"}  # fmt: skip
 CHECK_FORMATS = ((Check.NAME, None), (Check.UNIT, F_PRICE), (Check.NET_KRW, F_KRW),
-                 (Check.REALIZED_KRW, '+#,##0;-#,##0;"-"'), (Check.MESSAGE, None))  # fmt: skip
+                 (Check.REALIZED_KRW, '+#,##0;-#,##0;"-"'), (Check.MESSAGE, None),
+                 (Check.GUIDE, None))  # fmt: skip
 
 
-#: The spacer column right of the check, the last in use. Its last-trade-row cell holds
+#: The spacer column right of the guide, the last in use. Its last-trade-row cell holds
 #: one value drawn in the ground's own colour, so an import keeps every styled row above it.
-ANCHOR = "R"
+ANCHOR = "S"
 
 
 def k(kind: Kind) -> str:
@@ -213,6 +217,14 @@ def _check_message() -> str:
     )
 
 
+def _guide_line() -> str:
+    """What the row's type takes in each coloured cell, one line from the word table
+    (`labels.guide_line`, #47); empty until a type is chosen or for a word not on the list."""
+    kind = box(In.KIND)
+    lines = "".join(f'IF(kc="{k(x)}","{text(guide_line(x))}",' for x in Kind)
+    return arr(f'LET(kc,{layout.kind_code(kind)},IF({kind}="",,{lines}""{")" * len(Kind)}))')
+
+
 def _trades(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, "A3", INPUT["trades"], INPUT_FG)
     style.note(ws, f"{Check.NAME}3", INPUT["check"])
@@ -246,7 +258,8 @@ def _trade_cells(ws: Worksheet) -> None:
                 c.alignment = Alignment(horizontal="center")
         for col, fmt in CHECK_FORMATS:
             message = col == Check.MESSAGE
-            put(ws, f"{col}{r}", None, fmt, color=ALERT if message else None, bold=message)
+            color = ALERT if message else style.MUTED if col == Check.GUIDE else None
+            put(ws, f"{col}{r}", None, fmt, color=color, bold=message)
     # Each reads the calculation sheet only: its code and type are blank for a row that
     # is not a trade yet, so no array of this sheet's height meets one of that sheet's.
     for col, when, source in ((Check.NAME, Tx.CODE, Tx.NAME), (Check.NET_KRW, Tx.KIND, Tx.NET_KRW),
@@ -260,6 +273,7 @@ def _trade_cells(ws: Worksheet) -> None:
     trade = f'(({kind}="{k(Kind.BUY)}")+({kind}="{k(Kind.SELL)}"))'
     headed(ws, Check.UNIT, arr(f'IF({kind}="",,IF({trade}>0,IFERROR({gross}/{qty},""),""))'))
     headed(ws, Check.MESSAGE, _check_message())
+    headed(ws, Check.GUIDE, _guide_line())
     # A row valued at today's rate is noted, not warned of (#47): grey, not red. It stays
     # bold: openpyxl writes no "not bold" into a conditional format.
     msg, end = f"{Check.MESSAGE}{FIRST}", INPUT["converted_end"]
