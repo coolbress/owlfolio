@@ -3,7 +3,8 @@
 The Korean words; `labels_en` holds the English ones with the same keys, and a
 build reads the language it was asked for (`language`). The sheet modules look
 words up here instead of writing them inline, so a language changes these
-tables, not the sheets.
+tables, not the sheets. The guide sheet's longer Korean words are in `labels_guide`
+(#135), the English ones in `labels_guide_en`; they are read from here all the same.
 
 `BASE_MARK` in a word stands for the base currency's name (#38): 원, 달러, 엔 or 유로
 in Korean, with 으로/로 and 을/를 after it chosen by its last sound, and the code in
@@ -21,6 +22,7 @@ from typing import overload
 from ..money import base
 from ..trades import Kind
 from . import labels_en as en
+from . import labels_guide as guide
 
 BASE_MARK = "¤"
 #: Each base's Korean name; in English a base is named by its code.
@@ -826,90 +828,10 @@ GUIDE_FIELD_ROWS = Heads[tuple[tuple[Kind, ...], tuple[str, ...]]]("GUIDE_FIELD_
      ("판 외화", "¤ (비워도 됨)", "판 외화 금액", "받은 돈 (¤)", "환전 수수료 (¤)", "비움")),
     ((Kind.SPLIT,), ("적음", "비움", "늘어난 주식 수", "비움", "비움", "비움")),
 ))  # fmt: skip
-GUIDE_SHEETS = Heads[tuple[str, str]](
-    "GUIDE_SHEETS",
-    (
-        ("대시보드", "지금 내 자산은 얼마이고, 넣은 돈보다 얼마나 불었나? 오늘은 어땠나?"),
-        ("입력", "(적는 곳) ① 거래."),
-        (
-            "설정",
-            "(적는 곳) ② 종목 설정 (목표 비중, 수동 현재가, 종목명, 자산군), ③ 목표 자산과 "
-            "넣을 금액.",
-        ),
-        ("보유종목", "무엇을 얼마나 들고 있고, 종목마다 얼마나 벌고 있나?"),
-        ("통화·환전", "¤화 자산과 외화 자산은 각각 얼마인가? 환전은 잘했나?"),
-        ("배당", "배당을 한 해에 얼마 받고, 어느 종목이 몇 월에 주나?"),
-        ("리밸런싱", "목표 비중에 맞추려면 무엇을 얼마나 사고팔아야 하나?"),
-        ("성과", "번 돈은 어디서 왔고, 시장보다 잘했나? 해마다 어땠나?"),
-    ),
-)
-GUIDE_STUCK_HEADS = Heads("GUIDE_STUCK_HEADS", ("이런 일이 생기면", "이렇게 합니다"))
-GUIDE_STUCK_ROWS = Heads[tuple[str, str]]("GUIDE_STUCK_ROWS", (
-    ("확인: 빨간 글씨", "글씨가 빠진 것을 알려 줍니다. 예: 수량 필요, 금액 필요, "
-     "보유수량 부족."),
-    # The markets Google gives no quote for, named (#136, owner 2026-12-05).
-    ("종목의 현재가가 0 이다", "먼저 거래소를 확인합니다 (KRX:, 코스닥은 KOSDAQ:). 도쿄(TYO:), "
-     "상하이(SHA:), 싱가포르(SGX:) 종목은 구글 시세가 오지 않습니다. 이런 종목이나 구글 금융에 "
-     "없는 종목은 설정 시트 ② 종목 설정에 종목코드와 수동 현재가를 적습니다."),
-    ("종목명이 영어로 나온다", "설정 시트 ② 종목 설정에 종목코드를 적고 종목명 칸에 한글 이름을 "
-     "적습니다."),
-    ("자산군이 틀리게 나온다", "설정 시트 ② 종목 설정에 종목코드를 적고 자산군을 고릅니다. "
-     "비우면 이름과 통화로 짐작합니다."),
-    ("현금이 음수로 나온다", "입금이나 환전 기록이 빠졌습니다. 주식만 볼 생각이면 입금과 환전을 "
-     "아예 적지 않으면 됩니다."),
-    ("확인: 보유보다 … 더 뺌·팖", "가진 외화보다 더 빼거나 팔았습니다. 빠진 "
-     "외화 사기나 입금이 있는지 확인합니다."),
-    ("확인: … 오늘 환율로 환전", "가진 외화보다 더 산 만큼을 기준 통화에서 오늘 "
-     "환율로 바꾼 것으로 칩니다 (통합증거금). 원가가 날마다 바뀌니, 실제로 환전했다면 그 외화 "
-     "사기 줄을 넣습니다."),
-    # The hidden Order column (#47 piece 11a, owner 2026-12-05).
-    ("확인: 같은 날 사고팖", "그날 산 것을 먼저 계산했습니다. 판 것이 먼저였다면 "
-     "A~C 열 머리를 오른쪽 클릭 → 열 표시로 순서 열을 열고, 그날 줄에 실제 순서대로 "
-     "1, 2, 3 … 을 적습니다."),
-    # The check column's short message, and what to do (#110, owner 2026-12-05).
-    ("확인: 통화 모름", "구글 금융이 이 종목의 통화를 모릅니다. 그 종목의 거래 한 줄의 통화 "
-     "칸에 적습니다 (예: USD). 그때까지 합계에서 뺍니다."),
-    # The exchange rows' short messages, and what to do (#110, owner 2026-12-05).
-    ("확인: 외화 코드, … 외화 아님", "외화 사기·팔기 줄의 종목 칸에는 산 외화나 판 외화를 세 "
-     "글자로 적습니다. 기준 통화는 외화가 아니니 적지 않습니다. 그때까지 합계에서 뺍니다."),
-    ("확인: 외화끼리 환전", "두 외화를 서로 바꾼 줄은 아직 계산하지 못해 합계에서 뺍니다 "
-     "(#49)."),
-    ("환율이 0 으로 나온다", "구글 금융이 그 통화의 환율을 주지 않고, 금액을 적은 그 통화의 "
-     "외화 사기나 외화 팔기 줄도 없습니다. 실제로 환전한 줄을 넣으면 그 환율로 계산합니다."),
-    ("예전 거래를 중간에 넣었다", "날짜대로 다시 계산합니다. 목표 비중 같은 종목 설정은 "
-     "종목코드에 붙어 있어 그대로입니다."),
-    ("거래를 날짜순으로 보고 싶다", "입력 시트 날짜 제목의 단추에서 정렬을 고릅니다. 줄이 통째로 "
-     "움직입니다. 값으로 걸러도 거래 줄만 숨습니다."),
-    ("숫자가 한참 안 바뀐다", "주가와 환율은 최대 20분쯤 늦습니다. 구글 금융이 잠시 값을 못 줄 "
-     "때도 있습니다."),
-    ("오늘 날짜가 하루 어긋난다", "시간대가 사는 곳과 다릅니다. 파일 > 설정 > 시간대를 사는 "
-     "곳의 시간대로 바꿉니다 (한국이면 서울)."),
-    ("같은 종목이 두 줄로 나온다", "종목코드를 다르게 적은 것입니다 (AAPL 과 NASDAQ:AAPL). 한 "
-     "종목은 늘 같은 모양으로 적습니다. 005930 과 KRX:005930 도 서로 다른 종목입니다."),
-    # The template is not released, so rows in the old form are moved by hand (#47).
-    ("예전 형식으로 적은 줄", "새 파일에 거래를 옮겨 적습니다. 매수·매도는 금액 칸에 수량에 "
-     "단가를 곱한 값을 적고 환율은 버립니다. 환전 줄은 외화 사기·팔기로 바꿔 종목에 외화, "
-     "수량에 외화 금액, 금액에 수량에 환율을 곱한 값을 적습니다."),
-))  # fmt: skip
-GUIDE_HOW = Heads[tuple[str, str]]("GUIDE_HOW", (
-    ("평균단가", "이동평균법이고 종목코드별로 계산합니다 (계좌를 나누지 않습니다). 매수 수수료는 "
-     "원가에 더합니다."),
-    ("실현손익", "판 금액에서 수수료·세금과 평균 원가를 뺀 값입니다."),
-    ("¤화와 외화","평균단가와 현재가는 그 종목의 통화로, 평가금액과 손익은 ¤화로 (환율 변동 "
-     "포함) 보여 줍니다."),
-    ("외화의 ¤화 값", "외화 거래는 그때 들고 있던 외화의 평균 원가로 계산합니다. 그 외화가 "
-     "없을 때만 오늘 환율을 쓰고, 확인 칸에 회색으로 적습니다."),
-    ("환차익", "외화를 ¤화로 되팔 때만 평균 원가와 견주어 잡습니다. 외화로 주식을 사면 원가가 "
-     "그대로 옮겨 갑니다. 남은 외화 현금은 오늘 환율로 평가합니다."),
-    ("현금", "입금이나 환전이 한 줄이라도 있으면 현금까지 계산하고, 없으면 주식만 봅니다."),
-    ("색", "오르면 초록, 내리면 빨강입니다. 파란 글씨 칸은 입력 시트와 설정 시트에만 있습니다."),
-    ("한도", "거래 줄 수는 한도가 없습니다 (입력 시트는 2,000줄까지 꾸며 두었고, 아래에 줄을 더 "
-     "붙이면 됩니다). 시세는 종목 200개까지, 자산 기록은 500줄까지입니다."),
-    ("숨긴 시트", "거래 계산, 보유 계산, 통화 계산, 환율과 목록은 계산용입니다. 보기 > 숨겨진 시트 "
-     "표시에서 열 수 있습니다."),
-    ("시간대", "파일을 가져온 직후에는 시간대가 사는 곳과 다를 수 있습니다. 파일 > 설정 > "
-     "시간대를 사는 곳의 시간대로 바꿉니다 (한국이면 서울. 자동 기록을 켜면 알아서 바뀝니다)."),
-))  # fmt: skip
+GUIDE_SHEETS = Heads("GUIDE_SHEETS", guide.GUIDE_SHEETS)
+GUIDE_STUCK_HEADS = Heads("GUIDE_STUCK_HEADS", guide.GUIDE_STUCK_HEADS)
+GUIDE_STUCK_ROWS = Heads("GUIDE_STUCK_ROWS", guide.GUIDE_STUCK_ROWS)
+GUIDE_HOW = Heads("GUIDE_HOW", guide.GUIDE_HOW)
 
 
 #: The rebalance sheet's own words.
