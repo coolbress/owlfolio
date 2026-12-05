@@ -278,7 +278,7 @@ DASHBOARD: dict[str, str] = {
     "targets_end": ").  → Rebalance sheet",
     "cash": "Cash",
     "cash_untracked": "No deposits or exchanges typed, so only stocks are counted.",
-    "cash_negative": "Cash is below zero. Check for a missing deposit or exchange row.",
+    "cash_negative": " cash is below zero. Check for a missing deposit or exchange row.",
     "cash_is": "Cash is ",
     "cash_share": " ¤, ",
     "fx": "FX",
