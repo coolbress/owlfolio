@@ -33,7 +33,7 @@ from ..labels import (
     sheet_name,
 )  # fmt: skip
 from ..layout import Found, Hold, Set
-from ..refs import arr, normal_code, sheet
+from ..refs import arr, normal_code, sheet, text
 from ..style import ALERT, F_KRW, F_PRICE, INPUT_FG, put
 from .inputs import HEAD_HEIGHT_EN, dropdown, headed, written
 
@@ -46,11 +46,12 @@ SETTING_INPUTS = (Set.CODE, Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)
 SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
 #: The widths these columns had beside the trades (S:AD), from column A, with ③ moved
 #: before the codes found; wider in English so that a drop-down's choice (`Domestic
-#: stocks`) with its arrow shows whole (#36). ③'s English labels are 20 wide: the font is
-#: monospaced, and `Target assets (USD)` is the longest; so ③'s values end inside a
-#: window about 1,090 pixels wide (owner, 2026-12-05).
+#: stocks`) with its arrow shows whole (#36). ③'s English labels are 22 wide: the font is
+#: monospaced, `Target assets (USD)` is the longest, and at 20 it lost its last two
+#: characters (the headings' margin of 3 is needed); ③'s values still end inside a window
+#: about 1,090 pixels wide (owner, 2026-12-05).
 WIDTHS = (16, 18, 11, 10, 13, 18, 2, 26, 14, 2, 16, 26)
-WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13, layout.SETTINGS_LABEL_COL: 20}
+WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13, layout.SETTINGS_LABEL_COL: 22}
 ANCHOR = "G"  # the spacer between the ticker settings and ③
 
 
@@ -76,12 +77,27 @@ def _tickers(ws: Worksheet, ctx: Build) -> None:
     classes = f"{Set.CLASS}{FIRST}:{Set.CLASS}{TICKER_LAST}"
     dropdown(ws, classes, written(map(class_name, AssetClass)), strict=False)
     headed(ws, Set.CHECK, _setting_check())
+    _no_quote(ws)
     if ctx.sample:
         for i, setting in enumerate(ctx.example.settings):
             for col, value in zip(SETTING_INPUTS, setting, strict=True):
                 if value is not None:
                     ws[f"{col}{FIRST + i}"].value = value
     _found(ws)
+
+
+def _no_quote(ws: Worksheet) -> None:
+    """A manual price to type is amber, as a needed trade cell is (#47, owner 2026-12-05):
+    while it is empty and its code's price on the holdings calculation is 0, which with no
+    manual price means no quote and no saved price. A code not held shows no colour."""
+    code, manual = f"${Set.CODE}{FIRST}", f"${Set.MANUAL}{FIRST}"
+    held, price = (f'INDIRECT("{text(layout.column_area(layout.HOLDING_READ, c))}")'
+                   for c in (Hold.CODE, Hold.PRICE))  # fmt: skip
+    found = f"IFERROR(INDEX({price},MATCH({normal_code(code)},{held},0)),1)"
+    ws.conditional_formatting.add(
+        f"{Set.MANUAL}{FIRST}:{Set.MANUAL}{TICKER_LAST}",
+        style.when(f'AND({code}<>"",{manual}="",{found}=0)', fill=style.fill(style.NEED_BG)),
+    )
 
 
 def _setting_check() -> str:
