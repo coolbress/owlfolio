@@ -85,13 +85,13 @@ def test_the_price_per_unit_is_a_buys_or_sales_gross_over_its_quantity() -> None
 
 def test_an_exchange_row_says_what_its_code_and_currency_must_be() -> None:
     """#47: an exchange's code is the currency bought or sold, never the base, and its
-    money is the base; one between two foreign currencies is named as #49's."""
+    money is the base; one between two foreign currencies has its own message, and the
+    guide's row for it names #49 (#110: the message is short for the column)."""
     ctx = new_build()
     inputs.build(ctx)
     formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
     for key in ("fx_currency", "fx_base", "fx_between"):
         assert INPUT[key] in formula
-    assert "#49" in INPUT["fx_between"]
 
 
 def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -> None:
@@ -202,7 +202,7 @@ def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
     assert (
         f'"{INPUT["no_to"]}",IF((1-((kc="fx_buy")+(kc="fx_sell")>0))*'
         f'REGEXMATCH({code}&"","^[0-9]{{6}}$")>0,'
-        f'"KRX:"&{code}&" 처럼 적기 (코스닥은 KOSDAQ:)",'
+        f'"KRX:"&{code}&" 처럼 (코스닥 KOSDAQ:)",'  # short for the column (#110)
         'IF(((kc="buy")'  # the row's type as its code (#36)
     ) in formula
 

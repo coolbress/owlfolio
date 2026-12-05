@@ -368,3 +368,11 @@ its pull request.
   `통화 모름: 통화 칸에 적기` replaces the longer message (#110), on `입력` and
   `설정` and in the alert counts of `대시보드` and `보유종목`. `설정`'s ③ is
   `③ 목표 자산과 넣을 금액 (원할 때만)`.
+- #47, the guide in the build's base (piece 12b): start step 3 and the example
+  table come from the base (`GUIDE_FX_STEP`, `GUIDE_EXAMPLES`); the won's build
+  keeps its rows. The check column's exchange messages and the six-digit code's
+  are shortened to fit Q (#110): `외화 코드: 종목 칸에 적기`, `는 외화 아님: 산·판
+  외화 적기` after the base's code, `외화끼리 환전: 아직 안 됨`, `KRX:005930 처럼
+  (코스닥 KOSDAQ:)`. Two rows of 막힐 때 say what they left out (확인: 외화 코드, …
+  외화 아님; 확인: 외화끼리 환전, with #49), so the guide ends at 79 and
+  `old_guide_prefix.json` covers the rows above 80. `입력` Q4 and `사용법` change.
