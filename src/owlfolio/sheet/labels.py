@@ -324,14 +324,16 @@ INPUT = Words("INPUT", {
     "나옵니다.",
     "currency_warning": "목록에 없는 통화입니다. 다른 통화도 적을 수 있습니다.",
     "need_date": "날짜 필요",
-    "bare_code_end": " 처럼 적기 (코스닥은 KOSDAQ:)",  # after "KRX:" and the six digits typed
+    # Around "KRX:" and the six digits typed.
+    "bare_code_start": "",
+    "bare_code_end": " 처럼 (코스닥 KOSDAQ:)",
     "need_code": "종목코드 필요",
-    # What to do, and that the code is left out of the totals until then, is a row of the
-    # guide's "막힐 때" table (#110, owner 2026-12-05).
+    # What to do, and that the row is left out of the totals until then, is a row of the
+    # guide's "막힐 때" table (#110, owner 2026-12-05), here and for the exchange rows.
     "need_currency": "통화 모름: 통화 칸에 적기",
-    "fx_currency": "산·판 외화를 종목 칸에 세 글자로 (그때까지 합계에서 뺌)",
-    "fx_base": "는 외화가 아닙니다: 산·판 외화를 종목 칸에",  # after the base's code
-    "fx_between": "외화끼리 바꾸기는 아직 안 됨 (#49, 합계에서 뺌)",
+    "fx_currency": "외화 코드: 종목 칸에 적기",
+    "fx_base": "는 외화 아님: 산·판 외화 적기",  # after the base's code
+    "fx_between": "외화끼리 환전: 아직 안 됨",
     "guessed": "통화 추정: ",
     "need_qty": "수량 필요",
     # A value in a cell the row's type does not use (#47), one per column.
@@ -726,8 +728,7 @@ GUIDE_START = Heads[tuple[str, str, bool]]("GUIDE_START", (
      False),
     ("2", "산 주식을 한 줄씩 적습니다. 구분은 매수, 종목코드, 수량, 금액(수수료 전 합계). "
      "순서는 상관없습니다. 예전 거래를 맨 아래에 적어도 날짜대로 계산합니다.", False),
-    ("3", "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
-     "금액 칸에 낸 원화를 적습니다.", False),
+    ("3", "", False),  # the base's own line, `GUIDE_FX_STEP` (`guide_start`)
     ("4", "대시보드 시트를 엽니다. 숫자가 나오면 끝입니다. 주가와 환율은 구글 금융 값이라 최대 "
      "20분쯤 늦습니다.", False),
     ("", "처음 한 번: 파일 > 설정 > 시간대를 (GMT+09:00) 서울로 바꿉니다. 안 바꾸면 오늘 날짜가 "
@@ -738,17 +739,69 @@ GUIDE_START = Heads[tuple[str, str, bool]]("GUIDE_START", (
 GUIDE_EXAMPLE_HEADS = Heads("GUIDE_EXAMPLE_HEADS", (
     "무엇을 했나", "날짜", "계좌", "구분", "종목·외화", "통화", "수량", "금액", "수수료·세금",
 ))  # fmt: skip
-GUIDE_EXAMPLE_ROWS = Heads[tuple[str, ...]]("GUIDE_EXAMPLE_ROWS", (
-    ("계좌에 1,000만 원 입금", "2026-01-05", "일반", "입금", "", "", "", "10,000,000", ""),
-    ("삼성전자 10주를 71,000원에 삼", "2026-01-06", "일반", "매수", "KRX:005930", "", "10",
-     "710,000", "150"),
-    ("1,000달러를 1,450원에 환전", "2026-01-07", "일반", "외화 사기", "USD", "KRW",
-     "1,000", "1,450,000", ""),
-    ("애플 3주를 228.5달러에 삼", "2026-01-08", "일반", "매수", "AAPL", "", "3", "685.5", "0.1"),
-    ("애플 배당 0.78달러, 세금 0.12", "2026-04-15", "일반", "배당", "AAPL", "", "", "0.78",
-     "0.12"),
-    ("삼성전자 5주를 80,000원에 팖", "2026-05-20", "일반", "매도", "KRX:005930", "", "5",
-     "400,000", "920"),
+#: The start step's exchange line and the example rows follow the base (#47 piece 12b,
+#: owner 2026-12-05): each base explains with its own money and a foreign one, the dollar,
+#: or the yen in a dollar build, so that only the won's build names the won.
+GUIDE_FX_STEP = Words("GUIDE_FX_STEP", {
+    "KRW": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
+    "금액 칸에 낸 원화를 적습니다.",
+    "USD": "엔으로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 JPY, 수량 칸에 엔 금액, "
+    "금액 칸에 낸 달러를 적습니다.",
+    "JPY": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
+    "금액 칸에 낸 엔을 적습니다.",
+    "EUR": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
+    "금액 칸에 낸 유로를 적습니다.",
+})  # fmt: skip
+#: The example's days and account, the same in every base. Lower case: `language` reads
+#: every upper-case name as a table both languages hold.
+_day, _acct = ("2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-04-15",
+               "2026-05-20"), "일반"  # fmt: skip
+_apple = (
+    ("애플 3주를 228.5달러에 삼", _day[3], _acct, "매수", "AAPL", "", "3", "685.5", "0.1"),
+    ("애플 배당 0.78달러, 세금 0.12", _day[4], _acct, "배당", "AAPL", "", "", "0.78", "0.12"),
+)  # fmt: skip
+#: Per base, the example's rows: (base, rows). A SAP buy names its currency, which Google
+#: cannot be relied on to give for `ETR:` (`money.GUESSES`).
+GUIDE_EXAMPLES = Heads[tuple[str, tuple[tuple[str, ...], ...]]]("GUIDE_EXAMPLES", (
+    ("KRW", (
+        ("계좌에 1,000만 원 입금", _day[0], _acct, "입금", "", "", "", "10,000,000", ""),
+        ("삼성전자 10주를 71,000원에 삼", _day[1], _acct, "매수", "KRX:005930", "", "10", "710,000",
+         "150"),
+        ("1,000달러를 1,450원에 환전", _day[2], _acct, "외화 사기", "USD", "KRW", "1,000",
+         "1,450,000", ""),
+        *_apple,
+        ("삼성전자 5주를 80,000원에 팖", _day[5], _acct, "매도", "KRX:005930", "", "5", "400,000",
+         "920"),
+    )),
+    ("USD", (
+        ("계좌에 1만 달러 입금", _day[0], _acct, "입금", "", "", "", "10,000", ""),
+        ("애플 10주를 228.5달러에 삼", _day[1], _acct, "매수", "AAPL", "", "10", "2,285", "1"),
+        ("2,000달러를 30만 엔으로 환전", _day[2], _acct, "외화 사기", "JPY", "USD", "300,000",
+         "2,000", ""),
+        ("도요타 100주를 2,800엔에 삼", _day[3], _acct, "매수", "TYO:7203", "", "100", "280,000",
+         "100"),
+        ("도요타 배당 4,500엔, 세금 689", _day[4], _acct, "배당", "TYO:7203", "", "", "4,500",
+         "689"),
+        ("애플 5주를 250달러에 팖", _day[5], _acct, "매도", "AAPL", "", "5", "1,250", "1"),
+    )),
+    ("JPY", (
+        ("계좌에 100만 엔 입금", _day[0], _acct, "입금", "", "", "", "1,000,000", ""),
+        ("도요타 200주를 2,800엔에 삼", _day[1], _acct, "매수", "TYO:7203", "", "200", "560,000",
+         "500"),
+        ("1,000달러를 150엔에 환전", _day[2], _acct, "외화 사기", "USD", "JPY", "1,000", "150,000",
+         ""),
+        *_apple,
+        ("도요타 100주를 3,000엔에 팖", _day[5], _acct, "매도", "TYO:7203", "", "100", "300,000",
+         "500"),
+    )),
+    ("EUR", (
+        ("계좌에 1만 유로 입금", _day[0], _acct, "입금", "", "", "", "10,000", ""),
+        ("SAP 10주를 220유로에 삼", _day[1], _acct, "매수", "ETR:SAP", "EUR", "10", "2,200", "5"),
+        ("1,000달러를 0.87유로에 환전", _day[2], _acct, "외화 사기", "USD", "EUR", "1,000", "870",
+         ""),
+        *_apple,
+        ("SAP 5주를 240유로에 팖", _day[5], _acct, "매도", "ETR:SAP", "", "5", "1,200", "5"),
+    )),
 ))  # fmt: skip
 GUIDE_FIELD_HEADS = Heads("GUIDE_FIELD_HEADS", (
     "구분", "종목·외화", "통화", "수량", "금액", "수수료·세금", "받는 계좌",
@@ -808,6 +861,11 @@ GUIDE_STUCK_ROWS = Heads[tuple[str, str]]("GUIDE_STUCK_ROWS", (
     # The check column's short message, and what to do (#110, owner 2026-12-05).
     ("확인: 통화 모름", "구글 금융이 이 종목의 통화를 모릅니다. 그 종목의 거래 한 줄의 통화 "
      "칸에 적습니다 (예: USD). 그때까지 합계에서 뺍니다."),
+    # The exchange rows' short messages, and what to do (#110, owner 2026-12-05).
+    ("확인: 외화 코드, … 외화 아님", "외화 사기·팔기 줄의 종목 칸에는 산 외화나 판 외화를 세 "
+     "글자로 적습니다. 기준 통화는 외화가 아니니 적지 않습니다. 그때까지 합계에서 뺍니다."),
+    ("확인: 외화끼리 환전", "두 외화를 서로 바꾼 줄은 아직 계산하지 못해 합계에서 뺍니다 "
+     "(#49)."),
     ("환율이 0 으로 나온다", "구글 금융이 그 통화의 환율을 주지 않고, 금액을 적은 그 통화의 "
      "외화 사기나 외화 팔기 줄도 없습니다. 실제로 환전한 줄을 넣으면 그 환율로 계산합니다."),
     ("예전 거래를 중간에 넣었다", "날짜대로 다시 계산합니다. 목표 비중 같은 종목 설정은 "
@@ -924,6 +982,17 @@ def sheet_name(sheet: Sheet) -> str:
 
 def kind_name(kind: Kind) -> str:
     return en.KIND_NAMES[kind] if english() else KIND_NAMES[kind]
+
+
+def guide_start() -> tuple[tuple[str, str, bool], ...]:
+    """The guide's start steps, the exchange step in the base being built."""
+    return tuple((n, GUIDE_FX_STEP[base()] if n == "3" else text, muted)
+                 for n, text, muted in GUIDE_START)  # fmt: skip
+
+
+def guide_examples() -> tuple[tuple[str, ...], ...]:
+    """The guide's example rows for the base being built."""
+    return dict(GUIDE_EXAMPLES)[base()]
 
 
 def field_help(kind: Kind) -> tuple[tuple[str, str], ...]:

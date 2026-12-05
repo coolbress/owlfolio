@@ -353,7 +353,7 @@ def test_the_guide_names_each_sheet_and_type_as_the_workbook_does(lang: str) -> 
     with labels.language(lang):
         sheets = [name for name, _ in labels.GUIDE_SHEETS]
         visible = [labels.sheet_name(s) for s in list(Sheet)[: list(Sheet).index(Sheet.GUIDE)]]
-        types = {row[3] for row in labels.GUIDE_EXAMPLE_ROWS}
+        types = {row[3] for _, rows in labels.GUIDE_EXAMPLES for row in rows}
         kinds = {labels.kind_name(k) for k in Kind}
         # The headings a person sees: the hidden order and ID columns are not taught.
         hidden = {ord(c) - ord("A") for c in In.HIDDEN}

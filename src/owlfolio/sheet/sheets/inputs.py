@@ -210,7 +210,7 @@ def _check_message() -> str:
         f'IF({bad_order}>0,"{t["bad_order"]}",'
         f"{not_here}"
         f'IF((1-{fx})*REGEXMATCH({typed}&"","^[0-9]{{6}}$")>0,'
-        f'"KRX:"&{typed}&"{t["bare_code_end"]}",'
+        f'"{t["bare_code_start"]}KRX:"&{typed}&"{t["bare_code_end"]}",'
         f'IF({need_code}*({code}="")>0,"{t["need_code"]}",'
         f'IF({unknown}>0,"{t["need_currency"]}",'
         f'IF({fx}*{not_currency}>0,"{t["fx_currency"]}",'

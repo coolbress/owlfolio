@@ -13,13 +13,15 @@ took the US defaults, when #47 added a row on money beyond what is held, and
 when #47 took the trade history's line out and added a row on sorting the
 input sheet by date, which kept the cut, when #47 added the settings
 sheet's line, and when #47 fitted the guide to a narrow window and added four
-lines, which moved the cut down by four (docs/builder/port.md lists such
-changes).
+lines, which moved the cut down by four, and when #47 added two stuck rows
+for the shortened exchange messages, which moved it down by two
+(docs/builder/port.md lists such changes).
 """
 
 from __future__ import annotations
 
 import json
+import re
 import unicodedata
 from pathlib import Path
 
@@ -28,10 +30,12 @@ from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from old_build import KINDS
+from owlfolio.money import BASES
 from owlfolio.sheet import labels, layout, style
 from owlfolio.sheet.digest import digest
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.sheets import guide
+from owlfolio.trades import Kind
 from shared_builds import Builds
 from test_input_filter import WINDOW
 from test_language import CHAR_PX, HANGUL_PX, LINE_HEIGHT, PAD_PX, WIDTH_PX, room_of, width_of
@@ -125,17 +129,20 @@ def wrapped_lines(text: str, room: float, scale: float) -> int:
     return lines
 
 
+@pytest.mark.parametrize("base", BASES)
 @pytest.mark.parametrize("lang", labels.LANGS)
-def test_every_line_of_the_guide_shows_inside_a_narrow_window(lang: str, builds: Builds) -> None:
+def test_every_line_of_the_guide_shows_inside_a_narrow_window(
+    lang: str, base: str, builds: Builds
+) -> None:
     """#47 piece 12 (owner, 2026-12-05): in a window about 1,090 pixels wide the stuck
     table's long answers were cut at the right edge. The guide now ends inside that window,
     and each text is measured in pixels as Google Sheets showed them (`CHAR_PX`,
     `HANGUL_PX`): an unwrapped one fits its room, and a wrapped one has a row tall enough
     for its lines (review of #47 piece 12a: characters alone undercounted the width). A
     Korean one-line row is one line tall (owner, 2026-12-05: a Hangul syllable counted
-    as two characters made about ten such rows two lines tall)."""
-    with labels.language(lang):
-        ws = builds.read(lang)[labels.sheet_name(Sheet.GUIDE)]
+    as two characters made about ten such rows two lines tall). Every base, since each
+    has its own examples (piece 12b)."""
+    ws = guide_of(lang, base, builds)
     last = column_index_from_string(guide.LAST)
     seen = [ws.column_dimensions[get_column_letter(i)].width for i in range(1, last + 1)]
     assert sum(seen) <= WINDOW
@@ -177,6 +184,110 @@ def test_the_check_columns_currency_message_is_short_and_the_guide_says_what_to_
     assert wide(message) <= 36 if lang == "ko" else len(message) <= 31
     topic = message.split(":")[0]
     assert [fix for title, fix in rows if topic in title] != []
+
+
+#: Each base's foreign currency in its examples (owner, 2026-12-05, #47 piece 12b): the
+#: dollar, or the yen in a dollar build, so that no build but the won's names the won.
+FOREIGN = {"KRW": "USD", "USD": "JPY", "JPY": "USD", "EUR": "USD"}
+#: The won named: its code, its words, an amount in won, or a Korean exchange's code.
+WON = re.compile(r"KRW|KRX:|KOSDAQ:|원화|\d원|만 원|\bwon\b|삼성|Samsung")
+
+
+def guide_of(lang: str, base: str, builds: Builds) -> Worksheet:
+    with labels.language(lang):
+        ws = builds.read(lang, base=base)[labels.sheet_name(Sheet.GUIDE)]
+    assert isinstance(ws, Worksheet)
+    return ws
+
+
+@pytest.mark.parametrize("base", ["USD", "JPY", "EUR"])
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_start_step_and_the_examples_are_in_the_builds_base(
+    lang: str, base: str, builds: Builds
+) -> None:
+    """#47 piece 12b (owner, 2026-12-05): the start step's exchange line and the example
+    rows name the base and a foreign currency other than it, never the won."""
+    ws = guide_of(lang, base, builds)
+    with labels.language(lang):
+        head = labels.GUIDE_EXAMPLE_HEADS[0]
+        exchange = labels.kind_name(Kind.FX_BUY)
+    rows = {ws[f"B{r}"].value: r for r in range(1, ws.max_row + 1)}
+    step = str(ws[f"C{rows['3']}"].value)
+    first = rows[head] + 1
+    examples = [[str(ws.cell(r, c).value or "") for c in range(2, 11)]
+                for r in range(first, first + 6)]  # fmt: skip
+    text = " ".join([step, *(" ".join(row) for row in examples)])
+    assert WON.search(text) is None, text
+    assert FOREIGN[base] in step
+    money = {"USD": ("낸 달러", "dollars paid"), "JPY": ("낸 엔", "yen paid"),
+             "EUR": ("낸 유로", "euros paid")}[base]  # fmt: skip
+    assert money[lang == "en"] in step
+    [fx] = [row for row in examples if row[3] == exchange]
+    assert (fx[4], fx[5]) == (FOREIGN[base], base)
+    assert all(row[1].startswith("2026-") for row in examples)
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_won_builds_examples_are_the_won_and_the_dollar(lang: str, builds: Builds) -> None:
+    """The won build keeps its step and examples word for word: Samsung in won, Apple in
+    dollars (piece 12b; review: the guide's digests moved with the stuck rows)."""
+    ws = guide_of(lang, "KRW", builds)
+    rows = {ws[f"B{r}"].value: r for r in range(1, ws.max_row + 1)}
+    step = ws[f"C{rows['3']}"].value
+    assert step == (
+        "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, 금액 "
+        "칸에 낸 원화를 적습니다." if lang == "ko" else "If you changed won into dollars, pick "
+        "Buy currency: USD in Code, the dollars in Quantity, the won paid in Amount."
+    )  # fmt: skip
+    with labels.language(lang):
+        first = rows[labels.GUIDE_EXAMPLE_HEADS[0]] + 1
+    # Date, then code, currency, quantity, amount and fees and tax (account and type aside).
+    cells = [[ws.cell(r, c).value or "" for c in (3, 6, 7, 8, 9, 10)]
+             for r in range(first, first + 6)]  # fmt: skip
+    assert cells == [
+        ["2026-01-05", "", "", "", "10,000,000", ""],
+        ["2026-01-06", "KRX:005930", "", "10", "710,000", "150"],
+        ["2026-01-07", "USD", "KRW", "1,000", "1,450,000", ""],
+        ["2026-01-08", "AAPL", "", "3", "685.5", "0.1"],
+        ["2026-04-15", "AAPL", "", "", "0.78", "0.12"],
+        ["2026-05-20", "KRX:005930", "", "5", "400,000", "920"],
+    ]
+    deposit = "계좌에 1,000만 원 입금" if lang == "ko" else "Put 10,000,000 KRW in"
+    assert ws[f"B{first}"].value == deposit
+
+
+#: The room a check-column message has: column Q's width less a cell's padding.
+CHECK_ROOM = 36 * WIDTH_PX - PAD_PX
+#: The check column's fixed messages; the ones that follow what was typed are below.
+MESSAGES = ("unknown_kind", "need_date", "bad_order", "need_code", "need_currency",
+            "fx_currency", "fx_between", "need_qty", "need_amount", "short", "same_day",
+            "at_today", "no_code", "no_cur", "no_qty", "no_amount", "no_fee", "no_to")  # fmt: skip
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_every_check_message_fits_the_check_column_in_pixels(lang: str) -> None:
+    """#110 (owner, 2026-12-05, #47 piece 12b): each message the check column shows stays
+    inside it, measured as Google Sheets shows it; the one around a typed six-digit code,
+    and the one after the base's code, included."""
+    with labels.language(lang):
+        t = labels.INPUT
+        shown = [t[k] for k in MESSAGES]
+        shown.append(t["bare_code_start"] + "KRX:005930" + t["bare_code_end"])
+        shown.append("USD" + t["fx_base"])
+    assert [m for m in shown if pixels(m) > CHECK_ROOM] == []
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_what_a_shortened_exchange_message_left_out_is_in_the_stuck_table(lang: str) -> None:
+    """#110 (owner, 2026-12-05): the exchange messages were shortened; a row of the stuck
+    table, named by each, says what to type and that the row is left out of the totals,
+    and the one between two foreign currencies names #49."""
+    with labels.language(lang):
+        t, rows = labels.INPUT, list(labels.GUIDE_STUCK_ROWS)
+        topics = [t["fx_currency"].split(":")[0], t["fx_between"].split(":")[0]]
+    fixes = [[fix for title, fix in rows if topic in title] for topic in topics]
+    assert [len(f) for f in fixes] == [1, 1]
+    assert "#49" in fixes[1][0]
 
 
 @pytest.mark.parametrize("kind", KINDS)

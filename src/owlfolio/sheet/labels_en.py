@@ -168,17 +168,18 @@ INPUT: dict[str, str] = {
     "check": "Automatic check",
     "rows_note": "Need more rows? Right-click row {last} → Insert 1 row below "
     "(formats and checks follow)",
-    "unknown_kind": "Unknown type: pick one from the list",
+    "unknown_kind": "Unknown type: use the list",
     "kind_warning": "Not a type on the list: pick one from it. An unknown word gets a note "
     "in the check column.",
     "currency_warning": "Not a currency on the list. Other currencies can be typed too.",
     "need_date": "Date needed",
-    "bare_code_end": " is how to write it (KOSDAQ: for KOSDAQ codes)",
+    "bare_code_start": "Type ",
+    "bare_code_end": " (or KOSDAQ:)",
     "need_code": "Code needed",
     "need_currency": "Currency unknown: type it",
-    "fx_currency": "Type the currency bought or sold in Code, three letters (left out until then)",
-    "fx_base": " is not a foreign currency: type the one bought or sold in Code",
-    "fx_between": "Between two foreign currencies: not yet (#49; left out)",
+    "fx_currency": "Code: the currency, 3 letters",
+    "fx_base": " is the base: not foreign",
+    "fx_between": "Foreign to foreign: not yet",
     "guessed": "Currency guessed: ",
     "need_qty": "Quantity needed",
     "no_code": "Leave the code empty",
@@ -189,7 +190,7 @@ INPUT: dict[str, str] = {
     "no_to": "Leave To account empty",
     "need_amount": "Amount needed",
     "short": "Not enough held",
-    "at_today": "At the rate today (none of the currency held)",
+    "at_today": "At the rate today: none held",
     "same_day": "Same-day buy & sell: buy first",
     "bad_order": "Order: a whole number 1 to 99",
     "order_error": "Order within a day: a whole number from 1 to 99",
@@ -542,8 +543,7 @@ GUIDE_START: tuple[tuple[str, str, bool], ...] = (
      "the amount in Amount.", False),
     ("2", "One row per stock you bought: type Buy, code, quantity, the total before fees. Rows "
      "are calculated by date, in any order.", False),
-    ("3", "If you changed won into dollars, pick Buy currency: USD in Code, the dollars in "
-     "Quantity, the won paid in Amount.", False),
+    ("3", "", False),  # the base's own line, `GUIDE_FX_STEP`
     ("4", "Open the Dashboard sheet. When numbers show, you are done. Prices and rates come from "
      "Google Finance, up to 20 min late.", False),
     ("", "Once: set File > Settings > Time zone to (GMT+09:00) Seoul. Otherwise today may show as "
@@ -555,18 +555,62 @@ GUIDE_EXAMPLE_HEADS: tuple[str, ...] = (
     "What happened", "Date", "Account", "Type", "Code", "Currency", "Quantity", "Amount",
     "Fees and tax",
 )  # fmt: skip
-GUIDE_EXAMPLE_ROWS: tuple[tuple[str, ...], ...] = (
-    ("Put 10,000,000 KRW in", "2026-01-05", "General", "Deposit", "", "", "", "10,000,000", ""),
-    ("Bought 10 Samsung at 71,000", "2026-01-06", "General", "Buy", "KRX:005930", "", "10",
-     "710,000", "150"),
-    ("Changed 1,000 USD at 1,450", "2026-01-07", "General", "Buy currency", "USD", "KRW",
-     "1,000", "1,450,000", ""),
-    ("Bought 3 Apple at 228.5 USD", "2026-01-08", "General", "Buy", "AAPL", "", "3", "685.5",
-     "0.1"),
-    ("Apple dividend, tax 0.12", "2026-04-15", "General", "Dividend", "AAPL", "", "",
-     "0.78", "0.12"),
-    ("Sold 5 Samsung at 80,000", "2026-05-20", "General", "Sell", "KRX:005930", "", "5",
-     "400,000", "920"),
+GUIDE_FX_STEP: dict[str, str] = {
+    "KRW": "If you changed won into dollars, pick Buy currency: USD in Code, the dollars in "
+    "Quantity, the won paid in Amount.",
+    "USD": "If you changed dollars into yen, pick Buy currency: JPY in Code, the yen in "
+    "Quantity, the dollars paid in Amount.",
+    "JPY": "If you changed yen into dollars, pick Buy currency: USD in Code, the dollars in "
+    "Quantity, the yen paid in Amount.",
+    "EUR": "If you changed euros into dollars, pick Buy currency: USD in Code, the dollars in "
+    "Quantity, the euros paid in Amount.",
+}  # fmt: skip
+_day, _acct = ("2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-04-15",
+               "2026-05-20"), "General"  # fmt: skip
+_apple = (
+    ("Bought 3 Apple at 228.5 USD", _day[3], _acct, "Buy", "AAPL", "", "3", "685.5", "0.1"),
+    ("Apple dividend, tax 0.12", _day[4], _acct, "Dividend", "AAPL", "", "", "0.78", "0.12"),
+)  # fmt: skip
+GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
+    ("KRW", (
+        ("Put 10,000,000 KRW in", _day[0], _acct, "Deposit", "", "", "", "10,000,000", ""),
+        ("Bought 10 Samsung at 71,000", _day[1], _acct, "Buy", "KRX:005930", "", "10", "710,000",
+         "150"),
+        ("Changed 1,000 USD at 1,450", _day[2], _acct, "Buy currency", "USD", "KRW", "1,000",
+         "1,450,000", ""),
+        *_apple,
+        ("Sold 5 Samsung at 80,000", _day[5], _acct, "Sell", "KRX:005930", "", "5", "400,000",
+         "920"),
+    )),
+    ("USD", (
+        ("Put 10,000 USD in", _day[0], _acct, "Deposit", "", "", "", "10,000", ""),
+        ("Bought 10 Apple at 228.5", _day[1], _acct, "Buy", "AAPL", "", "10", "2,285", "1"),
+        ("Changed 2,000 USD to 300,000 JPY", _day[2], _acct, "Buy currency", "JPY", "USD",
+         "300,000", "2,000", ""),
+        ("Bought 100 Toyota at 2,800 JPY", _day[3], _acct, "Buy", "TYO:7203", "", "100", "280,000",
+         "100"),
+        ("Toyota dividend, tax 689", _day[4], _acct, "Dividend", "TYO:7203", "", "", "4,500",
+         "689"),
+        ("Sold 5 Apple at 250", _day[5], _acct, "Sell", "AAPL", "", "5", "1,250", "1"),
+    )),
+    ("JPY", (
+        ("Put 1,000,000 JPY in", _day[0], _acct, "Deposit", "", "", "", "1,000,000", ""),
+        ("Bought 200 Toyota at 2,800", _day[1], _acct, "Buy", "TYO:7203", "", "200", "560,000",
+         "500"),
+        ("Changed 1,000 USD at 150", _day[2], _acct, "Buy currency", "USD", "JPY", "1,000",
+         "150,000", ""),
+        *_apple,
+        ("Sold 100 Toyota at 3,000", _day[5], _acct, "Sell", "TYO:7203", "", "100", "300,000",
+         "500"),
+    )),
+    ("EUR", (
+        ("Put 10,000 EUR in", _day[0], _acct, "Deposit", "", "", "", "10,000", ""),
+        ("Bought 10 SAP at 220", _day[1], _acct, "Buy", "ETR:SAP", "EUR", "10", "2,200", "5"),
+        ("Changed 1,000 USD at 0.87", _day[2], _acct, "Buy currency", "USD", "EUR", "1,000", "870",
+         ""),
+        *_apple,
+        ("Sold 5 SAP at 240", _day[5], _acct, "Sell", "ETR:SAP", "", "5", "1,200", "5"),
+    )),
 )  # fmt: skip
 GUIDE_FIELD_HEADS: tuple[str, ...] = (
     "Type", "Code", "Currency", "Quantity", "Amount", "Fees and tax", "To account",
@@ -619,6 +663,11 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("Check: Currency unknown", "Google Finance does not know this code's currency. Type it "
      "in the Currency cell of one row of the code (USD, say). Until then it is left out of "
      "totals."),
+    ("Check: Code, … the base", "On a Buy or Sell currency row, Code takes the currency bought "
+     "or sold, in three letters. The base currency is not foreign: do not type it there. "
+     "Until then the row is left out of totals."),
+    ("Check: Foreign to foreign", "A change between two foreign currencies is not calculated "
+     "yet (#49): the row is left out of totals."),
     ("A rate shows 0", "Google has no rate for it, and no Buy or Sell currency row of it has "
      "an amount. Add the exchange you made: its rate is used."),
     ("I added an old trade", "It is recalculated by date. Code settings such as target weights "

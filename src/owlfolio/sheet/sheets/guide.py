@@ -1,8 +1,8 @@
 """The guide sheet ("사용법"): how to use the template, on one sheet.
 
-At a glance, getting started, a worked example, which cells each type takes,
-the question each sheet answers, what to do when stuck, and how it
-calculates. The old builder's last three sections, which depended on pasting
+At a glance, getting started, a worked example (both in the build's base, #47 piece
+12b), which cells each type takes, the question each sheet answers, what to do when
+stuck, and how it calculates. The old builder's last three sections, which depended on pasting
 its Apps Script (automatic recording, the phone app, the code itself), are not
 ported: the app creates the sheet and reads and writes it itself.
 
@@ -24,16 +24,16 @@ from ..context import Build
 from ..labels import (
     GUIDE,
     GUIDE_EXAMPLE_HEADS,
-    GUIDE_EXAMPLE_ROWS,
     GUIDE_FIELD_HEADS,
     GUIDE_FIELD_ROWS,
     GUIDE_GLANCE,
     GUIDE_HOW,
     GUIDE_SHEETS,
-    GUIDE_START,
     GUIDE_STUCK_HEADS,
     GUIDE_STUCK_ROWS,
     Sheet,
+    guide_examples,
+    guide_start,
     kind_name,
 )  # fmt: skip
 from ..style import ACCENT, MUTED, TEXT, UNDER
@@ -146,9 +146,9 @@ def build(ctx: Build) -> None:
     page = _Page(ui)
     page.lines(GUIDE_GLANCE)
     page.title(GUIDE["start"])
-    page.lines(GUIDE_START)
+    page.lines(guide_start())
     page.title(GUIDE["example"])
-    page.table(GUIDE_EXAMPLE_HEADS, GUIDE_EXAMPLE_ROWS, first_bold=False)
+    page.table(GUIDE_EXAMPLE_HEADS, guide_examples(), first_bold=False)
     page.line("", GUIDE["example_note"], muted=True)
     page.title(GUIDE["fields"])
     fields = [(", ".join(kind_name(k) for k in kinds), *cells) for kinds, cells in GUIDE_FIELD_ROWS]
