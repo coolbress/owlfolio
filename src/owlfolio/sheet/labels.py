@@ -179,6 +179,24 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.FX_SELL: "외화 팔기",
     Kind.SPLIT: "분할",
 }
+#: What each type's coloured cells take, field by field (#47, owner 2026-12-05): the input
+#: sheet's guide column joins them into one line, and the app's entry form takes each as
+#: its field's help. Only what is easy to get wrong is said.
+FIELD_NAMES: dict[str, str] = {
+    "code": "종목·외화", "currency": "통화", "quantity": "수량", "amount": "금액",
+    "fee": "수수료·세금",
+}  # fmt: skip
+FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
+    Kind.DEPOSIT: (("amount", "들어온 돈"), ("currency", "비우면 기준 통화")),
+    Kind.WITHDRAWAL: (("amount", "나간 돈"), ("currency", "비우면 기준 통화")),
+    Kind.BUY: (("quantity", "주식 수"), ("amount", "수수료 빼기 전 총액")),
+    Kind.SELL: (("quantity", "주식 수"), ("amount", "수수료·세금 빼기 전 총액")),
+    Kind.DIVIDEND: (("amount", "세전"), ("fee", "원천징수된 세금")),
+    Kind.INTEREST: (("amount", "세전"), ("fee", "원천징수된 세금")),
+    Kind.FX_BUY: (("code", "산 외화"), ("quantity", "산 양"), ("amount", "낸 돈")),
+    Kind.FX_SELL: (("code", "판 외화"), ("quantity", "판 양"), ("amount", "받은 돈")),
+    Kind.SPLIT: (("quantity", "늘어난 주식 수 (병합은 음수)"),),
+}
 #: Korean words a person may still type for a type besides its name: a renamed type's
 #: old Korean name goes here; `labels_en.KIND_OLD_NAMES` holds the English ones.
 KIND_OLD_NAMES: dict[Kind, tuple[str, ...]] = {}
@@ -347,7 +365,7 @@ INPUT_TRADE_HEADS = Heads("INPUT_TRADE_HEADS", (
     "날짜", "순서", "계좌", "ID", "구분", "종목·외화\n(환전은 외화)", "통화\n(돈의 통화)",
     "수량\n(환전은 외화 금액)", "금액\n(매매: 수수료 전)", "수수료·세금",
     "받는 계좌\n(이체, 준비 중)", "메모", "종목명", "단가\n(자동)", "정산금액\n(¤)",
-    "실현손익\n(¤)", "확인",
+    "실현손익\n(¤)", "확인", "입력 안내",
 ))  # fmt: skip
 INPUT_TICKER_HEADS = Heads("INPUT_TICKER_HEADS", (
     "종목코드", "종목명\n(바꿀 때만)", "자산군\n(바꿀 때만)", "목표 비중\n(선택)",
@@ -879,6 +897,17 @@ def sheet_name(sheet: Sheet) -> str:
 
 def kind_name(kind: Kind) -> str:
     return en.KIND_NAMES[kind] if english() else KIND_NAMES[kind]
+
+
+def field_help(kind: Kind) -> tuple[tuple[str, str], ...]:
+    """`kind`'s coloured cells and what each takes, as (field name, words) in this language."""
+    names, table = (en.FIELD_NAMES, en.FIELD_HELP) if english() else (FIELD_NAMES, FIELD_HELP)
+    return tuple((names[field], words) for field, words in table[kind])
+
+
+def guide_line(kind: Kind) -> str:
+    """The input sheet's guide line for `kind`: "금액: 세전 · 수수료·세금: 원천징수된 세금"."""
+    return " · ".join(f"{name}: {words}" for name, words in field_help(kind))
 
 
 def class_name(cls: AssetClass) -> str:

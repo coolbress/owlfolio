@@ -38,6 +38,21 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.FX_SELL: "Sell currency",
     Kind.SPLIT: "Split",
 }
+FIELD_NAMES: dict[str, str] = {
+    "code": "Code", "currency": "Currency", "quantity": "Quantity", "amount": "Amount",
+    "fee": "Fees and tax",
+}  # fmt: skip
+FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
+    Kind.DEPOSIT: (("amount", "money in"), ("currency", "blank = base")),
+    Kind.WITHDRAWAL: (("amount", "money out"), ("currency", "blank = base")),
+    Kind.BUY: (("quantity", "shares"), ("amount", "total before fees")),
+    Kind.SELL: (("quantity", "shares"), ("amount", "total before fees and tax")),
+    Kind.DIVIDEND: (("amount", "before tax"), ("fee", "tax withheld")),
+    Kind.INTEREST: (("amount", "before tax"), ("fee", "tax withheld")),
+    Kind.FX_BUY: (("code", "currency bought"), ("quantity", "how much"), ("amount", "paid")),
+    Kind.FX_SELL: (("code", "currency sold"), ("quantity", "how much"), ("amount", "received")),
+    Kind.SPLIT: (("quantity", "shares added (below 0 for a reverse split)"),),
+}
 #: English words a person may still type for a type besides its name: a renamed
 #: type's old English name goes here.
 KIND_OLD_NAMES: dict[Kind, tuple[str, ...]] = {}
@@ -200,7 +215,7 @@ INPUT_TRADE_HEADS: tuple[str, ...] = (
     "Currency\n(of the money)", "Quantity\n(exchange:\nforeign amount)",
     "Amount\n(buy, sell: total\nbefore fees)", "Fees and tax",
     "To account\n(transfer,\nnot yet)", "Note", "Name", "Price per unit\n(automatic)",
-    "Settled\n(¤)", "Realized gain\n(¤)", "Check",
+    "Settled\n(¤)", "Realized gain\n(¤)", "Check", "What to type",
 )  # fmt: skip
 INPUT_TICKER_HEADS: tuple[str, ...] = (
     "Code", "Name\n(to change it)", "Asset class\n(to change it)", "Target weight\n(optional)",

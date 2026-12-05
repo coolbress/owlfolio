@@ -343,3 +343,8 @@ its pull request.
   ("수량 칸은 비웁니다", one message per column) right after a missing date.
   A2 and `사용법`'s note under the field table say "구분을 고르면 적을 칸에만
   색이 칠해집니다", inside the rows `old_guide_prefix.json` covers.
+- #47, the guide column: `입력` R, 입력 안내 / `What to type`, shows in grey
+  what the row's type takes in its coloured cells ("금액: 세전 · 수수료·세금:
+  원천징수된 세금"), from the word table `labels.FIELD_HELP`; empty until a
+  type is chosen. R is 51 wide (62 in English); the spacer and the import
+  anchor move from R to S. Nothing outside the input sheet reads R or S.
