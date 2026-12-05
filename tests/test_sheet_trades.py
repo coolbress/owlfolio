@@ -1,4 +1,4 @@
-"""The trades calculation sheet ("거래 계산"): its stored digest and its order key."""
+"""The trades calculation sheet ("거래 계산"): its stored digest and its two order keys."""
 
 from __future__ import annotations
 
@@ -8,13 +8,14 @@ from pathlib import Path
 import pytest
 
 from old_build import KINDS, built_digest, stored_digest
-from owlfolio.reference import DUST
+from owlfolio.reference import CASH_ORDER, DUST, HOLDINGS_ORDER
 from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet, sheet_name
-from owlfolio.sheet.layout import Check, Cur, Found, Hold, Tx
+from owlfolio.sheet.layout import Check, Cur, Found, Hold, In, Tx
 from owlfolio.sheet.refs import down
 from owlfolio.sheet.sheets import currencies, inputs, trades
+from owlfolio.trades import Kind
 from shared_builds import Builds
 
 
@@ -36,13 +37,53 @@ def _formulas() -> dict[str, str]:
     }
 
 
-ORDER = down(Tx.ORDER, trades.FIRST)
+ORDER, HOLD_ORDER = down(Tx.ORDER, trades.FIRST), down(Tx.HOLD_ORDER, trades.FIRST)
 
 
-def test_the_order_key_is_the_date_then_the_row() -> None:
+@pytest.mark.parametrize(
+    ("col", "ranks"), [(Tx.ORDER, CASH_ORDER), (Tx.HOLD_ORDER, HOLDINGS_ORDER)]
+)
+def test_the_two_order_keys_are_the_date_the_number_the_type_then_the_row(
+    col: str, ranks: tuple[Kind, ...]
+) -> None:
+    """#47 piece 11a, as `reference.order_key`: the date, then a row numbered 1 to 99 in
+    the Order column by its number (an unnumbered one as 100), then the type's place in
+    the reference model's order (a type not in it after them all), then the row. The
+    type is the typed word's code, not the type column (see the loop test below)."""
     day = down(Tx.DAY, trades.FIRST)
+    typed_kind = layout.column(Sheet.INPUT, In.KIND, trades.FIRST)
+    typed = layout.column(Sheet.INPUT, In.ORDER, trades.FIRST)
+    key = _formulas()[f"{col}{trades.FIRST}"]
+    assert key.startswith(f'=ARRAYFORMULA(IF({day}="",,LET(kc,{layout.kind_code(typed_kind)},'
+                          f"b,{typed},INT({day})*1000000000+(IFERROR(IF(ISNUMBER(b),"
+                          f"IF((b>=1)*(b<=99)*(b=INT(b))>0,b,100),100),100)*10+")  # fmt: skip
+    assert key.endswith(f")*100000+ROW({day}))))")
+    places = [f'{i}*(kc="{x.value}")' for i, x in enumerate(ranks) if i]
+    assert "+".join(places) in key
+    assert f"+{len(ranks)}*(1-((" in key
+    assert down(Tx.KIND, trades.FIRST) not in key
+
+
+def test_a_currency_bought_comes_before_one_sold_in_the_cash_key() -> None:
+    """The owner's second decision of 2026-12-05, read from the formula itself."""
     key = _formulas()[f"{Tx.ORDER}{trades.FIRST}"]
-    assert key == f'=ARRAYFORMULA(IF({day}="",,INT({day})*100000+ROW({day})))'
+    assert key.index('="fx_buy")') < key.index('="fx_sell")')
+    places = re.findall(r'(\d)\*\(kc="(\w+)"\)', key)
+    assert {k: int(i) for i, k in places} == {x.value: i for i, x in enumerate(CASH_ORDER) if i}
+
+
+def test_each_codes_running_values_follow_the_holdings_key() -> None:
+    """A code's quantity, cost and epochs count in the holdings order; a currency's
+    balance and cost in the cash order (#47 piece 11a)."""
+    f = _formulas()
+    for col in (Tx.HELD, Tx.LOGSUM, Tx.EPOCH, Tx.COST, Tx.COST_KRW, Tx.COST_BEFORE,
+                Tx.COST_KRW_BEFORE):  # fmt: skip
+        assert HOLD_ORDER in f[f"{col}{trades.FIRST}"], col
+        assert f"{ORDER}," not in f[f"{col}{trades.FIRST}"], col
+    for col in (Tx.FX_RAW, Tx.FX_COVER, Tx.FX_SIGN, Tx.FX_LOGSUM, Tx.FX_EPOCH, Tx.FX_COST,
+                Tx.FX_COST_BEFORE):  # fmt: skip
+        assert f"{ORDER}," in f[f"{col}{trades.FIRST}"], col
+        assert HOLD_ORDER not in f[f"{col}{trades.FIRST}"], col
 
 
 def test_the_rate_today_flag_is_the_rates_last_branch_where_money_moves() -> None:
@@ -74,7 +115,9 @@ def test_every_list_of_codes_reads_the_trade_codes_alone(builds: Builds) -> None
     first, last = layout.HOLDING_FIRST_ROW, layout.HOLDING_LAST_ROW
     held = f"'{sheet_name(Sheet.HOLDINGS)}'!${Hold.CODE}${first}:${Hold.CODE}${last}"
     codes = wb[sheet_name(Sheet.HOLDINGS)][f"{Hold.CODE}{first}"].value
-    assert codes == f'=IFERROR(UNIQUE(FILTER({d},{d}<>"")),)'
+    # In the order of each code's earliest trade by the holdings key (#47 piece 11a).
+    when = layout.column(Sheet.TRADES, Tx.HOLD_ORDER, trades.FIRST)
+    assert codes == f'=IFERROR(UNIQUE(SORT(FILTER({d},{d}<>""),FILTER({when},{d}<>""),TRUE)),)'
     found = str(wb[sheet_name(Sheet.SETTINGS)][f"{Found.CODE}{inputs.FIRST - 1}"].value)
     assert f'ARRAYFORMULA(IF({held}="",,{held}))' in found
     name = str(wb[sheet_name(Sheet.INPUT)][f"{Check.NAME}{inputs.FIRST - 1}"].value)
@@ -145,11 +188,61 @@ def test_a_currencys_cash_takes_in_the_shortfalls_converted() -> None:
     assert f"+SUMIF({tc(Tx.CUR)},{code},{tc(Tx.FX_SHORT)})+" in cash
 
 
-def test_every_earlier_or_later_test_compares_the_order_key() -> None:
-    """A criterion `"<"&r` or `"<="&r` decides what came first; its range is the key."""
+def _columns_read(formula: str) -> set[tuple[str | None, str]]:
+    """The (sheet, column) pairs a formula refers to; None is its own sheet."""
+    text = re.sub(r'"[^"]*"', '""', formula)  # words in quotes are no references
+    # A cell or a range, with its sheet if any; the builder writes every reference with `$`.
+    part = r"\$[A-Z]{1,3}(?:\$\d+)?"
+    ref = rf"(?<![\w$'])(?:'([^']+)'!)?({part})(?::({part}))?(?![\w(])"
+    found: set[tuple[str | None, str]] = set()
+    for sheet, a, b in re.findall(ref, text):
+        for one in (a, b):
+            if one:
+                found.add((sheet or None, re.sub(r"[$\d]", "", one)))
+    return found
+
+
+def test_the_two_calculation_sheets_read_no_column_of_theirs_in_a_loop(builds: Builds) -> None:
+    """In Google Sheets an array formula that reads, through other columns, the column it
+    fills is a circular reference, and the sheet stops calculating. 11a-2's first commit
+    had one: the holdings' codes sorted by the holdings key, the key read the type column,
+    and the type column read the holdings' codes (review of 11a-2). The two calculation
+    sheets fill whole columns, so their column-to-column references must have no loop. A
+    column reading its own other rows is not one. Other sheets fill cells one by one,
+    where a column-level loop need not be a real one, so they are left out."""
+    wb = builds.read("ko")
+    calc = {sheet_name(Sheet.TRADES), sheet_name(Sheet.HOLDINGS)}
+    edges: dict[tuple[str, str], set[tuple[str, str]]] = {}
+    for ws in (wb[name] for name in calc):
+        for row in ws.iter_rows():
+            for cell in row:
+                if isinstance(cell.value, str) and cell.value.startswith("="):
+                    node = (ws.title, cell.column_letter)
+                    reads = {(s or ws.title, c) for s, c in _columns_read(cell.value)}
+                    edges.setdefault(node, set()).update(r for r in reads - {node}
+                                                         if r[0] in calc)  # fmt: skip
+    done: set[tuple[str, str]] = set()
+
+    def visit(node: tuple[str, str], path: list[tuple[str, str]]) -> None:
+        if node in path:
+            loop = [*path[path.index(node) :], node]
+            raise AssertionError(f"a loop: {' -> '.join(f'{s}!{c}' for s, c in loop)}")
+        if node in done:
+            return
+        for nxt in edges.get(node, ()):
+            visit(nxt, [*path, node])
+        done.add(node)
+
+    for node in list(edges):
+        visit(node, [])
+
+
+def test_every_earlier_or_later_test_compares_an_order_key() -> None:
+    """A criterion `"<"&r` or `"<="&r` decides what came first; its range is one of the
+    two keys (#47 piece 11a)."""
     found = 0
     for cell, formula in _formulas().items():
         for match in re.finditer(r',"<=?"&', formula):
             found += 1
-            assert formula[: match.start()].endswith(ORDER), cell
+            assert formula[: match.start()].endswith((ORDER, HOLD_ORDER)), cell
     assert found >= 10  # every running sum: quantities, costs, epochs, foreign cash

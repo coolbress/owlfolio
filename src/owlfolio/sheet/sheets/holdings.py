@@ -1,6 +1,7 @@
 """The hidden holdings calculation sheet ("보유 계산"): one row per code.
 
-Codes appear in the order they first appear in the trades. Each row sums its
+Codes appear in the order of their earliest trade in the holdings order (#47 piece 11a),
+not their topmost row. Each row sums its
 trades into quantity, cost and realised gain, prices the holding (manual
 price, then Google Finance, then the record script's saved price) and ranks
 it. Google Finance cannot run inside an array formula, so its cells are laid
@@ -148,8 +149,13 @@ def build(ctx: Build) -> None:
     ws = ctx[Sheet.HOLDINGS]
     paint(ws, 8, 60)
     title(ws, HOLDINGS_CALC["title"], HOLDINGS_CALC["sub"])
-    a, d = h(Hold.CODE), tc(Tx.CODE)
-    put(ws, f"{Hold.CODE}{FIRST}", f'=IFERROR(UNIQUE(FILTER({d},{d}<>"")),)', kind="help")
+    a, d, when = h(Hold.CODE), tc(Tx.CODE), tc(Tx.HOLD_ORDER)
+    # Each code at its earliest trade in the holdings order, not its topmost row (owner,
+    # 2026-12-04, 3; #47 piece 11a): the rebalance table, the sold-out list, the ranks'
+    # tie-break and the settings sheet's codes found all follow this list.
+    put(ws, f"{Hold.CODE}{FIRST}",
+        f'=IFERROR(UNIQUE(SORT(FILTER({d},{d}<>""),FILTER({when},{d}<>""),TRUE)),)',
+        kind="help")  # fmt: skip
     # The latest currency written on the code's trade rows.
     cur_in = tc(Tx.CUR_IN)
     latest = f'CHOOSEROWS(FILTER({cur_in},{d}=t,{cur_in}<>""),-1)'

@@ -294,6 +294,8 @@ def _sample_trades(ws: Worksheet, ctx: Build) -> None:
         for col, value in zip(TRADE_INPUTS, values, strict=True):
             if value is not None:
                 ws[f"{col}{r}"].value = value
+        if t.order is not None:  # the hidden Order column (#47 piece 11a)
+            ws[f"{In.ORDER}{r}"].value = t.order
 
 
 def _type_hints(ws: Worksheet) -> None:
