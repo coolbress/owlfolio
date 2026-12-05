@@ -185,7 +185,7 @@ INPUT: dict[str, str] = {
     "twice": "Same code twice",
     "settings": "③ Settings (only if you want)",
     "goal": "Target assets (¤)",
-    "contribution": "Amount to add now (¤)",
+    "contribution": "New money (¤)",
     "settings_title": "Settings",
     "settings_sub": "② Code settings and ③ Settings, only if you want. Trades go on the Input "
     "sheet.",
