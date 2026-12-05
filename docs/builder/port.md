@@ -325,6 +325,13 @@ its pull request.
   version 8. `리밸런싱` F23:F72, a copy of each code's target weight, is in
   the calculated cells' colour rather than the blue of a cell to type, which
   it had in the old builder.
+- #47, cash below zero per currency: `대시보드`'s cash line (C and D of the
+  third signal row) warns when any currency's cash on `통화 계산` (C5:C16) is
+  below zero, not when the sum of the cash is, and names each such currency
+  before the sentence ("KRW, USD 현금이 음수입니다. …"). Below zero means
+  below -0.001 (`reference.DUST`), as on the trades sheet; `통화·환전` B6, the
+  line on a currency below zero, asks the same, over all twelve currency rows
+  (it read the six it lists).
 - #47, the unknown-currency alert reads the settings sheet: `대시보드` B2 and
   `보유종목` B6 count and name the codes whose currency is unknown from the
   codes found on `설정` (K5:L204). Since #119 they had read `입력` K5:L204,

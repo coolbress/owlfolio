@@ -12,7 +12,7 @@ from openpyxl.styles import Border, Font, Side
 from openpyxl.utils import get_column_letter as col_of
 
 from ...money import rate_text, rate_way
-from .. import layout, short, style
+from .. import cash, layout, short, style
 from ..context import Build
 from ..labels import DASHBOARD, SHORT, Sheet, english, sheet_name
 from ..layout import Cur, Hold, Month, Rec, Tx
@@ -203,6 +203,9 @@ def _signals(ui: Ui) -> None:
     avg = f"IFERROR(VLOOKUP({fx},{curs},{layout.nth(Cur.CODE, Cur.AVG_BUY)},FALSE),0)"
     now = f"IFERROR(VLOOKUP({fx},{curs},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)"
     fx_share = f"IF({TOTAL}=0,0,{layout.FOREIGN_ASSETS.ref()}/{TOTAL})"
+    # Cash is checked per currency, not summed (#47): one currency below zero is a warning
+    # even when the others make the sum positive, and the line names each such currency.
+    below, below_codes = cash.any_below(), cash.codes_below()
     # "1 USD당 평균 1,300.0 KRW에 샀고 지금은 1,450.0 KRW": the way that is 1 or more (#47).
     bought, today = (rate_way("fx_code", v, by="now_rate") for v in ("avg_rate", "now_rate"))
     fx_rate = joined(t["fx_rate"], n=bought.n, a=bought.left, b=bought.right,
@@ -216,9 +219,10 @@ def _signals(ui: Ui) -> None:
          f'=IF({target_sum}=0,"{t["targets_unset"]}",IF({off_band}=0,"{t["targets_ok"]}",'
          f'{off_band}&"{t["targets_off"]}"&{layout.RB_FURTHEST.ref()}&" ("&'
          f'TEXT({layout.RB_FURTHEST_GAP.ref()},"+0.0%;-0.0%")&"{t["targets_end"]}"))'),
-        (t["cash"], f'=IF({track}<>"{layout.TRACKED}",{note},IF({CASH}<0,{warn},'
+        (t["cash"], f'=IF({track}<>"{layout.TRACKED}",{note},IF({below},{warn},'
                     f'IF({CASH_SHARE}>0.3,{note},{good})))',
-         f'=IF({track}<>"{layout.TRACKED}","{t["cash_untracked"]}",IF({CASH}<0,"{t["cash_negative"]}",'
+         f'=IF({track}<>"{layout.TRACKED}","{t["cash_untracked"]}",IF({below},'
+         f'{below_codes}&"{t["cash_negative"]}",'
          f'"{t["cash_is"]}"&TEXT({CASH},"{AMOUNT}")&"{t["cash_share"]}"&TEXT({CASH_SHARE},"0.0%")'
          f'&"{t["is"]}"))'),
         (t["fx"], f'=IF({avg}=0,{note},IF({now}/{avg}-1<-0.05,{note},{good}))',
