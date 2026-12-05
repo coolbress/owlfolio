@@ -20,7 +20,7 @@ from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import Check, In
 from owlfolio.sheet.sheets import inputs, settings
 from shared_builds import Builds
-from test_language import SPARE, WORD_MARGIN, room_of
+from test_language import CHAR_PX, PAD_PX, WIDTH_PX, WORD_MARGIN, room_of
 
 #: Characters the filter button takes beside a heading (about 20 pixels).
 BUTTON = 3
@@ -202,4 +202,5 @@ def test_the_two_tables_to_type_show_first_on_the_settings_sheet(lang: str, buil
     # runs over the columns beside it up to the codes found, and ends before them.
     title = ws[f"{col}3"]
     scale = (title.font.sz or 10) / 10
-    assert shown(str(title.value)) * scale + SPARE <= room_of(ws, title)
+    need = shown(str(title.value)) * CHAR_PX * scale + PAD_PX
+    assert need <= room_of(ws, title) * WIDTH_PX

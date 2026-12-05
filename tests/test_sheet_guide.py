@@ -34,7 +34,7 @@ from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.sheets import guide
 from shared_builds import Builds
 from test_input_filter import WINDOW
-from test_language import LINE_HEIGHT, SPARE, WORD_MARGIN, room_of, width_of
+from test_language import CHAR_PX, LINE_HEIGHT, PAD_PX, WIDTH_PX, room_of, width_of
 
 PREFIX = json.loads(Path(__file__).with_name("data").joinpath("old_guide_prefix.json").read_text())
 CUT = int(PREFIX["before_row"])
@@ -122,8 +122,10 @@ def wrapped_lines(text: str, room: float) -> int:
 def test_every_line_of_the_guide_shows_inside_a_narrow_window(lang: str, builds: Builds) -> None:
     """#47 piece 12 (owner, 2026-12-05): in a window about 1,090 pixels wide the stuck
     table's long answers were cut at the right edge. The guide now ends inside that window,
-    an unwrapped text fits its room with `SPARE`, and a wrapped one has a row tall enough
-    for its lines, counted with the headings' margin."""
+    and each text is measured in pixels as Google Sheets showed them (`CHAR_PX`, a Hangul
+    syllable as two characters): an unwrapped one fits its room, and a wrapped one has a
+    row tall enough for its lines (review of #47 piece 12a: characters alone undercounted
+    the width)."""
     with labels.language(lang):
         ws = builds.read(lang)[labels.sheet_name(Sheet.GUIDE)]
     last = column_index_from_string(guide.LAST)
@@ -134,14 +136,16 @@ def test_every_line_of_the_guide_shows_inside_a_narrow_window(lang: str, builds:
         assert (c.column or 0) <= last, c.coordinate
         text, scale = str(c.value), (c.font.sz or 10) / 10
         height = ws.row_dimensions[c.row or 1].height or 15
+        char = CHAR_PX * scale
         if c.alignment.wrap_text:
-            room = width_of(ws, c) / scale - WORD_MARGIN
+            room = (width_of(ws, c) * WIDTH_PX - PAD_PX) / char
             longest = max(map(wide, text.split()))
             if longest > room or wrapped_lines(text, room) * LINE_HEIGHT * scale > height:
                 cut.append((c.coordinate, text))
         elif c.row != 1:  # the title bar's words sit at its two ends
-            ends = sum(seen[: (c.column or 1) - 1]) + wide(text) * scale + SPARE
-            if wide(text) * scale + SPARE > room_of(ws, c) or ends > sum(seen):
+            need = wide(text) * char + PAD_PX
+            ends = sum(seen[: (c.column or 1) - 1]) * WIDTH_PX + need
+            if need > room_of(ws, c) * WIDTH_PX or ends > sum(seen) * WIDTH_PX:
                 cut.append((c.coordinate, text))
     assert cut == []
 

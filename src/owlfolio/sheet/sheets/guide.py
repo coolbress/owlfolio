@@ -44,8 +44,12 @@ LAST = "J"  # the guide's last column
 #: The example table uses B to J and the field table B to H; a table's cells wrap, and
 #: each column holds its longest word with the margin of a wrapped heading.
 WIDTHS = [2, 30, 12, 14, 15, 15, 14, 10, 12, 13, 2]
-#: Characters kept free in a wrapped line, as in a wrapped heading (#36).
-WRAP_MARGIN = 3
+#: Measured in Google Sheets (tower, 2026-12-05, `tests/test_language.py`): a Latin
+#: character at 10 points takes about 8.0 pixels, a unit of column width about 7.0, and
+#: a cell's padding about 6; a Hangul syllable is taken as two characters.
+CHAR_PX, WIDTH_PX, PAD_PX = 8.0, 7.0, 6.0
+#: Characters kept free in a wrapped line, for words the estimate puts at the edge.
+WRAP_MARGIN = 1
 #: Points a line takes at 10 points, and the height of a one-line row.
 LINE, ONE_LINE = 15, 18
 
@@ -55,9 +59,14 @@ def _wide(text: str) -> int:
     return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)
 
 
+def room_in(width: float, size: float) -> float:
+    """Characters a cell `width` wide holds on one line at `size` points."""
+    return (width * WIDTH_PX - PAD_PX) / (CHAR_PX * size / 10) - WRAP_MARGIN
+
+
 def _lines(text: str, width: float, size: float) -> int:
     """Lines `text` takes, wrapped word by word in columns `width` wide at `size` points."""
-    room, lines, used = width * 10 / size - WRAP_MARGIN, 1, 0
+    room, lines, used = room_in(width, size), 1, 0
     for word in text.split():
         if used and used + 1 + _wide(word) > room:
             lines, used = lines + 1, _wide(word)
