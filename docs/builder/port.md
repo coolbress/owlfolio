@@ -325,3 +325,7 @@ its pull request.
   version 8. `리밸런싱` F23:F72, a copy of each code's target weight, is in
   the calculated cells' colour rather than the blue of a cell to type, which
   it had in the old builder.
+- #47, cash below zero per currency: `대시보드`'s cash line (C and D of the
+  third signal row) warns when any currency's cash on `통화 계산` (C5:C16) is
+  below zero, not when the sum of the cash is, and names each such currency
+  before the sentence ("KRW, USD 현금이 음수입니다. …").
