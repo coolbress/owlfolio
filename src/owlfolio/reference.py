@@ -239,11 +239,15 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
 
 
 #: One day's trades in two orders (#47 piece 11a, owner 2026-12-05). Cash counts money
-#: coming in first, so that a sale pays for a buy of the same day; holdings count a split,
-#: then buys, then sells, so that a code bought and sold on one day never goes below zero.
+#: coming in first, so that a sale pays for a buy of the same day; a Buy currency (money
+#: into that currency) comes before a Sell currency (owner, the same day), as a buy before
+#: a sale in the holdings. Holdings count a split, then buys, then sells, so that a code
+#: bought and sold on one day never goes below zero. An exchange moves one foreign currency
+#: and the base, which keeps no average, so the order of different currencies' exchanges
+#: changes nothing; #49's exchange between two foreign currencies will need this again.
 CASH_ORDER: tuple[Kind, ...] = (
-    Kind.DEPOSIT, Kind.DIVIDEND, Kind.INTEREST, Kind.SPLIT, Kind.SELL, Kind.FX_SELL,
-    Kind.FX_BUY, Kind.BUY, Kind.WITHDRAWAL,
+    Kind.DEPOSIT, Kind.DIVIDEND, Kind.INTEREST, Kind.SPLIT, Kind.SELL, Kind.FX_BUY,
+    Kind.FX_SELL, Kind.BUY, Kind.WITHDRAWAL,
 )  # fmt: skip
 HOLDINGS_ORDER: tuple[Kind, ...] = (Kind.SPLIT, Kind.BUY, Kind.SELL)
 

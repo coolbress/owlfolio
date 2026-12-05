@@ -279,15 +279,14 @@ def test_a_foreign_split_needs_no_rate() -> None:
 
 def test_money_spent_carries_its_cost_and_the_gain_waits_for_the_sale() -> None:
     """#47: 1,300,000 won buy 1,000 dollars; 500 are spent on a stock, at their cost and
-    with no FX gain; the other 500 are sold for 750,000 won, which books the gain. On three
-    days: on one day the cash order counts a Sell currency before a Buy currency (11a)."""
-    trades = [Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "USD", "KRW", 1000, 1300000),
-              Trade(date(2026, 1, 2), "a", Kind.BUY, "NASDAQ:X", None, 2, 500)]  # fmt: skip
+    with no FX gain; the other 500 are sold for 750,000 won, which books the gain."""
+    day = date(2026, 1, 1)
+    trades = [Trade(day, "a", Kind.FX_BUY, "USD", "KRW", 1000, 1300000),
+              Trade(day, "a", Kind.BUY, "NASDAQ:X", None, 2, 500)]  # fmt: skip
     spent = calculate(trades)
     assert spent.positions["NASDAQ:X"].cost_krw == pytest.approx(650000)
     assert spent.totals.fx_gain == 0
-    sale = Trade(date(2026, 1, 3), "a", Kind.FX_SELL, "USD", "KRW", 500, 750000)
-    sold = calculate([*trades, sale])
+    sold = calculate([*trades, Trade(day, "a", Kind.FX_SELL, "USD", "KRW", 500, 750000)])
     assert sold.totals.fx_gain == pytest.approx(750000 - 650000)
     assert sold.pools["USD"].units == 0
     assert sold.pools["USD"].basis_krw == pytest.approx(0)

@@ -40,20 +40,23 @@ from its exchange whatever the base (below).
 - One day's trades count in two orders, not in their row order (#47 piece
   11a, owner 2026-12-05; #71's rule 2, #72's two keys):
   - cash (each currency's balance, average rate and shortfall conversion):
-    deposit, dividend, interest, split, sell, sell currency, buy currency,
-    buy, withdrawal, so that a sale pays for a buy of the same day;
+    deposit, dividend, interest, split, sell, buy currency, sell currency,
+    buy, withdrawal, so that a sale pays for a buy of the same day; a
+    currency bought comes before one sold, as in the holdings (owner, the
+    same day). An exchange moves one foreign currency and the base, which
+    keeps no average, so exchanges of different currencies give the same
+    result in any order. #49's exchange between two foreign currencies will
+    need this looked at again;
   - holdings (each code's quantity, cost and realised gain): split, buy,
     sell, so that a code bought and sold on one day never goes below zero.
     A buy or a sale is worth in the holdings what the cash order made it.
   - A row with a number in the hidden Order column (B) comes before the
     other rows of its day, by its number. Rows with the same number, or with
     none, go by the order above, then by their row.
-  - Without numbers, a code sold and bought back on one day counts the buy
-    first, so the gain uses the average with that day's buy in it. A currency
-    bought and sold back on one day counts the sale first: with none held
-    before, the sale overdraws, no FX gain is booked, and the pool keeps the
-    difference as a cost below zero until it is next sold. A number on the
-    day's rows gives the real order.
+  - Without numbers, a code or a currency sold and bought back on one day
+    counts the buy first, so the gain uses the average with that day's buy
+    in it. A number on the day's rows gives the real order; piece 11a-3's
+    grey note names such a day.
   - The reference model (`reference.py`) follows this now; the sheet follows
     it from piece 11a-2. Until then the sheet counts a day's rows in their
     row order, and the samples have no day where that differs.

@@ -2,11 +2,13 @@
 2026-12-05; close to #71's rule 2 and #72's two keys).
 
 Cash (each currency's balance, average rate and shortfall conversion) counts money coming
-in first: deposit, dividend, interest, split, sell, sell currency, buy currency, buy,
-withdrawal. Holdings (each code's quantity, cost and realised gain) count a split, then
-buys, then sells. A row with an Order number comes first, by its number; rows of the same
-place keep their row order. The five cases are the ones worked through before the owner
-chose (#47's section of 2026-12-05), with their numbers.
+in first: deposit, dividend, interest, split, sell, buy currency, sell currency, buy,
+withdrawal (a currency bought before one sold, owner 2026-12-05). Holdings (each code's
+quantity, cost and realised gain) count a split, then buys, then sells. A row with an
+Order number comes first, by its number; rows with the same number or none go by that
+order, then by row. The five cases are the ones worked through before the owner chose
+(#47's section of 2026-12-05), with their numbers; cases A to D are the currency cases
+worked through for the second decision.
 """
 
 from __future__ import annotations
@@ -108,15 +110,56 @@ def test_numbered_rows_come_before_the_others_of_their_day() -> None:
     assert (held, realized) == ({"KRX:000001": (10, 140_000)}, 50_000)
 
 
-def test_a_currency_bought_and_sold_on_one_day_counts_the_sale_first() -> None:
-    """The cash order's limit, pinned so that it is seen (review of 11a-1): with no dollars
-    held, buying 1,000 and selling them on one day overdraws first, so no FX gain is booked
-    and the pool keeps 0 dollars carrying -50,000 won. Numbered, the gain is booked."""
-    buy = Trade(D2, "a", Kind.FX_BUY, "USD", "KRW", quantity=1000, amount=1_300_000)
-    sell = Trade(D2, "a", Kind.FX_SELL, "USD", "KRW", quantity=1000, amount=1_350_000)
-    plain = calculate([DEPOSIT, buy, sell])
-    assert (plain.totals.fx_gain, plain.pools["USD"].units) == (0, 0)
-    assert plain.pools["USD"].basis_krw == pytest.approx(-50_000)
-    numbered = calculate([DEPOSIT, replace(buy, order=1), replace(sell, order=2)])
-    assert numbered.totals.fx_gain == pytest.approx(50_000)
-    assert numbered.pools["USD"].basis_krw == pytest.approx(0)
+def ex(kind: Kind, cur: str, qty: float, amount: float, base: str = "KRW", day: date = D2,
+       order: int | None = None) -> Trade:  # fmt: skip
+    return Trade(day, "a", kind, cur, base, quantity=qty, amount=amount, order=order)
+
+
+def pools(result: Result, base: str) -> tuple[dict[str, tuple[float, float]], float]:
+    held = {c: (round(p.units, 6), round(p.basis_krw, 2)) for c, p in result.pools.items()
+            if c != base}  # fmt: skip
+    return held, round(result.totals.fx_gain, 2)
+
+
+@pytest.mark.parametrize(
+    ("base", "before", "day", "expected"),
+    [
+        # A: sell dollars for won, buy yen with the won.
+        ("KRW", [ex(Kind.FX_BUY, "USD", 1000, 1_300_000, day=D1)],
+         [ex(Kind.FX_SELL, "USD", 1000, 1_400_000), ex(Kind.FX_BUY, "JPY", 100_000, 900_000)],
+         ({"USD": (0, 0), "JPY": (100_000, 900_000)}, 100_000)),
+        # B: in a dollar base, sell won for dollars, buy yen with the dollars.
+        ("USD", [ex(Kind.FX_BUY, "KRW", 1_300_000, 1000, "USD", D1)],
+         [ex(Kind.FX_SELL, "KRW", 1_300_000, 1050, "USD"),
+          ex(Kind.FX_BUY, "JPY", 150_000, 1000, "USD")],
+         ({"KRW": (0, 0), "JPY": (150_000, 1000)}, 50)),
+        # C: none held; buy 1,000 dollars and sell them the same day.
+        ("KRW", [],
+         [ex(Kind.FX_BUY, "USD", 1000, 1_300_000), ex(Kind.FX_SELL, "USD", 1000, 1_350_000)],
+         ({"USD": (0, 0)}, 50_000)),
+    ],
+    ids=["A sell dollars, buy yen", "B base USD, sell won, buy yen", "C buy and sell dollars"],
+)  # fmt: skip
+def test_a_currency_bought_comes_before_one_sold_and_other_currencies_do_not_matter(
+    base: str, before: list[Trade], day: list[Trade],
+    expected: tuple[dict[str, tuple[float, float]], float],
+) -> None:  # fmt: skip
+    """The owner's second decision of 2026-12-05: in the cash order a Buy currency comes
+    before a Sell currency. Exchanges of different currencies give the same result in any
+    order, the base keeping no average (A, B); a currency bought and sold on one day books
+    its gain that day (C)."""
+    for rows in permutations(day):
+        assert pools(calculate([*before, *rows], base), base) == expected, rows
+
+
+def test_a_currency_sold_and_bought_back_on_one_day_mixes_the_average_unless_numbered() -> None:
+    """Case D, the limit left: 1,000 dollars held at 1,300 are sold for 1,400,000 and 1,000
+    bought back for 1,350,000. Counted buy first, the sale takes the average with the day's
+    buy in it (gain 75,000); numbered sale first, the gain that happened (100,000). No red
+    overdraw and no cost below zero either way (11a-3's grey note names the day)."""
+    held = ex(Kind.FX_BUY, "USD", 1000, 1_300_000, day=D1)
+    sell, buy = ex(Kind.FX_SELL, "USD", 1000, 1_400_000), ex(Kind.FX_BUY, "USD", 1000, 1_350_000)
+    for rows in permutations([sell, buy]):
+        assert pools(calculate([held, *rows]), "KRW") == ({"USD": (1000, 1_325_000)}, 75_000)
+    numbered = [held, replace(sell, order=1), replace(buy, order=2)]
+    assert pools(calculate(numbered), "KRW") == ({"USD": (1000, 1_350_000)}, 100_000)
