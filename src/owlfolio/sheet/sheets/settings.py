@@ -46,10 +46,10 @@ SETTING_INPUTS = (Set.CODE, Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)
 SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
 #: The widths these columns had beside the trades (S:AD), from column A, with ③ moved
 #: before the codes found; wider in English so that a drop-down's choice (`Domestic
-#: stocks`) with its arrow shows whole (#36), and ③'s labels narrower, which still hold
-#: `Amount to add now (KRW)`, so that ③'s values end inside a window about 1,090 pixels.
+#: stocks`) with its arrow shows whole (#36). ③'s labels keep 26: the font is monospaced,
+#: and `Amount to add now (USD)` needs it beside a value.
 WIDTHS = (16, 18, 11, 10, 13, 18, 2, 26, 14, 2, 16, 26)
-WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13, layout.SETTINGS_LABEL_COL: 23}
+WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13}
 ANCHOR = "G"  # the spacer between the ticker settings and ③
 
 
