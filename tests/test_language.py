@@ -132,7 +132,7 @@ def test_both_languages_check_the_same_quantities_against_the_same_values(
 
     english, korean = values("en", ("Check", "Input")), values("ko", ("검증", "입력"))
     assert english == korean
-    assert len(english[0]) == (25 if edge else 26)
+    assert len(english[0]) == (31 if edge else 26)
 
 
 #: A bold heading's word fits a column three characters wider than it: seen in Google

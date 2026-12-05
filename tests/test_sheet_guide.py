@@ -14,7 +14,8 @@ when #47 took the trade history's line out and added a row on sorting the
 input sheet by date, which kept the cut, when #47 added the settings
 sheet's line, and when #47 fitted the guide to a narrow window and added four
 lines, which moved the cut down by four, and when #47 added two stuck rows
-for the shortened exchange messages, which moved it down by two
+for the shortened exchange messages, which moved it down by two, and when
+#132 and #136 reworded the time-zone lines and the row on a price of 0
 (docs/builder/port.md lists such changes).
 """
 
@@ -226,6 +227,71 @@ def test_the_start_step_and_the_examples_are_in_the_builds_base(
     [fx] = [row for row in examples if row[3] == exchange]
     assert (fx[4], fx[5]) == (FOREIGN[base], base)
     assert all(row[1].startswith("2026-") for row in examples)
+
+
+#: Under the yen build's examples (owner, 2026-12-05, #136): Google gives no quote for a
+#: Tokyo listing, so its price is typed by hand.
+TOKYO = {
+    "ko": "도쿄 종목(TYO:)은 구글 시세가 오지 않습니다. 설정 시트 ② 종목 설정의 수동 현재가 "
+    "칸에 현재가를 손으로 적습니다.",
+    "en": "Google gives no quote for Tokyo stocks (TYO:). Type their price by hand in Manual "
+    "price, ② on the Settings sheet.",
+}
+
+
+@pytest.mark.parametrize("base", BASES)
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_only_the_yen_build_says_under_its_examples_that_tokyo_takes_a_manual_price(
+    lang: str, base: str, builds: Builds
+) -> None:
+    ws = guide_of(lang, base, builds)
+    with labels.language(lang):
+        head = labels.GUIDE_EXAMPLE_HEADS[0]
+    rows = {ws[f"B{r}"].value: r for r in range(1, ws.max_row + 1)}
+    # The first line below the example table, its rows each dated in column C.
+    below = next(r for r in range(rows[head] + 1, ws.max_row + 1)
+                 if not str(ws[f"C{r}"].value or "").startswith("2026-"))  # fmt: skip
+    note = str(ws[f"C{below}"].value)
+    assert note.startswith("종목코드:" if lang == "ko" else "Code:")
+    assert note.endswith(" " + TOKYO[lang]) is (base == "JPY")
+    text = " ".join(str(c.value) for row in ws.iter_rows() for c in row if c.value)
+    assert (TOKYO[lang] in text) is (base == "JPY")
+
+
+#: Every build names the markets Google gives no quote for in the stuck table's row on a
+#: price of 0 (owner, 2026-12-05, #136), and points to the manual price.
+NO_QUOTE = {
+    "ko": ("도쿄(TYO:)", "상하이(SHA:)", "싱가포르(SGX:)", "수동 현재가"),
+    "en": ("Tokyo (TYO:)", "Shanghai (SHA:)", "Singapore (SGX:)", "manual price"),
+}
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_stuck_row_on_a_price_of_0_names_the_markets_with_no_quote(lang: str) -> None:
+    with labels.language(lang):
+        title = "종목의 현재가가 0 이다" if lang == "ko" else "A code shows a price of 0"
+        [fix] = [fix for head, fix in labels.GUIDE_STUCK_ROWS if head == title]
+    assert all(word in fix for word in NO_QUOTE[lang]), fix
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_time_zone_is_where_the_person_lives_seoul_only_as_korea_s(lang: str) -> None:
+    """#132 (owner, 2026-12-05): every build and both languages ask for the person's own
+    time zone, Seoul named only as Korea's; the measured start (Los Angeles, through the
+    app's upload) is in docs/builder/calculation-rules.md, not on the sheet."""
+    with labels.language(lang):
+        lines = (
+            [text for _, text, _ in labels.GUIDE_START]
+            + [fix for _, fix in labels.GUIDE_STUCK_ROWS]
+            + [text for _, text in labels.GUIDE_HOW]
+        )
+    zone = [text for text in lines if ("시간대" if lang == "ko" else "Time zone") in text]
+    assert len(zone) == 3
+    for text in zone:
+        assert ("사는 곳의 시간대" if lang == "ko" else "where you live") in text, text
+        assert ("한국이면" if lang == "ko" else "in Korea") in text, text
+        assert "Los Angeles" not in text
+        assert "로스앤젤레스" not in text
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)

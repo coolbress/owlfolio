@@ -279,7 +279,10 @@ Found while building the prototype:
 - `SUMIFS` and `COUNTIFS` do not spread their criteria row by row inside an
   array formula. One criterion uses `SUMIF`; several use
   `MAP(…, LAMBDA(…))`, one row at a time.
-- The time zone cannot be stored in the file. After importing, set it to
-  Seoul under File > Settings.
+- The time zone cannot be stored in the file. A file uploaded and converted
+  through the Drive API, as the app does, starts on America/Los_Angeles
+  (measured in #4); a file uploaded to Drive by hand was not measured. After
+  importing, set it under File > Settings to where the person lives (Seoul in
+  Korea); the guide says the same in every build (#132).
 - Opened in Excel or Numbers, Google Finance prices and in-cell charts
   (`SPARKLINE`) show as errors: the template is for Google Sheets only.
