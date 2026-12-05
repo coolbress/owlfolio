@@ -25,13 +25,27 @@ uv run owlfolio build --lang ko --base KRW --out edge.xlsx --edge-sample   # a s
 `--lang` is `ko` (Korean) or `en` (English), and has no default: a template in
 a language nobody chose would be a silent mistake. `--base` is the currency
 every total, cost and profit is in, `KRW`, `USD`, `JPY` or `EUR`, and has no
-default either: it cannot be changed later. `--sample` has an example in `KRW`
-and in `USD` (`--base USD --sample`: US and Korean stocks and yen cash, with one
-buy of a Korean stock paid partly from dollars); there is none in `JPY` (Google
-gives Tokyo stocks no quote) or in `EUR`. `--edge-sample` needs `--base KRW`.
-The dollar example's check sheet leaves out the two values today's rate moves
-(the dollars held and that stock's cost in dollars). The English template is
-still partly Korean while its words are being translated (#36).
+default either: it cannot be changed later. Each base is supported or not
+(owner, 2026-12-05):
+
+| Base | Status | Example build |
+| --- | --- | --- |
+| `KRW` | Supported | `--sample`, `--edge-sample` |
+| `USD` | Supported | `--sample` |
+| `EUR` | Builds; not supported | none |
+| `JPY` | Builds; not supported | none: Google gives Tokyo stocks (`TYO:`) no quote |
+
+Supported: a break is a bug, and its example build's check sheet is compared in
+Google Sheets. Not supported: the template builds and its formulas are tested,
+but there is no example build to check, and it may change. Google Sheets gives
+no quote for `TYO:`, `SHA:` and `SGX:` (measured 2026-12-05); type their price
+by hand in Settings ②.
+
+The dollar example (`--base USD --sample`) holds US and Korean stocks and yen
+cash, with one buy of a Korean stock paid partly from dollars; its check sheet
+leaves out the two values today's rate moves (the dollars held and that stock's
+cost in dollars). The English template is still partly Korean while its words
+are being translated (#36).
 
 Import the file into Google Sheets (File > Import > Upload). With `--sample`,
 the last visible sheet ("검증") compares the sheet's formulas with an

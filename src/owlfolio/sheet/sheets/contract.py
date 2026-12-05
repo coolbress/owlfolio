@@ -98,7 +98,8 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_accounts", layout.ACCOUNT_LIST, "read", "the accounts the entry form offers"),
     Entry("owl_currency_list", layout.CURRENCY_LIST, "read", "the currencies the form offers"),
     Entry("owl_trades", layout.TRADE_COLS, "write",
-          "the trade rows: day, order (hidden, empty), account, ID (hidden, empty), type, code "
+          "the trade rows: day, order (hidden; empty, or a whole number 1 to 99 that orders one "
+          "day's rows), account, ID (hidden, empty), type, code "
           "(an exchange's: the currency bought or sold), currency (of the money), quantity, "
           "amount (a buy's or a sale's total before fees; an exchange's money paid or "
           "received), fee, to account (empty until #75), memo"),

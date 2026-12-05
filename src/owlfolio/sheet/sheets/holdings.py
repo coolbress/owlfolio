@@ -94,7 +94,8 @@ def _columns() -> list[tuple[str, str, str | None]]:
         (Hold.QTY, _each(_sum_trades(Tx.QTY_CHANGE)), None),
         (Hold.COST, _each(f"ROUND({_sum_trades(Tx.COST_CHANGE)},6)"), F_LOCAL),
         (Hold.COST_KRW, _each(f"ROUND({_sum_trades(Tx.COST_KRW_CHANGE)},4)"), F_KRW),
-        (Hold.AVG, _each(f"IF({f}=0,0,{k}/{f})"), F_LOCAL),
+        # A price, so below 1 it shows its digits as a typed price does (#96, #47 piece 14).
+        (Hold.AVG, _each(f"IF({f}=0,0,{k}/{f})"), F_PRICE),
         (Hold.PRICE, _each(f'IF({e}<>"",{e},IF(ISNUMBER({live}),{live},'
                            f"IF(({saved_code}={a})*ISNUMBER({saved})>0,{saved},0)))"), F_PRICE),
         (Hold.POS52, _each(f"IF(ISNUMBER({low})*ISNUMBER({high})*ISNUMBER({live})>0,"

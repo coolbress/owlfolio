@@ -71,6 +71,10 @@ class Result:
     cash: dict[str, float] = field(default_factory=dict)
     pools: dict[str, Pool] = field(default_factory=dict)
     totals: Totals = field(default_factory=Totals)
+    #: Each row's value in the base, by its place among the trades given, as the input
+    #: sheet's settled-amount column shows it: an exchange's is its amount, the money paid
+    #: or received. A split's is 0; a row of unknown currency has none.
+    worth: dict[int, float] = field(default_factory=dict)
 
 
 def normal_code(code: str | None) -> str | None:
@@ -278,11 +282,12 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
     out = Result()
     rows = [(row, t, cur) for row, t in enumerate(_as_the_sheet_reads(trades))
             if (cur := currency_of(t, base)) is not None]  # fmt: skip  # unknown: left out
-    worth: dict[int, float] = {}
+    worth = out.worth
     for row, trade, cur in sorted(rows, key=lambda r: order_key(r[1], r[0], CASH_ORDER)):
         pool = out.pools.setdefault(cur, Pool())
         if trade.kind in FX_KINDS:
             _exchange(trade, cur, pool, out, base)
+            worth[row] = trade.amount or 0
         else:
             worth[row] = _settle(trade, cur, pool, out, base, today)
     for row, trade, _ in sorted(rows, key=lambda r: order_key(r[1], r[0], HOLDINGS_ORDER)):

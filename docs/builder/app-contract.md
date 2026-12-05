@@ -19,9 +19,9 @@ uv run owlfolio layout --json
   written when the template is built (`--base`, which has no default) and
   never changed (#38). The calculations read the base, money shows its
   decimals (`money.DECIMALS`, display only), the headings name it, and a
-  code's currency is guessed from its exchange whatever the base. `--sample`
-  has an example in `KRW` and in `USD` (#47), and `--edge-sample` in `KRW`
-  only; there is no `JPY` or `EUR` example, so in those bases numbers
+  code's currency is guessed from its exchange whatever the base. Which
+  bases are supported, and which have an example build, is the README's
+  table ("Building the spreadsheet"); in a base with no example, numbers
   involving exchanges are checked by the reference model's tests alone.
 - Each verdict the app reads (`owl_verdict_*`) holds a code, 1 warn, 2 note,
   3 good, or nothing when there is nothing to judge: the app reads it with
@@ -61,6 +61,11 @@ version, or reads it knowing what changed.
   - The rule above keeps the version for a move that carries its name; this
     one raises it all the same, by the owner's decision on #47 (2026-12-04),
     while the template is not yet released.
+  - Still version 8, `owl_trades` column B, the hidden order, takes a whole
+    number from 1 to 99 or nothing, and orders one day's rows (#47 piece
+    11a): version 3 had it empty, read by nothing. An app that leaves it
+    empty, as before, still writes a valid row, so the version stays 8 (owner,
+    2026-12-06); only the name's description changed.
 - **7** (#47, no rate is typed):
   - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
     (AC8:AD13). Today's rate comes from Google, Google through the dollar,
