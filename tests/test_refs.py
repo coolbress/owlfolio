@@ -43,7 +43,7 @@ def test_sheet_doubles_a_quote_in_the_name() -> None:
 
 
 def test_any_of_doubles_a_quote_and_refuses_no_values() -> None:
-    assert any_of("C", 'a"b') == '((C="a""b")>0)'
+    assert any_of("C", 'a"b') == '(0+(C="a""b")>0)'  # one value: a number, not TRUE>0
     with pytest.raises(ValueError, match="at least one"):
         any_of("C")
 

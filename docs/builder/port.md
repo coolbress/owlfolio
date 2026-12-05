@@ -353,3 +353,8 @@ its pull request.
   `보유 계산` is 0, that is, no quote and no saved price; only on a row that
   exists. In English, ③'s label column is 22 wide (was 20), so that
   `Target assets (KRW)` shows whole.
+- Fix, a type unused by one type alone: `입력` Q's check named a value in the
+  currency or the amount cell on every row, since the test for the one type
+  (Split) compared TRUE or FALSE with 0, and in Google Sheets either is greater
+  than every number. The test is now `0+` it. The English guide column is 69
+  wide (was 62): its two longest lines ran past it.

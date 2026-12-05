@@ -90,11 +90,16 @@ def normal_code(raw: str) -> str:
 
 
 def any_of(column: str, *values: str) -> str:
-    """1 where `column` equals any of `values`, as one array-friendly test."""
+    """1 where `column` equals any of `values`, as one array-friendly test.
+
+    Two tests or more add up to a number; one alone is added to 0 to become one: in Google
+    Sheets a TRUE or FALSE is greater than every number, so `(A="x")>0` is TRUE everywhere
+    (#124's check message; the lint's `bool-number`)."""
     if not values:
         msg = "any_of needs at least one value"
         raise ValueError(msg)
-    return "(" + "+".join(f'({column}="{text(v)}")' for v in values) + ">0)"
+    tests = "+".join(f'({column}="{text(v)}")' for v in values)
+    return f"({'0+' if len(values) == 1 else ''}{tests}>0)"
 
 
 def text(value: str) -> str:
