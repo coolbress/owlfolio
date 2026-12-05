@@ -292,9 +292,8 @@ CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
 #: The input sheet's own words.
 INPUT = Words("INPUT", {
     "title": "입력",
-    "sub": "거래는 이 시트에 적습니다. 구분을 고르면 적어야 할 빈칸은 밝게, 안 적는 칸은 "
-    "어둡게 바뀝니다. 제목의 단추로 정렬하거나 값으로 거를 수 있습니다. ② 종목 설정과 "
-    "③ 설정은 설정 시트에 있습니다.",
+    "sub": "거래는 이 시트에 적습니다. 구분을 고르면 적을 칸에만 색이 칠해집니다. 제목의 "
+    "단추로 정렬하거나 값으로 거를 수 있습니다. ② 종목 설정과 ③ 설정은 설정 시트에 있습니다.",
     "trades": "① 거래 (한 줄씩, 순서는 상관없습니다)",
     "check": "자동 확인",
     "rows_note": "줄이 더 필요하면 {last}행을 오른쪽 클릭 → '아래에 행 1개 삽입' "
@@ -312,7 +311,13 @@ INPUT = Words("INPUT", {
     "fx_between": "외화끼리 바꾸기는 아직 안 됨 (#49, 합계에서 뺌)",
     "guessed": "통화 추정: ",
     "need_qty": "수량 필요",
+    # A value in a cell the row's type does not use (#47), one per column.
+    "no_code": "종목·외화 칸은 비웁니다",
+    "no_cur": "통화 칸은 비웁니다",
     "no_qty": "수량 칸은 비웁니다",
+    "no_amount": "금액 칸은 비웁니다",
+    "no_fee": "수수료·세금 칸은 비웁니다",
+    "no_to": "받는 계좌 칸은 비웁니다",
     "need_amount": "금액 필요",
     "short": "보유수량 부족",
     "at_today": "오늘 환율로 계산 (그 외화가 없음)",
@@ -671,8 +676,8 @@ GUIDE = Words("GUIDE", {
     "example_note": "종목코드: 미국은 티커만 (AAPL), 다른 시장은 거래소를 붙입니다 (KRX:005930, "
     "코스닥은 KOSDAQ:). 종목명은 구글 금융에서 가져오며, 바꾸려면 설정 시트 ② 종목 설정에 "
     "적습니다.",
-    "field_note": "구분을 고르면 적어야 할 빈칸은 밝게, 안 적는 칸은 어둡게 바뀝니다. 빠진 것이 "
-    "있으면 확인 칸에 빨간 글씨로 나옵니다.",
+    "field_note": "구분을 고르면 적을 칸에만 색이 칠해집니다. 빠진 것이 있으면 확인 칸에 빨간 "
+    "글씨로 나옵니다.",
 })  # fmt: skip
 GUIDE_GLANCE = Heads[tuple[str, str, bool]]("GUIDE_GLANCE", (
     ("이 파일은", "증권 계좌에서 한 거래를 한 줄씩 적으면, 지금 얼마를 들고 있고 얼마를 "

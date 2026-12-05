@@ -7,6 +7,7 @@ formats; the sample build adds the example trades, names, targets and settings.
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -14,9 +15,10 @@ import pytest
 from old_build import KINDS, built_digest, stored_digest
 from owlfolio.sheet import layout, style
 from owlfolio.sheet.context import Build, new_build
-from owlfolio.sheet.labels import INPUT, Sheet
+from owlfolio.sheet.labels import INPUT, Sheet, language
 from owlfolio.sheet.layout import Check, Found, In, Set, Tx
 from owlfolio.sheet.sheets import inputs, settings
+from owlfolio.trades import Kind
 from shared_builds import Builds
 
 
@@ -147,8 +149,9 @@ def test_the_heading_formula_shows_the_heading_text() -> None:
 def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
     """#35: typing 005930, the row's check says to write KRX:005930.
 
-    It comes right after the missing date, before every other message, on every row but an
-    exchange's, whose code is a currency (#47).
+    It comes right after the missing date and a value in a cell the type does not use (a
+    code on a deposit row is to be cleared, not rewritten, #47), before every other
+    message, on every row but an exchange's, whose code is a currency (#47).
     """
     ctx = new_build()
     inputs.build(ctx)
@@ -156,7 +159,7 @@ def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
     c = In.CODE
     code = f"TRIM(${c}$5:INDEX(${c}:${c},ROWS(${c}:${c})))"
     assert (
-        '"날짜 필요",IF((1-((kc="fx_buy")+(kc="fx_sell")>0))*'
+        f'"{INPUT["no_to"]}",IF((1-((kc="fx_buy")+(kc="fx_sell")>0))*'
         f'REGEXMATCH({code}&"","^[0-9]{{6}}$")>0,'
         f'"KRX:"&{code}&" 처럼 적기 (코스닥은 KOSDAQ:)",'
         'IF(((kc="buy")'  # the row's type as its code (#36)
@@ -245,3 +248,98 @@ def test_the_choices_and_highlights_still_end_at_the_last_styled_row() -> None:
     expected = {f"{In.DAY}5:{In.DAY}{last}", f"{In.KIND}5:{In.KIND}{last}",
                 f"{In.CUR}5:{In.CUR}{last}", f"{In.QTY}5:{In.FEE}{last}"}  # fmt: skip
     assert expected <= ranges
+
+
+#: What each type does with each cell after the type (#47, owner 2026-12-05): the cells the
+#: calculation reads. Needed, optional; every other type leaves the cell unused.
+ALL = frozenset(Kind)
+NEEDED = {
+    In.CODE: {Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT},
+    In.CUR: set(),
+    In.QTY: {Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT},
+    In.AMOUNT: ALL - {Kind.SPLIT},
+    In.FEE: set(),
+    In.TO_ACCOUNT: set(),  # until #75's Transfer
+    In.MEMO: set(),
+}
+OPTIONAL = {
+    In.CODE: set(),
+    In.CUR: ALL - {Kind.SPLIT},
+    In.QTY: set(),
+    In.AMOUNT: set(),
+    In.FEE: {Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST, Kind.FX_BUY, Kind.FX_SELL},
+    In.TO_ACCOUNT: set(),
+    In.MEMO: ALL,
+}
+#: The check's words for a value in an unused cell, by column.
+NOT_HERE = {In.CODE: "no_code", In.CUR: "no_cur", In.QTY: "no_qty", In.AMOUNT: "no_amount",
+            In.FEE: "no_fee", In.TO_ACCOUNT: "no_to"}  # fmt: skip
+
+
+def kinds_in(formula: str) -> set[Kind]:
+    return {x for x in Kind if f'"{x.value}"' in formula}
+
+
+@pytest.mark.parametrize("col", list(NEEDED))
+def test_a_cells_colour_follows_what_the_rows_type_does_with_it(col: str) -> None:
+    """#47 (owner, 2026-12-05): after the type, a cell it needs is the input colour, amber
+    while empty; one it may take is a lighter shade; one it does not use has no colour,
+    and turns red with red text once a value is typed in it."""
+    ctx = new_build()
+    inputs.build(ctx)
+    ws = ctx[Sheet.INPUT]
+    rules = [r for cf in ws.conditional_formatting if str(cf.sqref) == inputs.rows(col)
+             for r in cf.rules]  # fmt: skip
+    by_fill: dict[str, list[str]] = {}
+    for r in rules:
+        by_fill.setdefault(r.dxf.fill.fgColor.rgb[-6:], []).append(r.formula[0])
+    assert set(by_fill) <= {style.NEED_BG, style.INPUT_BG, style.OPTIONAL_BG, style.WRONG_BG}
+    assert all(len(f) == 1 for f in by_fill.values())
+
+    def covered(fill: str, empty: str | None) -> set[Kind]:
+        if fill not in by_fill:
+            return set()
+        if empty is not None:
+            assert f"${col}{inputs.FIRST}{empty}" in by_fill[fill][0]
+        return kinds_in(by_fill[fill][0])
+
+    unused = ALL - NEEDED[col] - OPTIONAL[col]
+    assert covered(style.NEED_BG, '=""') == NEEDED[col]
+    assert covered(style.INPUT_BG, '<>""') == NEEDED[col]
+    assert covered(style.OPTIONAL_BG, None) == OPTIONAL[col]
+    assert covered(style.WRONG_BG, '<>""') == unused
+    if unused:
+        wrong = next(r for r in rules if r.dxf.fill.fgColor.rgb[-6:] == style.WRONG_BG)
+        assert wrong.dxf.font.color.rgb[-6:] == style.ALERT
+
+
+def test_before_a_type_only_the_date_account_and_type_are_coloured() -> None:
+    ctx = new_build()
+    inputs.build(ctx)
+    ws = ctx[Sheet.INPUT]
+    fills = {c: ws[f"{c}{inputs.FIRST}"].fill.start_color.rgb[-6:] for c in inputs.TRADE_INPUTS}
+    coloured = {In.DAY, In.ACCOUNT, In.KIND}
+    assert fills == {c: style.INPUT_BG if c in coloured else style.BG for c in fills}
+    fonts = {ws[f"{c}{inputs.FIRST}"].font.color.rgb[-6:] for c in inputs.TRADE_INPUTS}
+    assert fonts == {style.INPUT_FG}
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_the_check_names_a_value_in_an_unused_cell_within_its_column(lang: str) -> None:
+    """The check says which cell to leave empty, for exactly the types that do not use it,
+    after the date and before what a code needs; each message fits the check column (about
+    18 Hangul or 31 Latin characters, owner 2026-12-04)."""
+    with language(lang):
+        ctx = new_build()
+        inputs.build(ctx)
+        formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
+        words = {col: INPUT[key] for col, key in NOT_HERE.items()}
+        after, before = INPUT["need_date"], INPUT["bare_code_end"]
+    for col, word in words.items():
+        at = formula.index(f'"{word}"')
+        assert formula.index(after) < at < formula.index(before)
+        branch = formula[formula.rindex("IF(", 0, at) : at]
+        assert f'({inputs.box(col)}<>"")' in branch
+        assert kinds_in(branch) == ALL - NEEDED[col] - OPTIONAL[col]
+        width = sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in word)
+        assert width <= 36 if lang == "ko" else len(word) <= 31

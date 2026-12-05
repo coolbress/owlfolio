@@ -2,9 +2,9 @@
 
 ① trades (A:L, B and D hidden) with an automatic check beside each row (M:Q), and
 nothing else, so that a filter by value hides only trades; ② and ③ are on the
-settings sheet (#47). Picking a row's type lights up the cells it needs and dims the
-ones it does not use. The automatic columns (M:Q) fill from their heading cell, so a
-sort of the data rows leaves their formulas in place.
+settings sheet (#47). Picking a row's type colours the cells it needs or may take, and a
+value in a cell it does not use turns red (`ROLES`). The automatic columns (M:Q) fill
+from their heading cell, so a sort of the data rows leaves their formulas in place.
 """
 
 from __future__ import annotations
@@ -65,6 +65,31 @@ def k(kind: Kind) -> str:
 #: The trade columns a person writes, in order (`layout.TRADE_COLS`).
 TRADE_INPUTS = (In.DAY, In.ACCOUNT, In.KIND, In.CODE, In.CUR, In.QTY, In.AMOUNT, In.FEE,
                 In.TO_ACCOUNT, In.MEMO)  # fmt: skip
+#: Coloured before a type is chosen; the other trade cells take a colour from the type.
+ALWAYS = (In.DAY, In.ACCOUNT, In.KIND)
+_STOCK, _FX = (Kind.BUY, Kind.SELL), (Kind.FX_BUY, Kind.FX_SELL)
+_NOT_SPLIT = tuple(x for x in Kind if x != Kind.SPLIT)
+#: What each type does with each trade cell after the type (#47, owner 2026-12-05), as the
+#: calculation reads them: the types that need it, then those that may take it; every
+#: other type leaves it unused. The colours and the check's "leave it empty" read it.
+ROLES: dict[str, tuple[tuple[Kind, ...], tuple[Kind, ...]]] = {
+    In.CODE: ((*_STOCK, Kind.DIVIDEND, *_FX, Kind.SPLIT), ()),
+    In.CUR: ((), _NOT_SPLIT),
+    In.QTY: ((*_STOCK, *_FX, Kind.SPLIT), ()),
+    In.AMOUNT: (_NOT_SPLIT, ()),
+    In.FEE: ((), (*_STOCK, Kind.DIVIDEND, Kind.INTEREST, *_FX)),
+    In.TO_ACCOUNT: ((), ()),  # until #75's Transfer
+    In.MEMO: ((), tuple(Kind)),
+}
+#: The check's words for a value typed in a cell its row's type does not use.
+NOT_HERE = {In.CODE: "no_code", In.CUR: "no_cur", In.QTY: "no_qty", In.AMOUNT: "no_amount",
+            In.FEE: "no_fee", In.TO_ACCOUNT: "no_to"}  # fmt: skip
+
+
+def unused(col: str) -> tuple[Kind, ...]:
+    """The types that leave `col` unused."""
+    needed, optional = ROLES[col]
+    return tuple(x for x in Kind if x not in needed and x not in optional)
 
 
 def rows(col: str, last_col: str | None = None) -> str:
@@ -124,9 +149,12 @@ def _check_message() -> str:
     need_code = any_of(kc, k(Kind.BUY), k(Kind.SELL), k(Kind.DIVIDEND), k(Kind.SPLIT))
     need_qty = any_of(kc, *(k(x) for x in (Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL,
                                            Kind.SPLIT)))  # fmt: skip
-    cash = any_of(kc, *(k(x) for x in (Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.DIVIDEND,
-                                       Kind.INTEREST)))  # fmt: skip
     fx = any_of(kc, k(Kind.FX_BUY), k(Kind.FX_SELL))
+    # A value in a cell the type does not use (#47), the leftmost one named.
+    not_here = "".join(
+        f'IF({any_of(kc, *(k(x) for x in unused(col)))}*({box(col)}<>"")>0,"{t[key]}",'
+        for col, key in NOT_HERE.items()
+    )
     # The calculation sheet may be shorter than this one once rows are added here, and
     # arrays of different heights do not combine: its value is looked up by row instead.
     held_col = layout.column(Sheet.TRADES, Tx.HELD, FIRST)
@@ -167,6 +195,7 @@ def _check_message() -> str:
     return (
         f"=ARRAYFORMULA(LET({kc},{layout.kind_code(kind)},"
         f'IF({kind}="",,IF({kc}="","{t["unknown_kind"]}",IF({day}="","{t["need_date"]}",'
+        f"{not_here}"
         f'IF((1-{fx})*REGEXMATCH({typed}&"","^[0-9]{{6}}$")>0,'
         f'"KRX:"&{typed}&"{t["bare_code_end"]}",'
         f'IF({need_code}*({code}="")>0,"{t["need_code"]}",'
@@ -175,13 +204,12 @@ def _check_message() -> str:
         f'IF({fx}*({cd}={base})>0,{base}&"{t["fx_base"]}",'
         f'IF({fx}*{between}>0,"{t["fx_between"]}",'
         f'IF({need_qty}*({qty}="")+{fx}*({qty}<=0)>0,"{t["need_qty"]}",'
-        f'IF({cash}*({qty}<>"")>0,"{t["no_qty"]}",'
         f'IF(({kc}<>"{k(Kind.SPLIT)}")*({amount}="")>0,"{t["need_amount"]}",'
         f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}",'
         f"IF({over_kind}*({over}>0)>0,{over_text},"
         # Not a problem, a note, in grey (`_trade_cells`): any red message comes first.
         f"IF({short}>0,{converted},"
-        f'IF({at_today}=1,"{t["at_today"]}",""))))))))))))))))))'
+        f'IF({at_today}=1,"{t["at_today"]}",""))))))))))))))))))' + ")" * (len(NOT_HERE) - 1)
     )
 
 
@@ -212,6 +240,8 @@ def _trade_cells(ws: Worksheet) -> None:
     for r in range(FIRST, LAST + 1):
         for col in TRADE_INPUTS:
             c = put(ws, f"{col}{r}", None, FORMATS.get(col), kind="input")
+            if col not in ALWAYS:  # the type colours it (`_type_hints`)
+                c.fill = style.fill(style.BG)
             if col in centred:
                 c.alignment = Alignment(horizontal="center")
         for col, fmt in CHECK_FORMATS:
@@ -252,34 +282,30 @@ def _sample_trades(ws: Worksheet, ctx: Build) -> None:
 
 
 def _type_hints(ws: Worksheet) -> None:
-    """Brighten the cells a row's type needs while empty; dim those it does not use."""
+    """Colour each cell by what its row's type does with it (`ROLES`, #47): needed is the
+    input colour, amber while empty; optional is lighter; unused has the ground's colour,
+    red with red text once a value is typed in it. The conditions do not overlap, so the
+    order of the rules does not matter."""
     c5 = f"${In.KIND}{FIRST}"
     # A conditional format reaches another sheet only through INDIRECT.
     code5 = layout.kind_code(c5, f'INDIRECT("{text(layout.KIND_ALIASES.ref())}")')
 
-    def is_(*kinds: Kind) -> str:
+    def is_(kinds: Iterable[Kind]) -> str:
         return "OR(" + ",".join(f'{code5}="{k(x)}"' for x in kinds) + ")"
 
-    not_stock = is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.INTEREST)
-    dim = (Font(color=style.DIM_FG), style.fill(style.DIM_BG))
-    need = style.fill(style.NEED_BG)
-    hints: list[tuple[str, str | None, str | None]] = [
-        (In.DAY, None, f'{c5}<>""'),
-        (In.CODE, not_stock, is_(Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.SPLIT, Kind.FX_BUY,
-                                 Kind.FX_SELL)),
-        (In.CUR, is_(Kind.SPLIT), None),
-        (In.QTY, is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.DIVIDEND, Kind.INTEREST),
-         is_(Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT)),
-        (In.AMOUNT, is_(Kind.SPLIT), f'AND({c5}<>"",{code5}<>"{k(Kind.SPLIT)}")'),
-        (In.FEE, is_(Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.SPLIT), None),
-    ]  # fmt: skip
-    for col, unused, needed in hints:
-        rng = f"{col}{FIRST}:{col}{LAST}"
+    def add(col: str, formula: str, fill: str, font: Font | None = None) -> None:
+        ws.conditional_formatting.add(rows(col), style.when(formula, font, style.fill(fill)))
+
+    add(In.DAY, f'AND({c5}<>"",${In.DAY}{FIRST}="")', style.NEED_BG)
+    for col, (needed, optional) in ROLES.items():
+        cell = f"${col}{FIRST}"
+        if wrong := unused(col):
+            add(col, f'AND({is_(wrong)},{cell}<>"")', style.WRONG_BG, Font(color=ALERT))
         if needed:
-            rule = style.when(f'AND({needed},${col}{FIRST}="")', fill=need)
-            ws.conditional_formatting.add(rng, rule)
-        if unused:
-            ws.conditional_formatting.add(rng, style.when(unused, *dim))
+            add(col, f'AND({is_(needed)},{cell}="")', style.NEED_BG)
+            add(col, f'AND({is_(needed)},{cell}<>"")', style.INPUT_BG)
+        if optional:
+            add(col, is_(optional), style.OPTIONAL_BG)
 
 
 def build(ctx: Build) -> None:
