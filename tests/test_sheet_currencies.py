@@ -85,7 +85,7 @@ def test_no_rate_is_typed_on_the_input_sheet() -> None:
     entry = sheet(sheet_name(Sheet.INPUT))
     for col in (Cur.RATE, Cur.TRADE_DAY):
         assert entry not in _cell(col)
-    ws, label = ctx[Sheet.INPUT], layout.SETTINGS_LABEL_COL
+    ws, label = ctx[Sheet.SETTINGS], layout.SETTINGS_LABEL_COL
     below = range(layout.CONTRIBUTION.row + 1, layout.CONTRIBUTION.row + 9)
     assert [ws[f"{c}{r}"].value for r in below for c in (label, layout.CONTRIBUTION.col)] == [
         None
