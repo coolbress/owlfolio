@@ -328,4 +328,7 @@ its pull request.
 - #47, cash below zero per currency: `대시보드`'s cash line (C and D of the
   third signal row) warns when any currency's cash on `통화 계산` (C5:C16) is
   below zero, not when the sum of the cash is, and names each such currency
-  before the sentence ("KRW, USD 현금이 음수입니다. …").
+  before the sentence ("KRW, USD 현금이 음수입니다. …"). Below zero means
+  below -0.001 (`reference.DUST`), as on the trades sheet; `통화·환전` B6, the
+  line on a currency below zero, asks the same, over all twelve currency rows
+  (it read the six it lists).

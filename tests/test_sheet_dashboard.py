@@ -9,11 +9,12 @@ from openpyxl.cell import Cell
 from openpyxl.worksheet.worksheet import Worksheet
 
 from old_build import KINDS, built_digest, stored_digest
+from owlfolio.reference import DUST
 from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import DASHBOARD, REBALANCE, Sheet, language
 from owlfolio.sheet.layout import Cur
-from owlfolio.sheet.sheets import dashboard
+from owlfolio.sheet.sheets import currency_view, dashboard
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -81,7 +82,9 @@ def test_a_verdict_cell_holds_a_code_its_number_format_shows_as_a_word(lang: str
 def test_the_cash_line_warns_per_currency_and_names_each_one_below_zero(lang: str) -> None:
     """One currency below zero is a warning even when the others make the sum positive, and
     the line names every such currency before the sentence: "KRW, USD 현금이 음수입니다."
-    (#47, owner 2026-12-05). The sum of the cash (total less stocks) is no longer read."""
+    (#47, owner 2026-12-05). The sum of the cash (total less stocks) is no longer read. A
+    balance within `DUST` of zero, cents spent to the last cent, is zero as on the trades
+    sheet, and the currency view's line on cash below zero asks the same."""
     ws = verdicts(lang)
     r = layout.SIGNALS.first_row + 2
     with language(lang):
@@ -90,11 +93,15 @@ def test_the_cash_line_warns_per_currency_and_names_each_one_below_zero(lang: st
         cash = layout.column_area(layout.CURRENCY_READ, Cur.CASH)
         codes = layout.column_area(layout.CURRENCY_READ, Cur.CODE)
         total = f"{dashboard.CASH}<0"
+        ctx = new_build()
+        currency_view.build(ctx)
+        view = str(ctx[Sheet.CURRENCY_VIEW]["B6"].value)
+    below = f'COUNTIF({cash},"<-{DUST}")>0'
     verdict, line = str(ws[f"C{r}"].value), str(ws[f"D{r}"].value)
-    for formula in (verdict, line):
-        assert f'COUNTIF({cash},"<0")>0' in formula
+    for formula in (verdict, line, view):
+        assert below in formula
         assert total not in formula
-    assert f'TEXTJOIN(", ",TRUE,FILTER({codes},{cash}<0))&"{sentence}"' in line
+    assert f'TEXTJOIN(", ",TRUE,FILTER({codes},{cash}<-{DUST}))&"{sentence}"' in line
     assert sentence.startswith(" ")
     assert not sentence.startswith("  ")
 

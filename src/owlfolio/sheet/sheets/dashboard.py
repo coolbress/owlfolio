@@ -12,7 +12,7 @@ from openpyxl.styles import Border, Font, Side
 from openpyxl.utils import get_column_letter as col_of
 
 from ...money import rate_text, rate_way
-from .. import layout, short, style
+from .. import cash, layout, short, style
 from ..context import Build
 from ..labels import DASHBOARD, SHORT, Sheet, english, sheet_name
 from ..layout import Cur, Hold, Month, Rec, Tx
@@ -205,9 +205,7 @@ def _signals(ui: Ui) -> None:
     fx_share = f"IF({TOTAL}=0,0,{layout.FOREIGN_ASSETS.ref()}/{TOTAL})"
     # Cash is checked per currency, not summed (#47): one currency below zero is a warning
     # even when the others make the sum positive, and the line names each such currency.
-    cash, cur_codes = (layout.column_area(layout.CURRENCY_READ, c) for c in (Cur.CASH, Cur.CODE))
-    below = f'COUNTIF({cash},"<0")>0'
-    below_codes = f'TEXTJOIN(", ",TRUE,FILTER({cur_codes},{cash}<0))'
+    below, below_codes = cash.any_below(), cash.codes_below()
     # "1 USD당 평균 1,300.0 KRW에 샀고 지금은 1,450.0 KRW": the way that is 1 or more (#47).
     bought, today = (rate_way("fx_code", v, by="now_rate") for v in ("avg_rate", "now_rate"))
     fx_rate = joined(t["fx_rate"], n=bought.n, a=bought.left, b=bought.right,
