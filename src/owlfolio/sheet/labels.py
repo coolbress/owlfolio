@@ -3,7 +3,7 @@
 The Korean words; `labels_en` holds the English ones with the same keys, and a
 build reads the language it was asked for (`language`). The sheet modules look
 words up here instead of writing them inline, so a language changes these
-tables, not the sheets. The guide sheet's longer Korean words are in `labels_guide`
+tables, not the sheets. The guide sheet's Korean words are in `labels_guide`
 (#135), the English ones in `labels_guide_en`; they are read from here all the same.
 
 `BASE_MARK` in a word stands for the base currency's name (#38): 원, 달러, 엔 or 유로
@@ -694,54 +694,10 @@ CHECK = Words("CHECK", {
 CHECK_HEADS = Heads("CHECK_HEADS", ("항목", "따로 계산한 값", "시트의 값", "판정"))
 
 
-#: The guide sheet's words. A line is (label, text, muted); a table is (headers, rows).
-GUIDE = Words("GUIDE", {
-    "bar": "GUIDE  사용법",
-    "bar_right": "거래는 입력 시트에, 설정은 설정 시트에 적습니다  ",
-    "start": "처음 시작하기",
-    "example": "이렇게 적습니다  ·  입력 시트 ① 의 예",
-    "fields": "구분마다 적는 칸",
-    "sheets": "시트마다 답해 주는 질문",
-    "stuck": "막힐 때",
-    "how": "계산 방식",
-    "empty": "비움",  # a cell the type leaves empty, shown muted
-    "example_note": "종목코드: 미국은 티커만 (AAPL), 다른 시장은 거래소를 붙입니다 (KRX:005930, "
-    "코스닥은 KOSDAQ:). 종목명은 구글 금융에서 가져오며, 바꾸려면 설정 시트 ② 종목 설정에 "
-    "적습니다.",
-    "field_note": "구분을 고르면 적을 칸에만 색이 칠해집니다. 빠진 것이 있으면 확인 칸에 빨간 "
-    "글씨로 나옵니다.",
-    # Under the field table (#47 piece 12): the settled amount, and a dividend after tax.
-    "amount_note": "금액은 주문 화면이 아니라 거래 내역에 찍힌 금액을 적습니다. 주문 때 환율은 "
-    "다음 영업일 정산 때 바뀔 수 있습니다.",
-    "dividend_note": "증권사가 세후 금액만 보여 주면, 받은 금액에 뗀 세금을 더해 금액에, 뗀 "
-    "세금은 수수료·세금에 적습니다. 세금을 모르면 받은 금액만 적고 세금은 비워도 합계는 "
-    "맞습니다.",
-})  # fmt: skip
-GUIDE_GLANCE = Heads[tuple[str, str, bool]]("GUIDE_GLANCE", (
-    ("이 파일은", "증권 계좌에서 한 거래를 한 줄씩 적으면, 지금 얼마를 들고 있고 얼마를 "
-     "벌었는지 알아서 계산해 보여 줍니다.", False),
-    ("적는 곳", "입력 시트와 설정 시트뿐입니다. 파란 글씨 칸만 적습니다. 다른 시트는 보기만 "
-     "합니다.", False),
-    ("자동인 것", "주가, 환율, 종목명, 통화, 자산군, 계좌 목록, 평균단가, 손익, 배당 합계, "
-     "리밸런싱 계산.", False),
-))  # fmt: skip
-GUIDE_START = Heads[tuple[str, str, bool]]("GUIDE_START", (
-    ("1", "입력 시트 ① 의 첫 줄에 증권 계좌에 넣은 돈을 적습니다. 구분은 입금, 금액 칸에 금액.",
-     False),
-    ("2", "산 주식을 한 줄씩 적습니다. 구분은 매수, 종목코드, 수량, 금액(수수료 전 합계). "
-     "순서는 상관없습니다. 예전 거래를 맨 아래에 적어도 날짜대로 계산합니다.", False),
-    ("3", "", False),  # the base's own line, `GUIDE_FX_STEP` (`guide_start`)
-    ("4", "대시보드 시트를 엽니다. 숫자가 나오면 끝입니다. 주가와 환율은 구글 금융 값이라 최대 "
-     "20분쯤 늦습니다.", False),
-    # The person's own time zone in every build, Seoul only as Korea's (#132, owner 2026-12-05).
-    ("", "처음 한 번: 파일 > 설정 > 시간대를 사는 곳의 시간대로 바꿉니다 (한국이면 (GMT+09:00) "
-     "서울). 안 바꾸면 오늘 날짜가 하루 어긋날 수 있습니다.", True),
-    ("5", "원하면 설정 시트 ② 종목 설정에 종목코드와 목표 비중을, ③ 에 목표 자산과 넣을 금액을 "
-     "적습니다. 안 적어도 됩니다.", False),
-))  # fmt: skip
-GUIDE_EXAMPLE_HEADS = Heads("GUIDE_EXAMPLE_HEADS", (
-    "무엇을 했나", "날짜", "계좌", "구분", "종목·외화", "통화", "수량", "금액", "수수료·세금",
-))  # fmt: skip
+GUIDE = Words("GUIDE", guide.GUIDE)
+GUIDE_GLANCE = Heads("GUIDE_GLANCE", guide.GUIDE_GLANCE)
+GUIDE_START = Heads("GUIDE_START", guide.GUIDE_START)
+GUIDE_EXAMPLE_HEADS = Heads("GUIDE_EXAMPLE_HEADS", guide.GUIDE_EXAMPLE_HEADS)
 GUIDE_FX_STEP = Words("GUIDE_FX_STEP", guide.GUIDE_FX_STEP)
 GUIDE_EXAMPLE_EXTRA = Words("GUIDE_EXAMPLE_EXTRA", guide.GUIDE_EXAMPLE_EXTRA)
 GUIDE_EXAMPLES = Heads("GUIDE_EXAMPLES", guide.GUIDE_EXAMPLES)

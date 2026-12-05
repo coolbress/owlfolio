@@ -7,6 +7,51 @@ from __future__ import annotations
 
 from ..trades import Kind
 
+GUIDE: dict[str, str] = {
+    "bar": "GUIDE  How to use",
+    "bar_right": "Trades go on the Input sheet, settings on Settings  ",
+    "start": "Getting started",
+    "example": "How to write it  ·  examples for ① on the Input sheet",
+    "fields": "The cells each type takes",
+    "sheets": "The question each sheet answers",
+    "stuck": "When stuck",
+    "how": "How it calculates",
+    "empty": "Empty",
+    "example_note": "Code: a US ticker alone (AAPL); elsewhere add the exchange (KRX:005930, "
+    "KOSDAQ: for KOSDAQ). Rename a code in Settings ②.",
+    "field_note": "Pick a type: its cells get colour. Anything missing shows in red in the "
+    "Check column.",
+    "amount_note": "Type amounts from the transaction history, not the order screen: the "
+    "rate of an order can change when it settles the next business day.",
+    "dividend_note": "If the broker shows only the amount after tax, type what you received "
+    "plus the tax withheld in Amount, and the tax in Fees and tax. If you do not know the "
+    "tax, type what you received and leave the tax empty: the totals are still right.",
+}
+GUIDE_GLANCE: tuple[tuple[str, str, bool], ...] = (
+    ("This file", "Write each trade from your brokerage account on one row, and it works out "
+     "what you hold now and what you have made.", False),
+    ("Where to type", "Only the Input and Settings sheets, and only their blue cells. The other "
+     "sheets are for reading.", False),
+    ("Automatic", "Prices, rates, names, currencies, asset classes, accounts, average cost, "
+     "gains, dividend totals, rebalancing.", False),
+)  # fmt: skip
+GUIDE_START: tuple[tuple[str, str, bool], ...] = (
+    ("1", "On the first row of ① on the Input sheet, write the money you put in: type Deposit, "
+     "the amount in Amount.", False),
+    ("2", "One row per stock you bought: type Buy, code, quantity, the total before fees. Rows "
+     "are calculated by date, in any order.", False),
+    ("3", "", False),  # the base's own line, `GUIDE_FX_STEP`
+    ("4", "Open the Dashboard sheet. When numbers show, you are done. Prices and rates come from "
+     "Google Finance, up to 20 min late.", False),
+    ("", "Once: set File > Settings > Time zone to where you live (in Korea, (GMT+09:00) Seoul). "
+     "Otherwise today may show the wrong day.", True),
+    ("5", "If you like, write codes and target weights in ② on the Settings sheet, and target "
+     "assets and new money in ③. Optional.", False),
+)  # fmt: skip
+GUIDE_EXAMPLE_HEADS: tuple[str, ...] = (
+    "What happened", "Date", "Account", "Type", "Code", "Currency", "Quantity", "Amount",
+    "Fees and tax",
+)  # fmt: skip
 GUIDE_FX_STEP: dict[str, str] = {
     "KRW": "If you changed won into dollars, pick Buy currency: USD in Code, the dollars in "
     "Quantity, the won paid in Amount.",
