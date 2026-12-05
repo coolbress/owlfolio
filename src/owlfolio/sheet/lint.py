@@ -49,7 +49,10 @@ _NUMBER = r"-?\d+(?:\.\d+)?"
 _NUMBER_AFTER = re.compile(rf"(?<![<>=]){_CMP}\s*{_NUMBER}(?![\w.])")
 _NUMBER_BEFORE = re.compile(rf"(?<![\w.$]){_NUMBER}\s*{_CMP}(?![<>=])\s*\(")
 #: Functions that give TRUE or FALSE.
-_LOGICAL = re.compile(r"(?:AND|OR|NOT|XOR|EXACT|REGEXMATCH|IS[A-Z]*)$")
+_LOGICAL = re.compile(
+    r"AND|OR|NOT|XOR|EXACT|REGEXMATCH|ISBLANK|ISERR|ISERROR|ISNA|ISNUMBER|ISTEXT|ISLOGICAL"
+    r"|ISNONTEXT|ISREF|ISEVEN|ISODD|ISFORMULA|ISDATE|ISEMAIL|ISURL|ISBETWEEN"
+)  # not ISOWEEKNUM, a number
 _TOP_CMP = re.compile(_CMP)
 _ARITHMETIC = set("+-*/&^")
 

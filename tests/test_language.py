@@ -138,7 +138,8 @@ def test_both_languages_check_the_same_quantities_against_the_same_values(
 #: A bold heading's word fits a column three characters wider than it: seen in Google
 #: Sheets, `Account` showed whole at width 10 and `Quantity` broke there (#36).
 WORD_MARGIN = 3
-#: A plain Latin line, measured in Google Sheets (tower, 2026-12-05): a character takes
+#: A plain Latin line in the input sheets' font, measured in Google Sheets (tower,
+#: 2026-12-05; the report sheets' smaller text fits tighter, `SPARE`): a character takes
 #: about 8.0 pixels, one unit of column width about 7.0, and the cell's padding about 6.
 #: `WORD_MARGIN` matches this up to 15 characters and falls short beyond: the guide's
 #: 59-character line ran past its column at width 62.
