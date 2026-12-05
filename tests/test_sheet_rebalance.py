@@ -11,6 +11,7 @@ from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.sheets import rebalance
+from owlfolio.sheet.style import INPUT_FG
 
 
 def test_the_cells_the_dashboard_reads_hold_what_layout_says() -> None:
@@ -27,6 +28,17 @@ def test_the_cells_the_dashboard_reads_hold_what_layout_says() -> None:
     assert all('"매수"' in str(v) for v in verdicts)
     assert ws[f"{col}{layout.RB_VERDICT.last_row + 1}"].value is None
     assert str(ws[f"B{layout.RB_LAST_ROW}"].value).startswith("거래에 처음 나온 순서로")
+
+
+def test_no_cell_is_in_the_blue_of_a_cell_to_type() -> None:
+    """The target weights are copies (#47, owner 2026-12-05): blue marks only what a person
+    types, on the input and settings sheets, as the guide says."""
+    ctx = new_build()
+    rebalance.build(ctx)
+    cells = ctx[Sheet.REBALANCE].iter_rows()
+    blue = [c.coordinate for row in cells for c in row if c.font.color and c.font.color.rgb
+            and str(c.font.color.rgb).endswith(INPUT_FG)]  # fmt: skip
+    assert blue == []
 
 
 @pytest.mark.parametrize("kind", KINDS)

@@ -150,3 +150,20 @@ def test_the_settings_sheet_keeps_its_styled_rows_through_an_import(
         name = labels.sheet_name(Sheet.SETTINGS)
     ws = builds.read(lang)[name]
     assert ws[f"{settings.ANCHOR}{layout.TICKER_LAST_ROW}"].value == "."
+
+
+#: Width, in characters, by which ③'s values end inside a window about 1,090 pixels wide:
+#: in Google Sheets (owner, 2026-12-05) 141 ended about 10 pixels past it in English.
+WINDOW = 138
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_two_tables_to_type_show_first_on_the_settings_sheet(lang: str, builds: Builds) -> None:
+    """② then ③, then the codes found (#47, owner 2026-12-05)."""
+    with labels.language(lang):
+        name = labels.sheet_name(Sheet.SETTINGS)
+    ws = builds.read(lang)[name]
+    end = column_index_from_string(layout.GOAL.col)
+    assert end < column_index_from_string(layout.Found.CODE)
+    seen = [ws.column_dimensions[get_column_letter(i)].width for i in range(1, end + 1)]
+    assert sum(seen) <= WINDOW

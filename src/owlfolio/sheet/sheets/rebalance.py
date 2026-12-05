@@ -28,7 +28,6 @@ from ..style import (
     AMOUNT,
     BG,
     F_KRW,
-    INPUT_FG,
     MUTED,
     TRADE_CALL,
     UNDER,
@@ -168,8 +167,9 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
         ui.td(f"D{r}", f'=IF({empty},"",{hs}${Hold.VALUE_KRW}{h})', F_KRW, align="right")
         ui.td(f"E{r}", f'=IF({empty},"",IF({total}=0,0,D{r}/{total}))', "0.0%", align="right")
         target = f"{hs}${Hold.TARGET}{h}"  # the code's target, looked up by code
-        ui.td(f"F{r}", f'=IF(OR({empty},{target}=""),"",{target})', "0.0%", align="right",
-              color=INPUT_FG)  # fmt: skip
+        # A copy of the code's target, so in the calculated cells' colour: blue is for the
+        # cells a person types, on the input and settings sheets (#47).
+        ui.td(f"F{r}", f'=IF(OR({empty},{target}=""),"",{target})', "0.0%", align="right")
         bound = f"MAX($E${FIRST}:$F${LAST},0.0001)"
         acc, goal = layout.SPARK["acc"].ref(), layout.SPARK["goal"].ref()
         ui.td(f"G{r}", f'=IF({empty},"",IFERROR(SPARKLINE(N(E{r})/{bound},{acc}),""))')

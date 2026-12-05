@@ -50,9 +50,12 @@ version, or reads it knowing what changed.
 ## What each version changed
 
 - **8** (#47, ② and ③ on their own sheet):
-  - `owl_ticker_settings` (A5:E204), `owl_goal` (L5) and `owl_contribution`
-    (L6) move from the input sheet to the settings sheet (설정 / `Settings`),
-    in the same order as before, from column A. What each holds is unchanged.
+  - `owl_ticker_settings` (A5:E204), `owl_goal` (I5) and `owl_contribution`
+    (I6) move from the input sheet to the settings sheet (설정 / `Settings`),
+    from column A, ③ before the codes found. What each holds is unchanged.
+    (The first build of version 8 had ③ at L5:L6, after the codes found; the
+    move to I5:I6 carried the names with it, so by the rule above the version
+    stays 8.)
     `owl_trades` stays on the input sheet, which now holds the trades alone,
     so that a filter by value there hides nothing else.
   - The rule above keeps the version for a move that carries its name; this

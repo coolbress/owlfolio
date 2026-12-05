@@ -1,8 +1,9 @@
 """The settings sheet ("설정"): ② the ticker settings and ③ settings (#47).
 
 ② the ticker settings table (A:E, its check in F), one row per code a person sets
-something for, and beside it the codes found in the trades (H:I), read-only;
-③ settings (K:L). The automatic columns (F, H:I) fill from their heading cell, so a
+something for; ③ settings (H:I); then the codes found in the trades (K:L), read-only.
+The two tables a person writes come first, so that both show in a window about 1,090
+pixels wide (#47). The automatic columns (F, K:L) fill from their heading cell, so a
 sort of the data rows leaves their formulas in place.
 
 They sat beside the trades on the input sheet until #47 moved them here, so that
@@ -43,11 +44,13 @@ TICKER_LAST = layout.TICKER_LAST_ROW
 #: The ticker settings table's columns a person writes, in the order of a sample `Setting`.
 SETTING_INPUTS = (Set.CODE, Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)
 SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
-#: The widths these columns had beside the trades (S:AD), from column A; wider in English
-#: so that a drop-down's choice (`Domestic stocks`) with its arrow shows whole (#36).
-WIDTHS = (16, 18, 11, 10, 13, 18, 2, 16, 26, 2, 26, 14)
-WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13}
-ANCHOR = "G"  # the spacer between the ticker settings and the codes found
+#: The widths these columns had beside the trades (S:AD), from column A, with ③ moved
+#: before the codes found; wider in English so that a drop-down's choice (`Domestic
+#: stocks`) with its arrow shows whole (#36), and ③'s labels narrower, which still hold
+#: `Amount to add now (KRW)`, so that ③'s values end inside a window about 1,090 pixels.
+WIDTHS = (16, 18, 11, 10, 13, 18, 2, 26, 14, 2, 16, 26)
+WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13, layout.SETTINGS_LABEL_COL: 23}
+ANCHOR = "G"  # the spacer between the ticker settings and ③
 
 
 def rows_on(on: Sheet, col: str, first: int, last: int) -> str:
@@ -129,7 +132,7 @@ def _settings(ws: Worksheet, ctx: Build) -> None:
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.SETTINGS]
-    edge = column_index_from_string(layout.GOAL.col)  # the last column in use
+    edge = column_index_from_string(Found.CHECK)  # the last column in use
     style.paint(ws, TICKER_LAST, edge + 1)
     style.title(ws, INPUT["settings_title"], INPUT["settings_sub"])
     _tickers(ws, ctx)

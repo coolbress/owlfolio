@@ -80,18 +80,18 @@ TRADE_ROWS: Final = 1000  # rows styled for trades; more can be added below
 TRADE_LAST_ROW: Final = TRADE_FIRST_ROW + TRADE_ROWS - 1
 TRADE_COLS: Final = Area(Sheet.INPUT, "A", TRADE_FIRST_ROW, "L", TRADE_LAST_ROW)  # the app writes
 
-# ---- Settings sheet (#47): ② and ③, laid out as they were beside the trades, from column A.
-# Their rows start on the trades' first row, as they did there.
-GOAL: Final = Cell(Sheet.SETTINGS, "L", 5)  # target assets (in the base)
-CONTRIBUTION: Final = Cell(Sheet.SETTINGS, "L", 6)  # next amount to put in (in the base)
-SETTINGS_LABEL_COL: Final = "K"  # beside GOAL and CONTRIBUTION
+# ---- Settings sheet (#47): ②, then ③, then the codes found, so that the two tables a
+# person writes show first in a narrow window. Their rows start on the trades' first row.
+GOAL: Final = Cell(Sheet.SETTINGS, "I", 5)  # target assets (in the base)
+CONTRIBUTION: Final = Cell(Sheet.SETTINGS, "I", 6)  # next amount to put in (in the base)
+SETTINGS_LABEL_COL: Final = "H"  # beside GOAL and CONTRIBUTION
 #: The ticker settings table: code, name, asset class, target weight, manual price. The app
 #: writes it; every reader looks a setting up by the code in its first column.
 TICKER_ROWS: Final = 200  # one per holdings slot
 TICKER_LAST_ROW: Final = TRADE_FIRST_ROW + TICKER_ROWS - 1
 TICKER_SETTINGS: Final = Area(Sheet.SETTINGS, "A", TRADE_FIRST_ROW, "E", TICKER_LAST_ROW)
-#: The codes found in the trades, read-only, beside the settings table.
-TICKERS_FOUND: Final = Area(Sheet.SETTINGS, "H", TRADE_FIRST_ROW, "I", TICKER_LAST_ROW)
+#: The codes found in the trades, read-only, right of ③.
+TICKERS_FOUND: Final = Area(Sheet.SETTINGS, "K", TRADE_FIRST_ROW, "L", TICKER_LAST_ROW)
 
 
 class Set:
