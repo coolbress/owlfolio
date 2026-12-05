@@ -34,10 +34,27 @@ from its exchange whatever the base (below).
   code is no holding.
 - Trades may be written in any order. Every running value (quantity held,
   moving-average cost, foreign cash and its won cost, the "sold out" epochs)
-  is calculated in date order; trades of the same date count in their row
-  order, the row higher on the sheet first. A trade added at the bottom with
-  an earlier date counts on its date. Inserting or deleting rows on the input
-  sheet is fine: the calculation sheet reads the same row numbers.
+  is calculated in date order. A trade added at the bottom with an earlier
+  date counts on its date. Inserting or deleting rows on the input sheet is
+  fine: the calculation sheet reads the same row numbers.
+- One day's trades count in two orders, not in their row order (#47 piece
+  11a, owner 2026-12-05; #71's rule 2, #72's two keys):
+  - cash (each currency's balance, average rate and shortfall conversion):
+    deposit, dividend, interest, split, sell, sell currency, buy currency,
+    buy, withdrawal, so that a sale pays for a buy of the same day;
+  - holdings (each code's quantity, cost and realised gain): split, buy,
+    sell, so that a code bought and sold on one day never goes below zero.
+    A buy or a sale is worth in the holdings what the cash order made it.
+  - A row with a number in the hidden Order column (B) comes before the
+    other rows of its day, by its number. Rows of the same place keep their
+    row order.
+  - Without numbers, a code sold and bought back on one day counts the buy
+    first, so the gain uses the average with that day's buy in it, and a
+    currency bought and sold back on one day counts the sale first. A number
+    on the day's rows gives the real order.
+  - The reference model (`reference.py`) follows this now; the sheet follows
+    it from piece 11a-2. Until then the sheet counts a day's rows in their
+    row order, and the samples have no day where that differs.
 - A sale of more than is held only raises a warning in the row's check
   column; the calculation still includes it.
 - A code left with a quantity below zero (sold, never bought: usually a buy

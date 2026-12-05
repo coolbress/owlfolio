@@ -9,6 +9,7 @@ these assert to 1e-6.
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -278,14 +279,15 @@ def test_a_foreign_split_needs_no_rate() -> None:
 
 def test_money_spent_carries_its_cost_and_the_gain_waits_for_the_sale() -> None:
     """#47: 1,300,000 won buy 1,000 dollars; 500 are spent on a stock, at their cost and
-    with no FX gain; the other 500 are sold for 750,000 won, which books the gain."""
-    day = date(2026, 1, 1)
-    trades = [Trade(day, "a", Kind.FX_BUY, "USD", "KRW", 1000, 1300000),
-              Trade(day, "a", Kind.BUY, "NASDAQ:X", None, 2, 500)]  # fmt: skip
+    with no FX gain; the other 500 are sold for 750,000 won, which books the gain. On three
+    days: on one day the cash order counts a Sell currency before a Buy currency (11a)."""
+    trades = [Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "USD", "KRW", 1000, 1300000),
+              Trade(date(2026, 1, 2), "a", Kind.BUY, "NASDAQ:X", None, 2, 500)]  # fmt: skip
     spent = calculate(trades)
     assert spent.positions["NASDAQ:X"].cost_krw == pytest.approx(650000)
     assert spent.totals.fx_gain == 0
-    sold = calculate([*trades, Trade(day, "a", Kind.FX_SELL, "USD", "KRW", 500, 750000)])
+    sale = Trade(date(2026, 1, 3), "a", Kind.FX_SELL, "USD", "KRW", 500, 750000)
+    sold = calculate([*trades, sale])
     assert sold.totals.fx_gain == pytest.approx(750000 - 650000)
     assert sold.pools["USD"].units == 0
     assert sold.pools["USD"].basis_krw == pytest.approx(0)
@@ -371,15 +373,19 @@ def test_a_buy_typed_below_later_trades_counts_on_its_date() -> None:
     assert typed.positions[code] == Position(15, 2500.0, 2500.0)
 
 
-def test_on_one_day_the_row_typed_first_counts_first() -> None:
+def test_on_one_day_a_buy_counts_before_a_sale_unless_numbered() -> None:
+    """Was "the row typed first counts first"; since #47 piece 11a the holdings count a
+    day's buys before its sales whatever the rows' places, and an Order number decides."""
     day, code = date(2026, 1, 1), "KRX:000001"
     buy = Trade(day, "a", Kind.BUY, code, quantity=2, amount=200)
     sell = Trade(day, "a", Kind.SELL, code, quantity=2, amount=300)
     later = Trade(date(2025, 12, 1), "a", Kind.BUY, code, quantity=2, amount=100)
-    # The sale sells the 4 held, half of the cost (100 + 200) out.
-    assert calculate([buy, sell, later]).totals.realized == pytest.approx(300 - 150)
-    # Typed the other way round, the sale comes first and sells the 2 held at 50.
-    assert calculate([sell, buy, later]).totals.realized == pytest.approx(300 - 100)
+    # The sale sells the 4 held, half of the cost (100 + 200) out, in either row order.
+    for rows in ([buy, sell, later], [sell, buy, later]):
+        assert calculate(rows).totals.realized == pytest.approx(300 - 150)
+    # Numbered sale first: it sells the 2 held at 50.
+    numbered = [replace(sell, order=1), replace(buy, order=2), later]
+    assert calculate(numbered).totals.realized == pytest.approx(300 - 100)
 
 
 class Draws:

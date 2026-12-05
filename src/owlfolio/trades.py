@@ -40,6 +40,8 @@ class Trade:
     for it), the foreign amount in `quantity` and the money paid or received in
     `amount`. No row holds a rate (#47): a foreign row's base value comes from the
     currency held. `to_account` is where a transfer goes, read by nothing until #75.
+    `order` is the hidden Order column (B): a number puts the row before the other rows
+    of its day, by that number (#47 piece 11a, #72).
     """
 
     day: date
@@ -52,3 +54,4 @@ class Trade:
     fee: float | None = None
     to_account: str | None = None
     memo: str | None = None
+    order: int | None = None
