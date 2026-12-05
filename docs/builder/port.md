@@ -325,3 +325,7 @@ its pull request.
   version 8. `리밸런싱` F23:F72, a copy of each code's target weight, is in
   the calculated cells' colour rather than the blue of a cell to type, which
   it had in the old builder.
+- #47, the unknown-currency alert reads the settings sheet: `대시보드` B2 and
+  `보유종목` B6 count and name the codes whose currency is unknown from the
+  codes found on `설정` (K5:L204). Since #119 they had read `입력` K5:L204,
+  the trade rows' To account and Note, so the alert could not fire.

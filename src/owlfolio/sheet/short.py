@@ -10,9 +10,8 @@ The dashboard and the holdings view name both kinds.
 from __future__ import annotations
 
 from . import layout
-from .labels import INPUT, Sheet, sheet_name
+from .labels import INPUT
 from .layout import Found, Hold
-from .refs import sheet
 
 #: How many codes are named before "and N more".
 NAMED = 3
@@ -20,16 +19,15 @@ NAMED = 3
 
 def count(*, unknown: bool = False) -> str:
     """The number of codes below zero, or with `unknown` of codes whose currency is unknown:
-    those the input sheet's list of codes found marks so."""
+    those the settings sheet's list of codes found marks so."""
     if unknown:
         return f'COUNTIF({_found(Found.CHECK)},"{INPUT["need_currency"]}")'
     return f'COUNTIF({layout.holdings(Hold.QTY)},"<0")'
 
 
 def _found(col: str) -> str:
-    """A column of the input sheet's list of codes found (`layout.TICKERS_FOUND`)."""
-    area = layout.TICKERS_FOUND
-    return f"{sheet(sheet_name(Sheet.INPUT))}${col}${area.first_row}:${col}${area.last_row}"
+    """A column of the list of codes found (`layout.TICKERS_FOUND`), on the sheet it is on."""
+    return layout.column_area(layout.TICKERS_FOUND, col)
 
 
 def names(*, unknown: bool = False) -> str:
