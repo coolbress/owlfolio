@@ -20,7 +20,7 @@ from owlfolio.sheet.context import Build, new_build
 from owlfolio.sheet.labels import INPUT, Sheet, language
 from owlfolio.sheet.layout import Check, Found, In, Set, Tx
 from owlfolio.sheet.sheets import inputs, settings
-from owlfolio.trades import Kind
+from owlfolio.trades import Kind, Trade
 from shared_builds import Builds
 from test_language import WORD_MARGIN, latin_fits
 
@@ -101,16 +101,54 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
     inputs.build(ctx)
     ws = ctx[Sheet.INPUT]
     formula = str(ws[f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
-    flag = layout.column(Sheet.TRADES, Tx.AT_TODAY, inputs.FIRST)
-    head, tail = formula.split(f'{flag},0),0)=1,"{INPUT["at_today"]}",""')
-    assert set(tail) == {")"}  # the last branch: every red message comes first
+    flag, same = (layout.column(Sheet.TRADES, x, inputs.FIRST) for x in (Tx.AT_TODAY,
+                                                                          Tx.SAME_DAY))  # fmt: skip
+    # The last two branches, notes: every red message comes first. The same-day note
+    # (#47 piece 11a) is last.
+    head, tail = formula.split(f'{flag},0),0)=1,"{INPUT["at_today"]}",'
+                               f'IF(IFERROR(XLOOKUP(ROW(')  # fmt: skip
+    assert tail.startswith(f"{inputs.box(In.KIND)}),ROW({same}),{same},0),0)=1,"
+                           f'"{INPUT["same_day"]}",""))')  # fmt: skip
+    assert set(tail.split(f'"{INPUT["same_day"]}",""')[1]) == {")"}
     assert INPUT["short"] in head
     first = f"{Check.MESSAGE}{inputs.FIRST}"
     rules = [r for cf in ws.conditional_formatting if str(cf.sqref).startswith(first)
              for r in cf.rules]  # fmt: skip
     end = INPUT["converted_end"]  # a buy's shortfall converted, also a note (#47)
-    grey = f'OR(${first}="{INPUT["at_today"]}",RIGHT(${first},{len(end)})="{end}")'
+    grey = (f'OR(${first}="{INPUT["at_today"]}",${first}="{INPUT["same_day"]}",'
+            f'RIGHT(${first},{len(end)})="{end}")')  # fmt: skip
     assert [(r.formula, r.dxf.font.color.rgb[-6:]) for r in rules] == [([grey], style.MUTED)]
+
+
+def test_the_order_column_takes_a_whole_number_from_1_to_99_or_nothing() -> None:
+    """#47 piece 11a (#72): the hidden Order column refuses anything else as it is typed,
+    and a value pasted past that rule is red in the check column, right after the date."""
+    ctx = new_build()
+    inputs.build(ctx)
+    ws = ctx[Sheet.INPUT]
+    rules = [dv for dv in ws.data_validations.dataValidation
+             if str(dv.sqref) == inputs.rows(In.ORDER)]  # fmt: skip
+    assert [
+        (r.type, r.operator, r.formula1, r.formula2, r.allow_blank, r.error) for r in rules
+    ] == [("whole", "between", "1", "99", True, INPUT["order_error"])]
+    formula = str(ws[f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
+    order = inputs.box(In.ORDER)
+    bad = (f'IF(LET(o,{order},(o<>"")*(1-IFERROR(ISNUMBER(o)*(o>=1)*(o<=99)*(o=INT(o)),0)))>0,'
+           f'"{INPUT["bad_order"]}",')  # fmt: skip
+    assert f'"{INPUT["need_date"]}",{bad}' in formula
+
+
+def test_a_sample_trades_order_number_is_written_to_the_order_column() -> None:
+    """A sample row's Order number goes to the hidden column B (#47 piece 11a); no sample
+    has one yet, so a made-up example carries one."""
+    ctx = new_build()
+    day = ctx.example.trades[0].day
+    numbered = Trade(day, "a", Kind.DEPOSIT, amount=1000, order=7)
+    ctx.example = ctx.example._replace(trades=(numbered,))
+    ctx.sample = True
+    inputs._sample_trades(ctx[Sheet.INPUT], ctx)
+    assert ctx[Sheet.INPUT][f"{In.ORDER}{inputs.FIRST}"].value == 7
+    assert ctx[Sheet.INPUT][f"{In.AMOUNT}{inputs.FIRST}"].value == 1000
 
 
 def test_a_buys_shortfall_is_noted_with_its_amount_after_every_red_message() -> None:

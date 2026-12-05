@@ -245,9 +245,11 @@ def _foreign_cash() -> list[Column]:
         # the pool at a cost equal to its value, so neither books an FX gain (#47). Money
         # sold for the base books what it got for the part held less that part's cost.
         # A shortfall bought at today's rate is no part of what the currency held was worth.
+        # Zero within `DUST` of zero: money spent at its cost left 2.3e-10 of the floating
+        # point's own (Google Sheets, #129's case 4), not ROUNDed for the reason above.
         (Tx.FX_GAIN, f"IF({foreign}*({cash}<0)>0,IF({before}<=0,0,"
-                     f'IF({kind}="{fx_sell}",{krw_fx},{net_krw}-{short}*{today})'
-                     f"-({cost_before}-{cost})),)", F_KRW),
+                     f'LET(g,IF({kind}="{fx_sell}",{krw_fx},{net_krw}-{short}*{today})'
+                     f"-({cost_before}-{cost}),IF(ABS(g)<{DUST},0,g))),)", F_KRW),
         (Tx.FX_COST_CHANGE, f"IF({foreign},{cost}-{cost_before},0)", F_KRW),
     ]  # fmt: skip
 
@@ -291,6 +293,37 @@ def _positions() -> list[Column]:
     ]  # fmt: skip
 
 
+def _same_day() -> Column:
+    """1 on a sale whose code was also bought that day, or a Sell currency whose currency
+    was also bought that day, while none of that day's rows of the code or the currency has
+    an Order number and some was held before the day: the buy was counted first, which the
+    input sheet notes in grey (#47 piece 11a, owner 2026-12-05). Held none before, the buy
+    certainly came first, so there is no note.
+
+    A day is read from the keys, not the date: a day's rows have keys from INT(day)*10^9,
+    the numbered ones below 10^8 past it (`order_key`)."""
+    kind, code, cur, day = (c(x) for x in (Tx.KIND, Tx.CODE, Tx.CUR, Tx.DAY))
+    hold, order, change, cash, short = (c(x) for x in (Tx.HOLD_ORDER, Tx.ORDER, Tx.QTY_CHANGE,
+                                                       Tx.CASH, Tx.FX_SHORT))  # fmt: skip
+
+    def on_day(key: str) -> str:
+        return f'{key},">="&s,{key},"<"&s+1000000000'
+
+    def numbered(key: str) -> str:
+        return f'{key},">="&s,{key},"<"&s+100000000'
+
+    stock = (f'(COUNTIFS({kind},"{k(Kind.BUY)}",{code},a,{on_day(hold)})>0)*'
+             f"(COUNTIFS({code},a,{numbered(hold)})=0)*"
+             f'(SUMIFS({change},{code},a,{hold},"<"&s)>0)')  # fmt: skip
+    held = f'SUMIFS({cash},{cur},q,{order},"<"&s)+SUMIFS({short},{cur},q,{order},"<"&s)'
+    fx = (f'(COUNTIFS({kind},"{k(Kind.FX_BUY)}",{cur},q,{on_day(order)})>0)*'
+          f"(COUNTIFS({cur},q,{numbered(order)})=0)*(({held})>{DUST})")  # fmt: skip
+    body = (f'MAP({kind},{code},{cur},{day},LAMBDA(t,a,q,d,IF(t="",0,LET(s,INT(d)*1000000000,'
+            f'IF(t="{k(Kind.SELL)}",IF({stock}>0,1,0),'
+            f'IF(t="{k(Kind.FX_SELL)}",IF({fx}>0,1,0),0))))))')  # fmt: skip
+    return Tx.SAME_DAY, body, "0"
+
+
 def _summaries() -> list[Column]:
     """Columns the views group by: income, money in and out, month, year, tax."""
     kind, day, net_krw = c(Tx.KIND), c(Tx.DAY), c(Tx.NET_KRW)
@@ -318,6 +351,6 @@ def build(ctx: Build) -> None:
     paint(ws, 8, 70)
     title(ws, TRADES_CALC["title"], TRADES_CALC["sub"])
     for col, body, fmt in [*_pulled(), *_settled(), *_foreign_cash(), *_positions(),
-                           *_summaries()]:  # fmt: skip
+                           *_summaries(), _same_day()]:  # fmt: skip
         put_arr(ws, f"{col}{FIRST}", body, fmt)
     heads(ws, TRADES_CALC_HEADS)

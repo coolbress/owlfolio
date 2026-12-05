@@ -167,6 +167,13 @@ def _check_message() -> str:
     today_col = layout.column(Sheet.TRADES, Tx.AT_TODAY, FIRST)
     # An error there (an amount typed as text) leaves the note out, not shows the error.
     at_today = f"IFERROR(XLOOKUP(ROW({kind}),ROW({today_col}),{today_col},0),0)"
+    same_col = layout.column(Sheet.TRADES, Tx.SAME_DAY, FIRST)
+    same_day = f"IFERROR(XLOOKUP(ROW({kind}),ROW({same_col}),{same_col},0),0)"
+    # The hidden Order column: blank, or a whole number from 1 to 99 (#47 piece 11a, #72);
+    # anything else is red here, as a pasted value passes the cell's rule.
+    order = box(In.ORDER)
+    whole = "IFERROR(ISNUMBER(o)*(o>=1)*(o<=99)*(o=INT(o)),0)"
+    bad_order = f'LET(o,{order},(o<>"")*(1-{whole}))'
     # A withdrawal or a sale of a currency beyond what is held (#47), named with its amount.
     over_col, cur_col = (layout.column(Sheet.TRADES, x, FIRST) for x in (Tx.FX_EXCESS, Tx.CUR))
     # Rounded to cents before it is shown or tested whole: a remainder of 1e-8 showed
@@ -200,6 +207,7 @@ def _check_message() -> str:
     return (
         f"=ARRAYFORMULA(LET({kc},{layout.kind_code(kind)},"
         f'IF({kind}="",,IF({kc}="","{t["unknown_kind"]}",IF({day}="","{t["need_date"]}",'
+        f'IF({bad_order}>0,"{t["bad_order"]}",'
         f"{not_here}"
         f'IF((1-{fx})*REGEXMATCH({typed}&"","^[0-9]{{6}}$")>0,'
         f'"KRX:"&{typed}&"{t["bare_code_end"]}",'
@@ -214,7 +222,8 @@ def _check_message() -> str:
         f"IF({over_kind}*({over}>0)>0,{over_text},"
         # Not a problem, a note, in grey (`_trade_cells`): any red message comes first.
         f"IF({short}>0,{converted},"
-        f'IF({at_today}=1,"{t["at_today"]}",""))))))))))))))))))' + ")" * (len(NOT_HERE) - 1)
+        f'IF({at_today}=1,"{t["at_today"]}",'
+        f'IF({same_day}=1,"{t["same_day"]}",""))))))))))))))))))))' + ")" * (len(NOT_HERE) - 1)
     )
 
 
@@ -239,6 +248,13 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     _type_hints(ws)
     checked(ws, rows(In.DAY), "date", "36526", INPUT["date_error"])
     checked(ws, rows(In.QTY, In.FEE), "decimal", "0", INPUT["number_error"])
+    # The hidden Order column takes a whole number from 1 to 99 (#72), or nothing.
+    order = DataValidation(type="whole", operator="between", formula1="1", formula2="99",
+                           allow_blank=True)  # fmt: skip
+    order.error, order.errorTitle, order.showErrorMessage = (INPUT["order_error"],
+                                                             INPUT["retry"], True)  # fmt: skip
+    order.add(rows(In.ORDER))
+    ws.add_data_validation(order)
     # A word not on the list is kept with a warning, as a pasted or API-written value
     # would be anyway; the check column names a word this language does not have.
     dropdown(ws, rows(In.KIND), written(map(kind_name, Kind)), warn=INPUT["kind_warning"])
@@ -278,7 +294,8 @@ def _trade_cells(ws: Worksheet) -> None:
     # A row valued at today's rate is noted, not warned of (#47): grey, not red. It stays
     # bold: openpyxl writes no "not bold" into a conditional format.
     msg, end = f"{Check.MESSAGE}{FIRST}", INPUT["converted_end"]
-    grey = f'OR(${msg}="{INPUT["at_today"]}",RIGHT(${msg},{len(end)})="{end}")'
+    grey = (f'OR(${msg}="{INPUT["at_today"]}",${msg}="{INPUT["same_day"]}",'
+            f'RIGHT(${msg},{len(end)})="{end}")')  # fmt: skip
     ws.conditional_formatting.add(
         f"{msg}:{Check.MESSAGE}{LAST}", style.when(grey, Font(color=style.MUTED))
     )
