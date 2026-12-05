@@ -21,7 +21,7 @@ from shared_builds import Builds
 
 
 def _input_sheet(ctx: Build) -> None:
-    """Both modules that write the input sheet: ② and ③ come from `settings` (#47)."""
+    """The input sheet and the settings sheet, where ② and ③ moved (#47)."""
     inputs.build(ctx)
     settings.build(ctx)
 
@@ -57,7 +57,7 @@ def test_automatic_columns_are_filled_from_their_heading(col: str, last: int) ->
     """
     ctx = new_build(sample=True)
     _input_sheet(ctx)
-    ws = ctx[Sheet.INPUT]
+    ws = ctx[Sheet.SETTINGS if last == layout.TICKER_LAST_ROW else Sheet.INPUT]
     head = ws[f"{col}{inputs.FIRST - 1}"].value
     assert isinstance(head, str)
     assert head.startswith("=VSTACK("), head

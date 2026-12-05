@@ -133,6 +133,7 @@ class Sheet(StrEnum):
 
     DASHBOARD = "dashboard"
     INPUT = "input"
+    SETTINGS = "settings"  # ② and ③, off the input sheet so a filter there hides only trades
     HOLDINGS_VIEW = "holdings_view"
     CURRENCY_VIEW = "currency_view"
     DIVIDENDS = "dividends"
@@ -150,6 +151,7 @@ class Sheet(StrEnum):
 SHEET_NAMES: dict[Sheet, str] = {
     Sheet.DASHBOARD: "대시보드",
     Sheet.INPUT: "입력",
+    Sheet.SETTINGS: "설정",
     Sheet.HOLDINGS_VIEW: "보유종목",
     Sheet.CURRENCY_VIEW: "통화·환전",
     Sheet.DIVIDENDS: "배당",
@@ -290,9 +292,9 @@ CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
 #: The input sheet's own words.
 INPUT = Words("INPUT", {
     "title": "입력",
-    "sub": "적는 곳은 이 시트 하나입니다. 구분을 고르면 적어야 할 빈칸은 밝게, 안 적는 칸은 "
-    "어둡게 바뀝니다. 날짜순으로 보려면 날짜 제목의 단추로 정렬합니다. 오른쪽으로 가면 "
-    "② 종목 설정, ③ 설정이 있습니다.",
+    "sub": "거래는 이 시트에 적습니다. 구분을 고르면 적어야 할 빈칸은 밝게, 안 적는 칸은 "
+    "어둡게 바뀝니다. 제목의 단추로 정렬하거나 값으로 거를 수 있습니다. ② 종목 설정과 "
+    "③ 설정은 설정 시트에 있습니다.",
     "trades": "① 거래 (한 줄씩, 순서는 상관없습니다)",
     "check": "자동 확인",
     "rows_note": "줄이 더 필요하면 {last}행을 오른쪽 클릭 → '아래에 행 1개 삽입' "
@@ -331,6 +333,10 @@ INPUT = Words("INPUT", {
     "settings": "③ 설정 (원할 때만)",
     "goal": "목표 자산 (¤)",
     "contribution": "이번에 넣을 금액 (¤)",
+    # The settings sheet's title and the line under it (#47).
+    "settings_title": "설정",
+    "settings_sub": "② 종목 설정과 ③ 설정을 적는 곳입니다. 원할 때만 적습니다. 거래는 입력 "
+    "시트에 적습니다.",
 })  # fmt: skip
 INPUT_TRADE_HEADS = Heads("INPUT_TRADE_HEADS", (
     "날짜", "순서", "계좌", "ID", "구분", "종목·외화\n(환전은 외화)", "통화\n(돈의 통화)",
@@ -350,7 +356,7 @@ INPUT_SETTINGS_HEADS = Heads("INPUT_SETTINGS_HEADS", ("항목", "값"))
 DASHBOARD = Words("DASHBOARD", {
     "bar": "PORTFOLIO  내 포트폴리오",
     "no_price": "시세를 못 가져온 종목이 ",
-    "no_price_end": "개 있어 합계가 실제보다 작습니다. 입력 시트 ② 의 확인 칸을 보세요.  ",
+    "no_price_end": "개 있어 합계가 실제보다 작습니다. 설정 시트 ② 의 확인 칸을 보세요.  ",
     "no_rate": "환율을 못 가져온 통화가 있습니다. 사용법의 환율이 0 으로 나온다 를 보세요.  ",
     # "GBP 환율을 못 가져와 2023-05-02 환전의 환율로 계산합니다." (#47)
     "trade_rate": "",
@@ -374,7 +380,7 @@ DASHBOARD = Words("DASHBOARD", {
     "kospi": "KOSPI ",
     "now": "지금 자산",
     "goal": "목표 자산",
-    "goal_unset": "목표 자산 (입력 시트 ③ 에 적기)",
+    "goal_unset": "목표 자산 (설정 시트 ③ 에 적기)",
     "reached": "달성 ",
     "trend": "자산 추이",
     "trend_wait": "자산 추이 (기록이 2줄 쌓이면 표시)",
@@ -389,7 +395,7 @@ DASHBOARD = Words("DASHBOARD", {
     "focus_over": "  한 종목이 20%를 넘습니다.",
     "focus_none": "아직 보유 종목이 없습니다. 입력 시트에 거래를 적으면 채워집니다.",
     "targets": "목표 비중",
-    "targets_unset": "목표 비중을 적으면 벗어난 종목을 알려 줍니다 (입력 시트 ②).",
+    "targets_unset": "목표 비중을 적으면 벗어난 종목을 알려 줍니다 (설정 시트 ②).",
     "targets_ok": "모든 종목이 목표 범위 안에 있습니다.",
     "targets_off": "종목이 목표에서 벗어났습니다. 가장 먼 종목은 ",
     "targets_end": "p) 입니다.  → 리밸런싱 시트",
@@ -726,10 +732,11 @@ GUIDE_SHEETS = Heads[tuple[str, str]](
     "GUIDE_SHEETS",
     (
         ("대시보드", "지금 내 자산은 얼마이고, 넣은 돈보다 얼마나 불었나? 오늘은 어땠나?"),
+        ("입력", "(적는 곳) ① 거래."),
         (
-            "입력",
-            "(적는 곳) ① 거래, ② 종목 설정 (목표 비중, 수동 현재가, 종목명, 자산군), ③ 목표 "
-            "자산과 넣을 금액.",
+            "설정",
+            "(적는 곳) ② 종목 설정 (목표 비중, 수동 현재가, 종목명, 자산군), ③ 목표 자산과 "
+            "넣을 금액.",
         ),
         ("보유종목", "무엇을 얼마나 들고 있고, 종목마다 얼마나 벌고 있나?"),
         ("통화·환전", "¤화 자산과 외화 자산은 각각 얼마인가? 환전은 잘했나?"),
@@ -792,7 +799,7 @@ GUIDE_HOW = Heads[tuple[str, str]]("GUIDE_HOW", (
 #: The rebalance sheet's own words.
 REBALANCE = Words("REBALANCE", {
     "bar": "REBALANCE  리밸런싱",
-    "bar_right": "목표 비중은 입력 시트 ② , 넣을 금액은 ③ 에 적습니다  ",
+    "bar_right": "목표 비중은 설정 시트 ② , 넣을 금액은 ③ 에 적습니다  ",
     "target_sum": "목표 비중 합계",
     "over_100": "100% 를 넘었습니다",
     "left": "남는 몫 (현금 목표)",
@@ -804,7 +811,7 @@ REBALANCE = Words("REBALANCE", {
     "to_buy": "맞추려면 살 금액",
     "to_sell": "팔 금액 ",
     "new_money": "이번에 넣을 금액",
-    "new_money_none": "입력 시트 ③ 에 적으면 계산",
+    "new_money_none": "설정 시트 ③ 에 적으면 계산",
     "new_money_use": "새 돈으로만 맞추기에 씀",
     "tolerance": "허용 오차",
     "tolerance_sub": "차이가 이 안이면 유지",

@@ -21,6 +21,7 @@ from .labels import Sheet, english, sheet_name
 TAB_COLORS: dict[Sheet, str] = {
     Sheet.DASHBOARD: style.ACCENT,
     Sheet.INPUT: style.INPUT_FG,
+    Sheet.SETTINGS: style.INPUT_FG,  # the other sheet a person writes in
     Sheet.HOLDINGS_VIEW: "81C784",
     Sheet.CURRENCY_VIEW: "BA68C8",
     Sheet.DIVIDENDS: "4AF6C3",

@@ -2,7 +2,7 @@
 
 What should happen: when I set a 20% target for a code and later type an older
 trade for another ticker, the 20% is still on that code. The settings live in
-one table on the input sheet whose first column is the code; everything that
+one table on the settings sheet whose first column is the code; everything that
 reads a setting looks it up by that code.
 """
 
@@ -39,7 +39,7 @@ def test_the_sample_settings_stay_with_their_codes_in_any_trade_order(seed: int 
     ctx = new_build(sample=True, shuffle=seed)
     inputs.build(ctx)
     settings.build(ctx)
-    ws = ctx[Sheet.INPUT]
+    ws = ctx[Sheet.SETTINGS]
     got = {}
     for r in range(TABLE.first_row, TABLE.last_row + 1):
         code = ws[f"{Set.CODE}{r}"].value
@@ -83,7 +83,7 @@ def test_every_setting_is_read_by_a_lookup_on_the_code(builds: Builds) -> None:
     assert f"MATCH(t,{normal_code(layout.settings(Set.CODE))},0)" in match
     # Nothing reads a settings column whole, to pick a row by offset as the old target did.
     cols = "|".join((Set.CODE, Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL))
-    whole = re.compile(rf"{re.escape(sheet(sheet_name(Sheet.INPUT)))}\$({cols}):")
+    whole = re.compile(rf"{re.escape(sheet(sheet_name(Sheet.SETTINGS)))}\$({cols}):")
     assert [w for w, f in formulas.items() if whole.search(f)] == []
 
 
@@ -103,7 +103,7 @@ def test_a_settings_row_with_values_but_no_code_is_flagged() -> None:
     """A target typed on a row without a code is read by nothing, so the row says why."""
     ctx = new_build()
     settings.build(ctx)
-    check = str(ctx[Sheet.INPUT][f"{Set.CHECK}{TABLE.first_row - 1}"].value)  # heading row
+    check = str(ctx[Sheet.SETTINGS][f"{Set.CHECK}{TABLE.first_row - 1}"].value)  # heading row
     rows = [f"${c}${TABLE.first_row}:${c}${TABLE.last_row}"
             for c in (Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)]  # fmt: skip
     assert f"MAP(k,{','.join(rows)},LAMBDA(x,nm,cl,tg,mp," in check

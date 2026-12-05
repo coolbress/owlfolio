@@ -90,7 +90,7 @@ def test_build_writes_the_blank_template(run_once: Callable[..., Any]) -> None:
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     assert done.stdout == f"{out}\n"
     titles = load_workbook(out).sheetnames
-    assert len(titles) == 13
+    assert len(titles) == 14
     assert "검증" not in titles
 
 
@@ -152,7 +152,7 @@ def test_build_with_edge_sample_writes_the_second_sample_and_its_check_sheet(
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     assert done.stdout == f"{out}\n"
     assert [(r["message"], r["sample"], r["sheets"]) for r in records(done)] == [
-        ("built", True, 14)
+        ("built", True, 15)
     ]
     wb = load_workbook(out)
     assert wb["입력"][f"{In.CODE}10"].value == "005930"
@@ -202,7 +202,7 @@ def test_main_in_process_builds_and_reports_a_path_it_cannot_write(
     out = tmp_path / "sample.xlsx"
     main([*KO, "--out", str(out), "--sample"])
     assert capsys.readouterr().out == f"{out}\n"
-    assert len(load_workbook(out).sheetnames) == 14
+    assert len(load_workbook(out).sheetnames) == 15
     with pytest.raises(SystemExit) as stopped:
         main([*KO, "--out", str(tmp_path / "missing" / "x.xlsx")])
     assert stopped.value.code == 1
@@ -242,7 +242,7 @@ def test_rebuilding_over_an_existing_file_replaces_it_whole(tmp_path: Path) -> N
     out.write_text("an older file")
     done = run(*KO, "--out", str(out))
     assert done.returncode == 0, done.stderr
-    assert len(load_workbook(out).sheetnames) == 13
+    assert len(load_workbook(out).sheetnames) == 14
     assert [p.name for p in tmp_path.iterdir()] == ["template.xlsx"]  # no temporary file left
 
 

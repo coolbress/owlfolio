@@ -75,7 +75,7 @@ def test_every_list_of_codes_reads_the_trade_codes_alone(builds: Builds) -> None
     held = f"'{sheet_name(Sheet.HOLDINGS)}'!${Hold.CODE}${first}:${Hold.CODE}${last}"
     codes = wb[sheet_name(Sheet.HOLDINGS)][f"{Hold.CODE}{first}"].value
     assert codes == f'=IFERROR(UNIQUE(FILTER({d},{d}<>"")),)'
-    found = str(wb[sheet_name(Sheet.INPUT)][f"{Found.CODE}{inputs.FIRST - 1}"].value)
+    found = str(wb[sheet_name(Sheet.SETTINGS)][f"{Found.CODE}{inputs.FIRST - 1}"].value)
     assert f'ARRAYFORMULA(IF({held}="",,{held}))' in found
     name = str(wb[sheet_name(Sheet.INPUT)][f"{Check.NAME}{inputs.FIRST - 1}"].value)
     assert f'ARRAYFORMULA(IF({d}="",,' in name

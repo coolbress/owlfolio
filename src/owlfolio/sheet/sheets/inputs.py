@@ -1,9 +1,10 @@
-"""The input sheet ("입력"): the only sheet a person writes in.
+"""The input sheet ("입력"): where a person writes the trades.
 
-① trades (A:L, B and D hidden) with an automatic check beside each row (M:Q); to
-their right ② and ③, which `settings` writes. Picking a row's type lights up the
-cells it needs and dims the ones it does not use. The automatic columns (M:Q) fill
-from their heading cell, so a sort of the data rows leaves their formulas in place.
+① trades (A:L, B and D hidden) with an automatic check beside each row (M:Q), and
+nothing else, so that a filter by value hides only trades; ② and ③ are on the
+settings sheet (#47). Picking a row's type lights up the cells it needs and dims the
+ones it does not use. The automatic columns (M:Q) fill from their heading cell, so a
+sort of the data rows leaves their formulas in place.
 """
 
 from __future__ import annotations
@@ -28,7 +29,7 @@ from ..labels import (
     english,
     kind_name,
 )  # fmt: skip
-from ..layout import Check, Hold, In, Set, Tx
+from ..layout import Check, Hold, In, Tx
 from ..refs import any_of, arr, down, normal_code, text
 from ..style import ALERT, F_KRW, F_LOCAL, F_PRICE, F_QTY, INPUT_FG, put
 
@@ -36,14 +37,13 @@ FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 #: The trade headings that wrap are wider by the filter button, which takes about three
 #: characters of the cell (seen in Google Sheets, #47): F, G, H, J and K. J's one word,
 #: 수수료·세금, broke at 13 beside the button.
-WIDTHS = (13, 8, 10, 12, 15, 19, 11, 13, 17, 16, 14, 18, 18, 12, 13, 12, 36, 2, 16, 18, 11, 10,
-          13, 18, 2, 16, 26, 2, 26, 14)  # fmt: skip
+WIDTHS = (13, 8, 10, 12, 15, 19, 11, 13, 17, 16, 14, 18, 18, 12, 13, 12, 36, 2)
 #: Wider columns in English, so that a heading's words and a drop-down's choice
 #: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47), each trade
 #: heading with the filter button beside it (#47: C, G, H and K); the heading row is
 #: taller for its four lines.
 WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 20, In.CUR: 14, In.QTY: 16, In.AMOUNT: 23,
-             In.TO_ACCOUNT: 16, Check.UNIT: 13, Set.CLASS: 21, Set.TARGET: 13}  # fmt: skip
+             In.TO_ACCOUNT: 16, Check.UNIT: 13}  # fmt: skip
 HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros, and so is an account name.
 FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.AMOUNT: F_PRICE,
@@ -52,7 +52,7 @@ CHECK_FORMATS = ((Check.NAME, None), (Check.UNIT, F_PRICE), (Check.NET_KRW, F_KR
                  (Check.REALIZED_KRW, '+#,##0;-#,##0;"-"'), (Check.MESSAGE, None))  # fmt: skip
 
 
-#: The spacer column between the check and the ticker table. Its last-trade-row cell holds
+#: The spacer column right of the check, the last in use. Its last-trade-row cell holds
 #: one value drawn in the ground's own colour, so an import keeps every styled row above it.
 ANCHOR = "R"
 
@@ -284,10 +284,10 @@ def _type_hints(ws: Worksheet) -> None:
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.INPUT]
-    edge = column_index_from_string(layout.GOAL.col)  # the last column in use
+    edge = column_index_from_string(ANCHOR)  # the last column in use
     style.paint(ws, LAST, edge + 1)
     style.title(ws, INPUT["title"], INPUT["sub"])
-    _trades(ws, ctx)  # ② and ③ follow, from `settings.build`
+    _trades(ws, ctx)
     style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
     if english():
         ws.row_dimensions[4].height = HEAD_HEIGHT_EN
@@ -295,7 +295,8 @@ def build(ctx: Build) -> None:
         ws.column_dimensions[col].hidden = True
     ws.freeze_panes = f"{In.DAY}{FIRST}"
     # The trade headings' filter buttons: the date's sorts the rows whole, the way to read
-    # the trades by date (#47). Over the trade columns only, so a sort leaves ② and ③ be.
+    # the trades by date (#47). Over the trade columns only: the checks beside fill from
+    # their headings.
     trades = layout.TRADE_COLS
     ws.auto_filter.ref = f"{trades.first_col}{FIRST - 1}:{trades.last_col}{LAST}"
     style.trim_right(ws, edge, LAST)  # rows below stay open for more trades

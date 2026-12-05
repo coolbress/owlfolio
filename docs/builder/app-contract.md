@@ -49,6 +49,15 @@ version, or reads it knowing what changed.
 
 ## What each version changed
 
+- **8** (#47, ② and ③ on their own sheet):
+  - `owl_ticker_settings` (A5:E204), `owl_goal` (L5) and `owl_contribution`
+    (L6) move from the input sheet to the settings sheet (설정 / `Settings`),
+    in the same order as before, from column A. What each holds is unchanged.
+    `owl_trades` stays on the input sheet, which now holds the trades alone,
+    so that a filter by value there hides nothing else.
+  - The rule above keeps the version for a move that carries its name; this
+    one raises it all the same, by the owner's decision on #47 (2026-12-04),
+    while the template is not yet released.
 - **7** (#47, no rate is typed):
   - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
     (AC8:AD13). Today's rate comes from Google, Google through the dollar,

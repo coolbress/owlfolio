@@ -304,3 +304,12 @@ its pull request.
   the cut row. English `Input` A2 is shorter, so that its sort sentence ends
   11 characters inside what showed of A2 in a window about 1,090 pixels wide
   (counted in characters, not yet seen in Google Sheets).
+- #47, ② and ③ on their own sheet: a new tab, `설정` / `Settings`, right after
+  `입력`, in the input sheet's colour, holds the ticker settings (A:E, check F),
+  the codes found in the trades (H:I) and ③ (K:L), laid out as they were at
+  S:AD. `입력` ends at its spacer column R, so a filter by value hides only
+  trades; A2 teaches the sort and the filter and names the settings sheet.
+  The dashboard's and the rebalance sheet's pointers say 설정 시트. `사용법`
+  gains the settings sheet's line in its list of sheets, so it ends at 72; its
+  other sentences on ② and ③ still name the input sheet until the next piece.
+  The workbook has 14 sheets (15 with `검증`); the app contract is version 8.

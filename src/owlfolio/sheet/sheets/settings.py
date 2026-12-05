@@ -1,18 +1,19 @@
-"""② the ticker settings and ③ settings, with the codes found in the trades (#47).
+"""The settings sheet ("설정"): ② the ticker settings and ③ settings (#47).
 
-② the ticker settings table (S:W, its check in X), one row per code a person sets
-something for, and beside it the codes found in the trades (Z:AA), read-only;
-③ settings (AC:AD). The automatic columns (X, Z:AA) fill from their heading cell,
-so a sort of the data rows leaves their formulas in place.
+② the ticker settings table (A:E, its check in F), one row per code a person sets
+something for, and beside it the codes found in the trades (H:I), read-only;
+③ settings (K:L). The automatic columns (F, H:I) fill from their heading cell, so a
+sort of the data rows leaves their formulas in place.
 
-They are still written on the input sheet, beside the trades; #47's piece 7e moves
-them to a sheet of their own, so that filtering the input sheet hides only trades.
+They sat beside the trades on the input sheet until #47 moved them here, so that
+filtering the input sheet by a value hides nothing but trades.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
+from openpyxl.styles import Border
 from openpyxl.utils import column_index_from_string
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -42,6 +43,11 @@ TICKER_LAST = layout.TICKER_LAST_ROW
 #: The ticker settings table's columns a person writes, in the order of a sample `Setting`.
 SETTING_INPUTS = (Set.CODE, Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)
 SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
+#: The widths these columns had beside the trades (S:AD), from column A; wider in English
+#: so that a drop-down's choice (`Domestic stocks`) with its arrow shows whole (#36).
+WIDTHS = (16, 18, 11, 10, 13, 18, 2, 16, 26, 2, 26, 14)
+WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13}
+ANCHOR = "G"  # the spacer between the ticker settings and the codes found
 
 
 def rows_on(on: Sheet, col: str, first: int, last: int) -> str:
@@ -122,8 +128,16 @@ def _settings(ws: Worksheet, ctx: Build) -> None:
 
 
 def build(ctx: Build) -> None:
-    """Write ② and ③, on the input sheet until 7e moves them (#47): after `inputs.build`,
-    which paints and widens the columns they take."""
-    ws = ctx[Sheet.INPUT]
+    ws = ctx[Sheet.SETTINGS]
+    edge = column_index_from_string(layout.GOAL.col)  # the last column in use
+    style.paint(ws, TICKER_LAST, edge + 1)
+    style.title(ws, INPUT["settings_title"], INPUT["settings_sub"])
     _tickers(ws, ctx)
     _settings(ws, ctx)
+    # One value in the ground's own colour on the last styled row, in the spacer column,
+    # so an import keeps every styled row above it, as on the input sheet (#62).
+    anchor = put(ws, f"{ANCHOR}{TICKER_LAST}", ".", color=style.BG, border=Border())
+    anchor.fill = style.fill(style.BG)
+    style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
+    ws.freeze_panes = f"A{FIRST}"
+    style.trim_right(ws, edge, TICKER_LAST)

@@ -30,7 +30,7 @@ from test_kind_codes import formulas
 
 #: The English sheet names, in the workbook's order (the check sheet last, in a sample).
 ENGLISH_SHEETS = [
-    "Dashboard", "Input", "Holdings", "Currencies", "Dividends",
+    "Dashboard", "Input", "Settings", "Holdings", "Currencies", "Dividends",
     "Rebalance", "Performance", "Guide", "Check", "Trade calc", "Holding calc",
     "Currency calc", "Rates and lists", "App contract",
 ]  # fmt: skip
@@ -60,7 +60,8 @@ def test_an_english_build_offers_english_types_and_classes(english: Workbook) ->
     assert (
         '"Deposit,Withdrawal,Buy,Sell,Dividend,Interest,Buy currency,Sell currency,Split"' in lists
     )
-    assert '"Domestic stocks,Foreign stocks,ETF,Bonds,Options,Other"' in lists
+    classes = [str(dv.formula1) for dv in english["Settings"].data_validations.dataValidation]
+    assert '"Domestic stocks,Foreign stocks,ETF,Bonds,Options,Other"' in classes
 
 
 HANGUL = re.compile("[가-힣ㄱ-ㆎ]")
@@ -355,7 +356,7 @@ def test_the_english_type_column_fits_its_longest_type(builds: Builds) -> None:
 
 
 def test_a_korean_build_is_still_korean(builds: Builds) -> None:
-    assert builds.book("ko").sheetnames[:3] == ["대시보드", "입력", "보유종목"]
+    assert builds.book("ko").sheetnames[:3] == ["대시보드", "입력", "설정"]
 
 
 def test_an_unknown_language_is_refused_naming_both() -> None:
