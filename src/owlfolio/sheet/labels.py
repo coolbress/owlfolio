@@ -406,7 +406,7 @@ DASHBOARD = Words("DASHBOARD", {
     "targets_end": "p) 입니다.  → 리밸런싱 시트",
     "cash": "현금",
     "cash_untracked": "입금이나 환전을 적지 않아 주식만 보고 있습니다.",
-    "cash_negative": "현금이 음수입니다. 입금이나 환전 기록이 빠졌는지 확인하세요.",
+    "cash_negative": " 현금이 음수입니다. 입금이나 환전 기록이 빠졌는지 확인하세요.",
     "cash_is": "현금은 ",
     "cash_share": "¤으로 총자산의 ",
     "fx": "환율",

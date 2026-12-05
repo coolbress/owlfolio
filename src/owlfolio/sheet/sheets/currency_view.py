@@ -13,7 +13,7 @@ from openpyxl.styles import Font
 
 from ... import money
 from ...money import PER_100, rate_sentence, rate_way
-from .. import layout, style
+from .. import cash, layout, style
 from ..context import Build
 from ..labels import (
     CURRENCY_VIEW,
@@ -113,9 +113,8 @@ def _cards(ui: Ui) -> None:
     ui.kpi("M", "N", t["fx_gain"], f"=SUM({layout.trades(Tx.FX_GAIN)})+{layout.FX_GAIN_OPEN.ref()}",
            "+#,##0;-#,##0;0", f'="{t["fx_gain_sub"]}"', colored=True)  # fmt: skip
     updown(ui.ws, "K5")
-    cash = f"{CUR}{Cur.CASH}{FIRST}:{Cur.CASH}{FIRST + LISTED - 1}"
     ui.span("B6:N6", size=9, color=ALERT, bold=True,
-            value=f'=IF(COUNTIF({cash},"<0")>0,"{t["negative"]}","")')  # fmt: skip
+            value=f'=IF({cash.any_below()},"{t["negative"]}","")')  # fmt: skip
     ui.ws.row_dimensions[6].height = 18
 
 

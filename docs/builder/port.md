@@ -325,6 +325,13 @@ its pull request.
   version 8. `리밸런싱` F23:F72, a copy of each code's target weight, is in
   the calculated cells' colour rather than the blue of a cell to type, which
   it had in the old builder.
+- #47, cash below zero per currency: `대시보드`'s cash line (C and D of the
+  third signal row) warns when any currency's cash on `통화 계산` (C5:C16) is
+  below zero, not when the sum of the cash is, and names each such currency
+  before the sentence ("KRW, USD 현금이 음수입니다. …"). Below zero means
+  below -0.001 (`reference.DUST`), as on the trades sheet; `통화·환전` B6, the
+  line on a currency below zero, asks the same, over all twelve currency rows
+  (it read the six it lists).
 - #47, cell colours follow the type: on `입력`, only A, C and E have the input
   colour before a type is chosen; F:L take theirs from the type (needed: the
   input colour, amber while empty; optional: a lighter shade; unused: none,
