@@ -376,3 +376,9 @@ its pull request.
   (코스닥 KOSDAQ:)`. Two rows of 막힐 때 say what they left out (확인: 외화 코드, …
   외화 아님; 확인: 외화끼리 환전, with #49), so the guide ends at 79 and
   `old_guide_prefix.json` covers the rows above 80. `입력` Q4 and `사용법` change.
+- #132 and #136 (#47 piece 13a): `사용법`'s three time-zone lines ask for the
+  time zone where the person lives (Seoul only as Korea's), and the stuck row
+  `오늘 날짜가 하루 늦다` becomes `오늘 날짜가 하루 어긋난다`; the row
+  `종목의 현재가가 0 이다` names the markets Google gives no quote for (TYO:,
+  SHA:, SGX:). A yen build adds one sentence to the line under its examples
+  (Tokyo stocks take a manual price). No row moves; only `사용법` changes.

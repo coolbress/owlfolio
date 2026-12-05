@@ -32,6 +32,7 @@ from ..labels import (
     GUIDE_STUCK_HEADS,
     GUIDE_STUCK_ROWS,
     Sheet,
+    guide_example_note,
     guide_examples,
     guide_start,
     kind_name,
@@ -149,7 +150,7 @@ def build(ctx: Build) -> None:
     page.lines(guide_start())
     page.title(GUIDE["example"])
     page.table(GUIDE_EXAMPLE_HEADS, guide_examples(), first_bold=False)
-    page.line("", GUIDE["example_note"], muted=True)
+    page.line("", guide_example_note(), muted=True)
     page.title(GUIDE["fields"])
     fields = [(", ".join(kind_name(k) for k in kinds), *cells) for kinds, cells in GUIDE_FIELD_ROWS]
     page.table(GUIDE_FIELD_HEADS, fields)

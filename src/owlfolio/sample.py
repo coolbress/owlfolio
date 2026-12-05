@@ -91,6 +91,21 @@ EDGE_TRADES: tuple[Trade, ...] = (
     # After it, no dollars are held: a split that asked for a rate would find no average.
     Trade(date(2026, 10, 1), GENERAL, Kind.SPLIT, "NASDAQ:NVDA", None, 12, None, None, None,
           "환율 없는 외화 분할 (가진 달러 없음)"),
+    # #72: two codes held, then one day each sold and bought back with the same numbers.
+    # Unnumbered, the buy is counted first and the sale row takes the grey same-day note;
+    # numbered, the sale comes first, as it happened, and no note shows.
+    Trade(date(2026, 11, 2), GENERAL, Kind.BUY, "KRX:000660", None, 10, 1000000, None, None,
+          "확인용 예시"),
+    Trade(date(2026, 11, 2), GENERAL, Kind.BUY, "KRX:035420", None, 10, 1000000, None, None,
+          "확인용 예시"),
+    Trade(date(2026, 11, 16), GENERAL, Kind.SELL, "KRX:000660", None, 10, 1500000, None, None,
+          "팔고 되삼: 번호 없음"),
+    Trade(date(2026, 11, 16), GENERAL, Kind.BUY, "KRX:000660", None, 10, 1400000, None, None,
+          "팔고 되삼: 번호 없음"),
+    Trade(date(2026, 11, 16), GENERAL, Kind.SELL, "KRX:035420", None, 10, 1500000, None, None,
+          "팔고 되삼: 순서 1 (판 것)", order=1),
+    Trade(date(2026, 11, 16), GENERAL, Kind.BUY, "KRX:035420", None, 10, 1400000, None, None,
+          "팔고 되삼: 순서 2", order=2),
 )  # fmt: skip
 
 
@@ -229,6 +244,9 @@ ENGLISH: dict[str, str] = {
     "출금": "Withdrawal",
     "가진 달러(2,520)보다 큰 환전": "More than the 2,520 USD held",
     "환율 없는 외화 분할 (가진 달러 없음)": "Foreign split, no rate (no USD held)",
+    "팔고 되삼: 번호 없음": "Rebought: no order",
+    "팔고 되삼: 순서 1 (판 것)": "Rebought: order 1, sale",
+    "팔고 되삼: 순서 2": "Rebought: order 2",
     "삼성전자": "Samsung",
     "엔비디아": "NVIDIA",
     "SK하이닉스": "SK hynix",

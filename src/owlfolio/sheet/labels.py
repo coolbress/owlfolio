@@ -731,8 +731,9 @@ GUIDE_START = Heads[tuple[str, str, bool]]("GUIDE_START", (
     ("3", "", False),  # the base's own line, `GUIDE_FX_STEP` (`guide_start`)
     ("4", "대시보드 시트를 엽니다. 숫자가 나오면 끝입니다. 주가와 환율은 구글 금융 값이라 최대 "
      "20분쯤 늦습니다.", False),
-    ("", "처음 한 번: 파일 > 설정 > 시간대를 (GMT+09:00) 서울로 바꿉니다. 안 바꾸면 오늘 날짜가 "
-     "하루 늦게 나올 수 있습니다.", True),
+    # The person's own time zone in every build, Seoul only as Korea's (#132, owner 2026-12-05).
+    ("", "처음 한 번: 파일 > 설정 > 시간대를 사는 곳의 시간대로 바꿉니다 (한국이면 (GMT+09:00) "
+     "서울). 안 바꾸면 오늘 날짜가 하루 어긋날 수 있습니다.", True),
     ("5", "원하면 설정 시트 ② 종목 설정에 종목코드와 목표 비중을, ③ 에 목표 자산과 넣을 금액을 "
      "적습니다. 안 적어도 됩니다.", False),
 ))  # fmt: skip
@@ -752,6 +753,12 @@ GUIDE_FX_STEP = Words("GUIDE_FX_STEP", {
     "금액 칸에 낸 엔을 적습니다.",
     "EUR": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
     "금액 칸에 낸 유로를 적습니다.",
+})  # fmt: skip
+#: Said after the line under the examples, in the bases named only (#136, owner
+#: 2026-12-05): the yen build's examples buy a Tokyo stock, which Google gives no quote.
+GUIDE_EXAMPLE_EXTRA = Words("GUIDE_EXAMPLE_EXTRA", {
+    "JPY": "도쿄 종목(TYO:)은 구글 시세가 오지 않습니다. 설정 시트 ② 종목 설정의 수동 현재가 "
+    "칸에 현재가를 손으로 적습니다.",
 })  # fmt: skip
 #: The example's days and account, the same in every base. Lower case: `language` reads
 #: every upper-case name as a table both languages hold.
@@ -840,8 +847,10 @@ GUIDE_STUCK_HEADS = Heads("GUIDE_STUCK_HEADS", ("이런 일이 생기면", "이�
 GUIDE_STUCK_ROWS = Heads[tuple[str, str]]("GUIDE_STUCK_ROWS", (
     ("확인: 빨간 글씨", "글씨가 빠진 것을 알려 줍니다. 예: 수량 필요, 금액 필요, "
      "보유수량 부족."),
-    ("종목의 현재가가 0 이다", "먼저 거래소를 확인합니다 (KRX:, 코스닥은 KOSDAQ:). 구글 금융에 "
-     "없는 종목이면 설정 시트 ② 종목 설정에 종목코드와 수동 현재가를 적습니다."),
+    # The markets Google gives no quote for, named (#136, owner 2026-12-05).
+    ("종목의 현재가가 0 이다", "먼저 거래소를 확인합니다 (KRX:, 코스닥은 KOSDAQ:). 도쿄(TYO:), "
+     "상하이(SHA:), 싱가포르(SGX:) 종목은 구글 시세가 오지 않습니다. 이런 종목이나 구글 금융에 "
+     "없는 종목은 설정 시트 ② 종목 설정에 종목코드와 수동 현재가를 적습니다."),
     ("종목명이 영어로 나온다", "설정 시트 ② 종목 설정에 종목코드를 적고 종목명 칸에 한글 이름을 "
      "적습니다."),
     ("자산군이 틀리게 나온다", "설정 시트 ② 종목 설정에 종목코드를 적고 자산군을 고릅니다. "
@@ -873,8 +882,8 @@ GUIDE_STUCK_ROWS = Heads[tuple[str, str]]("GUIDE_STUCK_ROWS", (
      "움직입니다. 값으로 걸러도 거래 줄만 숨습니다."),
     ("숫자가 한참 안 바뀐다", "주가와 환율은 최대 20분쯤 늦습니다. 구글 금융이 잠시 값을 못 줄 "
      "때도 있습니다."),
-    ("오늘 날짜가 하루 늦다", "시간대가 한국이 아닙니다. 파일 > 설정 > 시간대를 (GMT+09:00) "
-     "서울로 바꿉니다."),
+    ("오늘 날짜가 하루 어긋난다", "시간대가 사는 곳과 다릅니다. 파일 > 설정 > 시간대를 사는 "
+     "곳의 시간대로 바꿉니다 (한국이면 서울)."),
     ("같은 종목이 두 줄로 나온다", "종목코드를 다르게 적은 것입니다 (AAPL 과 NASDAQ:AAPL). 한 "
      "종목은 늘 같은 모양으로 적습니다. 005930 과 KRX:005930 도 서로 다른 종목입니다."),
     # The template is not released, so rows in the old form are moved by hand (#47).
@@ -898,8 +907,8 @@ GUIDE_HOW = Heads[tuple[str, str]]("GUIDE_HOW", (
      "붙이면 됩니다). 시세는 종목 200개까지, 자산 기록은 500줄까지입니다."),
     ("숨긴 시트", "거래 계산, 보유 계산, 통화 계산, 환율과 목록은 계산용입니다. 보기 > 숨겨진 시트 "
      "표시에서 열 수 있습니다."),
-    ("시간대", "파일을 가져온 직후에는 시간대가 한국이 아닐 수 있습니다. 파일 > 설정 > 시간대를 "
-     "서울로 바꿉니다 (자동 기록을 켜면 알아서 바뀝니다)."),
+    ("시간대", "파일을 가져온 직후에는 시간대가 사는 곳과 다를 수 있습니다. 파일 > 설정 > "
+     "시간대를 사는 곳의 시간대로 바꿉니다 (한국이면 서울. 자동 기록을 켜면 알아서 바뀝니다)."),
 ))  # fmt: skip
 
 
@@ -992,6 +1001,12 @@ def guide_start() -> tuple[tuple[str, str, bool], ...]:
 def guide_examples() -> tuple[tuple[str, ...], ...]:
     """The guide's example rows for the base being built."""
     return dict(GUIDE_EXAMPLES)[base()]
+
+
+def guide_example_note() -> str:
+    """The line under the examples, with the base's own sentence after it if it has one."""
+    extra = GUIDE_EXAMPLE_EXTRA.get(base())
+    return f"{GUIDE['example_note']} {extra}" if extra else GUIDE["example_note"]
 
 
 def field_help(kind: Kind) -> tuple[tuple[str, str], ...]:

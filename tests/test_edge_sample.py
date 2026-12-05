@@ -26,8 +26,9 @@ RESULT = calculate(sample.EDGE_TRADES)
     ("name", "expected"),
     [
         ("net_in", 28000000),  # 30,000,000 in, 2,000,000 withdrawn
-        # 100,000 on the same-day sale, 149,900 on the sale of a code never bought
-        ("realized", 249900),
+        # 100,000 on the same-day sale, 149,900 on the sale of a code never bought, and
+        # the day sold and bought back (#72): 300,000 unnumbered, 500,000 numbered
+        ("realized", 1049900),
         ("income", 0),
         ("tax", 0),
         # None on the NVDA buy, whose dollars carry their cost (#47); then 3,000 dollars
@@ -43,7 +44,9 @@ def test_totals(name: str, expected: float) -> None:
 def test_cash() -> None:
     assert RESULT.cash == pytest.approx(
         {
-            "KRW": 25439900,
+            # less two buys of 1,000,000, and twice a day sold for 1,500,000 and bought
+            # back for 1,400,000
+            "KRW": 23639900,
             "USD": -480,  # 3,000 bought, 480 spent, 3,000 sold
             "EUR": 380,  # 1,000 bought, 400 and 220 spent
         },
@@ -67,6 +70,11 @@ POSITIONS = [
     ("KRX:035720", -3, 0, 0),  # sold, never bought
     # 4 bought at the dollars' average 1,400 (#47), 12 added by the split at no cost
     ("NASDAQ:NVDA", 16, 480, 672000),
+    # Sold and bought back on one day (#72). Unnumbered, the buy is counted first: 20 at
+    # 2,400,000, so the sale takes 1,200,000 and books 300,000; 10 left at 1,200,000.
+    ("KRX:000660", 10, 1200000, 1200000),
+    # Numbered, the sale comes first: it books 500,000, and the buy back is the cost left.
+    ("KRX:035420", 10, 1400000, 1400000),
 ]
 
 
@@ -94,15 +102,17 @@ def built(builds: Builds) -> Workbook:
 
 #: The check sheet's rows from row 5: (label, the value it compares the sheet against).
 CHECKED = [
-    ("넣은 돈 (원)", 28000000), ("실현손익 합계 (원)", 249900), ("배당·이자 합계 (원)", 0),
+    ("넣은 돈 (원)", 28000000), ("실현손익 합계 (원)", 1049900), ("배당·이자 합계 (원)", 0),
     ("뗀 세금 합계 (원)", 0), ("실현 환차익 합계 (원)", 126000),
-    ("현금 EUR", 380), ("현금 KRW", 25439900), ("현금 USD", -480),
+    ("현금 EUR", 380), ("현금 KRW", 23639900), ("현금 USD", -480),
     ("외화 현금 원가 EUR (원)", 608000), ("외화 현금 원가 USD (원)", -696000),
     ("KRX:005930 수량", 15), ("KRX:005930 원가", 1200000), ("KRX:005930 원가 (원)", 1200000),
     ("005930 수량", 2), ("005930 원가", 160000), ("005930 원가 (원)", 160000),
     ("OWL:EUROFUND 수량", 6), ("OWL:EUROFUND 원가", 620), ("OWL:EUROFUND 원가 (원)", 992000),
     ("KRX:035720 수량", -3), ("KRX:035720 원가", 0), ("KRX:035720 원가 (원)", 0),
     ("NASDAQ:NVDA 수량", 16), ("NASDAQ:NVDA 원가", 480), ("NASDAQ:NVDA 원가 (원)", 672000),
+    ("KRX:000660 수량", 10), ("KRX:000660 원가", 1200000), ("KRX:000660 원가 (원)", 1200000),
+    ("KRX:035420 수량", 10), ("KRX:035420 원가", 1400000), ("KRX:035420 원가 (원)", 1400000),
 ]  # fmt: skip
 
 
@@ -114,8 +124,8 @@ def test_the_check_sheet_compares_against_these_values(built: Workbook) -> None:
     written = [ws[f"B{r}"].value for r in range(5, last + 1)]
     assert written == pytest.approx([value for _, value in CHECKED], abs=1e-4)
     assert ws[f"A{last + 1}"].value is None
-    assert ',"모두 일치 (25개)",' in str(ws["A2"].value)
-    assert f'COUNTIF(D5:D{last},"일치")=25' in str(ws["A2"].value)
+    assert ',"모두 일치 (31개)",' in str(ws["A2"].value)
+    assert f'COUNTIF(D5:D{last},"일치")=31' in str(ws["A2"].value)
 
 
 #: The input sheet row of each case: (row, date, type, code, currency, quantity).
@@ -132,6 +142,14 @@ CASE_ROWS = {
     "a conversion larger than the dollars held": (
         17, date(2026, 9, 1), "외화 팔기", "USD", "KRW", 3000),
     "a foreign split with no rate": (18, date(2026, 10, 1), "분할", "NASDAQ:NVDA", None, 12),
+    "a day sold and bought back, unnumbered: the sale": (
+        21, date(2026, 11, 16), "매도", "KRX:000660", None, 10),
+    "a day sold and bought back, unnumbered: the buy": (
+        22, date(2026, 11, 16), "매수", "KRX:000660", None, 10),
+    "a day sold and bought back, numbered: the sale": (
+        23, date(2026, 11, 16), "매도", "KRX:035420", None, 10),
+    "a day sold and bought back, numbered: the buy": (
+        24, date(2026, 11, 16), "매수", "KRX:035420", None, 10),
 }  # fmt: skip
 
 
@@ -148,7 +166,14 @@ def test_the_rows_around_the_cases_leave_out_what_each_case_needs(built: Workboo
     assert ws[f"{In.CODE}10"].number_format == "@"  # the bare code keeps its zeros
     # The euro code's upper row writes no currency (no row writes a rate, #47).
     assert (ws[f"{In.CODE}12"].value, ws[f"{In.CUR}12"].value) == ("OWL:EUROFUND", None)
-    assert ws["A19"].value is None  # 14 trades, rows 5 to 18
+    assert ws["A25"].value is None  # 20 trades, rows 5 to 24
+
+
+def test_only_the_second_day_sold_and_bought_back_is_numbered(built: Workbook) -> None:
+    """#72: once without order numbers (the grey note shows on the sale) and once
+    numbered, the sale first (no note; the gain of the sale first)."""
+    ws = built["입력"]
+    assert [ws[f"{In.ORDER}{r}"].value for r in range(5, 25)] == [None] * 18 + [1, 2]
 
 
 def test_the_bare_codes_memo_says_it_is_another_holding(built: Workbook) -> None:

@@ -546,8 +546,8 @@ GUIDE_START: tuple[tuple[str, str, bool], ...] = (
     ("3", "", False),  # the base's own line, `GUIDE_FX_STEP`
     ("4", "Open the Dashboard sheet. When numbers show, you are done. Prices and rates come from "
      "Google Finance, up to 20 min late.", False),
-    ("", "Once: set File > Settings > Time zone to (GMT+09:00) Seoul. Otherwise today may show as "
-     "yesterday.", True),
+    ("", "Once: set File > Settings > Time zone to where you live (in Korea, (GMT+09:00) Seoul). "
+     "Otherwise today may show the wrong day.", True),
     ("5", "If you like, write codes and target weights in ② on the Settings sheet, and target "
      "assets and new money in ③. Optional.", False),
 )  # fmt: skip
@@ -571,6 +571,10 @@ _apple = (
     ("Bought 3 Apple at 228.5 USD", _day[3], _acct, "Buy", "AAPL", "", "3", "685.5", "0.1"),
     ("Apple dividend, tax 0.12", _day[4], _acct, "Dividend", "AAPL", "", "", "0.78", "0.12"),
 )  # fmt: skip
+GUIDE_EXAMPLE_EXTRA: dict[str, str] = {
+    "JPY": "Google gives no quote for Tokyo stocks (TYO:). Type their price by hand in Manual "
+    "price, ② on the Settings sheet.",
+}
 GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
     ("KRW", (
         ("Put 10,000,000 KRW in", _day[0], _acct, "Deposit", "", "", "", "10,000,000", ""),
@@ -644,8 +648,9 @@ GUIDE_STUCK_HEADS: tuple[str, ...] = ("If this happens", "Do this")
 GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("Red text in a Check cell", "It names what is missing, for example a quantity, an amount "
      "needed, or too few shares held."),
-    ("A code shows a price of 0", "First check the exchange (KRX:, KOSDAQ: for KOSDAQ). If Google "
-     "Finance does not know the code, give it a manual price in ② on the Settings sheet."),
+    ("A code shows a price of 0", "First check the exchange (KRX:, KOSDAQ: for KOSDAQ). Google "
+     "gives no quote for Tokyo (TYO:), Shanghai (SHA:) or Singapore (SGX:) stocks. For those, or "
+     "a code Google Finance does not know, give it a manual price in ② on the Settings sheet."),
     ("A name shows wrong", "Write the code in ② on the Settings sheet and the name you want in "
      "its Name cell."),
     ("An asset class is wrong", "Write the code in ② on the Settings sheet and pick its asset "
@@ -674,8 +679,8 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "move whole. A filter by value hides only trade rows."),
     ("Numbers do not change", "Prices and rates are up to 20 min late, and Google Finance "
      "sometimes gives no value for a while."),
-    ("Today shows as yesterday", "The time zone is not Korea: set File > Settings > Time zone to "
-     "(GMT+09:00) Seoul."),
+    ("Today shows the wrong day", "The time zone is not where you live: set File > Settings > "
+     "Time zone to where you live (in Korea, Seoul)."),
     ("One code shows on two rows", "It was written two ways (AAPL and NASDAQ:AAPL): always write "
      "a code the same way. 005930 and KRX:005930 are different codes too."),
     ("Rows in the old format", "Copy the trades into a new file. Buy and Sell: quantity "
@@ -699,8 +704,8 @@ GUIDE_HOW: tuple[tuple[str, str], ...] = (
      "codes priced, 500 asset records."),
     ("Hidden sheets", "Trade calc, Holding calc, Currency calc and Rates and lists calculate. Open "
      "them from View > Hidden sheets."),
-    ("Time zone", "Right after an import the time zone may not be Korea: set File > Settings > "
-     "Time zone to Seoul."),
+    ("Time zone", "Right after an import the time zone may not be where you live: set File > "
+     "Settings > Time zone to where you live (in Korea, Seoul)."),
 )  # fmt: skip
 
 REBALANCE: dict[str, str] = {

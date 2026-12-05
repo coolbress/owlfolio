@@ -156,7 +156,7 @@ def test_build_with_edge_sample_writes_the_second_sample_and_its_check_sheet(
     ]
     wb = load_workbook(out)
     assert wb["입력"][f"{In.CODE}10"].value == "005930"
-    assert "모두 일치 (25개)" in str(wb["검증"]["A2"].value)
+    assert "모두 일치 (31개)" in str(wb["검증"]["A2"].value)
     # The same in this process, so coverage sees `__main__`'s lines.
     main([*KO, "--out", str(tmp_path / "again.xlsx"), "--edge-sample"])
     assert load_workbook(tmp_path / "again.xlsx")["입력"][f"{In.CODE}10"].value == "005930"
