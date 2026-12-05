@@ -1,8 +1,9 @@
 """The hidden trades calculation sheet ("거래 계산"): the input sheet's rows, one for one.
 
 Every column is one array formula in row 5 that fills down as far as trades
-are written. "Earlier" means earlier in the order key: the date, then the row
-among trades of one day, so trades may be written in any order. Running values
+are written. "Earlier" means earlier in one of two order keys (`order_key`): each
+currency's running values follow the cash order, each code's the holdings order, so
+trades may be written in any order. Running values
 that depend on earlier trades (moving-average cost,
 the foreign cash's won cost) are computed as arrays: each sale multiplies the
 cost by the share kept, so the cost at a row is the sum of earlier buys times
@@ -14,7 +15,7 @@ calculation-rules.md says the same in full.
 
 from __future__ import annotations
 
-from ...reference import DUST
+from ...reference import CASH_ORDER, DUST, HOLDINGS_ORDER
 from ...trades import Kind
 from .. import layout
 from ..context import Build
@@ -58,11 +59,18 @@ def _today() -> str:
     return f"IFERROR(VLOOKUP({c(Tx.CUR)},{rates},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),1)"
 
 
-def _run(what: str, key: str, op: str = "<=") -> str:
-    return run(what, key, c(Tx.ORDER), op)
+def _run(what: str, key: str, op: str = "<=", order: str = Tx.ORDER) -> str:
+    """A running sum per currency in the cash order, or per code with `order` Tx.HOLD_ORDER."""
+    return run(what, key, c(order), op)
 
 
 def _run_in(what: str, key: str, epoch: str, op: str = "<=", back: str | None = None) -> str:
+    """A running sum per code in the holdings order, within its epoch."""
+    return run_in(what, key, epoch, c(Tx.HOLD_ORDER), op, back)
+
+
+def _fx_run_in(what: str, key: str, epoch: str, op: str = "<=", back: str | None = None) -> str:
+    """A running sum per currency in the cash order, within its epoch."""
     return run_in(what, key, epoch, c(Tx.ORDER), op, back)
 
 
@@ -97,11 +105,26 @@ def _pulled() -> list[Column]:
         (col, f"IF({active},{value},)", "yyyy-mm-dd" if col == Tx.DAY else None)
         for col, value in pulls
     ]
-    # The order every running value follows: the date, then the row on one day.
-    # 100,000 rows per day fit; the key stays at ten digits, exact as text. INT drops
-    # a time of day, which would otherwise outweigh the row and blur the key's text.
-    day = c(Tx.DAY)
-    return [*out, (Tx.ORDER, f'IF({day}="",,INT({day})*100000+ROW({day}))', "0")]
+    return [*out, (Tx.ORDER, order_key(CASH_ORDER), "0"),
+            (Tx.HOLD_ORDER, order_key(HOLDINGS_ORDER), "0")]  # fmt: skip
+
+
+def order_key(ranks: tuple[Kind, ...]) -> str:
+    """One of the two orders the running values follow (#47 piece 11a, `reference.order_key`):
+    the date, then a row numbered in the Order column before the others by its number, then
+    the type's place in `ranks`, then the row. Each part is a group of digits: the place in
+    a day is the number (1 to 99, else 100) times 10 plus the type's place (0 to 9), and
+    100,000 rows fit. The key stays at fourteen digits, exact as a number and as the text a
+    running sum's criterion makes of it. INT drops a time of day, which would otherwise
+    outweigh the rest. An Order cell holding anything but a whole number from 1 to 99 counts
+    as empty (11a-3 marks it)."""
+    day, typed, kind = c(Tx.DAY), src(In.ORDER), c(Tx.KIND)
+    number = (f"LET(b,{typed},IFERROR(IF(ISNUMBER(b),IF((b>=1)*(b<=99)*(b=INT(b))>0,b,100),"
+              f"100),100))")  # fmt: skip
+    place = "+".join(f'{i}*({kind}="{k(x)}")' for i, x in enumerate(ranks) if i)
+    rest = f"{len(ranks)}*(1-{any_of(kind, *(k(x) for x in ranks))})"
+    return (f'IF({day}="",,INT({day})*1000000000+({number}*10+{place}+{rest})*100000'
+            f"+ROW({day}))")  # fmt: skip
 
 
 def _settled() -> list[Column]:
@@ -200,10 +223,10 @@ def _foreign_cash() -> list[Column]:
         (Tx.FX_LOGSUM, f"IF({foreign},{_run(log, cur)},0)", None),
         (Tx.FX_EPOCH, f"IF({foreign},{_run(gone, cur)},0)", "0"),
         (Tx.FX_WEIGHTED, f"{add}*EXP(-{logsum})*{sign}", None),
-        (Tx.FX_COST, f"IF({foreign},EXP({logsum})*{sign}*{_run_in(weighted, cur, epoch)},)",
+        (Tx.FX_COST, f"IF({foreign},EXP({logsum})*{sign}*{_fx_run_in(weighted, cur, epoch)},)",
          F_KRW),
         (Tx.FX_COST_BEFORE, f"IF({foreign},EXP({logsum}-{log})*{sign}*(1-2*{flip})*"
-                            f'{_run_in(weighted, cur, epoch, "<", gone)},0)', F_KRW),
+                            f'{_fx_run_in(weighted, cur, epoch, "<", gone)},0)', F_KRW),
         # The base rate: the exchange's own, the average held, today's; a buy with a
         # shortfall pays the cost held plus the shortfall at today's rate.
         (Tx.RATE, f'IF({kind}="",,IF({ty(Kind.FX_BUY, Kind.FX_SELL)},'
@@ -235,18 +258,18 @@ def _positions() -> list[Column]:
         Tx.SOLD_ALL, Tx.LOGSUM, Tx.EPOCH, Tx.WEIGHTED, Tx.WEIGHTED_KRW))  # fmt: skip
     cost, cost_krw, before, before_krw = (c(x) for x in (Tx.COST, Tx.COST_KRW, Tx.COST_BEFORE,
                                                          Tx.COST_KRW_BEFORE))  # fmt: skip
-    buy, sell = k(Kind.BUY), k(Kind.SELL)
+    buy, sell, hold = k(Kind.BUY), k(Kind.SELL), Tx.HOLD_ORDER
     return [
         (Tx.QTY_CHANGE, f'IF({code}="",0,IF({ty(Kind.BUY, Kind.SPLIT)},{qty},'
                         f'IF({kind}="{sell}",-{qty},0)))', None),
-        (Tx.HELD, f'IF({code}="",,{_run(change, code)})', None),
+        (Tx.HELD, f'IF({code}="",,{_run(change, code, order=hold)})', None),
         (Tx.HELD_BEFORE, f'IF({code}="",0,{held}-{change})', None),
         (Tx.KEEP, f'IF({kind}="{sell}",IF({held_before}<=0,0,IF({qty}>={held_before},0,'
                   f"1-{qty}/{held_before})),1)", None),
         (Tx.KEEP_LOG, f'IF(({kind}="{sell}")*({keep}>0)>0,LN({keep}),0)', None),
         (Tx.SOLD_ALL, f'IF(({kind}="{sell}")*({keep}<=0)>0,1,0)', "0"),
-        (Tx.LOGSUM, f'IF({code}="",0,{_run(keep_log, code)})', None),
-        (Tx.EPOCH, f'IF({code}="",0,{_run(sold_all, code)})', "0"),
+        (Tx.LOGSUM, f'IF({code}="",0,{_run(keep_log, code, order=hold)})', None),
+        (Tx.EPOCH, f'IF({code}="",0,{_run(sold_all, code, order=hold)})', "0"),
         (Tx.WEIGHTED, f'IF({kind}="{buy}",{net}*EXP(-{logsum}),0)', None),
         (Tx.WEIGHTED_KRW, f'IF({kind}="{buy}",{net_krw}*EXP(-{logsum}),0)', None),
         (Tx.COST, f'IF({code}="",,ROUND(EXP({logsum})*{_run_in(weighted, code, epoch)},6))',

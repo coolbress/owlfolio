@@ -1,4 +1,4 @@
-"""The trades calculation sheet ("거래 계산"): its stored digest and its order key."""
+"""The trades calculation sheet ("거래 계산"): its stored digest and its two order keys."""
 
 from __future__ import annotations
 
@@ -8,13 +8,14 @@ from pathlib import Path
 import pytest
 
 from old_build import KINDS, built_digest, stored_digest
-from owlfolio.reference import DUST
+from owlfolio.reference import CASH_ORDER, DUST, HOLDINGS_ORDER
 from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet, sheet_name
-from owlfolio.sheet.layout import Check, Cur, Found, Hold, Tx
+from owlfolio.sheet.layout import Check, Cur, Found, Hold, In, Tx
 from owlfolio.sheet.refs import down
 from owlfolio.sheet.sheets import currencies, inputs, trades
+from owlfolio.trades import Kind
 from shared_builds import Builds
 
 
@@ -36,13 +37,51 @@ def _formulas() -> dict[str, str]:
     }
 
 
-ORDER = down(Tx.ORDER, trades.FIRST)
+ORDER, HOLD_ORDER = down(Tx.ORDER, trades.FIRST), down(Tx.HOLD_ORDER, trades.FIRST)
 
 
-def test_the_order_key_is_the_date_then_the_row() -> None:
-    day = down(Tx.DAY, trades.FIRST)
+@pytest.mark.parametrize(
+    ("col", "ranks"), [(Tx.ORDER, CASH_ORDER), (Tx.HOLD_ORDER, HOLDINGS_ORDER)]
+)
+def test_the_two_order_keys_are_the_date_the_number_the_type_then_the_row(
+    col: str, ranks: tuple[Kind, ...]
+) -> None:
+    """#47 piece 11a, as `reference.order_key`: the date, then a row numbered 1 to 99 in
+    the Order column by its number (an unnumbered one as 100), then the type's place in
+    the reference model's order (a type not in it after them all), then the row."""
+    day, kind = down(Tx.DAY, trades.FIRST), down(Tx.KIND, trades.FIRST)
+    typed = layout.column(Sheet.INPUT, In.ORDER, trades.FIRST)
+    key = _formulas()[f"{col}{trades.FIRST}"]
+    assert key.startswith(f'=ARRAYFORMULA(IF({day}="",,INT({day})*1000000000+('
+                          f"LET(b,{typed},IFERROR(IF(ISNUMBER(b),"
+                          f"IF((b>=1)*(b<=99)*(b=INT(b))>0,b,100),100),100))*10+")  # fmt: skip
+    assert key.endswith(f")*100000+ROW({day})))")
+    places = [f'{i}*({kind}="{x.value}")' for i, x in enumerate(ranks) if i]
+    assert "+".join(places) in key
+    assert f"+{len(ranks)}*(1-((" in key
+
+
+def test_a_currency_bought_comes_before_one_sold_in_the_cash_key() -> None:
+    """The owner's second decision of 2026-12-05, read from the formula itself."""
     key = _formulas()[f"{Tx.ORDER}{trades.FIRST}"]
-    assert key == f'=ARRAYFORMULA(IF({day}="",,INT({day})*100000+ROW({day})))'
+    assert key.index('="fx_buy")') < key.index('="fx_sell")')
+    kind = re.escape(down(Tx.KIND, trades.FIRST))
+    places = re.findall(rf'(\d)\*\({kind}="(\w+)"\)', key)
+    assert {k: int(i) for i, k in places} == {x.value: i for i, x in enumerate(CASH_ORDER) if i}
+
+
+def test_each_codes_running_values_follow_the_holdings_key() -> None:
+    """A code's quantity, cost and epochs count in the holdings order; a currency's
+    balance and cost in the cash order (#47 piece 11a)."""
+    f = _formulas()
+    for col in (Tx.HELD, Tx.LOGSUM, Tx.EPOCH, Tx.COST, Tx.COST_KRW, Tx.COST_BEFORE,
+                Tx.COST_KRW_BEFORE):  # fmt: skip
+        assert HOLD_ORDER in f[f"{col}{trades.FIRST}"], col
+        assert f"{ORDER}," not in f[f"{col}{trades.FIRST}"], col
+    for col in (Tx.FX_RAW, Tx.FX_COVER, Tx.FX_SIGN, Tx.FX_LOGSUM, Tx.FX_EPOCH, Tx.FX_COST,
+                Tx.FX_COST_BEFORE):  # fmt: skip
+        assert f"{ORDER}," in f[f"{col}{trades.FIRST}"], col
+        assert HOLD_ORDER not in f[f"{col}{trades.FIRST}"], col
 
 
 def test_the_rate_today_flag_is_the_rates_last_branch_where_money_moves() -> None:
@@ -74,7 +113,9 @@ def test_every_list_of_codes_reads_the_trade_codes_alone(builds: Builds) -> None
     first, last = layout.HOLDING_FIRST_ROW, layout.HOLDING_LAST_ROW
     held = f"'{sheet_name(Sheet.HOLDINGS)}'!${Hold.CODE}${first}:${Hold.CODE}${last}"
     codes = wb[sheet_name(Sheet.HOLDINGS)][f"{Hold.CODE}{first}"].value
-    assert codes == f'=IFERROR(UNIQUE(FILTER({d},{d}<>"")),)'
+    # In the order of each code's earliest trade by the holdings key (#47 piece 11a).
+    when = layout.column(Sheet.TRADES, Tx.HOLD_ORDER, trades.FIRST)
+    assert codes == f'=IFERROR(UNIQUE(SORT(FILTER({d},{d}<>""),FILTER({when},{d}<>""),TRUE)),)'
     found = str(wb[sheet_name(Sheet.SETTINGS)][f"{Found.CODE}{inputs.FIRST - 1}"].value)
     assert f'ARRAYFORMULA(IF({held}="",,{held}))' in found
     name = str(wb[sheet_name(Sheet.INPUT)][f"{Check.NAME}{inputs.FIRST - 1}"].value)
@@ -145,11 +186,12 @@ def test_a_currencys_cash_takes_in_the_shortfalls_converted() -> None:
     assert f"+SUMIF({tc(Tx.CUR)},{code},{tc(Tx.FX_SHORT)})+" in cash
 
 
-def test_every_earlier_or_later_test_compares_the_order_key() -> None:
-    """A criterion `"<"&r` or `"<="&r` decides what came first; its range is the key."""
+def test_every_earlier_or_later_test_compares_an_order_key() -> None:
+    """A criterion `"<"&r` or `"<="&r` decides what came first; its range is one of the
+    two keys (#47 piece 11a)."""
     found = 0
     for cell, formula in _formulas().items():
         for match in re.finditer(r',"<=?"&', formula):
             found += 1
-            assert formula[: match.start()].endswith(ORDER), cell
+            assert formula[: match.start()].endswith((ORDER, HOLD_ORDER)), cell
     assert found >= 10  # every running sum: quantities, costs, epochs, foreign cash

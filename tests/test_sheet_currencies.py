@@ -43,8 +43,8 @@ def test_todays_rate_falls_back_from_google_to_the_dollar_to_the_last_exchange()
 
 def test_the_last_exchange_rate_is_its_amount_over_its_quantity_not_the_rate_column() -> None:
     """The trade calculation's rate column reads today's rate: reading it here would make
-    today's rate read itself. The latest is the largest order key: the later date, then
-    the lower row."""
+    today's rate read itself. The latest is the largest cash order key: the later date,
+    then the one counted last on that date (#47 piece 11a)."""
     own = _cell(Cur.TRADE_RATE)
     assert layout.trades(Tx.RATE) not in own
     for col in (Tx.ORDER, Tx.AMOUNT, Tx.QTY):

@@ -57,9 +57,9 @@ from its exchange whatever the base (below).
     counts the buy first, so the gain uses the average with that day's buy
     in it. A number on the day's rows gives the real order; piece 11a-3's
     grey note names such a day.
-  - The reference model (`reference.py`) follows this now; the sheet follows
-    it from piece 11a-2. Until then the sheet counts a day's rows in their
-    row order, and the samples have no day where that differs.
+  - The reference model (`reference.py`) and the sheet (piece 11a-2) both
+    follow it; the sheet's two keys are described under "Running values"
+    below. The samples have no day where it differs from the row order.
 - A sale of more than is held only raises a warning in the row's check
   column; the calculation still includes it.
 - A code left with a quantity below zero (sold, never bought: usually a buy
@@ -76,8 +76,11 @@ from its exchange whatever the base (below).
 ## Codes, names and currencies
 
 - Codes are not registered anywhere. Each code appears in the input sheet's
-  list of codes found in the trades in the order it first appears in the
-  trades. A code is trimmed and upper-cased, nothing more. A US ticker is
+  list of codes found in the trades in the order of its earliest trade by
+  the holdings key (date, Order number, type, row), not its topmost row
+  (owner, 2026-12-04; #47 piece 11a). The rebalance table's codes, the
+  holdings view's sold-out list and the ranks' tie-break follow the same
+  list. A code is trimmed and upper-cased, nothing more. A US ticker is
   written alone (`AAPL`) and another market's with its exchange
   (`KRX:005930`, `KOSDAQ:` for KOSDAQ); `005930` and `KRX:005930` are two
   holdings, and a bare six-digit code on a trade row that has a type and a
@@ -136,7 +139,10 @@ from its exchange whatever the base (below).
 - Today's rate (#47): Google's pair, then Google's pair through the dollar (the
   currency in dollars times the dollar in the base), then the rate the app
   saved, then the latest-dated exchange's own rate (its amount over its
-  quantity, among exchanges with an amount; the lower row on one date), else 0, which the dashboard warns of.
+  quantity, among exchanges with an amount; on one date the one counted
+  last in the cash order: an unnumbered row after a numbered one, a Sell
+  currency after a Buy currency, then the lower row), else 0, which the
+  dashboard warns of.
   When the exchange's rate is used, the dashboard names the currency and the
   exchange's date, and the currency view shows the date where Google's
   three-month chart would be. That rate is read from the typed amount and
@@ -207,19 +213,26 @@ from its exchange whatever the base (below).
   cents spent to the last cent leave nothing beyond the pool; it is not
   rounded with ROUND, which in Google Sheets adds 1e-8 to 1,300,000 at eight
   decimals.
-- "Earlier" in those running sums is decided by one order key per row: the
-  date's serial number (any time of day dropped) times 100,000 plus the row
-  number. So the date comes
-  first and the row breaks ties within a day; up to 99,999 rows fit, and the
-  key stays at ten digits. No formula compares row numbers alone. The (date,
-  row) key cost no measurable time over the row key at 2,000 trades (#4).
+- "Earlier" in those running sums is decided by one of two order keys per
+  row (#47 piece 11a): each currency's running values follow the cash key,
+  each code's the holdings key. A key is the date's serial number (any time
+  of day dropped) times 10^9, plus the row's place in its day times 100,000,
+  plus the row number. The place is the Order number (a whole number from 1
+  to 99; anything else counts as empty, 100) times 10 plus the type's place
+  in that key's order (0 to 9). So the date comes first, then numbered rows
+  by number, then the type, and the row breaks the last ties; up to 99,999
+  rows fit, and the key stays at fourteen digits, below the fifteen a
+  number keeps exactly and writes out in full as text. No formula compares
+  row numbers alone. The (date, row) key cost no measurable time over the
+  row key at 2,000 trades (#4); the type's place and the Order number add
+  no lookup.
   `owlfolio build --lang ko --base KRW --sample --shuffle SEED` writes the sample trades in a
   shuffled order, to see the check sheet still match.
 
 ## Where the reference model is narrower than the sheet
 
 `owlfolio.reference` began as a port of the prototype's `check.py`. It now
-runs the trades in (date, row) order (#33), keys codes as the sheet does
+runs the trades in the sheet's two orders (#33, #47 piece 11a), keys codes as the sheet does
 (trimmed and upper-cased, nothing more), lets a currency written on any row of
 a code hold for all its rows (the bottom row on the sheet wins), counts a sale of a code
 never bought, and needs no rate for a split (#32). What remains different:

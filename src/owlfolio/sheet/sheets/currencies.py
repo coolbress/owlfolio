@@ -50,8 +50,8 @@ def _at(col: str) -> str:
 
 def _last_exchange(a: str, of: str) -> str:
     """`of`, written with `_at`, on the latest-dated Buy or Sell currency row of currency
-    `a` with an amount above 0, the lower row on a tie (the larger order key); "" when
-    there is none."""
+    `a` with an amount above 0, on a tie the one counted last in the cash order (the larger
+    cash key, #47 piece 11a); "" when there is none."""
     # Only one with an amount: a rate of 0 would be no rate at all.
     latest = [f'MAXIFS({tc(Tx.ORDER)},{tc(Tx.CUR)},{a},{tc(Tx.KIND)},"{kind.value}",'
               f'{tc(Tx.AMOUNT)},">0")'
