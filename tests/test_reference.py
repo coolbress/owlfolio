@@ -9,6 +9,7 @@ these assert to 1e-6.
 from __future__ import annotations
 
 import hashlib
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -371,15 +372,19 @@ def test_a_buy_typed_below_later_trades_counts_on_its_date() -> None:
     assert typed.positions[code] == Position(15, 2500.0, 2500.0)
 
 
-def test_on_one_day_the_row_typed_first_counts_first() -> None:
+def test_on_one_day_a_buy_counts_before_a_sale_unless_numbered() -> None:
+    """Was "the row typed first counts first"; since #47 piece 11a the holdings count a
+    day's buys before its sales whatever the rows' places, and an Order number decides."""
     day, code = date(2026, 1, 1), "KRX:000001"
     buy = Trade(day, "a", Kind.BUY, code, quantity=2, amount=200)
     sell = Trade(day, "a", Kind.SELL, code, quantity=2, amount=300)
     later = Trade(date(2025, 12, 1), "a", Kind.BUY, code, quantity=2, amount=100)
-    # The sale sells the 4 held, half of the cost (100 + 200) out.
-    assert calculate([buy, sell, later]).totals.realized == pytest.approx(300 - 150)
-    # Typed the other way round, the sale comes first and sells the 2 held at 50.
-    assert calculate([sell, buy, later]).totals.realized == pytest.approx(300 - 100)
+    # The sale sells the 4 held, half of the cost (100 + 200) out, in either row order.
+    for rows in ([buy, sell, later], [sell, buy, later]):
+        assert calculate(rows).totals.realized == pytest.approx(300 - 150)
+    # Numbered sale first: it sells the 2 held at 50.
+    numbered = [replace(sell, order=1), replace(buy, order=2), later]
+    assert calculate(numbered).totals.realized == pytest.approx(300 - 100)
 
 
 class Draws:

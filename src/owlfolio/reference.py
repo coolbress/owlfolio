@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field, replace
+from datetime import date
 
 from .money import guess
 from .trades import FX_KINDS, Kind, Trade
@@ -201,11 +202,12 @@ def _convert_shortfall(trade: Trade, cur: str, pool: Pool, out: Result, base: st
 
 
 def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str,
-            today: Mapping[str, float] | None) -> None:  # fmt: skip
+            today: Mapping[str, float] | None) -> float:  # fmt: skip
+    """Move the trade's money in the cash order and return its worth in the base; the
+    holdings take a buy's or a sale's worth in their own order (`calculate`)."""
     kind = trade.kind
     if kind is Kind.SPLIT:  # moves no money, so needs no rate
-        out.positions.setdefault(trade.code or "", Position()).quantity += trade.quantity or 0
-        return
+        return 0
     net = _net(trade)
     if kind is Kind.BUY and cur != base:
         _convert_shortfall(trade, cur, pool, out, base, today)
@@ -217,9 +219,8 @@ def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str,
     if kind in (Kind.DIVIDEND, Kind.INTEREST):
         totals.income += worth
         totals.tax += (trade.fee or 0) * rate
-    if kind in (Kind.BUY, Kind.SELL):
-        _hold(trade, net, worth, out)
     _move_cash(trade, cur, pool, out, net, worth, base)
+    return worth
 
 
 def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
@@ -237,25 +238,56 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
             for t, s in zip(rows, stock, strict=True)]  # fmt: skip
 
 
+#: One day's trades in two orders (#47 piece 11a, owner 2026-12-05). Cash counts money
+#: coming in first, so that a sale pays for a buy of the same day; a Buy currency (money
+#: into that currency) comes before a Sell currency (owner, the same day), as a buy before
+#: a sale in the holdings. Holdings count a split, then buys, then sells, so that a code
+#: bought and sold on one day never goes below zero. An exchange moves one foreign currency
+#: and the base, which keeps no average, so the order of different currencies' exchanges
+#: changes nothing; #49's exchange between two foreign currencies will need this again.
+CASH_ORDER: tuple[Kind, ...] = (
+    Kind.DEPOSIT, Kind.DIVIDEND, Kind.INTEREST, Kind.SPLIT, Kind.SELL, Kind.FX_BUY,
+    Kind.FX_SELL, Kind.BUY, Kind.WITHDRAWAL,
+)  # fmt: skip
+HOLDINGS_ORDER: tuple[Kind, ...] = (Kind.SPLIT, Kind.BUY, Kind.SELL)
+
+
+def order_key(trade: Trade, row: int, ranks: tuple[Kind, ...]) -> tuple[date, int, int, int, int]:
+    """Where the trade falls: its date, then a row with an Order number before the others
+    by that number, then its type's place in `ranks`, then its row."""
+    numbered = trade.order is not None
+    rank = ranks.index(trade.kind) if trade.kind in ranks else len(ranks)
+    return trade.day, 0 if numbered else 1, trade.order or 0, rank, row
+
+
 def calculate(trades: Iterable[Trade], base: str = "KRW",
               today: Mapping[str, float] | None = None) -> Result:  # fmt: skip
-    """Run the trades in (date, row) order and return what they decide, in `base`.
+    """Run the trades in date order and return what they decide, in `base`.
+
+    One day's trades are run in two orders (`order_key`): the money in `CASH_ORDER`, the
+    holdings in `HOLDINGS_ORDER`; a buy or a sale is worth in the holdings what the cash
+    order made it. Where a row sits on its day does not change a result, but between rows
+    of one type, and numbered rows go first.
 
     Every currency but `base` is foreign: it is held as a pool carrying its cost
-    in `base`. Trades of the same date keep the order they are given in, as rows
-    of one day keep their row order on the sheet. `today` is each foreign currency's
+    in `base`. `today` is each foreign currency's
     rate into `base`, read only for a buy's shortfall. Raises ValueError for a foreign
     trade, not an exchange, whose base value depends on today's rate and is not given:
     a buy beyond what is held, or another trade with none of its currency held.
     """
     out = Result()
-    for trade in sorted(_as_the_sheet_reads(trades), key=lambda t: t.day):  # sorted() is stable
-        cur = currency_of(trade, base)
-        if cur is None:
-            continue  # left out until a currency is written
+    rows = [(row, t, cur) for row, t in enumerate(_as_the_sheet_reads(trades))
+            if (cur := currency_of(t, base)) is not None]  # fmt: skip  # unknown: left out
+    worth: dict[int, float] = {}
+    for row, trade, cur in sorted(rows, key=lambda r: order_key(r[1], r[0], CASH_ORDER)):
         pool = out.pools.setdefault(cur, Pool())
         if trade.kind in FX_KINDS:
             _exchange(trade, cur, pool, out, base)
         else:
-            _settle(trade, cur, pool, out, base, today)
+            worth[row] = _settle(trade, cur, pool, out, base, today)
+    for row, trade, _ in sorted(rows, key=lambda r: order_key(r[1], r[0], HOLDINGS_ORDER)):
+        if trade.kind is Kind.SPLIT:
+            out.positions.setdefault(trade.code or "", Position()).quantity += trade.quantity or 0
+        elif trade.kind in (Kind.BUY, Kind.SELL):
+            _hold(trade, _net(trade), worth[row], out)
     return out
