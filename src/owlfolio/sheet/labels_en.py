@@ -146,7 +146,7 @@ LISTS: dict[str, str] = {
 
 INPUT: dict[str, str] = {
     "title": "Input",
-    "sub": "Type trades here. Pick a type: cells to fill turn bright. Sort or filter by the "
+    "sub": "Type trades here. Pick a type: its cells get colour. Sort or filter by the "
     "heading buttons. Settings: the next tab.",
     "trades": "① Trades (one per row, in any order)",
     "check": "Automatic check",
@@ -165,7 +165,12 @@ INPUT: dict[str, str] = {
     "fx_between": "Between two foreign currencies: not yet (#49; left out)",
     "guessed": "Currency guessed: ",
     "need_qty": "Quantity needed",
+    "no_code": "Leave the code empty",
+    "no_cur": "Leave the currency empty",
     "no_qty": "Leave the quantity empty",
+    "no_amount": "Leave the amount empty",
+    "no_fee": "Leave fees and tax empty",
+    "no_to": "Leave To account empty",
     "need_amount": "Amount needed",
     "short": "Not enough held",
     "at_today": "At the rate today (none of the currency held)",
@@ -497,8 +502,8 @@ GUIDE: dict[str, str] = {
     "empty": "Empty",
     "example_note": "Code: a US ticker alone (AAPL); elsewhere add the exchange (KRX:005930, "
     "KOSDAQ: for KOSDAQ). Rename a code in Settings ②.",
-    "field_note": "Pick a type: the cells to fill turn light, the rest dark. Anything missing "
-    "shows in red in the Check column.",
+    "field_note": "Pick a type: its cells get colour. Anything missing shows in red in the "
+    "Check column.",
 }
 GUIDE_GLANCE: tuple[tuple[str, str, bool], ...] = (
     ("This file", "Write each trade from your brokerage account on one row, and it works out "

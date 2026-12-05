@@ -336,3 +336,10 @@ its pull request.
   `보유종목` B6 count and name the codes whose currency is unknown from the
   codes found on `설정` (K5:L204). Since #119 they had read `입력` K5:L204,
   the trade rows' To account and Note, so the alert could not fire.
+- #47, cell colours follow the type: on `입력`, only A, C and E have the input
+  colour before a type is chosen; F:L take theirs from the type (needed: the
+  input colour, amber while empty; optional: a lighter shade; unused: none,
+  red once a value is typed in it). The check names the leftmost such value
+  ("수량 칸은 비웁니다", one message per column) right after a missing date.
+  A2 and `사용법`'s note under the field table say "구분을 고르면 적을 칸에만
+  색이 칠해집니다", inside the rows `old_guide_prefix.json` covers.
