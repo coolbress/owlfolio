@@ -4,19 +4,23 @@ A table not here yet is still Korean in an English build; the build stops when
 a table here has a key more or less than its Korean one (#36). The keys are the
 internal ids as text, so that this module needs nothing from `labels`.
 
-The guide sheet's longer tables are in `labels_guide_en` (#135) and imported here.
+The guide sheet's tables are in `labels_guide_en` (#135) and imported here.
 """
 
 from __future__ import annotations
 
 from ..trades import Kind
+from .labels_guide_en import GUIDE as GUIDE
 from .labels_guide_en import GUIDE_EXAMPLE_EXTRA as GUIDE_EXAMPLE_EXTRA
+from .labels_guide_en import GUIDE_EXAMPLE_HEADS as GUIDE_EXAMPLE_HEADS
 from .labels_guide_en import GUIDE_EXAMPLES as GUIDE_EXAMPLES
 from .labels_guide_en import GUIDE_FIELD_HEADS as GUIDE_FIELD_HEADS
 from .labels_guide_en import GUIDE_FIELD_ROWS as GUIDE_FIELD_ROWS
 from .labels_guide_en import GUIDE_FX_STEP as GUIDE_FX_STEP
+from .labels_guide_en import GUIDE_GLANCE as GUIDE_GLANCE
 from .labels_guide_en import GUIDE_HOW as GUIDE_HOW
 from .labels_guide_en import GUIDE_SHEETS as GUIDE_SHEETS
+from .labels_guide_en import GUIDE_START as GUIDE_START
 from .labels_guide_en import GUIDE_STUCK_HEADS as GUIDE_STUCK_HEADS
 from .labels_guide_en import GUIDE_STUCK_ROWS as GUIDE_STUCK_ROWS
 
@@ -521,51 +525,6 @@ CURRENCY_VIEW_TREND_HEADS: dict[str, str] = {
     "B": "Currency", "C:D": "Now", "E": "vs 3 months ago", "F:N": "Trend",
 }  # fmt: skip
 
-GUIDE: dict[str, str] = {
-    "bar": "GUIDE  How to use",
-    "bar_right": "Trades go on the Input sheet, settings on Settings  ",
-    "start": "Getting started",
-    "example": "How to write it  ·  examples for ① on the Input sheet",
-    "fields": "The cells each type takes",
-    "sheets": "The question each sheet answers",
-    "stuck": "When stuck",
-    "how": "How it calculates",
-    "empty": "Empty",
-    "example_note": "Code: a US ticker alone (AAPL); elsewhere add the exchange (KRX:005930, "
-    "KOSDAQ: for KOSDAQ). Rename a code in Settings ②.",
-    "field_note": "Pick a type: its cells get colour. Anything missing shows in red in the "
-    "Check column.",
-    "amount_note": "Type amounts from the transaction history, not the order screen: the "
-    "rate of an order can change when it settles the next business day.",
-    "dividend_note": "If the broker shows only the amount after tax, type what you received "
-    "plus the tax withheld in Amount, and the tax in Fees and tax. If you do not know the "
-    "tax, type what you received and leave the tax empty: the totals are still right.",
-}
-GUIDE_GLANCE: tuple[tuple[str, str, bool], ...] = (
-    ("This file", "Write each trade from your brokerage account on one row, and it works out "
-     "what you hold now and what you have made.", False),
-    ("Where to type", "Only the Input and Settings sheets, and only their blue cells. The other "
-     "sheets are for reading.", False),
-    ("Automatic", "Prices, rates, names, currencies, asset classes, accounts, average cost, "
-     "gains, dividend totals, rebalancing.", False),
-)  # fmt: skip
-GUIDE_START: tuple[tuple[str, str, bool], ...] = (
-    ("1", "On the first row of ① on the Input sheet, write the money you put in: type Deposit, "
-     "the amount in Amount.", False),
-    ("2", "One row per stock you bought: type Buy, code, quantity, the total before fees. Rows "
-     "are calculated by date, in any order.", False),
-    ("3", "", False),  # the base's own line, `GUIDE_FX_STEP`
-    ("4", "Open the Dashboard sheet. When numbers show, you are done. Prices and rates come from "
-     "Google Finance, up to 20 min late.", False),
-    ("", "Once: set File > Settings > Time zone to where you live (in Korea, (GMT+09:00) Seoul). "
-     "Otherwise today may show the wrong day.", True),
-    ("5", "If you like, write codes and target weights in ② on the Settings sheet, and target "
-     "assets and new money in ③. Optional.", False),
-)  # fmt: skip
-GUIDE_EXAMPLE_HEADS: tuple[str, ...] = (
-    "What happened", "Date", "Account", "Type", "Code", "Currency", "Quantity", "Amount",
-    "Fees and tax",
-)  # fmt: skip
 REBALANCE: dict[str, str] = {
     "bar": "REBALANCE  Rebalance",
     "bar_right": "Targets go in Settings ②, new money in ③  ",
