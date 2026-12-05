@@ -742,92 +742,11 @@ GUIDE_START = Heads[tuple[str, str, bool]]("GUIDE_START", (
 GUIDE_EXAMPLE_HEADS = Heads("GUIDE_EXAMPLE_HEADS", (
     "무엇을 했나", "날짜", "계좌", "구분", "종목·외화", "통화", "수량", "금액", "수수료·세금",
 ))  # fmt: skip
-#: The start step's exchange line and the example rows follow the base (#47 piece 12b,
-#: owner 2026-12-05): each base explains with its own money and a foreign one, the dollar,
-#: or the euro in a dollar build (Google gives no quote for `TYO:7203`, owner 2026-12-05),
-#: so that only the won's build names the won.
-GUIDE_FX_STEP = Words("GUIDE_FX_STEP", {
-    "KRW": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
-    "금액 칸에 낸 원화를 적습니다.",
-    "USD": "유로로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 EUR, 수량 칸에 유로 금액, "
-    "금액 칸에 낸 달러를 적습니다.",
-    "JPY": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
-    "금액 칸에 낸 엔을 적습니다.",
-    "EUR": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
-    "금액 칸에 낸 유로를 적습니다.",
-})  # fmt: skip
-#: Said after the line under the examples, in the bases named only (#136, owner
-#: 2026-12-05): the yen build's examples buy a Tokyo stock, which Google gives no quote.
-GUIDE_EXAMPLE_EXTRA = Words("GUIDE_EXAMPLE_EXTRA", {
-    "JPY": "도쿄 종목(TYO:)은 구글 시세가 오지 않습니다. 설정 시트 ② 종목 설정의 수동 현재가 "
-    "칸에 현재가를 손으로 적습니다.",
-})  # fmt: skip
-#: The example's days and account, the same in every base. Lower case: `language` reads
-#: every upper-case name as a table both languages hold.
-_day, _acct = ("2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-04-15",
-               "2026-05-20"), "일반"  # fmt: skip
-_apple = (
-    ("애플 3주를 228.5달러에 삼", _day[3], _acct, "매수", "AAPL", "", "3", "685.5", "0.1"),
-    ("애플 배당 0.78달러, 세금 0.12", _day[4], _acct, "배당", "AAPL", "", "", "0.78", "0.12"),
-)  # fmt: skip
-#: Per base, the example's rows: (base, rows). A SAP buy names its currency, which Google
-#: cannot be relied on to give for `ETR:` (`money.GUESSES`).
-GUIDE_EXAMPLES = Heads[tuple[str, tuple[tuple[str, ...], ...]]]("GUIDE_EXAMPLES", (
-    ("KRW", (
-        ("계좌에 1,000만 원 입금", _day[0], _acct, "입금", "", "", "", "10,000,000", ""),
-        ("삼성전자 10주를 71,000원에 삼", _day[1], _acct, "매수", "KRX:005930", "", "10", "710,000",
-         "150"),
-        ("1,000달러를 1,450원에 환전", _day[2], _acct, "외화 사기", "USD", "KRW", "1,000",
-         "1,450,000", ""),
-        *_apple,
-        ("삼성전자 5주를 80,000원에 팖", _day[5], _acct, "매도", "KRX:005930", "", "5", "400,000",
-         "920"),
-    )),
-    ("USD", (
-        ("계좌에 1만 달러 입금", _day[0], _acct, "입금", "", "", "", "10,000", ""),
-        ("애플 10주를 228.5달러에 삼", _day[1], _acct, "매수", "AAPL", "", "10", "2,285", "1"),
-        ("1,000유로를 1,150달러에 환전", _day[2], _acct, "외화 사기", "EUR", "USD", "1,000",
-         "1,150", ""),
-        ("SAP 4주를 220유로에 삼", _day[3], _acct, "매수", "ETR:SAP", "EUR", "4", "880", "2"),
-        ("SAP 배당 8유로, 세금 2", _day[4], _acct, "배당", "ETR:SAP", "", "", "8", "2"),
-        ("애플 5주를 250달러에 팖", _day[5], _acct, "매도", "AAPL", "", "5", "1,250", "1"),
-    )),
-    ("JPY", (
-        ("계좌에 100만 엔 입금", _day[0], _acct, "입금", "", "", "", "1,000,000", ""),
-        ("도요타 200주를 2,800엔에 삼", _day[1], _acct, "매수", "TYO:7203", "", "200", "560,000",
-         "500"),
-        ("1,000달러를 150엔에 환전", _day[2], _acct, "외화 사기", "USD", "JPY", "1,000", "150,000",
-         ""),
-        *_apple,
-        ("도요타 100주를 3,000엔에 팖", _day[5], _acct, "매도", "TYO:7203", "", "100", "300,000",
-         "500"),
-    )),
-    ("EUR", (
-        ("계좌에 1만 유로 입금", _day[0], _acct, "입금", "", "", "", "10,000", ""),
-        ("SAP 10주를 220유로에 삼", _day[1], _acct, "매수", "ETR:SAP", "EUR", "10", "2,200", "5"),
-        ("1,000달러를 0.87유로에 환전", _day[2], _acct, "외화 사기", "USD", "EUR", "1,000", "870",
-         ""),
-        *_apple,
-        ("SAP 5주를 240유로에 팖", _day[5], _acct, "매도", "ETR:SAP", "", "5", "1,200", "5"),
-    )),
-))  # fmt: skip
-GUIDE_FIELD_HEADS = Heads("GUIDE_FIELD_HEADS", (
-    "구분", "종목·외화", "통화", "수량", "금액", "수수료·세금", "받는 계좌",
-))  # fmt: skip
-#: Per type (or pair of types, joined with ", "), what each input column takes.
-GUIDE_FIELD_ROWS = Heads[tuple[tuple[Kind, ...], tuple[str, ...]]]("GUIDE_FIELD_ROWS", (
-    ((Kind.DEPOSIT, Kind.WITHDRAWAL),
-     ("비움", "외화일 때만", "비움", "금액", "비움", "비움")),
-    ((Kind.BUY, Kind.SELL),
-     ("적음", "선택", "주식 수", "수수료 전 합계", "수수료와 세금", "비움")),
-    ((Kind.DIVIDEND,), ("적음", "비움", "비움", "받은 금액 (세전)", "뗀 세금", "비움")),
-    ((Kind.INTEREST,), ("비움", "외화일 때만", "비움", "받은 금액", "뗀 세금", "비움")),
-    ((Kind.FX_BUY,),
-     ("산 외화", "¤ (비워도 됨)", "산 외화 금액", "낸 돈 (¤)", "환전 수수료 (¤)", "비움")),
-    ((Kind.FX_SELL,),
-     ("판 외화", "¤ (비워도 됨)", "판 외화 금액", "받은 돈 (¤)", "환전 수수료 (¤)", "비움")),
-    ((Kind.SPLIT,), ("적음", "비움", "늘어난 주식 수", "비움", "비움", "비움")),
-))  # fmt: skip
+GUIDE_FX_STEP = Words("GUIDE_FX_STEP", guide.GUIDE_FX_STEP)
+GUIDE_EXAMPLE_EXTRA = Words("GUIDE_EXAMPLE_EXTRA", guide.GUIDE_EXAMPLE_EXTRA)
+GUIDE_EXAMPLES = Heads("GUIDE_EXAMPLES", guide.GUIDE_EXAMPLES)
+GUIDE_FIELD_HEADS = Heads("GUIDE_FIELD_HEADS", guide.GUIDE_FIELD_HEADS)
+GUIDE_FIELD_ROWS = Heads("GUIDE_FIELD_ROWS", guide.GUIDE_FIELD_ROWS)
 GUIDE_SHEETS = Heads("GUIDE_SHEETS", guide.GUIDE_SHEETS)
 GUIDE_STUCK_HEADS = Heads("GUIDE_STUCK_HEADS", guide.GUIDE_STUCK_HEADS)
 GUIDE_STUCK_ROWS = Heads("GUIDE_STUCK_ROWS", guide.GUIDE_STUCK_ROWS)
