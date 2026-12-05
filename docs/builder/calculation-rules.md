@@ -219,7 +219,10 @@ from its exchange whatever the base (below).
   of day dropped) times 10^9, plus the row's place in its day times 100,000,
   plus the row number. The place is the Order number (a whole number from 1
   to 99; anything else counts as empty, 100) times 10 plus the type's place
-  in that key's order (0 to 9). So the date comes first, then numbered rows
+  in that key's order (0 to 9), read from the typed type word: the type
+  column reads the holdings sheet's codes, which are sorted by the holdings
+  key, so reading it would be a circular reference. So the date comes
+  first, then numbered rows
   by number, then the type, and the row breaks the last ties; up to 99,999
   rows fit, and the key stays at fourteen digits, below the fifteen a
   number keeps exactly and writes out in full as text. No formula compares

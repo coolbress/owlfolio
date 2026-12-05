@@ -117,14 +117,18 @@ def order_key(ranks: tuple[Kind, ...]) -> str:
     100,000 rows fit. The key stays at fourteen digits, exact as a number and as the text a
     running sum's criterion makes of it. INT drops a time of day, which would otherwise
     outweigh the rest. An Order cell holding anything but a whole number from 1 to 99 counts
-    as empty (11a-3 marks it)."""
-    day, typed, kind = c(Tx.DAY), src(In.ORDER), c(Tx.KIND)
-    number = (f"LET(b,{typed},IFERROR(IF(ISNUMBER(b),IF((b>=1)*(b<=99)*(b=INT(b))>0,b,100),"
-              f"100),100))")  # fmt: skip
-    place = "+".join(f'{i}*({kind}="{k(x)}")' for i, x in enumerate(ranks) if i)
-    rest = f"{len(ranks)}*(1-{any_of(kind, *(k(x) for x in ranks))})"
-    return (f'IF({day}="",,INT({day})*1000000000+({number}*10+{place}+{rest})*100000'
-            f"+ROW({day}))")  # fmt: skip
+    as empty (11a-3 marks it).
+
+    The type is the typed one's code (`kc`), not the type column: that column reads the
+    holdings sheet's codes, which are sorted by the holdings key, so reading it here would
+    make the key read itself (a circular reference, review of 11a-2). A row the type column
+    leaves out adds to no sum, so its place does not matter."""
+    day = c(Tx.DAY)
+    number = "IFERROR(IF(ISNUMBER(b),IF((b>=1)*(b<=99)*(b=INT(b))>0,b,100),100),100)"
+    place = "+".join(f'{i}*(kc="{k(x)}")' for i, x in enumerate(ranks) if i)
+    rest = f"{len(ranks)}*(1-{any_of('kc', *(k(x) for x in ranks))})"
+    return (f'IF({day}="",,LET(kc,{layout.kind_code(src(In.KIND))},b,{src(In.ORDER)},'
+            f"INT({day})*1000000000+({number}*10+{place}+{rest})*100000+ROW({day})))")  # fmt: skip
 
 
 def _settled() -> list[Column]:

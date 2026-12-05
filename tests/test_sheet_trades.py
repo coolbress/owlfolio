@@ -48,25 +48,27 @@ def test_the_two_order_keys_are_the_date_the_number_the_type_then_the_row(
 ) -> None:
     """#47 piece 11a, as `reference.order_key`: the date, then a row numbered 1 to 99 in
     the Order column by its number (an unnumbered one as 100), then the type's place in
-    the reference model's order (a type not in it after them all), then the row."""
-    day, kind = down(Tx.DAY, trades.FIRST), down(Tx.KIND, trades.FIRST)
+    the reference model's order (a type not in it after them all), then the row. The
+    type is the typed word's code, not the type column (see the loop test below)."""
+    day = down(Tx.DAY, trades.FIRST)
+    typed_kind = layout.column(Sheet.INPUT, In.KIND, trades.FIRST)
     typed = layout.column(Sheet.INPUT, In.ORDER, trades.FIRST)
     key = _formulas()[f"{col}{trades.FIRST}"]
-    assert key.startswith(f'=ARRAYFORMULA(IF({day}="",,INT({day})*1000000000+('
-                          f"LET(b,{typed},IFERROR(IF(ISNUMBER(b),"
-                          f"IF((b>=1)*(b<=99)*(b=INT(b))>0,b,100),100),100))*10+")  # fmt: skip
-    assert key.endswith(f")*100000+ROW({day})))")
-    places = [f'{i}*({kind}="{x.value}")' for i, x in enumerate(ranks) if i]
+    assert key.startswith(f'=ARRAYFORMULA(IF({day}="",,LET(kc,{layout.kind_code(typed_kind)},'
+                          f"b,{typed},INT({day})*1000000000+(IFERROR(IF(ISNUMBER(b),"
+                          f"IF((b>=1)*(b<=99)*(b=INT(b))>0,b,100),100),100)*10+")  # fmt: skip
+    assert key.endswith(f")*100000+ROW({day}))))")
+    places = [f'{i}*(kc="{x.value}")' for i, x in enumerate(ranks) if i]
     assert "+".join(places) in key
     assert f"+{len(ranks)}*(1-((" in key
+    assert down(Tx.KIND, trades.FIRST) not in key
 
 
 def test_a_currency_bought_comes_before_one_sold_in_the_cash_key() -> None:
     """The owner's second decision of 2026-12-05, read from the formula itself."""
     key = _formulas()[f"{Tx.ORDER}{trades.FIRST}"]
     assert key.index('="fx_buy")') < key.index('="fx_sell")')
-    kind = re.escape(down(Tx.KIND, trades.FIRST))
-    places = re.findall(rf'(\d)\*\({kind}="(\w+)"\)', key)
+    places = re.findall(r'(\d)\*\(kc="(\w+)"\)', key)
     assert {k: int(i) for i, k in places} == {x.value: i for i, x in enumerate(CASH_ORDER) if i}
 
 
@@ -184,6 +186,55 @@ def test_a_currencys_cash_takes_in_the_shortfalls_converted() -> None:
     cash = str(ctx[Sheet.CURRENCIES][f"{Cur.CASH}{first}"].value)
     code, tc = down(Cur.CODE, first), layout.trades
     assert f"+SUMIF({tc(Tx.CUR)},{code},{tc(Tx.FX_SHORT)})+" in cash
+
+
+def _columns_read(formula: str) -> set[tuple[str | None, str]]:
+    """The (sheet, column) pairs a formula refers to; None is its own sheet."""
+    text = re.sub(r'"[^"]*"', '""', formula)  # words in quotes are no references
+    # A cell or a range, with its sheet if any; the builder writes every reference with `$`.
+    part = r"\$[A-Z]{1,3}(?:\$\d+)?"
+    ref = rf"(?<![\w$'])(?:'([^']+)'!)?({part})(?::({part}))?(?![\w(])"
+    found: set[tuple[str | None, str]] = set()
+    for sheet, a, b in re.findall(ref, text):
+        for one in (a, b):
+            if one:
+                found.add((sheet or None, re.sub(r"[$\d]", "", one)))
+    return found
+
+
+def test_the_two_calculation_sheets_read_no_column_of_theirs_in_a_loop(builds: Builds) -> None:
+    """In Google Sheets an array formula that reads, through other columns, the column it
+    fills is a circular reference, and the sheet stops calculating. 11a-2's first commit
+    had one: the holdings' codes sorted by the holdings key, the key read the type column,
+    and the type column read the holdings' codes (review of 11a-2). The two calculation
+    sheets fill whole columns, so their column-to-column references must have no loop. A
+    column reading its own other rows is not one. Other sheets fill cells one by one,
+    where a column-level loop need not be a real one, so they are left out."""
+    wb = builds.read("ko")
+    calc = {sheet_name(Sheet.TRADES), sheet_name(Sheet.HOLDINGS)}
+    edges: dict[tuple[str, str], set[tuple[str, str]]] = {}
+    for ws in (wb[name] for name in calc):
+        for row in ws.iter_rows():
+            for cell in row:
+                if isinstance(cell.value, str) and cell.value.startswith("="):
+                    node = (ws.title, cell.column_letter)
+                    reads = {(s or ws.title, c) for s, c in _columns_read(cell.value)}
+                    edges.setdefault(node, set()).update(r for r in reads - {node}
+                                                         if r[0] in calc)  # fmt: skip
+    done: set[tuple[str, str]] = set()
+
+    def visit(node: tuple[str, str], path: list[tuple[str, str]]) -> None:
+        if node in path:
+            loop = [*path[path.index(node) :], node]
+            raise AssertionError(f"a loop: {' -> '.join(f'{s}!{c}' for s, c in loop)}")
+        if node in done:
+            return
+        for nxt in edges.get(node, ()):
+            visit(nxt, [*path, node])
+        done.add(node)
+
+    for node in list(edges):
+        visit(node, [])
 
 
 def test_every_earlier_or_later_test_compares_an_order_key() -> None:
