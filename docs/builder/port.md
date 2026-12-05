@@ -313,10 +313,15 @@ its pull request.
   gains the settings sheet's line in its list of sheets, so it ends at 72; its
   other sentences on ② and ③ still name the input sheet until the next piece.
   The workbook has 14 sheets (15 with `검증`); the app contract is version 8.
+- #47, the guide follows the settings sheet: `사용법`'s sentences on ② and ③
+  (start step 5, the example note, three stuck rows, 적는 곳, the colours line
+  and the top bar) name the settings sheet, and the sorting row says a filter
+  by value hides only trade rows. No row moves; the guide still ends at 72.
 - #47, the two tables to type first: `설정` has ② (A:F), then ③ (H:I), then
   the codes found (K:L), so that ③ shows in a window about 1,090 pixels wide
-  (in Google Sheets it was past the edge); in English ③'s values still end
-  about 3 characters past it. `owl_goal` and `owl_contribution` move with ③ to I5:I6;
-  the contract stays version 8. `리밸런싱` F23:F72, a copy of each code's
-  target weight, is in the calculated cells' colour rather than the blue of a
-  cell to type, which it had in the old builder.
+  (in Google Sheets it was past the edge). In English ③'s second label is
+  `New money (¤)` rather than `Amount to add now (¤)`, in a column 20 wide.
+  `owl_goal` and `owl_contribution` move with ③ to I5:I6; the contract stays
+  version 8. `리밸런싱` F23:F72, a copy of each code's target weight, is in
+  the calculated cells' colour rather than the blue of a cell to type, which
+  it had in the old builder.
