@@ -13,7 +13,7 @@ import re
 import pytest
 from openpyxl import Workbook
 
-from owlfolio.sheet import layout
+from owlfolio.sheet import layout, style
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Hold, Set
@@ -108,6 +108,27 @@ def test_a_settings_row_with_values_but_no_code_is_flagged() -> None:
             for c in (Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)]  # fmt: skip
     assert f"MAP(k,{','.join(rows)},LAMBDA(x,nm,cl,tg,mp," in check
     assert 'IF(x="",IF(nm&cl&tg&mp="",,"종목코드 필요"),' in check
+
+
+def test_a_manual_price_cell_is_amber_while_its_code_has_no_quote() -> None:
+    """#47 (owner, 2026-12-05): a settings row's manual price, while empty, is amber when its
+    code's price on the holdings calculation is 0, which with no manual price means no
+    quote and no saved price. Only rows that exist; a code not held shows no colour."""
+    ctx = new_build()
+    settings.build(ctx)
+    ws = ctx[Sheet.SETTINGS]
+    first, last = TABLE.first_row, TABLE.last_row
+    rules = [r for cf in ws.conditional_formatting
+             if str(cf.sqref) == f"{Set.MANUAL}{first}:{Set.MANUAL}{last}"
+             for r in cf.rules]  # fmt: skip
+    assert len(rules) == 1
+    assert rules[0].dxf.fill.fgColor.rgb[-6:] == style.NEED_BG
+    formula = rules[0].formula[0]
+    assert f'${Set.CODE}{first}<>""' in formula
+    assert f'${Set.MANUAL}{first}=""' in formula
+    for col in (Hold.CODE, Hold.PRICE):
+        assert f'INDIRECT("{layout.column_area(layout.HOLDING_READ, col)}")' in formula
+    assert formula.endswith("=0)")
 
 
 def test_the_trade_rows_have_twelve_columns_and_no_name_or_class() -> None:

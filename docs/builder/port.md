@@ -348,3 +348,8 @@ its pull request.
   원천징수된 세금"), from the word table `labels.FIELD_HELP`; empty until a
   type is chosen. R is 51 wide (62 in English); the spacer and the import
   anchor move from R to S. Nothing outside the input sheet reads R or S.
+- #47, the manual price to type: on `설정`, ②'s 수동 현재가 cell is amber
+  (`4A3600`, as a needed trade cell) while it is empty and its code's price on
+  `보유 계산` is 0, that is, no quote and no saved price; only on a row that
+  exists. In English, ③'s label column is 22 wide (was 20), so that
+  `Target assets (KRW)` shows whole.

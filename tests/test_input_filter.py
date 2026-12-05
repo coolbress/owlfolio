@@ -184,7 +184,9 @@ WINDOW = 138
 @pytest.mark.parametrize("lang", labels.LANGS)
 def test_the_two_tables_to_type_show_first_on_the_settings_sheet(lang: str, builds: Builds) -> None:
     """② then ③, then the codes found, with ③'s values inside the window and its labels
-    whole in their column (#47, owner 2026-12-05; the font is monospaced)."""
+    whole in their column (#47, owner 2026-12-05; the font is monospaced). Whole means with
+    the headings' margin: in Google Sheets `Target assets (KRW)`, 19 characters, lost its
+    last two at width 20 (owner, 2026-12-05)."""
     with labels.language(lang):
         name = labels.sheet_name(Sheet.SETTINGS)
     ws = builds.read(lang)[name]
@@ -195,4 +197,4 @@ def test_the_two_tables_to_type_show_first_on_the_settings_sheet(lang: str, buil
     col = layout.SETTINGS_LABEL_COL
     room = ws.column_dimensions[col].width
     for cell in (layout.GOAL, layout.CONTRIBUTION):
-        assert shown(str(ws[f"{col}{cell.row}"].value)) < room
+        assert shown(str(ws[f"{col}{cell.row}"].value)) + WORD_MARGIN <= room
