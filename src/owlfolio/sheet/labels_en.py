@@ -487,7 +487,7 @@ CURRENCY_VIEW_TREND_HEADS: dict[str, str] = {
 
 GUIDE: dict[str, str] = {
     "bar": "GUIDE  How to use",
-    "bar_right": "The Input sheet is the only place you type  ",
+    "bar_right": "Trades go on the Input sheet, settings on Settings  ",
     "start": "Getting started",
     "example": "How to write it  ·  examples for ① on the Input sheet",
     "fields": "The cells each type takes",
@@ -496,15 +496,15 @@ GUIDE: dict[str, str] = {
     "how": "How it calculates",
     "empty": "Empty",
     "example_note": "Code: a US ticker alone (AAPL); elsewhere add the exchange (KRX:005930, "
-    "KOSDAQ: for KOSDAQ). Rename a code in Input ②.",
+    "KOSDAQ: for KOSDAQ). Rename a code in Settings ②.",
     "field_note": "Pick a type: the cells to fill turn light, the rest dark. Anything missing "
     "shows in red in the Check column.",
 }
 GUIDE_GLANCE: tuple[tuple[str, str, bool], ...] = (
     ("This file", "Write each trade from your brokerage account on one row, and it works out "
      "what you hold now and what you have made.", False),
-    ("Where to type", "Only the Input sheet, and only its blue cells. The other sheets are for "
-     "reading.", False),
+    ("Where to type", "Only the Input and Settings sheets, and only their blue cells. The other "
+     "sheets are for reading.", False),
     ("Automatic", "Prices, rates, names, currencies, asset classes, accounts, average cost, "
      "gains, dividend totals, rebalancing.", False),
 )  # fmt: skip
@@ -519,8 +519,8 @@ GUIDE_START: tuple[tuple[str, str, bool], ...] = (
      "Google Finance, up to 20 min late.", False),
     ("", "Once: set File > Settings > Time zone to (GMT+09:00) Seoul. Otherwise today may show as "
      "yesterday.", True),
-    ("5", "If you like, write codes and target weights in ② on the Input sheet, and target assets "
-     "and new money in ③. Optional.", False),
+    ("5", "If you like, write codes and target weights in ② on the Settings sheet, and target "
+     "assets and new money in ③. Optional.", False),
 )  # fmt: skip
 GUIDE_EXAMPLE_HEADS: tuple[str, ...] = (
     "What happened", "Date", "Account", "Type", "Code", "Currency", "Quantity", "Amount",
@@ -574,11 +574,11 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("Red text in a Check cell", "It names what is missing, for example a quantity, an amount "
      "needed, or too few shares held."),
     ("A code shows a price of 0", "First check the exchange (KRX:, KOSDAQ: for KOSDAQ). If Google "
-     "Finance does not know the code, give it a manual price in ② on the Input sheet."),
-    ("A name shows wrong", "Write the code in ② on the Input sheet and the name you want in its "
-     "Name cell."),
-    ("An asset class is wrong", "Write the code in ② on the Input sheet and pick its asset class. "
-     "Left empty, it is guessed from the name and currency."),
+     "Finance does not know the code, give it a manual price in ② on the Settings sheet."),
+    ("A name shows wrong", "Write the code in ② on the Settings sheet and the name you want in "
+     "its Name cell."),
+    ("An asset class is wrong", "Write the code in ② on the Settings sheet and pick its asset "
+     "class. Left empty, it is guessed from the name and currency."),
     ("Cash shows below zero", "A deposit or an exchange is missing. To follow stocks only, write "
      "no deposits or exchanges at all."),
     ("Check says Over held by", "More was withdrawn or sold than held. Check for a missing "
@@ -590,7 +590,7 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("I added an old trade", "It is recalculated by date. Code settings such as target weights "
      "stay with the code."),
     ("I want the trades by date", "Pick a sort on the Input sheet Date heading button. Rows "
-     "move whole. A filter by value hides ② and ③ on the hidden rows too."),
+     "move whole. A filter by value hides only trade rows."),
     ("Numbers do not change", "Prices and rates are up to 20 min late, and Google Finance "
      "sometimes gives no value for a while."),
     ("Today shows as yesterday", "The time zone is not Korea: set File > Settings > Time zone to "
@@ -609,7 +609,8 @@ GUIDE_HOW: tuple[tuple[str, str], ...] = (
     ("FX gain", "Taken only when foreign cash is sold for ¤; a stock bought with it carries its "
      "cost. The foreign cash left is valued today."),
     ("Cash", "With any deposit or exchange, cash is counted too; with none, only stocks are."),
-    ("Colors", "Up is green, down is red. Blue text cells are only on the Input sheet."),
+    ("Colors", "Up is green, down is red. Blue text cells are only on the Input and Settings "
+     "sheets."),
     ("Limits", "Trade rows have no limit (Input is formatted to 2,000; add rows below). Up to 200 "
      "codes priced, 500 asset records."),
     ("Hidden sheets", "Trade calc, Holding calc, Currency calc and Rates and lists calculate. Open "

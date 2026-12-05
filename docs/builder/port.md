@@ -313,3 +313,7 @@ its pull request.
   gains the settings sheet's line in its list of sheets, so it ends at 72; its
   other sentences on ② and ③ still name the input sheet until the next piece.
   The workbook has 14 sheets (15 with `검증`); the app contract is version 8.
+- #47, the guide follows the settings sheet: `사용법`'s sentences on ② and ③
+  (start step 5, the example note, three stuck rows, 적는 곳, the colours line
+  and the top bar) name the settings sheet, and the sorting row says a filter
+  by value hides only trade rows. No row moves; the guide still ends at 72.
