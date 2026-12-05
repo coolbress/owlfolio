@@ -46,12 +46,14 @@ from its exchange whatever the base (below).
     sell, so that a code bought and sold on one day never goes below zero.
     A buy or a sale is worth in the holdings what the cash order made it.
   - A row with a number in the hidden Order column (B) comes before the
-    other rows of its day, by its number. Rows of the same place keep their
-    row order.
+    other rows of its day, by its number. Rows with the same number, or with
+    none, go by the order above, then by their row.
   - Without numbers, a code sold and bought back on one day counts the buy
-    first, so the gain uses the average with that day's buy in it, and a
-    currency bought and sold back on one day counts the sale first. A number
-    on the day's rows gives the real order.
+    first, so the gain uses the average with that day's buy in it. A currency
+    bought and sold back on one day counts the sale first: with none held
+    before, the sale overdraws, no FX gain is booked, and the pool keeps the
+    difference as a cost below zero until it is next sold. A number on the
+    day's rows gives the real order.
   - The reference model (`reference.py`) follows this now; the sheet follows
     it from piece 11a-2. Until then the sheet counts a day's rows in their
     row order, and the samples have no day where that differs.

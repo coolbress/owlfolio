@@ -11,6 +11,7 @@ chose (#47's section of 2026-12-05), with their numbers.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from itertools import permutations
 
@@ -105,3 +106,17 @@ def test_numbered_rows_come_before_the_others_of_their_day() -> None:
     buy = x(Kind.BUY, 10, 140_000)
     held, realized, _, _ = summary(calculate([DEPOSIT, HOLD_X, buy, sell]))
     assert (held, realized) == ({"KRX:000001": (10, 140_000)}, 50_000)
+
+
+def test_a_currency_bought_and_sold_on_one_day_counts_the_sale_first() -> None:
+    """The cash order's limit, pinned so that it is seen (review of 11a-1): with no dollars
+    held, buying 1,000 and selling them on one day overdraws first, so no FX gain is booked
+    and the pool keeps 0 dollars carrying -50,000 won. Numbered, the gain is booked."""
+    buy = Trade(D2, "a", Kind.FX_BUY, "USD", "KRW", quantity=1000, amount=1_300_000)
+    sell = Trade(D2, "a", Kind.FX_SELL, "USD", "KRW", quantity=1000, amount=1_350_000)
+    plain = calculate([DEPOSIT, buy, sell])
+    assert (plain.totals.fx_gain, plain.pools["USD"].units) == (0, 0)
+    assert plain.pools["USD"].basis_krw == pytest.approx(-50_000)
+    numbered = calculate([DEPOSIT, replace(buy, order=1), replace(sell, order=2)])
+    assert numbered.totals.fx_gain == pytest.approx(50_000)
+    assert numbered.pools["USD"].basis_krw == pytest.approx(0)
