@@ -25,9 +25,21 @@ FIRST = 5
 NUMBER = "#,##0.00"
 
 
-def _items(trades: tuple[Trade, ...], base: str) -> list[tuple[str, float, str]]:
-    """(label, the reference model's value in `base`, the sheet's formula), in the old
-    order."""
+def _fixed(trades: tuple[Trade, ...], base: str) -> list[tuple[str, float, str]]:
+    """`_items` the trades alone decide: the model is run at two of today's rates far apart,
+    and an item they give differently depends on today's rate (a buy's shortfall, #47), so
+    it is left out (owner, 2026-12-03). Each currency takes its own rates, so that two
+    currencies' shares of one total cannot cancel."""
+    foreign = sorted({reference.currency_of(t, base) or base for t in trades} - {base})
+    low, high = (_items(trades, base, {cur: (i + 2) * step for i, cur in enumerate(foreign)})
+                 for step in (1, 3))  # fmt: skip
+    return [item for item, other in zip(low, high, strict=True) if abs(item[1] - other[1]) < 1e-6]
+
+
+def _items(trades: tuple[Trade, ...], base: str,
+           today: dict[str, float]) -> list[tuple[str, float, str]]:  # fmt: skip
+    """(label, the reference model's value in `base` at `today`'s rates, the sheet's
+    formula), in the old order."""
     tc, hc = layout.trades, layout.holdings
     cur_sheet = sheet(sheet_name(Sheet.CURRENCIES))
     missing = t["missing"]
@@ -40,7 +52,7 @@ def _items(trades: tuple[Trade, ...], base: str) -> list[tuple[str, float, str]]
         codes = down(Cur.CODE, layout.CURRENCY_FIRST_ROW, cur_sheet)
         return f'=IFERROR(INDEX({rows},MATCH("{cur}",{codes},0)),"{missing}")'
 
-    out = reference.calculate(trades, base)
+    out = reference.calculate(trades, base, today)
     totals = out.totals
     items: list[tuple[str, float, str]] = [
         (t["net_in"], totals.net_in, f"={layout.NET_IN.ref()}"),
@@ -71,7 +83,7 @@ def build(ctx: Build) -> None:
     style.paint(ws, 40, 8)
     style.title(ws, t["title"], t["sub"])
     style.header(ws, 4, 1, CHECK_HEADS)
-    items = _items(ctx.example.trades, ctx.base)  # in their written order, whatever the shuffle
+    items = _fixed(ctx.example.trades, ctx.base)  # in their written order, whatever the shuffle
     match, differ = t["match"], t["differ"]
     for i, (label, expected, formula) in enumerate(items):
         r = FIRST + i

@@ -53,14 +53,17 @@ def new_build(
 
     The check sheet exists only in a sample build. `shuffle` writes the
     sample's trade rows in an order shuffled with that seed. `edge` makes the
-    build a sample build of the second sample (`sample.EDGE_CASES`).
+    build a sample build of the second sample (`sample.EDGE_CASES`). A sample build in a
+    base with no example raises ValueError (`sample.example_for`).
     """
     wb = Workbook()
     style.remember_styles(wb)
+    base = check_base(base)
     sample = sample or edge
-    example = examples.EDGE_CASES if edge else examples.WALKTHROUGH
+    # A blank build writes no example: it keeps the won's, read by nothing.
+    example = examples.example_for(base, edge=edge) if sample else examples.WALKTHROUGH
     example = examples.in_english(example) if english() else example
-    ctx = Build(wb, sample, shuffle=shuffle, example=example, base=check_base(base))
+    ctx = Build(wb, sample, shuffle=shuffle, example=example, base=base)
     first = wb.active
     if not isinstance(first, Worksheet):
         msg = "a new workbook has no worksheet"

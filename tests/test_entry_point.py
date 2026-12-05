@@ -284,17 +284,36 @@ def test_build_refuses_a_base_not_on_the_list(
     assert "USD" in err
 
 
-@pytest.mark.parametrize("example", ["--sample", "--edge-sample"])
-def test_the_won_examples_are_refused_in_another_base(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str], example: str
+@pytest.mark.parametrize(
+    ("base", "example", "said"),
+    [
+        ("USD", "--edge-sample", "--edge-sample needs --base KRW"),
+        ("JPY", "--edge-sample", "--edge-sample needs --base KRW"),
+        # No yen example (owner, 2026-12-05, #136), and no euro one.
+        ("JPY", "--sample", "--sample needs --base KRW or USD: no example in JPY"),
+        ("EUR", "--sample", "--sample needs --base KRW or USD: no example in EUR"),
+    ],
+)
+def test_an_example_is_refused_in_a_base_without_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], base: str, example: str, said: str
 ) -> None:
-    """Their rates mean "1 foreign = ? won"; the other bases' samples come with #47."""
     out = tmp_path / "x.xlsx"
     with pytest.raises(SystemExit) as stopped:
-        main(["build", "--lang", "en", "--base", "USD", "--out", str(out), example])
+        main(["build", "--lang", "en", "--base", base, "--out", str(out), example])
     assert stopped.value.code == 2
-    assert "need --base KRW" in capsys.readouterr().err
+    assert said in capsys.readouterr().err
     assert not out.exists()
+
+
+def test_build_with_sample_in_dollars_writes_the_dollar_example(tmp_path: Path) -> None:
+    """#47 piece 13b: the dollar's example and its check sheet, the 13th sheet."""
+    out = tmp_path / "usd.xlsx"
+    done = run("build", "--lang", "ko", "--base", "USD", "--out", str(out), "--sample")
+    assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
+    assert [(r["base"], r["sample"]) for r in records(done)] == [("USD", True)]
+    wb = load_workbook(out)
+    assert wb["입력"][f"{In.CODE}7"].value == "KRW"  # the won bought with dollars
+    assert "모두 일치 (20개)" in str(wb["검증"]["A2"].value)
 
 
 def test_build_in_english_in_dollars_names_the_sheets_and_the_base(tmp_path: Path) -> None:

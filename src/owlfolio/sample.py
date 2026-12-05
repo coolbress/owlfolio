@@ -149,16 +149,75 @@ SETTINGS: tuple[Setting, ...] = (
 GOAL, NEXT_CONTRIBUTION = 50000000, 1000000
 
 
+#: `--base USD --sample` (#47 piece 13b): the dollar's walkthrough, holding US stocks, won
+#: stocks and yen cash. Only quoted codes (owner, 2026-12-05): Google gives a Tokyo stock
+#: no quote (#136), so the yen are held as cash. The last buy of a won stock spends more
+#: won than are held, so its shortfall is converted from the dollars at today's rate
+#: (the integrated-margin case): the dollars held and that stock's cost in dollars depend
+#: on today's rate, and the check sheet leaves them out.
+DOLLAR_TRADES: tuple[Trade, ...] = (
+    Trade(date(2026, 1, 5), GENERAL, Kind.DEPOSIT, None, "USD", None, 20000, None, None,
+          "예시 (파란 칸을 지우고 씁니다)"),
+    Trade(date(2026, 1, 12), GENERAL, Kind.BUY, "NASDAQ:AAPL", None, 20, 4600, 1, None, "예시"),
+    Trade(date(2026, 1, 20), GENERAL, Kind.FX_BUY, "KRW", "USD", 7000000, 5000, None, None,
+          "예시: 1달러 1,400원에 원화 삼"),
+    Trade(date(2026, 2, 3), GENERAL, Kind.BUY, "KRX:005930", None, 50, 3500000, None, None,
+          "예시"),
+    Trade(date(2026, 3, 9), GENERAL, Kind.FX_BUY, "JPY", "USD", 300000, 2000, None, None,
+          "예시: 1달러 150엔에 엔화 삼"),
+    Trade(date(2026, 4, 14), GENERAL, Kind.BUY, "NYSEARCA:SCHD", None, 40, 1096, 0.3, None,
+          "예시"),
+    Trade(date(2026, 4, 20), GENERAL, Kind.DIVIDEND, "KRX:005930", None, None, 18000, 2772,
+          None, "예시: 뗀 세금은 수수료·세금 칸"),
+    Trade(date(2026, 6, 15), GENERAL, Kind.DIVIDEND, "NYSEARCA:SCHD", None, None, 10.2, 1.53,
+          None, "예시"),
+    Trade(date(2026, 8, 27), GENERAL, Kind.SELL, "NASDAQ:AAPL", None, 5, 1200, 0.3, None, "예시"),
+    Trade(date(2026, 10, 21), GENERAL, Kind.FX_SELL, "JPY", "USD", 100000, 680, None, None,
+          "예시: 10만 엔을 680달러에 팖"),
+    Trade(date(2026, 11, 10), GENERAL, Kind.BUY, "KRX:000660", None, 20, 4000000, 500, None,
+          "예시: 모자란 원화는 달러에서"),
+    Trade(date(2026, 11, 20), GENERAL, Kind.INTEREST, None, "USD", None, 12.4, None, None,
+          "예시: 예탁금 이자"),
+)  # fmt: skip
+
+
 class Example(NamedTuple):
-    """What an example build writes on the input sheet, beside the two values above."""
+    """What an example build writes on the input sheet and the settings table, in its
+    base."""
 
     trades: tuple[Trade, ...]
     settings: tuple[Setting, ...]
+    goal: float = GOAL
+    contribution: float = NEXT_CONTRIBUTION
 
 
 #: `--sample`, the walkthrough a user reads first, and `--edge-sample`.
 WALKTHROUGH = Example(TRADES, SETTINGS)
 EDGE_CASES = Example(EDGE_TRADES, (Setting("OWL:EUROFUND", "가상 유로 펀드", manual_price=105),))
+DOLLARS = Example(DOLLAR_TRADES, (
+    Setting("NASDAQ:AAPL", target=0.25),
+    Setting("KRX:005930", "삼성전자", target=0.25),
+    Setting("KRX:000660", "SK하이닉스", target=0.25),
+    Setting("NYSEARCA:SCHD", "슈왑 미국 배당 ETF", target=0.25),
+), goal=40000, contribution=1000)  # fmt: skip
+#: `--sample`'s example in each base that has one (owner, 2026-12-05: no yen example, as
+#: Google gives Tokyo stocks no quote, #136; no euro example either).
+SAMPLES: dict[str, Example] = {"KRW": WALKTHROUGH, "USD": DOLLARS}
+
+
+def example_for(base: str, *, edge: bool = False) -> Example:
+    """The example a sample build in `base` writes: `--edge-sample`'s with `edge`, which is
+    in won. Raises ValueError, saying which bases have one, where there is none."""
+    if edge:
+        if base == "KRW":
+            return EDGE_CASES
+        msg = "--edge-sample needs --base KRW: its trades are in won"
+    elif base in SAMPLES:
+        return SAMPLES[base]
+    else:
+        msg = f"--sample needs --base {' or '.join(SAMPLES)}: no example in {base}"
+    raise ValueError(msg)
+
 
 #: Every Korean word of the samples, as an English build writes it (#36): the accounts,
 #: the memos and the names. No number changes, so both languages check the same values.
@@ -171,6 +230,10 @@ ENGLISH: dict[str, str] = {
     "예시: 뗀 세금은 수수료·세금 칸": "Example: tax withheld in Fees",
     "예시: 500달러를 1,462원에 팖": "Example: 500 USD at 1,462",
     "예시: 예탁금 이자": "Example: interest",
+    "예시: 1달러 1,400원에 원화 삼": "Example: KRW at 1,400",
+    "예시: 1달러 150엔에 엔화 삼": "Example: JPY at 150",
+    "예시: 10만 엔을 680달러에 팖": "Example: 100,000 JPY sold",
+    "예시: 모자란 원화는 달러에서": "Example: short KRW from USD",
     "확인용 예시": "Check row",
     "같은 날 두 거래 1: 먼저 삼": "Same day 1 of 2: buy first",
     "같은 날 두 거래 2: 그다음 팖": "Same day 2 of 2: then sell",
@@ -200,4 +263,5 @@ def in_english(example: Example) -> Example:
 
     trades = tuple(replace(t, account=word(t.account) or t.account, memo=word(t.memo))
                    for t in example.trades)  # fmt: skip
-    return Example(trades, tuple(s._replace(name=word(s.name)) for s in example.settings))
+    settings = tuple(s._replace(name=word(s.name)) for s in example.settings)
+    return example._replace(trades=trades, settings=settings)
