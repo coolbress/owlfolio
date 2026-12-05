@@ -187,8 +187,9 @@ def test_the_check_columns_currency_message_is_short_and_the_guide_says_what_to_
 
 
 #: Each base's foreign currency in its examples (owner, 2026-12-05, #47 piece 12b): the
-#: dollar, or the yen in a dollar build, so that no build but the won's names the won.
-FOREIGN = {"KRW": "USD", "USD": "JPY", "JPY": "USD", "EUR": "USD"}
+#: dollar, or the euro in a dollar build (Google gives no quote for `TYO:7203`), so that no
+#: build but the won's names the won.
+FOREIGN = {"KRW": "USD", "USD": "EUR", "JPY": "USD", "EUR": "USD"}
 #: The won named: its code, its words, an amount in won, or a Korean exchange's code.
 WON = re.compile(r"KRW|KRX:|KOSDAQ:|원화|\d원|만 원|\bwon\b|삼성|Samsung")
 

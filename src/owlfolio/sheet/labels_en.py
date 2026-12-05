@@ -558,7 +558,7 @@ GUIDE_EXAMPLE_HEADS: tuple[str, ...] = (
 GUIDE_FX_STEP: dict[str, str] = {
     "KRW": "If you changed won into dollars, pick Buy currency: USD in Code, the dollars in "
     "Quantity, the won paid in Amount.",
-    "USD": "If you changed dollars into yen, pick Buy currency: JPY in Code, the yen in "
+    "USD": "If you changed dollars into euros, pick Buy currency: EUR in Code, the euros in "
     "Quantity, the dollars paid in Amount.",
     "JPY": "If you changed yen into dollars, pick Buy currency: USD in Code, the dollars in "
     "Quantity, the yen paid in Amount.",
@@ -585,12 +585,10 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
     ("USD", (
         ("Put 10,000 USD in", _day[0], _acct, "Deposit", "", "", "", "10,000", ""),
         ("Bought 10 Apple at 228.5", _day[1], _acct, "Buy", "AAPL", "", "10", "2,285", "1"),
-        ("Changed 2,000 USD to 300,000 JPY", _day[2], _acct, "Buy currency", "JPY", "USD",
-         "300,000", "2,000", ""),
-        ("Bought 100 Toyota at 2,800 JPY", _day[3], _acct, "Buy", "TYO:7203", "", "100", "280,000",
-         "100"),
-        ("Toyota dividend, tax 689", _day[4], _acct, "Dividend", "TYO:7203", "", "", "4,500",
-         "689"),
+        ("Changed 1,150 USD to 1,000 EUR", _day[2], _acct, "Buy currency", "EUR", "USD",
+         "1,000", "1,150", ""),
+        ("Bought 4 SAP at 220 EUR", _day[3], _acct, "Buy", "ETR:SAP", "EUR", "4", "880", "2"),
+        ("SAP dividend, tax 2", _day[4], _acct, "Dividend", "ETR:SAP", "", "", "8", "2"),
         ("Sold 5 Apple at 250", _day[5], _acct, "Sell", "AAPL", "", "5", "1,250", "1"),
     )),
     ("JPY", (

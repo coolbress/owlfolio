@@ -741,11 +741,12 @@ GUIDE_EXAMPLE_HEADS = Heads("GUIDE_EXAMPLE_HEADS", (
 ))  # fmt: skip
 #: The start step's exchange line and the example rows follow the base (#47 piece 12b,
 #: owner 2026-12-05): each base explains with its own money and a foreign one, the dollar,
-#: or the yen in a dollar build, so that only the won's build names the won.
+#: or the euro in a dollar build (Google gives no quote for `TYO:7203`, owner 2026-12-05),
+#: so that only the won's build names the won.
 GUIDE_FX_STEP = Words("GUIDE_FX_STEP", {
     "KRW": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
     "금액 칸에 낸 원화를 적습니다.",
-    "USD": "엔으로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 JPY, 수량 칸에 엔 금액, "
+    "USD": "유로로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 EUR, 수량 칸에 유로 금액, "
     "금액 칸에 낸 달러를 적습니다.",
     "JPY": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
     "금액 칸에 낸 엔을 적습니다.",
@@ -776,12 +777,10 @@ GUIDE_EXAMPLES = Heads[tuple[str, tuple[tuple[str, ...], ...]]]("GUIDE_EXAMPLES"
     ("USD", (
         ("계좌에 1만 달러 입금", _day[0], _acct, "입금", "", "", "", "10,000", ""),
         ("애플 10주를 228.5달러에 삼", _day[1], _acct, "매수", "AAPL", "", "10", "2,285", "1"),
-        ("2,000달러를 30만 엔으로 환전", _day[2], _acct, "외화 사기", "JPY", "USD", "300,000",
-         "2,000", ""),
-        ("도요타 100주를 2,800엔에 삼", _day[3], _acct, "매수", "TYO:7203", "", "100", "280,000",
-         "100"),
-        ("도요타 배당 4,500엔, 세금 689", _day[4], _acct, "배당", "TYO:7203", "", "", "4,500",
-         "689"),
+        ("1,000유로를 1,150달러에 환전", _day[2], _acct, "외화 사기", "EUR", "USD", "1,000",
+         "1,150", ""),
+        ("SAP 4주를 220유로에 삼", _day[3], _acct, "매수", "ETR:SAP", "EUR", "4", "880", "2"),
+        ("SAP 배당 8유로, 세금 2", _day[4], _acct, "배당", "ETR:SAP", "", "", "8", "2"),
         ("애플 5주를 250달러에 팖", _day[5], _acct, "매도", "AAPL", "", "5", "1,250", "1"),
     )),
     ("JPY", (
