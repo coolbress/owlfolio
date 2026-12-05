@@ -55,8 +55,23 @@ from its exchange whatever the base (below).
     none, go by the order above, then by their row.
   - Without numbers, a code or a currency sold and bought back on one day
     counts the buy first, so the gain uses the average with that day's buy
-    in it. A number on the day's rows gives the real order; piece 11a-3's
-    grey note names such a day.
+    in it. A number on the day's rows gives the real order.
+  - The check column notes such a day in grey, `같은 날 사고팖: 산 것 먼저
+    계산` / `Same-day buy & sell: buy first`: on a Sell row whose code was
+    also bought that day, and on a Sell currency row whose currency was also
+    bought that day, while none of that day's rows of the code or currency
+    has an Order number and some was held before the day (held none, the buy
+    certainly came first). The guide's "When stuck" table says how to number
+    the rows. Any red message comes first; of the grey notes, this one comes
+    before "at the rate today", which a same-day sale of all the currency held
+    can show only because the day's buy was not counted first.
+  - The Order column (B) takes a whole number from 1 to 99 or nothing. In
+    Google Sheets, a number outside 1 to 99 or text is refused as it is
+    typed; a decimal (2.5) and a pasted value go in, since Google Sheets
+    imports the whole-number rule as "a number between 1 and 99". The check
+    column names any such value in red, `순서는 1~99 정수` / `Order: a whole
+    number 1 to 99`, and it counts as no number (checked in Google Sheets on
+    #131, 2026-12-05).
   - The reference model (`reference.py`) and the sheet (piece 11a-2) both
     follow it; the sheet's two keys are described under "Running values"
     below. The samples have no day where it differs from the row order.
@@ -212,7 +227,8 @@ from its exchange whatever the base (below).
   themselves. A foreign balance within a tenth of a cent of zero is zero, so
   cents spent to the last cent leave nothing beyond the pool; it is not
   rounded with ROUND, which in Google Sheets adds 1e-8 to 1,300,000 at eight
-  decimals.
+  decimals. A row's realised FX gain within the same distance of zero is
+  zero too: money spent at its cost left 2.3e-10 (#129's case 4).
 - "Earlier" in those running sums is decided by one of two order keys per
   row (#47 piece 11a): each currency's running values follow the cash key,
   each code's the holdings key. A key is the date's serial number (any time

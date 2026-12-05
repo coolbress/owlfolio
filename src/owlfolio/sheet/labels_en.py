@@ -88,7 +88,7 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "BA": "Ratio kept", "BB": "Ratio log", "BC": "All sold", "BD": "Log sum", "BE": "Round",
     "BF": "Weighted cost", "BG": "Weighted cost\n(¤)", "BH": "Cost\n(before)",
     "BI": "Cost\n(¤, before)", "BJ": "Cost change", "BK": "Cost change\n(¤)",
-    "BL": "FX cost change\n(¤)",
+    "BL": "FX cost change\n(¤)", "BM": "Same-day\nbuy & sell note",
 }  # fmt: skip
 HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",
@@ -190,6 +190,9 @@ INPUT: dict[str, str] = {
     "need_amount": "Amount needed",
     "short": "Not enough held",
     "at_today": "At the rate today (none of the currency held)",
+    "same_day": "Same-day buy & sell: buy first",
+    "bad_order": "Order: a whole number 1 to 99",
+    "order_error": "Order within a day: a whole number from 1 to 99",
     # "480 USD more than held was sold: …": the amount and currency come first.
     # Short enough for the Check column (#109); what to do is in the guide.
     "over_start": "Over held by ",
@@ -606,6 +609,9 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "Buy currency or deposit."),
     ("Check: at the rate today","A buy spent more than held: the rest is bought with "
      "the base currency at the rate today. Add the Buy currency row if you exchanged."),
+    # One line on the guide, so 147 characters at most (the test of English labels).
+    ("Check: Same-day buy & sell", "The day's buy was counted first. If the sale came first, "
+     "unhide column B (right-click the A to C headings) and number that day's rows 1, 2, 3 …"),
     ("A rate shows 0", "Google has no rate for it, and no Buy or Sell currency row of it has "
      "an amount. Add the exchange you made: its rate is used."),
     ("I added an old trade", "It is recalculated by date. Code settings such as target weights "

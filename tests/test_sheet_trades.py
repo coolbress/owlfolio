@@ -143,6 +143,30 @@ def test_a_foreign_balance_is_not_rounded_by_round_but_snapped_to_zero() -> None
         assert f"<{DUST},0," in balance, col
 
 
+def test_a_realised_fx_gain_within_dust_of_zero_is_zero() -> None:
+    """#129's case 4 showed 2.3e-10 where money was spent at its cost (#47 piece 11a)."""
+    gain = _formulas()[f"{Tx.FX_GAIN}{trades.FIRST}"]
+    assert f"IF(ABS(g)<{DUST},0,g)" in gain
+
+
+def test_the_same_day_note_reads_the_day_and_its_numbers_from_the_order_keys() -> None:
+    """#47 piece 11a: a day's rows have keys in [s, s+10^9), its numbered ones in
+    [s, s+10^8) (`order_key`: at most (99*10+9)*10^5 plus the row). A code is read on the
+    holdings key and a currency on the cash key, each held before the day."""
+    note = _formulas()[f"{Tx.SAME_DAY}{trades.FIRST}"]
+    assert "LET(s,INT(d)*1000000000," in note
+    change, code, cash, cur = (down(x, trades.FIRST) for x in (Tx.QTY_CHANGE, Tx.CODE,
+                                                                Tx.CASH, Tx.CUR))  # fmt: skip
+    for key, held in ((HOLD_ORDER, f'{change},{code},a,{HOLD_ORDER},"<"&s'),
+                      (ORDER, f'{cash},{cur},q,{ORDER},"<"&s')):  # fmt: skip
+        assert f'{key},">="&s,{key},"<"&s+1000000000)>0' in note, key  # bought that day
+        assert f'{key},">="&s,{key},"<"&s+100000000)=0' in note, key  # none numbered
+        assert held in note, key
+    assert f'IF(t="{trades.k(Kind.SELL)}",' in note
+    assert f'IF(t="{trades.k(Kind.FX_SELL)}",' in note
+    assert note.count("IF(t=") == 3  # left-out rows, a sale and a Sell currency only
+
+
 def test_a_buys_shortfall_is_read_without_the_balance_reading_itself() -> None:
     """#47: a buy spending more than is held converts the rest from the base at today's
     rate, so the currency is at zero after it. The balances add up the conversions, so

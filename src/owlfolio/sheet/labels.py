@@ -275,6 +275,7 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "BD": "로그 누적", "BE": "회차", "BF": "가중 원가", "BG": "가중 원가\n(¤)",
     "BH": "원가\n(거래 전)", "BI": "원가\n(¤, 거래 전)", "BJ": "원가 변화",
     "BK": "원가 변화\n(¤)", "BL": "외화 원가 변화\n(¤)",
+    "BM": "같은 날\n사고팖 안내",
 })  # fmt: skip
 HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",
@@ -340,6 +341,11 @@ INPUT = Words("INPUT", {
     "need_amount": "금액 필요",
     "short": "보유수량 부족",
     "at_today": "오늘 환율로 계산 (그 외화가 없음)",
+    # A sale of a code, or a Sell currency, bought the same day with no Order numbers: the
+    # buy was counted first (#47 piece 11a, owner 2026-12-05). A note, in grey.
+    "same_day": "같은 날 사고팖: 산 것 먼저 계산",
+    "bad_order": "순서는 1~99 정수",  # the hidden Order column (B), red
+    "order_error": "같은 날 순서: 1~99 정수",
     # "가진 것보다 480 USD 더 팖: …": the amount and currency come between.
     "over_start": "보유보다 ",
     "over_withdrawn": " 더 뺌",
@@ -786,6 +792,11 @@ GUIDE_STUCK_ROWS = Heads[tuple[str, str]]("GUIDE_STUCK_ROWS", (
     ("확인 칸에 … 오늘 환율로 환전 이 뜬다", "가진 외화보다 더 산 만큼을 기준 통화에서 오늘 "
      "환율로 바꾼 것으로 칩니다 (통합증거금). 원가가 날마다 바뀌니, 실제로 환전했다면 그 외화 "
      "사기 줄을 넣습니다."),
+    # The hidden Order column (#47 piece 11a, owner 2026-12-05), as one line of the guide:
+    # no longer than the longest line already there.
+    ("확인 칸에 같은 날 사고팖 이 뜬다", "그날 산 것을 먼저 계산했습니다. 판 것이 먼저였다면 "
+     "A~C 열 머리를 오른쪽 클릭 → 열 표시로 순서 열을 열고, 그날 줄에 실제 순서대로 "
+     "1, 2, 3 … 을 적습니다."),
     ("환율이 0 으로 나온다", "구글 금융이 그 통화의 환율을 주지 않고, 금액을 적은 그 통화의 "
      "외화 사기나 외화 팔기 줄도 없습니다. 실제로 환전한 줄을 넣으면 그 환율로 계산합니다."),
     ("예전 거래를 중간에 넣었다", "날짜대로 다시 계산합니다. 목표 비중 같은 종목 설정은 "
