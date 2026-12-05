@@ -5,6 +5,84 @@
 
 from __future__ import annotations
 
+from ..trades import Kind
+
+GUIDE_FX_STEP: dict[str, str] = {
+    "KRW": "If you changed won into dollars, pick Buy currency: USD in Code, the dollars in "
+    "Quantity, the won paid in Amount.",
+    "USD": "If you changed dollars into euros, pick Buy currency: EUR in Code, the euros in "
+    "Quantity, the dollars paid in Amount.",
+    "JPY": "If you changed yen into dollars, pick Buy currency: USD in Code, the dollars in "
+    "Quantity, the yen paid in Amount.",
+    "EUR": "If you changed euros into dollars, pick Buy currency: USD in Code, the dollars in "
+    "Quantity, the euros paid in Amount.",
+}  # fmt: skip
+_day, _acct = ("2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-04-15",
+               "2026-05-20"), "General"  # fmt: skip
+_apple = (
+    ("Bought 3 Apple at 228.5 USD", _day[3], _acct, "Buy", "AAPL", "", "3", "685.5", "0.1"),
+    ("Apple dividend, tax 0.12", _day[4], _acct, "Dividend", "AAPL", "", "", "0.78", "0.12"),
+)  # fmt: skip
+GUIDE_EXAMPLE_EXTRA: dict[str, str] = {
+    "JPY": "Google gives no quote for Tokyo stocks (TYO:). Type their price by hand in Manual "
+    "price, ② on the Settings sheet.",
+}
+GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
+    ("KRW", (
+        ("Put 10,000,000 KRW in", _day[0], _acct, "Deposit", "", "", "", "10,000,000", ""),
+        ("Bought 10 Samsung at 71,000", _day[1], _acct, "Buy", "KRX:005930", "", "10", "710,000",
+         "150"),
+        ("Changed 1,000 USD at 1,450", _day[2], _acct, "Buy currency", "USD", "KRW", "1,000",
+         "1,450,000", ""),
+        *_apple,
+        ("Sold 5 Samsung at 80,000", _day[5], _acct, "Sell", "KRX:005930", "", "5", "400,000",
+         "920"),
+    )),
+    ("USD", (
+        ("Put 10,000 USD in", _day[0], _acct, "Deposit", "", "", "", "10,000", ""),
+        ("Bought 10 Apple at 228.5", _day[1], _acct, "Buy", "AAPL", "", "10", "2,285", "1"),
+        ("Changed 1,150 USD to 1,000 EUR", _day[2], _acct, "Buy currency", "EUR", "USD",
+         "1,000", "1,150", ""),
+        ("Bought 4 SAP at 220 EUR", _day[3], _acct, "Buy", "ETR:SAP", "EUR", "4", "880", "2"),
+        ("SAP dividend, tax 2", _day[4], _acct, "Dividend", "ETR:SAP", "", "", "8", "2"),
+        ("Sold 5 Apple at 250", _day[5], _acct, "Sell", "AAPL", "", "5", "1,250", "1"),
+    )),
+    ("JPY", (
+        ("Put 1,000,000 JPY in", _day[0], _acct, "Deposit", "", "", "", "1,000,000", ""),
+        ("Bought 200 Toyota at 2,800", _day[1], _acct, "Buy", "TYO:7203", "", "200", "560,000",
+         "500"),
+        ("Changed 1,000 USD at 150", _day[2], _acct, "Buy currency", "USD", "JPY", "1,000",
+         "150,000", ""),
+        *_apple,
+        ("Sold 100 Toyota at 3,000", _day[5], _acct, "Sell", "TYO:7203", "", "100", "300,000",
+         "500"),
+    )),
+    ("EUR", (
+        ("Put 10,000 EUR in", _day[0], _acct, "Deposit", "", "", "", "10,000", ""),
+        ("Bought 10 SAP at 220", _day[1], _acct, "Buy", "ETR:SAP", "EUR", "10", "2,200", "5"),
+        ("Changed 1,000 USD at 0.87", _day[2], _acct, "Buy currency", "USD", "EUR", "1,000", "870",
+         ""),
+        *_apple,
+        ("Sold 5 SAP at 240", _day[5], _acct, "Sell", "ETR:SAP", "", "5", "1,200", "5"),
+    )),
+)  # fmt: skip
+GUIDE_FIELD_HEADS: tuple[str, ...] = (
+    "Type", "Code", "Currency", "Quantity", "Amount", "Fees and tax", "To account",
+)  # fmt: skip
+GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
+    ((Kind.DEPOSIT, Kind.WITHDRAWAL),
+     ("Empty", "If foreign", "Empty", "Amount", "Empty", "Empty")),
+    ((Kind.BUY, Kind.SELL),
+     ("Required", "Optional", "Shares", "Before fees", "Fees and tax", "Empty")),
+    ((Kind.DIVIDEND,),
+     ("Required", "Empty", "Empty", "Pre-tax amount", "Tax withheld", "Empty")),
+    ((Kind.INTEREST,), ("Empty", "If foreign", "Empty", "Amount", "Tax withheld", "Empty")),
+    ((Kind.FX_BUY,),
+     ("Its code", "¤ or empty", "Amount bought", "¤ paid", "Fee (¤)", "Empty")),
+    ((Kind.FX_SELL,),
+     ("Its code", "¤ or empty", "Amount sold", "¤ received", "Fee (¤)", "Empty")),
+    ((Kind.SPLIT,), ("Required", "Empty", "Shares added", "Empty", "Empty", "Empty")),
+)  # fmt: skip
 GUIDE_SHEETS: tuple[tuple[str, str], ...] = (
     ("Dashboard", "What are my assets worth, and how much have they grown over the money put in? "
      "How did today go?"),
