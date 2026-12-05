@@ -65,10 +65,13 @@ from its exchange whatever the base (below).
     the rows. Any red message comes first; of the grey notes, this one comes
     before "at the rate today", which a same-day sale of all the currency held
     can show only because the day's buy was not counted first.
-  - The Order column (B) takes a whole number from 1 to 99 or nothing: the
-    cell refuses anything else as it is typed, and the check column names a
-    value pasted past that rule in red, `순서는 1~99 정수` / `Order: a whole
-    number 1 to 99`. Such a value counts as no number.
+  - The Order column (B) takes a whole number from 1 to 99 or nothing. In
+    Google Sheets, a number outside 1 to 99 or text is refused as it is
+    typed; a decimal (2.5) and a pasted value go in, since Google Sheets
+    imports the whole-number rule as "a number between 1 and 99". The check
+    column names any such value in red, `순서는 1~99 정수` / `Order: a whole
+    number 1 to 99`, and it counts as no number (checked in Google Sheets on
+    #131, 2026-12-05).
   - The reference model (`reference.py`) and the sheet (piece 11a-2) both
     follow it; the sheet's two keys are described under "Running values"
     below. The samples have no day where it differs from the row order.
