@@ -222,8 +222,11 @@ def _check_message() -> str:
         f"IF({over_kind}*({over}>0)>0,{over_text},"
         # Not a problem, a note, in grey (`_trade_cells`): any red message comes first.
         f"IF({short}>0,{converted},"
-        f'IF({at_today}=1,"{t["at_today"]}",'
-        f'IF({same_day}=1,"{t["same_day"]}",""))))))))))))))))))))' + ")" * (len(NOT_HERE) - 1)
+        # The same-day note before the rate-today one: a sale of all the currency held
+        # would be valued at the rate today only because the day's buy was not counted
+        # first, so numbering the rows is what to do there.
+        f'IF({same_day}=1,"{t["same_day"]}",'
+        f'IF({at_today}=1,"{t["at_today"]}",""))))))))))))))))))))' + ")" * (len(NOT_HERE) - 1)
     )
 
 

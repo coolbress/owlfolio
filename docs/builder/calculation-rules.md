@@ -62,7 +62,9 @@ from its exchange whatever the base (below).
     bought that day, while none of that day's rows of the code or currency
     has an Order number and some was held before the day (held none, the buy
     certainly came first). The guide's "When stuck" table says how to number
-    the rows.
+    the rows. Any red message comes first; of the grey notes, this one comes
+    before "at the rate today", which a same-day sale of all the currency held
+    can show only because the day's buy was not counted first.
   - The Order column (B) takes a whole number from 1 to 99 or nothing: the
     cell refuses anything else as it is typed, and the check column names a
     value pasted past that rule in red, `순서는 1~99 정수` / `Order: a whole

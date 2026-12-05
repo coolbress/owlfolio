@@ -104,12 +104,12 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
     flag, same = (layout.column(Sheet.TRADES, x, inputs.FIRST) for x in (Tx.AT_TODAY,
                                                                           Tx.SAME_DAY))  # fmt: skip
     # The last two branches, notes: every red message comes first. The same-day note
-    # (#47 piece 11a) is last.
-    head, tail = formula.split(f'{flag},0),0)=1,"{INPUT["at_today"]}",'
-                               f'IF(IFERROR(XLOOKUP(ROW(')  # fmt: skip
-    assert tail.startswith(f"{inputs.box(In.KIND)}),ROW({same}),{same},0),0)=1,"
-                           f'"{INPUT["same_day"]}",""))')  # fmt: skip
-    assert set(tail.split(f'"{INPUT["same_day"]}",""')[1]) == {")"}
+    # (#47 piece 11a) comes before this one, which a same-day sale of all the currency
+    # held would show only for the buy not counted first.
+    head, tail = formula.split(f'{flag},0),0)=1,"{INPUT["at_today"]}",""')
+    assert set(tail) == {")"}
+    assert head.endswith(f'{same},0),0)=1,"{INPUT["same_day"]}",IF(IFERROR(XLOOKUP(ROW('
+                         f"{inputs.box(In.KIND)}),ROW({flag}),")  # fmt: skip
     assert INPUT["short"] in head
     first = f"{Check.MESSAGE}{inputs.FIRST}"
     rules = [r for cf in ws.conditional_formatting if str(cf.sqref).startswith(first)
