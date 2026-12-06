@@ -21,6 +21,7 @@ from ..labels import (
     CURRENCY_VIEW_HEADS,
     CURRENCY_VIEW_TREND_HEADS,
     Sheet,
+    english,
     sheet_name,
 )  # fmt: skip
 from ..layout import Cur, Tx
@@ -35,6 +36,9 @@ CUR = Later(lambda: sheet(sheet_name(Sheet.CURRENCIES)))
 FIRST = layout.CURRENCY_FIRST_ROW  # KRW; foreign currencies follow
 LISTED = layout.CURRENCY_LIST.rows  # currencies shown: KRW and the foreign ones after it
 FOREIGN = LISTED - 1
+#: The exchanges table's realised FX column (K) is 14 wide in Korean, so that
+#: `실현 환차손익` shows whole on the heading's first line (#146); English keeps 12.
+WIDTHS_EN = {"K": 12}
 
 
 #: The currency sheet's columns that hold a rate into the base, shown the way that is 1
@@ -58,7 +62,8 @@ def build(ctx: Build) -> None:
     style.paint(ws, 45, 16)
     # The exchanges table's amounts (C, D, F, G and L: bought, spent, sold, received, cash)
     # are 15 wide, to hold 7,000,000.00 with the fit tests' spare (#47 piece 14).
-    style.widths(ws, [2, 24, 15, 15, 12, 15, 15, 12, 12, 12, 12, 15, 12, 12, 2])
+    widths = [2, 24, 15, 15, 12, 15, 15, 12, 12, 12, 14, 15, 12, 12, 2]
+    style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
     _cards(ui)
     _by_currency(ui)
     _exchanges(ui)

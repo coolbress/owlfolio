@@ -261,7 +261,7 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "G": "금액", "H": "수수료·세금", "I": "받는 계좌\n(입력)", "J": "메모", "K": "종목명",
     "L": "통화", "M": "적용 환율", "N": "거래금액", "O": "정산금액", "P": "정산금액\n(¤)",
     "Q": "현금 변동", "R": "¤화 현금 변동\n(환전)", "S": "실현손익", "T": "실현손익\n(¤)",
-    "U": "배당·이자\n(¤)", "V": "실현 환차익\n(¤)", "W": "밖에서 오간 돈\n(¤)",
+    "U": "배당·이자\n(¤)", "V": "실현 환차손익\n(¤)", "W": "밖에서 오간 돈\n(¤)",
     "X": "보유수량\n(거래 뒤)", "Y": "원가\n(거래 뒤)", "Z": "원가\n(¤, 거래 뒤)", "AA": "월",
     "AB": "현금 순서\n(날짜, 번호, 구분, 줄)",
     "AC": "외화 잔고\n(거래 전)", "AD": "외화 잔고\n(거래 뒤)",
@@ -305,7 +305,7 @@ CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
     "A": "통화", "B": "주식", "C": "현금", "D": "합계", "E": "환율 (¤)", "F": "¤화 평가",
     "H": "비중", "J": "현금\n환평가손익", "L": "¤화 자산", "M": "외화 자산",
     "N": "산 외화", "O": "쓴 ¤화", "P": "평균 산 환율", "Q": "판 외화", "R": "받은 ¤화",
-    "S": "평균 판 환율", "T": "실현 환차익", "U": "지금 환율", "V": "지금이\n산 환율보다",
+    "S": "평균 판 환율", "T": "실현 환차손익", "U": "지금 환율", "V": "지금이\n산 환율보다",
     "W": "실시간 환율", "X": "저장된 환율\n(스크립트)", "Y": "저장 통화\n(스크립트)",
     "Z": "달러 거친\n환율", "AA": "마지막 환전의\n환율", "AB": "쓴 환전의\n날짜",
 })  # fmt: skip
@@ -468,7 +468,7 @@ DASHBOARD = Words("DASHBOARD", {
     "unrealized": "평가손익",
     "realized": "실현손익",
     "income": "배당·이자",
-    "fx_gain": "환차익",
+    "fx_gain": "환차손익",
     "sum": "합계",
 })  # fmt: skip
 
@@ -546,7 +546,7 @@ PERFORMANCE = Words("PERFORMANCE", {
     "unrealized": "평가손익 (들고 있는 종목)",
     "realized": "실현손익 (판 종목)",
     "income": "배당·이자",
-    "fx_gain": "환차익 (실현 + 외화 현금)",
+    "fx_gain": "환차손익 (실현 + 현금)",  # as the currency view's card: fits B (#146)
     "sum": "합계",
     "total_chart": "총자산",
     "drawdown_chart": "낙폭 (고점에서 얼마나 내려왔나)",
@@ -563,7 +563,7 @@ PERFORMANCE = Words("PERFORMANCE", {
 })  # fmt: skip
 #: The by-year and by-account tables' columns: net deposits, buys, sells, realised, income, FX.
 PERFORMANCE_FLOWS = Heads("PERFORMANCE_FLOWS", (
-    "넣은 돈 (입금 - 출금)", "매수", "매도", "실현손익", "배당·이자", "실현 환차익",
+    "넣은 돈 (입금 - 출금)", "매수", "매도", "실현손익", "배당·이자", "실현 환차손익",
 ))  # fmt: skip
 #: The asset record's headings, by column.
 PERFORMANCE_RECORD_HEADS = Words("PERFORMANCE_RECORD_HEADS", {
@@ -640,14 +640,14 @@ CURRENCY_VIEW = Words("CURRENCY_VIEW", {
     "pair": "{n} {a}당 {b}",
     "no_fx": "환전 기록이 없습니다",
     "avg_fmt": '"지금 환율이 "+0.0%;"지금 환율이 "-0.0%;"지금 환율과 같음"',
-    "fx_gain": "환차익 (실현 + 현금)",
+    "fx_gain": "환차손익 (실현 + 현금)",
     "fx_gain_sub": "환율이 움직여 번 돈",
     "negative": "현금이 음수인 통화가 있습니다. 입금이나 환전 기록이 빠졌는지 입력 시트를 "
     "확인하세요.",
     "by_currency": "통화별 자산  ·  주식 + 현금",
     "sum": "합계",
     "exchanges": "환전 성적  ·  외화를 얼마에 사서 얼마에 팔았나",
-    "exchanges_note": "실현 환차익은 외화를 ¤화로 되팔 때만 그때까지의 평균 원가와 견주어 "
+    "exchanges_note": "실현 환차손익은 외화를 ¤화로 되팔 때만 그때까지의 평균 원가와 견주어 "
     "잡습니다. 외화로 산 주식은 그 원가를 그대로 가져갑니다. 현금 평가손익은 남은 외화 현금을 "
     "오늘 환율로 본 것입니다.",
     "trend": "환율 흐름  ·  최근 3개월  ·  환율은 1 이상이 되는 쪽으로",
@@ -661,7 +661,7 @@ CURRENCY_VIEW_HEADS = Words("CURRENCY_VIEW_HEADS", {
 CURRENCY_VIEW_FX_HEADS = Words("CURRENCY_VIEW_FX_HEADS", {
     "B": "통화", "C": "산 외화", "D": "쓴 ¤화", "E": "평균 산\n환율 (≥ 1)", "F": "판 외화",
     "G": "받은 ¤화", "H": "평균 판\n환율 (≥ 1)", "I": "지금 환율\n(≥ 1)",
-    "J": "지금 환율이\n산 환율보다", "K": "실현 환차익\n(¤)", "L": "남은 외화\n현금",
+    "J": "지금 환율이\n산 환율보다", "K": "실현 환차손익\n(¤)", "L": "남은 외화\n현금",
     "M": "현금\n평가손익 (¤)", "N": "",
 })  # fmt: skip
 CURRENCY_VIEW_TREND_HEADS = Words("CURRENCY_VIEW_TREND_HEADS", {
@@ -684,7 +684,7 @@ CHECK = Words("CHECK", {
     "realized": "실현손익 합계 (¤)",
     "income": "배당·이자 합계 (¤)",
     "tax": "뗀 세금 합계 (¤)",
-    "fx_gain": "실현 환차익 합계 (¤)",
+    "fx_gain": "실현 환차손익 합계 (¤)",
     "cash": "현금 {cur}",
     "fx_cost": "외화 현금 원가 {cur} (¤)",
     "qty": "{code} 수량",
