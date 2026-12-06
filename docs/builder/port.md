@@ -416,3 +416,9 @@ its pull request.
   under the examples; the stuck row `확인: 외화끼리 환전` is
   `확인: 종목과 통화가 같음`, and the overdraw row names 바꿈. The guide ends at 81
   and its cut is at 82. `입력`, `사용법` and `거래 계산` change.
+- #49, the edge sample: four rows (5/11 euros into yen, 6/8 half of it back,
+  7/6 the rest of the yen to won, 7/13 a code that is its currency, red and
+  left out). Its `검증` compares 33 items (was 31: JPY's cash and cost are
+  new), and the realised FX gain, the won and euro cash and the euros' cost
+  move, each listed in the pull request. No stored digest holds the edge
+  sample's sheets.
