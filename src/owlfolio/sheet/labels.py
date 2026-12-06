@@ -180,6 +180,7 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.FX_BUY: "외화 사기",
     Kind.FX_SELL: "외화 팔기",
     Kind.SPLIT: "분할",
+    Kind.FEE: "수수료",
 }
 #: What each type's coloured cells take, field by field (#47, owner 2026-12-05): the input
 #: sheet's guide column joins them into one line, and the app's entry form takes each as
@@ -198,10 +199,12 @@ FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
     Kind.FX_BUY: (("code", "산 외화"), ("quantity", "산 양"), ("amount", "낸 돈")),
     Kind.FX_SELL: (("code", "판 외화"), ("quantity", "판 양"), ("amount", "받은 돈")),
     Kind.SPLIT: (("quantity", "늘어난 주식 수 (병합은 음수)"),),
+    Kind.FEE: (("amount", "나간 돈"), ("currency", "비우면 기준 통화")),
 }
 #: Korean words a person may still type for a type besides its name: a renamed type's
-#: old Korean name goes here; `labels_en.KIND_OLD_NAMES` holds the English ones.
-KIND_OLD_NAMES: dict[Kind, tuple[str, ...]] = {}
+#: old Korean name goes here, and a word read as another type (#75: a stock dividend and a
+#: bonus issue are a split); `labels_en.KIND_OLD_NAMES` holds the English ones.
+KIND_OLD_NAMES: dict[Kind, tuple[str, ...]] = {Kind.SPLIT: ("주식배당", "무상증자")}
 
 
 def kind_words(kind: Kind) -> tuple[str, ...]:

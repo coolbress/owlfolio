@@ -168,9 +168,10 @@ from its exchange whatever the base (below).
   and its quantity by code; its cost is that quantity at the code's average cost
   (owner, 2026-12-07). A transfer (#75) moves cash or quantity between two accounts and
   changes no total, position or pool; one with no other account moves nothing.
-- In one day, a return of capital counts as money in (after interest), a fee and a
-  transfer as money out (after a withdrawal); in the holdings a return of capital and a
-  share transfer come after the day's buys and before its sales.
+- In one day, a return of capital takes interest's place in the cash order, and a fee and
+  a money transfer a withdrawal's (`reference.SHARES_PLACE`: the sheet's cash key has no
+  place left); rows of one place go by their row, or their Order number. In the holdings a
+  return of capital and a share transfer come after the day's buys and before its sales.
 
 ## Exchange rates for foreign trades
 

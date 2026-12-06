@@ -432,3 +432,12 @@ its pull request.
   its cut is at 83. No calculation reads D. `입력` and `사용법` change, and the
   stored digests of the won, English and other bases' builds with them; the
   app contract's version stays 8.
+- #75, the Fee type (piece C1): `입력` (the type drop-down lists `수수료` after
+  `분할`; a fee over what is held is named like a withdrawal; the guide column
+  and the cell colours follow the type), `거래 계산` (a fee is money out in the
+  cash column, takes a withdrawal's place in the cash key, and without cash
+  tracking counts as money put in), `환율과 목록` (the alias table gains
+  `수수료`, and `주식배당` and `무상증자` read as `분할`; English `Fee`, `Stock
+  dividend`, `Bonus issue`) and `사용법` (one example row and one row of the
+  per-type table for the fee, so the guide ends at 84 and its cut is at 85).
+  The stored digests of the won, English and other bases' builds move with them.

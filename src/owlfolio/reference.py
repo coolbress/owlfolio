@@ -373,9 +373,17 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
 #: 2026-12-06): money comes from the base into a currency first, is converted, and goes
 #: back to the base last. Such exchanges go by their row, or their Order number.
 CASH_ORDER: tuple[Kind, ...] = (
-    Kind.DEPOSIT, Kind.DIVIDEND, Kind.INTEREST, Kind.RETURN_OF_CAPITAL, Kind.SPLIT, Kind.SELL,
-    Kind.FX_BUY, Kind.FX_SELL, Kind.BUY, Kind.WITHDRAWAL, Kind.FEE, Kind.TRANSFER,
+    Kind.DEPOSIT, Kind.DIVIDEND, Kind.INTEREST, Kind.SPLIT, Kind.SELL, Kind.FX_BUY,
+    Kind.FX_SELL, Kind.BUY, Kind.WITHDRAWAL,
 )  # fmt: skip
+#: A type that takes another's place in `CASH_ORDER` (#75): the sheet's cash key has ten
+#: places and they are taken. A fee and a money transfer go out as a withdrawal does, a
+#: return of capital comes in as interest does; among rows of one place the row decides.
+SHARES_PLACE: dict[Kind, Kind] = {
+    Kind.FEE: Kind.WITHDRAWAL,
+    Kind.TRANSFER: Kind.WITHDRAWAL,
+    Kind.RETURN_OF_CAPITAL: Kind.INTEREST,
+}
 #: A return of capital lowers the cost after the day's buys and before its sales; a share
 #: transfer moves what the day's buys brought, before its sales (#75).
 HOLDINGS_ORDER: tuple[Kind, ...] = (Kind.SPLIT, Kind.BUY, Kind.RETURN_OF_CAPITAL,
@@ -392,7 +400,8 @@ def order_key(trade: Trade, row: int, ranks: tuple[Kind, ...],
     by that number, then its type's place in `ranks`, then its row. In the cash order, an
     exchange between two foreign currencies takes `BETWEEN_PLACE`."""
     numbered = trade.order is not None
-    rank: float = ranks.index(trade.kind) if trade.kind in ranks else len(ranks)
+    kind = SHARES_PLACE.get(trade.kind, trade.kind) if ranks == CASH_ORDER else trade.kind
+    rank: float = ranks.index(kind) if kind in ranks else len(ranks)
     if ranks == CASH_ORDER and between(trade, base) is not None:
         rank = BETWEEN_PLACE
     return trade.day, 0 if numbered else 1, trade.order or 0, rank, row

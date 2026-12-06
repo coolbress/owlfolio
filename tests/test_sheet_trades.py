@@ -335,6 +335,9 @@ def test_an_exchange_between_foreign_currencies_comes_between_the_two_in_the_cas
     key = _formulas()[f"{Tx.ORDER}{trades.FIRST}"]
     fx_buy = CASH_ORDER.index(Kind.FX_BUY)
     places = {k: int(i) for i, k in re.findall(r'(\d+)\*\(kc="(\w+)"\)', key)}
-    assert places == {x.value: i + (i > fx_buy) for i, x in enumerate(CASH_ORDER) if i}
+    expected = {x.value: i + (i > fx_buy) for i, x in enumerate(CASH_ORDER) if i}
+    # #75: a fee takes a withdrawal's place (`reference.SHARES_PLACE`).
+    expected[Kind.FEE.value] = expected[Kind.WITHDRAWAL.value]
+    assert places == expected
     assert f"IF(bw,{fx_buy + 1}," in key
     assert f"+{len(CASH_ORDER) + 1}*(1-((" in key

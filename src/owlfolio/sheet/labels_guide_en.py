@@ -66,7 +66,7 @@ GUIDE_FX_STEP: dict[str, str] = {
     "Quantity, the euros paid in Amount.",
 }  # fmt: skip
 _day, _acct = ("2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-04-15",
-               "2026-05-20", "2026-06-10"), "General"  # fmt: skip
+               "2026-05-20", "2026-06-10", "2026-06-20"), "General"  # fmt: skip
 _apple = (
     ("Bought 3 Apple at 228.5 USD", _day[3], _acct, "Buy", "AAPL", "", "3", "685.5", "0.1"),
     ("Apple dividend, tax 0.12", _day[4], _acct, "Dividend", "AAPL", "", "", "0.78", "0.12"),
@@ -87,6 +87,7 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
          "920"),
         ("Changed 300 USD to 261 EUR", _day[6], _acct, "Buy currency", "EUR", "USD", "261",
          "300", ""),
+        ("Paid an account fee of 3,000 KRW", _day[7], _acct, "Fee", "", "", "", "3,000", ""),
     )),
     ("USD", (
         ("Put 10,000 USD in", _day[0], _acct, "Deposit", "", "", "", "10,000", ""),
@@ -98,6 +99,7 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         ("Sold 5 Apple at 250", _day[5], _acct, "Sell", "AAPL", "", "5", "1,250", "1"),
         ("Changed 100 EUR to 85 GBP", _day[6], _acct, "Buy currency", "GBP", "EUR", "85", "100",
          ""),
+        ("Paid an account fee of 3 USD", _day[7], _acct, "Fee", "", "", "", "3", ""),
     )),
     ("JPY", (
         ("Put 1,000,000 JPY in", _day[0], _acct, "Deposit", "", "", "", "1,000,000", ""),
@@ -110,6 +112,7 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
          "500"),
         ("Changed 300 USD to 261 EUR", _day[6], _acct, "Buy currency", "EUR", "USD", "261",
          "300", ""),
+        ("Paid an account fee of 300 JPY", _day[7], _acct, "Fee", "", "", "", "300", ""),
     )),
     ("EUR", (
         ("Put 10,000 EUR in", _day[0], _acct, "Deposit", "", "", "", "10,000", ""),
@@ -120,6 +123,7 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         ("Sold 5 SAP at 240", _day[5], _acct, "Sell", "ETR:SAP", "", "5", "1,200", "5"),
         ("Changed 300 USD to 225 GBP", _day[6], _acct, "Buy currency", "GBP", "USD", "225",
          "300", ""),
+        ("Paid an account fee of 3 EUR", _day[7], _acct, "Fee", "", "", "", "3", ""),
     )),
 )  # fmt: skip
 GUIDE_FIELD_HEADS: tuple[str, ...] = (
@@ -138,6 +142,7 @@ GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
     ((Kind.FX_SELL,),
      ("Its code", "¤ or empty", "Amount sold", "¤ received", "Fee (¤)", "Empty")),
     ((Kind.SPLIT,), ("Required", "Empty", "Shares added", "Empty", "Empty", "Empty")),
+    ((Kind.FEE,), ("Empty", "If foreign", "Empty", "Money out", "Empty", "Empty")),
 )  # fmt: skip
 GUIDE_SHEETS: tuple[tuple[str, str], ...] = (
     ("Dashboard", "What are my assets worth, and how much have they grown over the money put in? "
