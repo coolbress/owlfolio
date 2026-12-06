@@ -67,9 +67,11 @@ version, or reads it knowing what changed.
     empty, as before, still writes a valid row, so the version stays 8 (owner,
     2026-12-06); only the name's description changed.
   - Still version 8, `owl_trades` column D, the hidden ID (#70), holds text: empty
-    (a row the app has not seen yet, or a blank build) or `t` and 8 lowercase
-    Crockford base32 characters (`0123456789abcdefghjkmnpqrstvwxyz`). Its
-    cells are formatted as text, so an ID such as `421e24` stays text. The app
+    (a row the app has not seen yet, or a blank build) or `t` (lower case) and 8
+    upper-case Crockford base32 characters (`0123456789ABCDEFGHJKMNPQRSTVWXYZ`,
+    no I, L, O or U), as in `tK3M9Q2ZX`. An ID is read without regard to case:
+    `tk3m9q2zx` is the same ID, and the sheet's duplicate note (a `COUNTIF`)
+    ignores case too. Its cells are formatted as text, so an ID such as `421e24` stays text. The app
     writes it and no calculation reads it. The check column notes, in grey,
     two rows or more that share an ID (a copied row), not a blank one; both
     rows still count. An app that leaves it empty still writes a valid row, so

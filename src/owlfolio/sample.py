@@ -120,9 +120,9 @@ EDGE_TRADES: tuple[Trade, ...] = (
 )  # fmt: skip
 
 
-#: Crockford's base32 in lower case: no i, l, o or u, so an ID read aloud or typed is not
-#: mistaken for another.
-CROCKFORD = "0123456789abcdefghjkmnpqrstvwxyz"
+#: Crockford's base32 in upper case: no I, L, O or U, so an ID read aloud or typed is not
+#: mistaken for another. The `t` before it stays lower case; a reader ignores case.
+CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 
 def trade_id(n: int) -> str:

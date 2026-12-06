@@ -47,7 +47,7 @@ def test_the_order_and_id_columns_are_hidden_and_apart(builds: Builds) -> None:
     assert [f"{In.ORDER}{r}" for r in rows if ws[f"{In.ORDER}{r}"].value is not None] == []
 
 
-ID_FORM = re.compile(r"t[0-9a-hjkmnp-tv-z]{8}")
+ID_FORM = re.compile(r"t[0-9A-HJKMNP-TV-Z]{8}")
 
 
 def test_the_hidden_id_is_text_empty_in_a_blank_build_and_one_per_trade_in_a_sample(
