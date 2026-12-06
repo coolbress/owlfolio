@@ -18,6 +18,9 @@ an error in a cell somebody may never open:
   not "x" (#124's check message, a type unused by one type alone). A test
   becomes a number when added, multiplied or written `0+(...)`. Read in
   conditional formats too.
+- `name`: no LET or LAMBDA name is shaped like a cell (`n2`, `AB12`, any case).
+  Google Sheets reads it as the cell and refuses the formula with `#NAME?`
+  (found in #148's trial build).
 """
 
 from __future__ import annotations
@@ -54,6 +57,8 @@ _LOGICAL = re.compile(
     r"|ISNONTEXT|ISREF|ISEVEN|ISODD|ISFORMULA|ISDATE|ISEMAIL|ISURL|ISBETWEEN"
 )  # not ISOWEEKNUM, a number
 _TOP_CMP = re.compile(_CMP)
+_NAMERS = re.compile(r"(?<![A-Za-z0-9_.])(LET|LAMBDA)\(")
+_CELL_SHAPED = re.compile(r"[A-Za-z]{1,3}\d+")
 _ARITHMETIC = set("+-*/&^")
 
 
@@ -195,7 +200,18 @@ def _bool_numbers(text: str) -> Iterator[str]:
             yield f"{match.group(0)[:-1]}{right.strip()}"
 
 
+def _names(text: str) -> Iterator[str]:
+    """Each name a LET (every other argument but the last) or a LAMBDA (every argument
+    but the last) gives."""
+    for call in _NAMERS.finditer(text):
+        args = _args(text, call.end())[:-1]
+        yield from (a.strip() for a in (args[::2] if call.group(1) == "LET" else args))
+
+
 def _formula_problems(text: str, own: str, heights: dict[str, int]) -> Iterator[tuple[str, str]]:
+    for name in _names(text):
+        if _CELL_SHAPED.fullmatch(name):
+            yield "name", f"a LET or LAMBDA name is shaped like a cell: {name}"
     for found in _bool_numbers(text):
         yield "bool-number", f"compares TRUE or FALSE with a number: {found}"
     for prefix in _PREFIX_AT.findall(text):

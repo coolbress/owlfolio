@@ -166,5 +166,29 @@ def test_a_conditional_format_is_read_for_a_true_or_false_compared_with_a_number
     assert [(p.rule, p.cell) for p in lint(wb)] == [("bool-number", "B1:B9")]
 
 
+@pytest.mark.parametrize(
+    ("formula", "named"),
+    [
+        ("=LET(n2,COUNTIF(A:A,1),n2+1)", "n2"),  # #148 in Google Sheets: #NAME?
+        ("=LET(a,1,AB12,2,a+AB12)", "AB12"),
+        ("=MAP(A1:A3,LAMBDA(q,x1,q))", "x1"),
+        ("=MAP(A1:A3,LAMBDA(q,LET(t,q,r2,t,r2)))", "r2"),
+    ],
+)
+def test_a_let_or_lambda_name_shaped_like_a_cell(formula: str, named: str) -> None:
+    """Google Sheets reads such a name as the cell and refuses the LET (`#NAME?`)."""
+    found = lint(book(formula))
+    assert [p.rule for p in found] == ["name"]
+    assert named in found[0].detail
+
+
+@pytest.mark.parametrize(
+    "formula",
+    ["=LET(nb,1,eye,2,nb+eye)", "=MAP(A1:A3,LAMBDA(q,r,q+r))", "=LET(x,A2,x)"],
+)
+def test_a_let_or_lambda_name_not_shaped_like_a_cell_passes(formula: str) -> None:
+    assert lint(book(formula)) == []
+
+
 def test_problem_reads_as_one_line() -> None:
     assert str(Problem("sheet", "Calc", "A1", "x")) == "sheet: Calc!A1: x"

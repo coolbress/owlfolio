@@ -212,9 +212,9 @@ def _both(what: str, what2: str, op: str = "<=") -> str:
     the rows that receive it (CUR2, #49). With no such row the second SUMIFS is not reached,
     so a sheet without one does no more work (owner, 2026-12-06)."""
     cur, c2, order = c(Tx.CUR), c(Tx.CUR2), c(Tx.ORDER)
-    return (f'LET(n2,COUNTIF({c2},"?*"),MAP({cur},{order},LAMBDA(q,r,IF(q="",0,'
+    return (f'LET(nb,COUNTIF({c2},"?*"),MAP({cur},{order},LAMBDA(q,r,IF(q="",0,'
             f'SUMIFS({what},{cur},q,{order},"{op}"&r)'
-            f'+IF(n2=0,0,SUMIFS({what2},{c2},q,{order},"{op}"&r))))))')  # fmt: skip
+            f'+IF(nb=0,0,SUMIFS({what2},{c2},q,{order},"{op}"&r))))))')  # fmt: skip
 
 
 def _cost_in(op: str = "<=", back: str | None = None) -> str:
@@ -224,10 +224,10 @@ def _cost_in(op: str = "<=", back: str | None = None) -> str:
     cur, c2, order, epoch = c(Tx.CUR), c(Tx.CUR2), c(Tx.ORDER), c(Tx.FX_EPOCH)
     weighted, weighted2, epoch2 = c(Tx.FX_WEIGHTED), c(Tx.FX2_WEIGHTED), c(Tx.FX2_EPOCH)
     want = "e-b" if back else "e"
-    return (f'LET(n2,COUNTIF({c2},"?*"),MAP({cur},{epoch},{back or epoch},{order},'
+    return (f'LET(nb,COUNTIF({c2},"?*"),MAP({cur},{epoch},{back or epoch},{order},'
             f'LAMBDA(q,e,b,r,IF(q="",0,'
             f'SUMIFS({weighted},{cur},q,{epoch},{want},{order},"{op}"&r)'
-            f"+IF(n2=0,0,SUMIFS({weighted2},{c2},q,{epoch2},{want},"
+            f"+IF(nb=0,0,SUMIFS({weighted2},{c2},q,{epoch2},{want},"
             f'{order},"{op}"&r))))))')  # fmt: skip
 
 

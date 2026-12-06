@@ -302,12 +302,12 @@ def test_the_cost_carried_is_solved_over_the_exchanges_between_foreign_currencie
 @pytest.mark.parametrize("col", [Tx.FX_RAW, Tx.FX_COST, Tx.FX_COST_BEFORE])
 def test_the_currency_received_adds_to_a_running_sum_only_when_there_is_one(col: str) -> None:
     """With no exchange between two foreign currencies, the second leg's SUMIFS is not
-    reached (`n2`, counted once per column), so a sheet without one does no more work than
+    reached (`nb`, counted once per column), so a sheet without one does no more work than
     before #49."""
     f = _formulas()[f"{col}{trades.FIRST}"]
     received = down(Tx.CUR2, trades.FIRST)
-    assert f'LET(n2,COUNTIF({received},"?*"),MAP(' in f
-    assert "IF(n2=0,0,SUMIFS(" in f
+    assert f'LET(nb,COUNTIF({received},"?*"),MAP(' in f
+    assert "IF(nb=0,0,SUMIFS(" in f
 
 
 @pytest.mark.parametrize("col", [Tx.FX2_LOGSUM, Tx.FX2_EPOCH, Tx.FX2_SIGN, Tx.FX_KNOWN])
