@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "formatter": { "indentStyle": "space", "indentWidth": 2 },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "nursery": {
+        // Experiment 12 (#157): Biome 2.6 has no stable rule for an
+        // unhandled promise. This nursery one may change in a minor release,
+        // so Biome is pinned exactly in package.json and its update pull
+        // request shows any change as a red lint.
+        "noFloatingPromises": "error"
+      }
+    }
+  }
+}

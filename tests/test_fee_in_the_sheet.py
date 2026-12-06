@@ -46,10 +46,11 @@ def _column(col: str) -> str:
 
 
 def test_a_fee_is_money_out_in_the_cash_column() -> None:
-    cash = _column(Tx.CASH)
-    out = cash[cash.index(f"-{trades.c(Tx.NET)}") - 200 :]
-    assert f'"{FEE}"' in out
-    assert f'"{Kind.DEPOSIT.value}"' in cash[: cash.index(f"-{trades.c(Tx.NET)}")]
+    """The formula is IF(no type,, IF(money in, net, IF(money out, -net, 0))): a fee is in
+    the money-out test, and not in the money-in one."""
+    money_in, money_out = _column(Tx.CASH).split(f",{trades.c(Tx.NET)},IF(")
+    assert f'"{FEE}"' not in money_in
+    assert f'"{FEE}"' in money_out.split(f",-{trades.c(Tx.NET)},0)")[0]
 
 
 def test_a_fee_takes_the_place_of_a_withdrawal_in_the_cash_key() -> None:

@@ -172,6 +172,24 @@ from its exchange whatever the base (below).
   a money transfer a withdrawal's (`reference.SHARES_PLACE`: the sheet's cash key has no
   place left); rows of one place go by their row, or their Order number. In the holdings a
   return of capital and a share transfer come after the day's buys and before its sales.
+- A corporate action (#75) reads like an exchange: Code is the new stock received,
+  Quantity the shares received, Currency the old stock given up. It moves no money and
+  books no gain, and it acts on the old stock in the row's own account only (owner,
+  2026-12-07): what is received arrives in that account. A row whose old stock is blank,
+  the same as the new one, or not held in that account, or with no shares received or
+  nothing above zero in Amount, changes nothing. One day's corporate actions run in the
+  order of their rows. The cost moves as
+  it is, the two stocks being taken to be in one currency. After the day's transfers,
+  before its sales.
+  - Merger or ticker change: Amount is the old shares given up (at most what the account
+    holds); that share of the position's quantity and cost moves to the new stock.
+  - Spin-off: Amount is the share of cost that moves, typed as printed (`20.26%` is stored
+    as 0.2026; a number above 1 is divided by 100, so exactly 1 is a whole, 100%); the old
+    shares stay, and the account's share of the cost moves.
+  - Demerger: Amount is the ratio; the account's old quantity and its cost both shrink by
+    it, and that cost moves to the new stock. A ratio below 0 or above a whole changes nothing.
+- The sheet shows a fee only as less cash: no view totals the fees. With cash tracking off,
+  a fee stands in for money put in, as a buy does, so that the gain still falls by it.
 
 ## Exchange rates for foreign trades
 

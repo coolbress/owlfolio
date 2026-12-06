@@ -23,6 +23,22 @@ required checks is the repository's ruleset, not this file. Warnings are errors
 in pytest (`filterwarnings = ["error"]`); a third-party warning that blocks gets
 one narrow ignore in `pyproject.toml`, with its reason.
 
+The phone app lives in `app/`, with Node from `app/.nvmrc`:
+
+```bash
+cd app
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+`app.yml` runs each as its own check (`app / lint`, `app / typecheck`,
+`app / test`, `app / build`) on every pull request, one that touches no app
+file too. The build runs the type check first, so a type error fails both.
+The output, `app/dist`, is static files any file server shows.
+
 ## Land a change
 
 1. For anything bigger than a typo, open an issue first, with acceptance criteria
