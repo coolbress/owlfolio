@@ -19,6 +19,9 @@ GUIDE: dict[str, str] = {
     "empty": "Empty",
     "example_note": "Code: a US ticker alone (AAPL); elsewhere add the exchange (KRX:005930, "
     "KOSDAQ: for KOSDAQ). Rename a code in Settings ②.",
+    "between_note": "A change between two foreign currencies is one row too: the currency "
+    "received in Code, the one given in Currency. The FX gain is booked once, when the money "
+    "comes back to ¤.",
     "field_note": "Pick a type: its cells get colour. Anything missing shows in red in the "
     "Check column.",
     "amount_note": "Type amounts from the transaction history, not the order screen: the "
@@ -63,7 +66,7 @@ GUIDE_FX_STEP: dict[str, str] = {
     "Quantity, the euros paid in Amount.",
 }  # fmt: skip
 _day, _acct = ("2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-04-15",
-               "2026-05-20"), "General"  # fmt: skip
+               "2026-05-20", "2026-06-10"), "General"  # fmt: skip
 _apple = (
     ("Bought 3 Apple at 228.5 USD", _day[3], _acct, "Buy", "AAPL", "", "3", "685.5", "0.1"),
     ("Apple dividend, tax 0.12", _day[4], _acct, "Dividend", "AAPL", "", "", "0.78", "0.12"),
@@ -82,6 +85,8 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         *_apple,
         ("Sold 5 Samsung at 80,000", _day[5], _acct, "Sell", "KRX:005930", "", "5", "400,000",
          "920"),
+        ("Changed 300 USD to 261 EUR", _day[6], _acct, "Buy currency", "EUR", "USD", "261",
+         "300", ""),
     )),
     ("USD", (
         ("Put 10,000 USD in", _day[0], _acct, "Deposit", "", "", "", "10,000", ""),
@@ -91,6 +96,8 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         ("Bought 4 SAP at 220 EUR", _day[3], _acct, "Buy", "ETR:SAP", "EUR", "4", "880", "2"),
         ("SAP dividend, tax 2", _day[4], _acct, "Dividend", "ETR:SAP", "", "", "8", "2"),
         ("Sold 5 Apple at 250", _day[5], _acct, "Sell", "AAPL", "", "5", "1,250", "1"),
+        ("Changed 100 EUR to 85 GBP", _day[6], _acct, "Buy currency", "GBP", "EUR", "85", "100",
+         ""),
     )),
     ("JPY", (
         ("Put 1,000,000 JPY in", _day[0], _acct, "Deposit", "", "", "", "1,000,000", ""),
@@ -101,6 +108,8 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         *_apple,
         ("Sold 100 Toyota at 3,000", _day[5], _acct, "Sell", "TYO:7203", "", "100", "300,000",
          "500"),
+        ("Changed 300 USD to 261 EUR", _day[6], _acct, "Buy currency", "EUR", "USD", "261",
+         "300", ""),
     )),
     ("EUR", (
         ("Put 10,000 EUR in", _day[0], _acct, "Deposit", "", "", "", "10,000", ""),
@@ -109,6 +118,8 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
          ""),
         *_apple,
         ("Sold 5 SAP at 240", _day[5], _acct, "Sell", "ETR:SAP", "", "5", "1,200", "5"),
+        ("Changed 300 USD to 225 GBP", _day[6], _acct, "Buy currency", "GBP", "USD", "225",
+         "300", ""),
     )),
 )  # fmt: skip
 GUIDE_FIELD_HEADS: tuple[str, ...] = (
@@ -154,7 +165,8 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "class. Left empty, it is guessed from the name and currency."),
     ("Cash shows below zero", "A deposit or an exchange is missing. To follow stocks only, write "
      "no deposits or exchanges at all."),
-    ("Check says Over held by", "More was withdrawn or sold than held. Check for a missing "
+    ("Check says Over held by", "More was withdrawn, sold or changed than held. Check for a "
+     "missing "
      "Buy currency or deposit."),
     ("Check: at the rate today","A buy spent more than held: the rest is bought with "
      "the base currency at the rate today. Add the Buy currency row if you exchanged."),
@@ -166,8 +178,9 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("Check: Code, … the base", "On a Buy or Sell currency row, Code takes the currency bought "
      "or sold, in three letters. The base currency is not foreign: do not type it there. "
      "Until then the row is left out of totals."),
-    ("Check: Foreign to foreign", "A change between two foreign currencies is not calculated "
-     "yet (#49): the row is left out of totals."),
+    ("Check: Code = Currency", "A Buy or Sell currency row has the same currency in Code and "
+     "Currency. Type the currency received in Code and the one given in Currency. Until then "
+     "the row is left out of totals."),
     ("A rate shows 0", "Google has no rate for it, and no Buy or Sell currency row of it has "
      "an amount. Add the exchange you made: its rate is used."),
     ("I added an old trade", "It is recalculated by date. Code settings such as target weights "

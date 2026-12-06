@@ -183,14 +183,20 @@ def _check_message() -> str:
         for col in (over_col, layout.column(Sheet.TRADES, Tx.FX_SHORT, FIRST))
     )
     over_cur = f'XLOOKUP(ROW({kind}),ROW({cur_col}),{cur_col},"")'
-    over_kind = any_of(kc, k(Kind.WITHDRAWAL), k(Kind.FX_SELL))
+    # An exchange's code is the currency bought or sold; its money the base (#47), or
+    # another foreign currency (#49), which it then gives or receives.
+    base, money = layout.BASE.ref(), f"UPPER(TRIM({box(In.CUR)}))"
+    between = f'({money}<>"")*({money}<>{base})'
+    # The currency given, by either word, may run out too (#49): its row's CUR is it.
+    over_kind = f"({any_of(kc, k(Kind.WITHDRAWAL), k(Kind.FX_SELL))}+{fx}*{between})"
 
     def amount_of(x: str) -> str:
         """In the currency held, not the base: cents only when it has them (always above 0)."""
         return f'TEXT({x},IF({x}=INT({x}),"#,###","#,##0.00"))&" "&{over_cur}'
 
     over_text = (f'"{t["over_start"]}"&{amount_of(over)}&IF({kc}="{k(Kind.WITHDRAWAL)}",'
-                 f'"{t["over_withdrawn"]}","{t["over_sold"]}")')  # fmt: skip
+                 f'"{t["over_withdrawn"]}",IF({fx}*{between}>0,"{t["over_changed"]}",'
+                 f'"{t["over_sold"]}"))')  # fmt: skip
     # A buy's shortfall converted from the base at today's rate (#47): a note, in grey.
     converted = f'{amount_of(short)}&"{t["converted_end"]}"'
     typed = f"TRIM({code})"
@@ -200,10 +206,11 @@ def _check_message() -> str:
     cd = normal_code(code)
     known = f'IFERROR(VLOOKUP({cd},{curs},{layout.nth(Hold.CODE, Hold.CUR)},FALSE),"")'
     unknown = f'(1-{fx})*({cd}<>"")*({known}="")'
-    # An exchange's code is the currency bought or sold, and its money is the base (#47).
-    base, money = layout.BASE.ref(), f"TRIM({box(In.CUR)})"
     not_currency = f'(1-REGEXMATCH({cd}&"","^[A-Z]{{3}}$"))'
-    between = f'({money}<>"")*({money}<>{base})'
+    # A Sell currency between two foreign currencies receives its amount less its fee:
+    # nothing, and it is left out (`reference.between`). Text there is not this message's.
+    receives_none = (f'{fx}*{between}*({kc}="{k(Kind.FX_SELL)}")'
+                     f"*IFERROR(({amount}-{box(In.FEE)}<=0)*1,0)")  # fmt: skip
     return (
         f"=ARRAYFORMULA(LET({kc},{layout.kind_code(kind)},"
         f'IF({kind}="",,IF({kc}="","{t["unknown_kind"]}",IF({day}="","{t["need_date"]}",'
@@ -215,9 +222,11 @@ def _check_message() -> str:
         f'IF({unknown}>0,"{t["need_currency"]}",'
         f'IF({fx}*{not_currency}>0,"{t["fx_currency"]}",'
         f'IF({fx}*({cd}={base})>0,{base}&"{t["fx_base"]}",'
-        f'IF({fx}*{between}>0,"{t["fx_between"]}",'
+        # #49: the code is its money, both foreign; then money that is no currency.
+        f'IF({fx}*({cd}={money})>0,"{t["same_code"]}",'
+        f'IF({fx}*{between}*(1-REGEXMATCH({money},"^[A-Z]{{3}}$"))>0,"{t["need_currency"]}",'
         f'IF({need_qty}*({qty}="")+{fx}*({qty}<=0)>0,"{t["need_qty"]}",'
-        f'IF(({kc}<>"{k(Kind.SPLIT)}")*({amount}="")>0,"{t["need_amount"]}",'
+        f'IF(({kc}<>"{k(Kind.SPLIT)}")*({amount}="")+{receives_none}>0,"{t["need_amount"]}",'
         f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}",'
         f"IF({over_kind}*({over}>0)>0,{over_text},"
         # Not a problem, a note, in grey (`_trade_cells`): any red message comes first.
@@ -226,7 +235,7 @@ def _check_message() -> str:
         # would be valued at the rate today only because the day's buy was not counted
         # first, so numbering the rows is what to do there.
         f'IF({same_day}=1,"{t["same_day"]}",'
-        f'IF({at_today}=1,"{t["at_today"]}",""))))))))))))))))))))' + ")" * (len(NOT_HERE) - 1)
+        f'IF({at_today}=1,"{t["at_today"]}",""))))))))))))))))))))' + ")" * len(NOT_HERE)
     )
 
 

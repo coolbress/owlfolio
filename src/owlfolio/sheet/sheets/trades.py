@@ -410,8 +410,9 @@ def _positions() -> list[Column]:
 
 
 def _same_day() -> Column:
-    """1 on a sale whose code was also bought that day, or a Sell currency whose currency
-    was also bought that day, while none of that day's rows of the code or the currency has
+    """1 on a sale whose code was also bought that day, or a Sell currency (or an exchange
+    between two foreign currencies, for the currency it gives, #49) whose currency was also
+    bought that day, while none of that day's rows of the code or the currency has
     an Order number and some was held before the day: the buy was counted first, which the
     input sheet notes in grey (#47 piece 11a, owner 2026-12-05). Held none before, the buy
     certainly came first, so there is no note.
@@ -431,12 +432,15 @@ def _same_day() -> Column:
     stock = (f'(COUNTIFS({kind},"{k(Kind.BUY)}",{code},a,{on_day(hold)})>0)*'
              f"(COUNTIFS({code},a,{numbered(hold)})=0)*"
              f'(SUMIFS({change},{code},a,{hold},"<"&s)>0)')  # fmt: skip
-    held = f'SUMIFS({cash},{cur},q,{order},"<"&s)+SUMIFS({short},{cur},q,{order},"<"&s)'
+    # Money received by an exchange between two foreign currencies before the day is held
+    # too (#49).
+    held = (f'SUMIFS({cash},{cur},q,{order},"<"&s)+SUMIFS({short},{cur},q,{order},"<"&s)'
+            f'+SUMIFS({c(Tx.CASH2)},{c(Tx.CUR2)},q,{order},"<"&s)')  # fmt: skip
     fx = (f'(COUNTIFS({kind},"{k(Kind.FX_BUY)}",{cur},q,{on_day(order)})>0)*'
           f"(COUNTIFS({cur},q,{numbered(order)})=0)*(({held})>{DUST})")  # fmt: skip
     body = (f'MAP({kind},{code},{cur},{day},LAMBDA(t,a,q,d,IF(t="",0,LET(s,INT(d)*1000000000,'
             f'IF(t="{k(Kind.SELL)}",IF({stock}>0,1,0),'
-            f'IF(t="{k(Kind.FX_SELL)}",IF({fx}>0,1,0),0))))))')  # fmt: skip
+            f'IF((t="{k(Kind.FX_SELL)}")+(t="{BETWEEN}")>0,IF({fx}>0,1,0),0))))))')  # fmt: skip
     return Tx.SAME_DAY, body, "0"
 
 

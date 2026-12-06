@@ -171,8 +171,13 @@ def test_the_same_day_note_reads_the_day_and_its_numbers_from_the_order_keys() -
         assert f'{key},">="&s,{key},"<"&s+100000000)=0' in note, key  # none numbered
         assert held in note, key
     assert f'IF(t="{trades.k(Kind.SELL)}",' in note
-    assert f'IF(t="{trades.k(Kind.FX_SELL)}",' in note
-    assert note.count("IF(t=") == 3  # left-out rows, a sale and a Sell currency only
+    # #49 (owner, 2026-12-06): the currency given by an exchange between two foreign
+    # currencies, by the same rule as a Sell currency; and money received that way before
+    # the day is held too.
+    assert f'IF((t="{trades.k(Kind.FX_SELL)}")+(t="{trades.BETWEEN}")>0,' in note
+    cash2, cur2 = (down(x, trades.FIRST) for x in (Tx.CASH2, Tx.CUR2))
+    assert f'+SUMIFS({cash2},{cur2},q,{ORDER},"<"&s)' in note
+    assert note.count("IF(t=") == 2  # left-out rows and a sale; the currency rows above
 
 
 def test_a_buys_shortfall_is_read_without_the_balance_reading_itself() -> None:

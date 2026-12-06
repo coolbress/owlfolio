@@ -407,3 +407,12 @@ its pull request.
   BO to its cash and BT to its cost; `검증` adds BT to each pool's cost. Only
   `거래 계산`, `통화 계산` and `검증` change; the check column still marks such a
   row until the next piece.
+- #49, the check column and the guide: `입력`'s check column drops
+  `외화끼리 환전: 아직 안 됨` and marks a code that is its currency
+  `종목과 통화가 같음: 하나 고치기`, money that is no currency `통화 모름`, a Sell
+  currency between two foreign currencies receiving nothing `금액 필요`, and
+  giving more than held `보유보다 … 더 바꿈`. `거래 계산`'s same-day note (BM)
+  covers the currency given. `사용법` gains an example row per base and a line
+  under the examples; the stuck row `확인: 외화끼리 환전` is
+  `확인: 종목과 통화가 같음`, and the overdraw row names 바꿈. The guide ends at 81
+  and its cut is at 82. `입력`, `사용법` and `거래 계산` change.

@@ -339,7 +339,7 @@ INPUT = Words("INPUT", {
     "need_currency": "통화 모름: 통화 칸에 적기",
     "fx_currency": "외화 코드: 종목 칸에 적기",
     "fx_base": "는 외화 아님: 산·판 외화 적기",  # after the base's code
-    "fx_between": "외화끼리 환전: 아직 안 됨",
+    "same_code": "종목과 통화가 같음: 하나 고치기",
     "guessed": "통화 추정: ",
     "need_qty": "수량 필요",
     # A value in a cell the row's type does not use (#47), one per column.
@@ -361,6 +361,7 @@ INPUT = Words("INPUT", {
     "over_start": "보유보다 ",
     "over_withdrawn": " 더 뺌",
     "over_sold": " 더 팖",
+    "over_changed": " 더 바꿈",  # given by an exchange between two foreign currencies (#49)
     # "850 USD 오늘 환율로 환전": a buy's shortfall, after its amount and currency (#47).
     "converted_end": " 오늘 환율로 환전",
     "retry": "다시 적어 주세요",

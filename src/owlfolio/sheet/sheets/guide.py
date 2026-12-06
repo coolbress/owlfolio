@@ -151,6 +151,7 @@ def build(ctx: Build) -> None:
     page.title(GUIDE["example"])
     page.table(GUIDE_EXAMPLE_HEADS, guide_examples(), first_bold=False)
     page.line("", guide_example_note(), muted=True)
+    page.line("", GUIDE["between_note"], muted=True)  # #49
     page.title(GUIDE["fields"])
     fields = [(", ".join(kind_name(k) for k in kinds), *cells) for kinds, cells in GUIDE_FIELD_ROWS]
     page.table(GUIDE_FIELD_HEADS, fields)

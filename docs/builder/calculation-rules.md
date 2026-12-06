@@ -40,8 +40,13 @@ from its exchange whatever the base (below).
   Sell currency receives the amount less the fee. A row whose code is its
   currency is no exchange and is left out, as is a Sell currency whose amount
   less its fee is not above zero (it would receive nothing). The sheet and the
-  reference model both follow this; the input sheet's check column still marks
-  such a row `외화끼리 환전: 아직 안 됨` until #49's check-column piece.
+  reference model both follow this. The input sheet's check column marks the
+  rows left out (#49, owner 2026-12-06): a code that is its currency
+  `종목과 통화가 같음: 하나 고치기` / `Code = Currency: fix one`, money that is
+  no currency `통화 모름: 통화 칸에 적기`, a Sell currency receiving nothing
+  `금액 필요`; and giving more than is held `보유보다 80 USD 더 바꿈` /
+  `Over held by 80 USD`, as #47's overdraw does. The grey same-day note
+  covers the currency given by the same rule as a Sell currency.
 - Trades may be written in any order. Every running value (quantity held,
   moving-average cost, foreign cash and its won cost, the "sold out" epochs)
   is calculated in date order. A trade added at the bottom with an earlier
