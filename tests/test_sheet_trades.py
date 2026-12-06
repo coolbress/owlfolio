@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from old_build import KINDS, built_digest, stored_digest
-from owlfolio.reference import CASH_ORDER, DUST, HOLDINGS_ORDER
+from owlfolio.reference import DUST
 from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet, sheet_name
@@ -17,6 +17,10 @@ from owlfolio.sheet.refs import down
 from owlfolio.sheet.sheets import currencies, inputs, trades
 from owlfolio.trades import Kind
 from shared_builds import Builds
+
+#: The two orders as far as the sheet calculates them (#75), the reference's orders less
+#: the types the sheet does not offer yet.
+CASH_ORDER, HOLDINGS_ORDER = trades.SHEET_CASH_ORDER, trades.SHEET_HOLDINGS_ORDER
 
 
 @pytest.mark.parametrize("kind", KINDS)

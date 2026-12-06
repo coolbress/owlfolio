@@ -13,7 +13,7 @@ from enum import StrEnum
 
 
 class Kind(StrEnum):
-    """The nine transaction types, in the order the input sheet lists them."""
+    """Every transaction type the calculation knows. The input sheet lists `SHEET_KINDS`."""
 
     DEPOSIT = "deposit"
     WITHDRAWAL = "withdrawal"
@@ -24,7 +24,18 @@ class Kind(StrEnum):
     FX_BUY = "fx_buy"  # the base to a foreign currency
     FX_SELL = "fx_sell"  # a foreign currency back to the base
     SPLIT = "split"
+    FEE = "fee"  # money out that counts as a cost (#75)
+    TRANSFER = "transfer"  # money or shares from Account to To account (#75)
+    RETURN_OF_CAPITAL = "return_of_capital"  # money in that lowers the code's cost (#75)
 
+
+#: The types the workbook offers and its formulas calculate, in the order the input sheet
+#: lists them. A type joins it when its formulas do (#75), so a person is never offered
+#: one the sheet cannot calculate yet.
+SHEET_KINDS: tuple[Kind, ...] = (
+    Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST,
+    Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT,
+)  # fmt: skip
 
 FX_KINDS = frozenset({Kind.FX_BUY, Kind.FX_SELL})
 
@@ -39,7 +50,7 @@ class Trade:
     bought or sold in `code`, the money's currency in `currency` (the base, or blank
     for it), the foreign amount in `quantity` and the money paid or received in
     `amount`. No row holds a rate (#47): a foreign row's base value comes from the
-    currency held. `to_account` is where a transfer goes, read by nothing until #75.
+    currency held. `to_account` is where a transfer goes (#75).
     `order` is the hidden Order column (B): a number puts the row before the other rows
     of its day, by that number (#47 piece 11a, #72). `id` is the hidden ID column (D, #70): `t`
     and 8 upper-case Crockford base32 characters, written by the app and read by no calculation.

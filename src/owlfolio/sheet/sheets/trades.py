@@ -16,13 +16,17 @@ calculation-rules.md says the same in full.
 from __future__ import annotations
 
 from ...reference import CASH_ORDER, DUST, HOLDINGS_ORDER
-from ...trades import Kind
+from ...trades import SHEET_KINDS, Kind
 from .. import layout
 from ..context import Build
 from ..labels import TRADES_CALC, TRADES_CALC_HEADS, Sheet
 from ..layout import Cur, Hold, In, Tx
 from ..refs import any_of, down, normal_code, run, run_in
 from ..style import F_FX, F_KRW, F_LOCAL, heads, paint, put_arr, title
+
+#: The two orders as far as the sheet calculates them (#75: a type joins when its formulas do).
+SHEET_CASH_ORDER = tuple(x for x in CASH_ORDER if x in SHEET_KINDS)
+SHEET_HOLDINGS_ORDER = tuple(x for x in HOLDINGS_ORDER if x in SHEET_KINDS)
 
 FIRST = layout.TRADE_FIRST_ROW
 Column = tuple[str, str, str | None]
@@ -131,8 +135,8 @@ def _pulled() -> list[Column]:
         (col, f"IF({active},{value},)", "yyyy-mm-dd" if col == Tx.DAY else None)
         for col, value in pulls
     ]
-    return [*out, (Tx.ORDER, order_key(CASH_ORDER), "0"),
-            (Tx.HOLD_ORDER, order_key(HOLDINGS_ORDER), "0")]  # fmt: skip
+    return [*out, (Tx.ORDER, order_key(SHEET_CASH_ORDER), "0"),
+            (Tx.HOLD_ORDER, order_key(SHEET_HOLDINGS_ORDER), "0")]  # fmt: skip
 
 
 def order_key(ranks: tuple[Kind, ...]) -> str:
@@ -152,7 +156,7 @@ def order_key(ranks: tuple[Kind, ...]) -> str:
     day = c(Tx.DAY)
     number = "IFERROR(IF(ISNUMBER(b),IF((b>=1)*(b<=99)*(b=INT(b))>0,b,100),100),100)"
     rest = f"{len(ranks)}*(1-{any_of('kc', *(k(x) for x in ranks))})"
-    if ranks != CASH_ORDER:
+    if ranks != SHEET_CASH_ORDER:
         place = "+".join(f'{i}*(kc="{k(x)}")' for i, x in enumerate(ranks) if i)
         return (f'IF({day}="",,LET(kc,{layout.kind_code(src(In.KIND))},b,{src(In.ORDER)},'
                 f"INT({day})*1000000000+({number}*10+{place}+{rest})*100000"

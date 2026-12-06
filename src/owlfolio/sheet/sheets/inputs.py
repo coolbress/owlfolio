@@ -19,7 +19,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 
 from ... import sample
-from ...trades import Kind
+from ...trades import SHEET_KINDS, Kind
 from .. import layout, style
 from ..context import Build
 from ..labels import (
@@ -73,7 +73,7 @@ TRADE_INPUTS = (In.DAY, In.ACCOUNT, In.KIND, In.CODE, In.CUR, In.QTY, In.AMOUNT,
 #: Coloured before a type is chosen; the other trade cells take a colour from the type.
 ALWAYS = (In.DAY, In.ACCOUNT, In.KIND)
 _STOCK, _FX = (Kind.BUY, Kind.SELL), (Kind.FX_BUY, Kind.FX_SELL)
-_NOT_SPLIT = tuple(x for x in Kind if x != Kind.SPLIT)
+_NOT_SPLIT = tuple(x for x in SHEET_KINDS if x != Kind.SPLIT)
 #: What each type does with each trade cell after the type (#47, owner 2026-12-05), as the
 #: calculation reads them: the types that need it, then those that may take it; every
 #: other type leaves it unused. The colours and the check's "leave it empty" read it.
@@ -84,7 +84,7 @@ ROLES: dict[str, tuple[tuple[Kind, ...], tuple[Kind, ...]]] = {
     In.AMOUNT: (_NOT_SPLIT, ()),
     In.FEE: ((), (*_STOCK, Kind.DIVIDEND, Kind.INTEREST, *_FX)),
     In.TO_ACCOUNT: ((), ()),  # until #75's Transfer
-    In.MEMO: ((), tuple(Kind)),
+    In.MEMO: ((), SHEET_KINDS),
 }
 #: The check's words for a value typed in a cell its row's type does not use.
 NOT_HERE = {In.CODE: "no_code", In.CUR: "no_cur", In.QTY: "no_qty", In.AMOUNT: "no_amount",
@@ -94,7 +94,7 @@ NOT_HERE = {In.CODE: "no_code", In.CUR: "no_cur", In.QTY: "no_qty", In.AMOUNT: "
 def unused(col: str) -> tuple[Kind, ...]:
     """The types that leave `col` unused."""
     needed, optional = ROLES[col]
-    return tuple(x for x in Kind if x not in needed and x not in optional)
+    return tuple(x for x in SHEET_KINDS if x not in needed and x not in optional)
 
 
 def rows(col: str, last_col: str | None = None) -> str:
@@ -249,8 +249,9 @@ def _guide_line() -> str:
     """What the row's type takes in each coloured cell, one line from the word table
     (`labels.guide_line`, #47); empty until a type is chosen or for a word not on the list."""
     kind = box(In.KIND)
-    lines = "".join(f'IF(kc="{k(x)}","{text(guide_line(x))}",' for x in Kind)
-    return arr(f'LET(kc,{layout.kind_code(kind)},IF({kind}="",,{lines}""{")" * len(Kind)}))')
+    lines = "".join(f'IF(kc="{k(x)}","{text(guide_line(x))}",' for x in SHEET_KINDS)
+    close = ")" * len(SHEET_KINDS)
+    return arr(f'LET(kc,{layout.kind_code(kind)},IF({kind}="",,{lines}""{close}))')
 
 
 def _trades(ws: Worksheet, ctx: Build) -> None:
@@ -275,7 +276,7 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     ws.add_data_validation(order)
     # A word not on the list is kept with a warning, as a pasted or API-written value
     # would be anyway; the check column names a word this language does not have.
-    dropdown(ws, rows(In.KIND), written(map(kind_name, Kind)), warn=INPUT["kind_warning"])
+    dropdown(ws, rows(In.KIND), written(map(kind_name, SHEET_KINDS)), warn=INPUT["kind_warning"])
     dropdown(ws, rows(In.CUR), written(currencies(ctx.base)), warn=INPUT["currency_warning"])
     if ctx.sample:
         _sample_trades(ws, ctx)
