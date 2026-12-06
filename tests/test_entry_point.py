@@ -17,16 +17,17 @@ intended, copy the new lines into `tests/entry_point.expected`.
 
 from __future__ import annotations
 
+import contextlib
 import difflib
 import json
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pytest
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 
 from owlfolio import sample
 from owlfolio.__main__ import main
@@ -85,11 +86,26 @@ def steady(record: dict[str, Any]) -> str:
     return json.dumps({k: v for k, v in record.items() if k not in VARYING}, ensure_ascii=False)
 
 
+@contextlib.contextmanager
+def opened(path: Path) -> Iterator[Workbook]:
+    """A file the command wrote, read-only: a sheet is parsed only when looked at.
+
+    These tests ask for sheet names and a few cells, and a full read of every sheet
+    costs seconds under coverage (#98). Styles, widths and validations are not there.
+    """
+    wb = load_workbook(path, read_only=True)
+    try:
+        yield wb
+    finally:
+        wb.close()
+
+
 def test_build_writes_the_blank_template(run_once: Callable[..., Any]) -> None:
     done, out = run_once()
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     assert done.stdout == f"{out}\n"
-    titles = load_workbook(out).sheetnames
+    with opened(out) as wb:
+        titles = wb.sheetnames
     assert len(titles) == 14
     assert "검증" not in titles
 
@@ -100,15 +116,18 @@ def test_build_with_sample_ends_the_visible_sheets_with_the_check_sheet(
     """What should happen: with --sample, the last sheet is the check sheet."""
     done, out = run_once("--sample")
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
-    wb = load_workbook(out)
-    visible = [ws.title for ws in wb.worksheets if ws.sheet_state == "visible"]
-    assert visible[-1] == "검증"
-    assert wb["입력"][f"{In.KIND}5"].value == "입금"  # the first example trade
+    with opened(out) as wb:
+        visible = [ws.title for ws in wb.worksheets if ws.sheet_state == "visible"]
+        assert visible[-1] == "검증"
+        assert wb["입력"][f"{In.KIND}5"].value == "입금"  # the first example trade
 
 
 def _days(path: Path) -> list[object]:
-    ws = load_workbook(path)["입력"]
-    return [ws[f"A{r}"].value for r in range(5, 5 + len(sample.TRADES))]
+    with opened(path) as wb:
+        rows = wb["입력"].iter_rows(
+            min_row=5, max_row=4 + len(sample.TRADES), max_col=1, values_only=True
+        )
+        return [day for (day,) in rows]
 
 
 def test_build_with_shuffle_writes_the_sample_trades_in_another_order(
@@ -126,7 +145,8 @@ def test_build_with_shuffle_writes_the_sample_trades_in_another_order(
     assert _days(first) != _days(written)
     assert sorted(_days(first)) == sorted(_days(written))  # type: ignore[type-var]
     assert _days(again) == _days(first)
-    assert "검증" in load_workbook(first).sheetnames
+    with opened(first) as wb:
+        assert "검증" in wb.sheetnames
 
 
 def test_shuffle_without_sample_is_refused(
@@ -154,12 +174,13 @@ def test_build_with_edge_sample_writes_the_second_sample_and_its_check_sheet(
     assert [(r["message"], r["sample"], r["sheets"]) for r in records(done)] == [
         ("built", True, 15)
     ]
-    wb = load_workbook(out)
-    assert wb["입력"][f"{In.CODE}10"].value == "005930"
-    assert "모두 일치 (31개)" in str(wb["검증"]["A2"].value)
+    with opened(out) as wb:
+        assert wb["입력"][f"{In.CODE}10"].value == "005930"
+        assert "모두 일치 (31개)" in str(wb["검증"]["A2"].value)
     # The same in this process, so coverage sees `__main__`'s lines.
     main([*KO, "--out", str(tmp_path / "again.xlsx"), "--edge-sample"])
-    assert load_workbook(tmp_path / "again.xlsx")["입력"][f"{In.CODE}10"].value == "005930"
+    with opened(tmp_path / "again.xlsx") as wb:
+        assert wb["입력"][f"{In.CODE}10"].value == "005930"
 
 
 @pytest.mark.parametrize(
@@ -202,7 +223,8 @@ def test_main_in_process_builds_and_reports_a_path_it_cannot_write(
     out = tmp_path / "sample.xlsx"
     main([*KO, "--out", str(out), "--sample"])
     assert capsys.readouterr().out == f"{out}\n"
-    assert len(load_workbook(out).sheetnames) == 15
+    with opened(out) as wb:
+        assert len(wb.sheetnames) == 15
     with pytest.raises(SystemExit) as stopped:
         main([*KO, "--out", str(tmp_path / "missing" / "x.xlsx")])
     assert stopped.value.code == 1
@@ -242,6 +264,7 @@ def test_rebuilding_over_an_existing_file_replaces_it_whole(tmp_path: Path) -> N
     out.write_text("an older file")
     done = run(*KO, "--out", str(out))
     assert done.returncode == 0, done.stderr
+    # Read in full, the one test here that does: every sheet of the file parses.
     assert len(load_workbook(out).sheetnames) == 14
     assert [p.name for p in tmp_path.iterdir()] == ["template.xlsx"]  # no temporary file left
 
@@ -311,9 +334,9 @@ def test_build_with_sample_in_dollars_writes_the_dollar_example(tmp_path: Path) 
     done = run("build", "--lang", "ko", "--base", "USD", "--out", str(out), "--sample")
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     assert [(r["base"], r["sample"]) for r in records(done)] == [("USD", True)]
-    wb = load_workbook(out)
-    assert wb["입력"][f"{In.CODE}7"].value == "KRW"  # the won bought with dollars
-    assert "모두 일치 (20개)" in str(wb["검증"]["A2"].value)
+    with opened(out) as wb:
+        assert wb["입력"][f"{In.CODE}7"].value == "KRW"  # the won bought with dollars
+        assert "모두 일치 (20개)" in str(wb["검증"]["A2"].value)
 
 
 def test_build_in_english_in_dollars_names_the_sheets_and_the_base(tmp_path: Path) -> None:
@@ -321,9 +344,9 @@ def test_build_in_english_in_dollars_names_the_sheets_and_the_base(tmp_path: Pat
     done = run("build", "--lang", "en", "--base", "USD", "--out", str(out))
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     assert [(r["lang"], r["base"]) for r in records(done)] == [("en", "USD")]
-    wb = load_workbook(out)
-    assert wb.sheetnames[:2] == ["Dashboard", "Input"]
-    assert wb["App contract"]["C2"].value == "USD"
+    with opened(out) as wb:
+        assert wb.sheetnames[:2] == ["Dashboard", "Input"]
+        assert wb["App contract"]["C2"].value == "USD"
 
 
 def test_a_wrong_option_exits_2_with_the_usage_on_stderr() -> None:
