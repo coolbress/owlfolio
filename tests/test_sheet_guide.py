@@ -16,8 +16,9 @@ sheet's line, and when #47 fitted the guide to a narrow window and added four
 lines, which moved the cut down by four, and when #47 added two stuck rows
 for the shortened exchange messages, which moved it down by two, and when
 #132 and #136 reworded the time-zone lines and the row on a price of 0, and
-when #146 named the FX result 환차손익 (docs/builder/port.md lists such
-changes).
+when #146 named the FX result 환차손익, and when #49 added an example row and
+a line under the examples, which moved the cut down by two (docs/builder/port.md
+lists such changes).
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from old_build import KINDS
-from owlfolio.money import BASES
+from owlfolio.money import BASES, base_currency
 from owlfolio.sheet import labels, layout, style
 from owlfolio.sheet.digest import digest
 from owlfolio.sheet.labels import Sheet
@@ -311,7 +312,7 @@ def test_the_won_builds_examples_are_the_won_and_the_dollar(lang: str, builds: B
         first = rows[labels.GUIDE_EXAMPLE_HEADS[0]] + 1
     # Date, then code, currency, quantity, amount and fees and tax (account and type aside).
     cells = [[ws.cell(r, c).value or "" for c in (3, 6, 7, 8, 9, 10)]
-             for r in range(first, first + 6)]  # fmt: skip
+             for r in range(first, first + 7)]  # fmt: skip
     assert cells == [
         ["2026-01-05", "", "", "", "10,000,000", ""],
         ["2026-01-06", "KRX:005930", "", "10", "710,000", "150"],
@@ -319,16 +320,43 @@ def test_the_won_builds_examples_are_the_won_and_the_dollar(lang: str, builds: B
         ["2026-01-08", "AAPL", "", "3", "685.5", "0.1"],
         ["2026-04-15", "AAPL", "", "", "0.78", "0.12"],
         ["2026-05-20", "KRX:005930", "", "5", "400,000", "920"],
+        ["2026-06-10", "EUR", "USD", "261", "300", ""],  # #49: dollars into euros, one row
     ]
     deposit = "계좌에 1,000만 원 입금" if lang == "ko" else "Put 10,000,000 KRW in"
     assert ws[f"B{first}"].value == deposit
+
+
+@pytest.mark.parametrize("base", BASES)
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_each_base_shows_an_exchange_between_two_foreign_currencies_and_says_how_it_counts(
+    lang: str, base: str, builds: Builds
+) -> None:
+    """#49 (owner, 2026-12-06): one example row per base changes one foreign currency into
+    another, the currency received in Code and the one given in Currency; one sentence under
+    the examples says so, and that the FX gain or loss comes when the money returns to the
+    base (환차손익, as the Korean template says since #146)."""
+    with labels.language(lang), base_currency(base):
+        rows = labels.guide_examples()
+    name = base if lang == "en" else labels.BASE_NAMES[base]
+    between = [r for r in rows if r[3] in ("외화 사기", "Buy currency") and r[5] != base]
+    assert len(between) == 1
+    code, money = between[0][4], between[0][5]
+    assert base not in (code, money)
+    assert code != money
+    ws = guide_of(lang, base, builds)
+    texts = [str(c.value) for row in ws.iter_rows(min_col=2, max_col=3) for c in row if c.value]
+    sentence = [t for t in texts if ("외화끼리" if lang == "ko" else "two foreign") in t]
+    assert len(sentence) == 1
+    assert ("환차손익" if lang == "ko" else "FX gain") in sentence[0]
+    assert name in sentence[0]
+    assert "¤" not in sentence[0]
 
 
 #: The room a check-column message has: column Q's width less a cell's padding.
 CHECK_ROOM = 36 * WIDTH_PX - PAD_PX
 #: The check column's fixed messages; the ones that follow what was typed are below.
 MESSAGES = ("unknown_kind", "need_date", "bad_order", "need_code", "need_currency",
-            "fx_currency", "fx_between", "need_qty", "need_amount", "short", "same_day",
+            "fx_currency", "same_code", "need_qty", "need_amount", "short", "same_day",
             "at_today", "no_code", "no_cur", "no_qty", "no_amount", "no_fee", "no_to")  # fmt: skip
 
 
@@ -348,14 +376,18 @@ def test_every_check_message_fits_the_check_column_in_pixels(lang: str) -> None:
 @pytest.mark.parametrize("lang", labels.LANGS)
 def test_what_a_shortened_exchange_message_left_out_is_in_the_stuck_table(lang: str) -> None:
     """#110 (owner, 2026-12-05): the exchange messages were shortened; a row of the stuck
-    table, named by each, says what to type and that the row is left out of the totals,
-    and the one between two foreign currencies names #49."""
+    table, named by each, says what to type and that the row is left out of the totals.
+    #49 (owner, 2026-12-06): `확인: 외화끼리 환전` became `확인: 종목과 통화가 같음`."""
     with labels.language(lang):
         t, rows = labels.INPUT, list(labels.GUIDE_STUCK_ROWS)
-        topics = [t["fx_currency"].split(":")[0], t["fx_between"].split(":")[0]]
-    fixes = [[fix for title, fix in rows if topic in title] for topic in topics]
+        topics = [t["fx_currency"].split(":")[0], t["same_code"].split(":")[0]]
+        left_out = "합계에서 뺍니다" if lang == "ko" else "left out of totals"
+    # A title names its topic then a comma or nothing (`Code` is in two English titles).
+    fixes = [[fix for title, fix in rows if f"{topic}," in title or title.endswith(topic)]
+             for topic in topics]  # fmt: skip
     assert [len(f) for f in fixes] == [1, 1]
-    assert "#49" in fixes[1][0]
+    assert all(left_out in f[0] for f in fixes)
+    assert not [title for title, _ in rows if "외화끼리" in title or "Foreign to" in title]
 
 
 @pytest.mark.parametrize("kind", KINDS)

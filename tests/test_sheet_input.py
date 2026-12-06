@@ -83,15 +83,50 @@ def test_the_price_per_unit_is_a_buys_or_sales_gross_over_its_quantity() -> None
     assert f'IF((({kind}="buy")+({kind}="sell"))>0,IFERROR({gross}/{qty},""),"")' in formula
 
 
-def test_an_exchange_row_says_what_its_code_and_currency_must_be() -> None:
-    """#47: an exchange's code is the currency bought or sold, never the base, and its
-    money is the base; one between two foreign currencies has its own message, and the
-    guide's row for it names #49 (#110: the message is short for the column)."""
+def _message() -> str:
     ctx = new_build()
     inputs.build(ctx)
-    formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
-    for key in ("fx_currency", "fx_base", "fx_between"):
+    return str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
+
+
+def test_an_exchange_row_says_what_its_code_and_currency_must_be() -> None:
+    """#47: an exchange's code is the currency bought or sold, never the base (#110: the
+    message is short for the column). #49 (owner, 2026-12-06): one between two foreign
+    currencies is counted, so `외화끼리 환전: 아직 안 됨` is gone; one whose code is its
+    currency is red, `종목과 통화가 같음: 하나 고치기`, and left out."""
+    formula = _message()
+    for key in ("fx_currency", "fx_base", "same_code"):
         assert INPUT[key] in formula
+    assert "fx_between" not in INPUT
+    money = f"UPPER(TRIM({inputs.box(In.CUR)}))"
+    assert f'*(UPPER(TRIM({inputs.box(In.CODE)}))={money})>0,"{INPUT["same_code"]}",' in formula
+
+
+def test_an_exchange_whose_money_is_not_a_currency_asks_for_one() -> None:
+    """#49: the sheet leaves out an exchange whose money is neither blank, the base nor three
+    letters; the check column says so with the message a row of unknown currency has."""
+    formula = _message()
+    money = f"UPPER(TRIM({inputs.box(In.CUR)}))"
+    assert f'*(1-REGEXMATCH({money},"^[A-Z]{{3}}$"))>0,"{INPUT["need_currency"]}",' in formula
+
+
+def test_a_sell_currency_between_foreign_currencies_receiving_nothing_asks_its_amount() -> None:
+    """#49 (`reference.between`): a Sell currency between two foreign currencies whose amount
+    less its fee is not above zero receives nothing and is left out: `금액 필요`."""
+    formula = _message()
+    amount, fee = inputs.box(In.AMOUNT), inputs.box(In.FEE)
+    assert f'(kc="fx_sell")*IFERROR(({amount}-{fee}<=0)*1,0)>0,"{INPUT["need_amount"]}",' in formula
+
+
+def test_giving_more_than_held_between_foreign_currencies_says_how_much_more() -> None:
+    """#49 (owner, 2026-12-06) follows #47's overdraw: `보유보다 80 USD 더 바꿈` /
+    `Over held by 80 USD`, on either word."""
+    formula = _message()
+    assert f'"{INPUT["over_changed"]}","{INPUT["over_sold"]}")' in formula
+    with labels.language("ko"):
+        assert labels.INPUT["over_changed"] == " 더 바꿈"
+    with labels.language("en"):
+        assert labels.INPUT["over_changed"] == ""
 
 
 def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -> None:
@@ -172,7 +207,9 @@ def test_a_withdrawal_or_a_sale_beyond_what_is_held_names_the_excess() -> None:
     formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
     over = layout.column(Sheet.TRADES, Tx.FX_EXCESS, inputs.FIRST)
     # Rounded to cents first: a remainder of 1e-8 showed 700,000.00 KRW (#109).
-    assert 'IF(((kc="withdrawal")+(kc="fx_sell")>0)*(ROUND(IFERROR(XLOOKUP(ROW(' in formula
+    # #49: and the currency given by an exchange between two foreign currencies.
+    assert 'IF((((kc="withdrawal")+(kc="fx_sell")>0)+((kc="fx_buy")+(kc="fx_sell")>0)*(' in formula
+    assert ")*(ROUND(IFERROR(XLOOKUP(ROW(" in formula
     assert f"{over},0),0),2)>0)>0," in formula
     assert f'{over},0),0),2)),"#,###","#,##0.00"))' in formula
     for key in ("over_withdrawn", "over_sold"):
