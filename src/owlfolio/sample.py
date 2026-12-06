@@ -78,10 +78,21 @@ EDGE_TRADES: tuple[Trade, ...] = (
           "통화를 안 적은 줄"),
     Trade(date(2026, 5, 4), GENERAL, Kind.BUY, "OWL:EUROFUND", "EUR", 2, 220, None, None,
           "아래 줄에만 적은 통화: 위 줄도 EUR"),
+    # #49 (owner, 2026-12-06): euros into yen and half back, each row carrying its cost
+    # (200 of 380 euros at 1,600: 320,000; half of it comes back into the euros); then
+    # the rest of the yen to won, which books the FX gain or loss once: 140,000 - 160,000.
+    Trade(date(2026, 5, 11), GENERAL, Kind.FX_BUY, "JPY", "EUR", 30000, 200, None, None,
+          "외화끼리 환전: 유로로 엔 사기"),
     Trade(date(2026, 6, 1), GENERAL, Kind.SELL, "KRX:035720", None, 3, 150000, 100, None,
           "산 적 없는 종목 매도"),
+    Trade(date(2026, 6, 8), GENERAL, Kind.FX_SELL, "JPY", "EUR", 15000, 90, None, None,
+          "외화끼리 환전 (반대 방향): 원가가 유로로 돌아옴"),
     Trade(date(2026, 6, 15), GENERAL, Kind.BUY, "NASDAQ:NVDA", None, 4, 480, None, None,
           "확인용 예시"),
+    Trade(date(2026, 7, 6), GENERAL, Kind.FX_SELL, "JPY", "KRW", 15000, 140000, None, None,
+          "엔을 원화로: 환차손익 -20,000"),
+    Trade(date(2026, 7, 13), GENERAL, Kind.FX_BUY, "EUR", "EUR", 100, 100, None, None,
+          "종목과 통화가 같음: 빨간 확인, 합계에서 빠짐"),
     Trade(date(2026, 8, 3), GENERAL, Kind.WITHDRAWAL, None, "KRW", None, 2000000, None, None,
           "출금"),
     # 2,520 dollars are held. No later row moves dollars, so none starts from the
@@ -241,6 +252,10 @@ ENGLISH: dict[str, str] = {
     "통화를 안 적은 줄": "No currency typed",
     "아래 줄에만 적은 통화: 위 줄도 EUR": "Currency on the row below: EUR",
     "산 적 없는 종목 매도": "Sold, never bought",
+    "외화끼리 환전: 유로로 엔 사기": "EUR into JPY, one row",
+    "외화끼리 환전 (반대 방향): 원가가 유로로 돌아옴": "Other side: cost back into EUR",
+    "엔을 원화로: 환차손익 -20,000": "JPY to KRW: FX gain -20,000",
+    "종목과 통화가 같음: 빨간 확인, 합계에서 빠짐": "Code = Currency: red, left out",
     "출금": "Withdrawal",
     "가진 달러(2,520)보다 큰 환전": "More than the 2,520 USD held",
     "환율 없는 외화 분할 (가진 달러 없음)": "Foreign split, no rate (no USD held)",

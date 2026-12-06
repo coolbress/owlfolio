@@ -33,8 +33,9 @@ RESULT = calculate(sample.EDGE_TRADES)
         ("tax", 0),
         # None on the NVDA buy, whose dollars carry their cost (#47); then 3,000 dollars
         # sold at 1,450 with 2,520 held at 1,400: the 2,520 book 2,520 x (1,450 - 1,400),
-        # and the 480 beyond the pool leave at their value, so they book none (#47).
-        ("fx_gain", 126000),
+        # and the 480 beyond the pool leave at their value, so they book none (#47). #49:
+        # the yen back to won, 140,000 for a cost of 160,000 carried from the euros, -20,000.
+        ("fx_gain", 106000),
     ],
 )
 def test_totals(name: str, expected: float) -> None:
@@ -45,10 +46,11 @@ def test_cash() -> None:
     assert RESULT.cash == pytest.approx(
         {
             # less two buys of 1,000,000, and twice a day sold for 1,500,000 and bought
-            # back for 1,400,000
-            "KRW": 23639900,
+            # back for 1,400,000; and 140,000 for the yen (#49)
+            "KRW": 23779900,
             "USD": -480,  # 3,000 bought, 480 spent, 3,000 sold
-            "EUR": 380,  # 1,000 bought, 400 and 220 spent
+            "EUR": 270,  # 1,000 bought, 400 and 220 spent, 200 into yen, 90 back (#49)
+            "JPY": 0,  # 30,000 bought with euros, 15,000 back to euros, 15,000 to won
         },
         abs=1e-6,
     )
@@ -56,9 +58,18 @@ def test_cash() -> None:
 
 def test_foreign_pool_won_costs() -> None:
     won_costs = {cur: p.basis_krw for cur, p in RESULT.pools.items() if cur != "KRW"}
-    # EUR: 1,600,000 less 620 spent at 1,600. USD: the 480 sold beyond the pool are owed
-    # at the sale's 1,450 (#47).
-    assert won_costs == pytest.approx({"EUR": 608000, "USD": -480 * 1450}, abs=1e-6)
+    # EUR: 1,600,000 less 620 spent at 1,600 (608,000), less 200 into yen at 1,600
+    # (320,000), plus the half of that cost the 90 back carry (160,000) (#49). JPY: none
+    # left. USD: the 480 sold beyond the pool are owed at the sale's 1,450 (#47).
+    assert won_costs == pytest.approx({"EUR": 448000, "JPY": 0, "USD": -480 * 1450}, abs=1e-6)
+
+
+def test_an_exchange_between_foreign_currencies_carries_its_cost_and_books_no_gain() -> None:
+    """#49: up to the row back to won no FX gain is booked; that row books -20,000."""
+    before = calculate([t for t in sample.EDGE_TRADES if t.day < date(2026, 7, 6)])
+    assert before.totals.fx_gain == 0
+    assert before.pools["JPY"].basis_krw == pytest.approx(160000, abs=1e-6)
+    assert before.pools["EUR"].basis_krw == pytest.approx(448000, abs=1e-6)
 
 
 # (code, quantity, cost in its currency, cost in won)
@@ -103,9 +114,10 @@ def built(builds: Builds) -> Workbook:
 #: The check sheet's rows from row 5: (label, the value it compares the sheet against).
 CHECKED = [
     ("넣은 돈 (원)", 28000000), ("실현손익 합계 (원)", 1049900), ("배당·이자 합계 (원)", 0),
-    ("뗀 세금 합계 (원)", 0), ("실현 환차손익 합계 (원)", 126000),
-    ("현금 EUR", 380), ("현금 KRW", 23639900), ("현금 USD", -480),
-    ("외화 현금 원가 EUR (원)", 608000), ("외화 현금 원가 USD (원)", -696000),
+    ("뗀 세금 합계 (원)", 0), ("실현 환차손익 합계 (원)", 106000),
+    ("현금 EUR", 270), ("현금 JPY", 0), ("현금 KRW", 23779900), ("현금 USD", -480),
+    ("외화 현금 원가 EUR (원)", 448000), ("외화 현금 원가 JPY (원)", 0),
+    ("외화 현금 원가 USD (원)", -696000),
     ("KRX:005930 수량", 15), ("KRX:005930 원가", 1200000), ("KRX:005930 원가 (원)", 1200000),
     ("005930 수량", 2), ("005930 원가", 160000), ("005930 원가 (원)", 160000),
     ("OWL:EUROFUND 수량", 6), ("OWL:EUROFUND 원가", 620), ("OWL:EUROFUND 원가 (원)", 992000),
@@ -124,8 +136,8 @@ def test_the_check_sheet_compares_against_these_values(built: Workbook) -> None:
     written = [ws[f"B{r}"].value for r in range(5, last + 1)]
     assert written == pytest.approx([value for _, value in CHECKED], abs=1e-4)
     assert ws[f"A{last + 1}"].value is None
-    assert ',"모두 일치 (31개)",' in str(ws["A2"].value)
-    assert f'COUNTIF(D5:D{last},"일치")=31' in str(ws["A2"].value)
+    assert ',"모두 일치 (33개)",' in str(ws["A2"].value)
+    assert f'COUNTIF(D5:D{last},"일치")=33' in str(ws["A2"].value)
 
 
 #: The input sheet row of each case: (row, date, type, code, currency, quantity).
@@ -137,19 +149,26 @@ CASE_ROWS = {
     "a bare six-digit code": (10, date(2026, 3, 12), "매수", "005930", "KRW", 2),
     "a currency written on a lower row of the code": (
         13, date(2026, 5, 4), "매수", "OWL:EUROFUND", "EUR", 2),
-    "a sale of a code never bought": (14, date(2026, 6, 1), "매도", "KRX:035720", None, 3),
-    "a withdrawal": (16, date(2026, 8, 3), "출금", None, "KRW", None),
+    # #49: euros into yen, Buy currency with the euros in Currency.
+    "an exchange between two foreign currencies": (
+        14, date(2026, 5, 11), "외화 사기", "JPY", "EUR", 30000),
+    "a sale of a code never bought": (15, date(2026, 6, 1), "매도", "KRX:035720", None, 3),
+    "the same exchange from the other side": (
+        16, date(2026, 6, 8), "외화 팔기", "JPY", "EUR", 15000),
+    "the yen back to won": (18, date(2026, 7, 6), "외화 팔기", "JPY", "KRW", 15000),
+    "a code that is its currency": (19, date(2026, 7, 13), "외화 사기", "EUR", "EUR", 100),
+    "a withdrawal": (20, date(2026, 8, 3), "출금", None, "KRW", None),
     "a conversion larger than the dollars held": (
-        17, date(2026, 9, 1), "외화 팔기", "USD", "KRW", 3000),
-    "a foreign split with no rate": (18, date(2026, 10, 1), "분할", "NASDAQ:NVDA", None, 12),
+        21, date(2026, 9, 1), "외화 팔기", "USD", "KRW", 3000),
+    "a foreign split with no rate": (22, date(2026, 10, 1), "분할", "NASDAQ:NVDA", None, 12),
     "a day sold and bought back, unnumbered: the sale": (
-        21, date(2026, 11, 16), "매도", "KRX:000660", None, 10),
+        25, date(2026, 11, 16), "매도", "KRX:000660", None, 10),
     "a day sold and bought back, unnumbered: the buy": (
-        22, date(2026, 11, 16), "매수", "KRX:000660", None, 10),
+        26, date(2026, 11, 16), "매수", "KRX:000660", None, 10),
     "a day sold and bought back, numbered: the sale": (
-        23, date(2026, 11, 16), "매도", "KRX:035420", None, 10),
+        27, date(2026, 11, 16), "매도", "KRX:035420", None, 10),
     "a day sold and bought back, numbered: the buy": (
-        24, date(2026, 11, 16), "매수", "KRX:035420", None, 10),
+        28, date(2026, 11, 16), "매수", "KRX:035420", None, 10),
 }  # fmt: skip
 
 
@@ -166,14 +185,14 @@ def test_the_rows_around_the_cases_leave_out_what_each_case_needs(built: Workboo
     assert ws[f"{In.CODE}10"].number_format == "@"  # the bare code keeps its zeros
     # The euro code's upper row writes no currency (no row writes a rate, #47).
     assert (ws[f"{In.CODE}12"].value, ws[f"{In.CUR}12"].value) == ("OWL:EUROFUND", None)
-    assert ws["A25"].value is None  # 20 trades, rows 5 to 24
+    assert ws["A29"].value is None  # 24 trades, rows 5 to 28
 
 
 def test_only_the_second_day_sold_and_bought_back_is_numbered(built: Workbook) -> None:
     """#72: once without order numbers (the grey note shows on the sale) and once
     numbered, the sale first (no note; the gain of the sale first)."""
     ws = built["입력"]
-    assert [ws[f"{In.ORDER}{r}"].value for r in range(5, 25)] == [None] * 18 + [1, 2]
+    assert [ws[f"{In.ORDER}{r}"].value for r in range(5, 29)] == [None] * 22 + [1, 2]
 
 
 def test_the_bare_codes_memo_says_it_is_another_holding(built: Workbook) -> None:
