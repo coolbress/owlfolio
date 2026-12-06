@@ -134,7 +134,8 @@ from its exchange whatever the base (below).
   included, is left out of every total, its rows ask for a currency, and the
   dashboard and the holdings view name it. An exchange row is left out the
   same way while its code is not three letters, is the base, is the same as
-  its money, or its quantity is not above zero.
+  its money, or its quantity is not above zero, and while its money is
+  neither blank, the base nor three letters.
 - Target weight, manual price, name and asset class live in the ticker
   settings table, one row per code, and are looked up by code (normalised as
   above), never by row position: reordering or adding trades leaves each
