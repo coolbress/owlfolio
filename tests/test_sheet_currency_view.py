@@ -82,3 +82,22 @@ def test_the_rates_with_both_codes_fit_where_they_are_shown(lang: str) -> None:
                 + said["fx_rate"].format(n=100, a="JPY", b="KRW", avg="9,999.99", now="9,999.99")
                 + "+99.9%" + said["fx_end"])  # fmt: skip
     assert _width(sentence) <= room(board, "DEFGHIJKLMNO"), sentence
+
+
+@pytest.mark.parametrize(("lang", "width"), [("ko", 14), ("en", 12)])
+def test_the_realised_fx_heading_fits_its_column(lang: str, width: float) -> None:
+    """#146: `실현 환차손익` is a syllable longer than `실현 환차익` and was cut in K, 12
+    wide. Each line of the Korean exchanges table's K heading fits the column, a Hangul
+    syllable taken as 13 pixels (`test_language`); English, whose headings
+    `test_every_english_heading_shows_whole` measures, keeps its 12."""
+    from test_language import CHAR_PX, HANGUL_PX, PAD_PX, WIDTH_PX
+
+    with language(lang):
+        ctx = new_build()
+        currency_view.build(ctx)
+        ws = ctx[Sheet.CURRENCY_VIEW]
+    assert ws.column_dimensions["K"].width == width
+    for line in str(ws["K18"].value).split("\n") if lang == "ko" else []:
+        px = sum(HANGUL_PX if unicodedata.east_asian_width(ch) == "W" else CHAR_PX
+                 for ch in line) + PAD_PX  # fmt: skip
+        assert px <= width * WIDTH_PX, line

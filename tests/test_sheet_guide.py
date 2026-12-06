@@ -15,8 +15,9 @@ input sheet by date, which kept the cut, when #47 added the settings
 sheet's line, and when #47 fitted the guide to a narrow window and added four
 lines, which moved the cut down by four, and when #47 added two stuck rows
 for the shortened exchange messages, which moved it down by two, and when
-#132 and #136 reworded the time-zone lines and the row on a price of 0
-(docs/builder/port.md lists such changes).
+#132 and #136 reworded the time-zone lines and the row on a price of 0, and
+when #146 named the FX result 환차손익 (docs/builder/port.md lists such
+changes).
 """
 
 from __future__ import annotations

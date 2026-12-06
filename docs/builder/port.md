@@ -389,6 +389,15 @@ its pull request.
   average price (`보유 계산` G, `보유종목` E) takes the typed price's format,
   which outside the won shows a price below 1 with its digits (#96); in the
   won's builds the format is the same as before, so only those widths change.
+- #146: the Korean template names the FX result 환차손익, not 환차익, as it can
+  be a loss: 실현 환차손익 in the headings of `통화·환전` K, `성과`'s monthly
+  table, `거래 계산` V and `통화 계산` T, the `검증` row `실현 환차손익 합계`,
+  the cards of `대시보드` and `통화·환전`, the exchanges note and `사용법`'s
+  calculation row. `성과`'s card reads `환차손익 (실현 + 현금)`, as
+  `통화·환전`'s does, to fit B. `통화·환전` K is 14 wide in Korean (12 in
+  English), so `실현 환차손익` holds its heading's first line. English builds
+  do not change. `대시보드`, `통화·환전`, `성과`, `사용법`, `거래 계산`,
+  `통화 계산` and `검증` change.
 - #49, the sheet's piece: an exchange between two foreign currencies counts on
   `거래 계산` as `fx_between`, its currency given in L and the one received in
   the new BN (받은 외화), with the amount BO, the received currency's state BP
