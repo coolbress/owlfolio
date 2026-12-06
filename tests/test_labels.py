@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from owlfolio.sheet import labels, labels_en
 from owlfolio.sheet.labels import Sheet
-from owlfolio.trades import Kind
+from owlfolio.trades import SHEET_KINDS
 
 ENGLISH = [name for name in vars(labels_en) if name.isupper()]
 
@@ -12,8 +12,8 @@ ENGLISH = [name for name in vars(labels_en) if name.isupper()]
 def test_every_sheet_and_kind_has_one_distinct_name() -> None:
     assert set(labels.SHEET_NAMES) == set(Sheet)
     assert len(set(labels.SHEET_NAMES.values())) == len(Sheet)
-    assert set(labels.KIND_NAMES) == set(Kind)
-    assert len(set(labels.KIND_NAMES.values())) == len(Kind)
+    assert set(labels.KIND_NAMES) == set(SHEET_KINDS)
+    assert len(set(labels.KIND_NAMES.values())) == len(SHEET_KINDS)
 
 
 def test_sheet_order_is_the_workbook_order() -> None:
@@ -24,7 +24,7 @@ def test_sheet_order_is_the_workbook_order() -> None:
 
 
 def test_kind_order_is_the_drop_down_order() -> None:
-    assert [labels.kind_name(k) for k in Kind] == [
+    assert [labels.kind_name(k) for k in SHEET_KINDS] == [
         "입금", "출금", "매수", "매도", "배당", "이자", "외화 사기", "외화 팔기", "분할",
     ]  # fmt: skip
 

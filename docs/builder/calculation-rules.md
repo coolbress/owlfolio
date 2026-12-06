@@ -158,6 +158,19 @@ from its exchange whatever the base (below).
   before the sale), in the code's currency and in won. The realised gain is
   the sale's won value less the won cost removed.
 - A split adds quantity and leaves the cost unchanged.
+- A fee (#75) takes money out of its currency and counts as a cost, not as money out: net
+  deposits stay, the total gain falls. In a foreign currency it leaves the pool at its
+  average, as a withdrawal does, and books no FX gain.
+- A return of capital (#75) is money in that lowers the code's cost, not income: the cost
+  falls by the amount, in the code's currency and, in proportion, in the base. The part
+  beyond the cost left is a realised gain at its base value. A code not held is all gain.
+- A position is one per code across accounts. An account keeps only its cash by currency
+  and its quantity by code; its cost is that quantity at the code's average cost
+  (owner, 2026-12-07). A transfer (#75) moves cash or quantity between two accounts and
+  changes no total, position or pool; one with no other account moves nothing.
+- In one day, a return of capital counts as money in (after interest), a fee and a
+  transfer as money out (after a withdrawal); in the holdings a return of capital and a
+  share transfer come after the day's buys and before its sales.
 
 ## Exchange rates for foreign trades
 

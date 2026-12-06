@@ -21,7 +21,7 @@ from owlfolio.sheet.context import Build, new_build
 from owlfolio.sheet.labels import INPUT, Sheet, language
 from owlfolio.sheet.layout import Check, Found, In, Set, Tx
 from owlfolio.sheet.sheets import inputs, settings
-from owlfolio.trades import Kind, Trade
+from owlfolio.trades import SHEET_KINDS, Kind, Trade
 from shared_builds import Builds
 from test_language import WORD_MARGIN, latin_fits
 
@@ -378,7 +378,7 @@ def test_the_choices_and_highlights_still_end_at_the_last_styled_row() -> None:
 
 #: What each type does with each cell after the type (#47, owner 2026-12-05): the cells the
 #: calculation reads. Needed, optional; every other type leaves the cell unused.
-ALL = frozenset(Kind)
+ALL = frozenset(SHEET_KINDS)
 NEEDED = {
     In.CODE: {Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT},
     In.CUR: set(),
@@ -403,7 +403,7 @@ NOT_HERE = {In.CODE: "no_code", In.CUR: "no_cur", In.QTY: "no_qty", In.AMOUNT: "
 
 
 def kinds_in(formula: str) -> set[Kind]:
-    return {x for x in Kind if f'"{x.value}"' in formula}
+    return {x for x in SHEET_KINDS if f'"{x.value}"' in formula}
 
 
 @pytest.mark.parametrize("col", list(NEEDED))
@@ -481,7 +481,7 @@ def guide_sheet(lang: str) -> tuple[Worksheet, dict[Kind, str]]:
     with language(lang):
         ctx = new_build()
         inputs.build(ctx)
-        return ctx[Sheet.INPUT], {x: labels.guide_line(x) for x in Kind}
+        return ctx[Sheet.INPUT], {x: labels.guide_line(x) for x in SHEET_KINDS}
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
@@ -495,10 +495,10 @@ def test_every_type_has_a_guide_line_that_fits_its_column(lang: str) -> None:
     if lang == "en":
         assert [x for x, line in lines.items() if not latin_fits(line, width)] == []
     with language(lang):
-        table = {x: labels.field_help(x) for x in Kind}
+        table = {x: labels.field_help(x) for x in SHEET_KINDS}
     assert all(table.values())
     assert all(" · ".join(f"{name}: {words}" for name, words in table[x]) == lines[x]
-               for x in Kind)  # fmt: skip
+               for x in SHEET_KINDS)  # fmt: skip
     assert [x for x, line in lines.items() if shown(line) + WORD_MARGIN > width] == []
 
 
