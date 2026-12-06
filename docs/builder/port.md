@@ -398,3 +398,12 @@ its pull request.
   English), so `실현 환차손익` holds its heading's first line. English builds
   do not change. `대시보드`, `통화·환전`, `성과`, `사용법`, `거래 계산`,
   `통화 계산` and `검증` change.
+- #49, the sheet's piece: an exchange between two foreign currencies counts on
+  `거래 계산` as `fx_between`, its currency given in L and the one received in
+  the new BN (받은 외화), with the amount BO, the received currency's state BP
+  to BR, the given cost from everything else BS, the cost carried BT (solved
+  for every such row at once) and its weight BU; the cash key places it after
+  Buy currency. `통화 계산` lists a currency only received that way and adds
+  BO to its cash and BT to its cost; `검증` adds BT to each pool's cost. Only
+  `거래 계산`, `통화 계산` and `검증` change; the check column still marks such a
+  row until the next piece.

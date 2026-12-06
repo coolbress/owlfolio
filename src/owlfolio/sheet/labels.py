@@ -278,6 +278,10 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "BH": "원가\n(거래 전)", "BI": "원가\n(¤, 거래 전)", "BJ": "원가 변화",
     "BK": "원가 변화\n(¤)", "BL": "외화 원가 변화\n(¤)",
     "BM": "같은 날\n사고팖 안내",
+    # An exchange between two foreign currencies (#49): the currency received.
+    "BN": "받은 외화", "BO": "받은 금액", "BP": "받은 외화\n로그 누적", "BQ": "받은 외화\n회차",
+    "BR": "받은 외화\n부호", "BS": "준 외화 원가\n(받은 것 빼고)", "BT": "넘어간 원가\n(¤)",
+    "BU": "넘어간 원가\n가중",
 })  # fmt: skip
 HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",

@@ -65,7 +65,9 @@ def _items(trades: tuple[Trade, ...], base: str,
         items.append((t["cash"].format(cur=cur), out.cash[cur], per_currency(cur, Cur.CASH)))
     for cur, pool in sorted(out.pools.items()):
         if cur != base:
-            formula = f'=SUMIFS({tc(Tx.FX_COST_CHANGE)},{tc(Tx.CUR)},"{cur}")'
+            # With the cost carried in by exchanges between foreign currencies (#49).
+            formula = (f'=SUMIFS({tc(Tx.FX_COST_CHANGE)},{tc(Tx.CUR)},"{cur}")'
+                       f'+SUMIFS({tc(Tx.FX2_ADD)},{tc(Tx.CUR2)},"{cur}")')  # fmt: skip
             items.append((t["fx_cost"].format(cur=cur), pool.basis_krw, formula))
     for code, position in out.positions.items():
         items += [

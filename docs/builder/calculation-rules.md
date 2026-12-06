@@ -39,8 +39,9 @@ from its exchange whatever the base (below).
   fee is in the row's currency: a Buy currency gives the amount and the fee, a
   Sell currency receives the amount less the fee. A row whose code is its
   currency is no exchange and is left out, as is a Sell currency whose amount
-  less its fee is not above zero (it would receive nothing). The reference model follows this
-  now; the sheet still leaves such a row out, in red, until #49's sheet piece.
+  less its fee is not above zero (it would receive nothing). The sheet and the
+  reference model both follow this; the input sheet's check column still marks
+  such a row `외화끼리 환전: 아직 안 됨` until #49's check-column piece.
 - Trades may be written in any order. Every running value (quantity held,
   moving-average cost, foreign cash and its won cost, the "sold out" epochs)
   is calculated in date order. A trade added at the bottom with an earlier
@@ -58,8 +59,9 @@ from its exchange whatever the base (below).
     comes after Buy currency and before Sell currency, whichever word it is
     written with (owner, 2026-12-06 on #49): money comes into a currency from
     the base first, is converted, and goes back to the base last. Such
-    exchanges go by their row, or their Order number. The reference model
-    follows this now, the sheet from #49's sheet piece;
+    exchanges go by their row, or their Order number. On the sheet the cash
+    key gives them the place after Buy currency and moves every later type
+    one place on (ten places, 0 to 9);
   - holdings (each code's quantity, cost and realised gain): split, buy,
     sell, so that a code bought and sold on one day never goes below zero.
     A buy or a sale is worth in the holdings what the cash order made it.
@@ -132,8 +134,8 @@ from its exchange whatever the base (below).
   included, is left out of every total, its rows ask for a currency, and the
   dashboard and the holdings view name it. An exchange row is left out the
   same way while its code is not three letters, is the base, is the same as
-  its money, or its quantity is not above zero; on the sheet, also while its
-  money is another foreign currency, until #49's sheet piece.
+  its money, or its quantity is not above zero, and while its money is
+  neither blank, the base nor three letters.
 - Target weight, manual price, name and asset class live in the ticker
   settings table, one row per code, and are looked up by code (normalised as
   above), never by row position: reordering or adding trades leaves each
@@ -253,6 +255,20 @@ from its exchange whatever the base (below).
   rounded with ROUND, which in Google Sheets adds 1e-8 to 1,300,000 at eight
   decimals. A row's realised FX gain within the same distance of zero is
   zero too: money spent at its cost left 2.3e-10 (#129's case 4).
+- An exchange between two foreign currencies (#49) is one row with two
+  currencies. Its row's currency is the one given, which leaves as a
+  withdrawal does; the currency received and its amount are columns of their
+  own, added into that currency's running balance and cost. The cost carried
+  is the money given at the average of the currency given, and that average
+  may hold costs carried in by earlier such rows, so read row by row the cost
+  columns would read themselves. Instead every such row's cost is solved at
+  once: the cost columns are first summed from everything but those rows
+  (FX_KNOWN), and the costs carried are x = (I - M)^-1 v, a system as large as
+  the number of such rows, built from them alone by FILTER and solved with
+  MINVERSE and MMULT; then the cost columns add them. With none, there is no
+  matrix, and the received currency's extra running sums are not reached
+  (owner, 2026-12-06). A trial in Google Sheets (2026-12-06) recalculated a
+  sheet of 300 such rows in about 2 seconds and of 1,000 in about 13.
 - "Earlier" in those running sums is decided by one of two order keys per
   row (#47 piece 11a): each currency's running values follow the cash key,
   each code's the holdings key. A key is the date's serial number (any time

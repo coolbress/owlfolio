@@ -104,23 +104,30 @@ def build(ctx: Build) -> None:
     code, cash, rate, krw = u(Cur.CODE), u(Cur.CASH), u(Cur.RATE), u(Cur.KRW)
     track, total = layout.TRACK_CASH.ref(), _abs(layout.TOTAL_KRW)
     lc, base = tc(Tx.CUR), layout.BASE.ref()
+    # A currency only ever received by an exchange between two foreign currencies (#49)
+    # is listed too: it is in CUR2, never in CUR.
+    got = tc(Tx.CUR2)
     put(
         ws,
         f"{Cur.CODE}{FIRST}",
-        f'=UNIQUE(VSTACK({base},IFERROR(FILTER({lc},{lc}<>"",{lc}<>{base}),{base})))',
+        f'=UNIQUE(VSTACK({base},IFERROR(FILTER({lc},{lc}<>"",{lc}<>{base}),{base}),'
+        f'IFERROR(FILTER({got},{got}<>""),{base})))',
         kind="help",
     )
     columns = [
         (Cur.STOCK, _each(f"SUMIF({hc(Hold.CUR)},{code},{hc(Hold.VALUE)})"), F_LOCAL),
-        # A buy's shortfall (#47) comes into its currency and leaves the base (KRW_FX).
+        # A buy's shortfall (#47) comes into its currency and leaves the base (KRW_FX); an
+        # exchange between two foreign currencies brings its amount into CUR2 (#49).
         (Cur.CASH, _each(f'IF({track}="{layout.TRACKED}",SUMIF({lc},{code},{tc(Tx.CASH)})'
                          f"+SUMIF({lc},{code},{tc(Tx.FX_SHORT)})"
+                         f"+SUMIF({got},{code},{tc(Tx.CASH2)})"
                          f'+IF({code}={base},SUM({tc(Tx.KRW_FX)}),0),0)'), F_LOCAL),
         (Cur.SUM, _each(f"{u(Cur.STOCK)}+{cash}"), F_LOCAL),
         (Cur.KRW, _each(f"{u(Cur.SUM)}*{rate}"), F_KRW),
         (Cur.SHARE, _each(f"IF({total}=0,0,{krw}/{total})"), F_PCT),
         (Cur.FX_OPEN, _each(f'IF(({code}={base})+({track}<>"{layout.TRACKED}")>0,0,'
-                            f'{cash}*{rate}-SUMIF({lc},{code},{tc(Tx.FX_COST_CHANGE)}))'), F_KRW),
+                            f'{cash}*{rate}-SUMIF({lc},{code},{tc(Tx.FX_COST_CHANGE)})'
+                            f"-SUMIF({got},{code},{tc(Tx.FX2_ADD)}))"), F_KRW),
         (Cur.BOUGHT, _by_currency(Tx.QTY, Kind.FX_BUY), F_LOCAL),
         (Cur.SPENT, _by_currency(Tx.KRW_FX, Kind.FX_BUY, "-"), F_KRW),
         (Cur.AVG_BUY, _each(f"IF({u(Cur.BOUGHT)}=0,0,{u(Cur.SPENT)}/{u(Cur.BOUGHT)})"), F_FX),

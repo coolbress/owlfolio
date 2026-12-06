@@ -54,13 +54,21 @@ def test_the_two_order_keys_are_the_date_the_number_the_type_then_the_row(
     typed_kind = layout.column(Sheet.INPUT, In.KIND, trades.FIRST)
     typed = layout.column(Sheet.INPUT, In.ORDER, trades.FIRST)
     key = _formulas()[f"{col}{trades.FIRST}"]
-    assert key.startswith(f'=ARRAYFORMULA(IF({day}="",,LET(kc,{layout.kind_code(typed_kind)},'
-                          f"b,{typed},INT({day})*1000000000+(IFERROR(IF(ISNUMBER(b),"
-                          f"IF((b>=1)*(b<=99)*(b=INT(b))>0,b,100),100),100)*10+")  # fmt: skip
+    assert key.startswith(f'=ARRAYFORMULA(IF({day}="",,LET(kc,{layout.kind_code(typed_kind)},')
+    assert f"b,{typed}," in key
+    assert (f"INT({day})*1000000000+(IFERROR(IF(ISNUMBER(b),"
+            f"IF((b>=1)*(b<=99)*(b=INT(b))>0,b,100),100),100)*10+") in key  # fmt: skip
+    if col == Tx.ORDER:  # an exchange between foreign currencies after Buy currency (#49)
+        assert f"b,{typed},bw," in key
+        fx_buy = ranks.index(Kind.FX_BUY)
+        places = [f'{i + (i > fx_buy)}*(kc="{x.value}")' for i, x in enumerate(ranks) if i]
+        rest = len(ranks) + 1
+    else:
+        places = [f'{i}*(kc="{x.value}")' for i, x in enumerate(ranks) if i]
+        rest = len(ranks)
     assert key.endswith(f")*100000+ROW({day}))))")
-    places = [f'{i}*(kc="{x.value}")' for i, x in enumerate(ranks) if i]
     assert "+".join(places) in key
-    assert f"+{len(ranks)}*(1-((" in key
+    assert f"+{rest}*(1-((" in key
     assert down(Tx.KIND, trades.FIRST) not in key
 
 
@@ -68,8 +76,8 @@ def test_a_currency_bought_comes_before_one_sold_in_the_cash_key() -> None:
     """The owner's second decision of 2026-12-05, read from the formula itself."""
     key = _formulas()[f"{Tx.ORDER}{trades.FIRST}"]
     assert key.index('="fx_buy")') < key.index('="fx_sell")')
-    places = re.findall(r'(\d)\*\(kc="(\w+)"\)', key)
-    assert {k: int(i) for i, k in places} == {x.value: i for i, x in enumerate(CASH_ORDER) if i}
+    places = {k: int(i) for i, k in re.findall(r'(\d)\*\(kc="(\w+)"\)', key)}
+    assert places[Kind.FX_BUY.value] < places[Kind.FX_SELL.value]
 
 
 def test_each_codes_running_values_follow_the_holdings_key() -> None:
@@ -270,3 +278,54 @@ def test_every_earlier_or_later_test_compares_an_order_key() -> None:
             found += 1
             assert formula[: match.start()].endswith((ORDER, HOLD_ORDER)), cell
     assert found >= 10  # every running sum: quantities, costs, epochs, foreign cash
+
+
+BETWEEN = trades.BETWEEN
+
+
+def test_the_cost_carried_is_solved_over_the_exchanges_between_foreign_currencies_alone() -> None:
+    """#49 (owner, 2026-12-06): the costs carried by every exchange between two foreign
+    currencies are solved at once, (I - M)^-1 v, with a matrix only as large as the number of
+    such rows, taken out of the column by FILTER; with none, the column is 0 and builds no
+    matrix (IFERROR on an empty FILTER)."""
+    solve = _formulas()[f"{Tx.FX2_ADD}{trades.FIRST}"]
+    kind = down(Tx.KIND, trades.FIRST)
+    assert solve.startswith(f'=ARRAYFORMULA(IFERROR(LET(bw,{kind}="{BETWEEN}",o,FILTER(')
+    assert "MMULT(MINVERSE(" in solve
+    assert solve.count("SEQUENCE(n)") == 2
+    # Every array the matrix is made of is one of FILTER(..., bw): no column-long table.
+    for name, body in re.findall(r"(\w+),(FILTER\([^;]*?,bw\))", solve):
+        assert body.endswith(",bw)"), name
+    assert solve.endswith("),0))")
+
+
+@pytest.mark.parametrize("col", [Tx.FX_RAW, Tx.FX_COST, Tx.FX_COST_BEFORE])
+def test_the_currency_received_adds_to_a_running_sum_only_when_there_is_one(col: str) -> None:
+    """With no exchange between two foreign currencies, the second leg's SUMIFS is not
+    reached (`nb`, counted once per column), so a sheet without one does no more work than
+    before #49."""
+    f = _formulas()[f"{col}{trades.FIRST}"]
+    received = down(Tx.CUR2, trades.FIRST)
+    assert f'LET(nb,COUNTIF({received},"?*"),MAP(' in f
+    assert "IF(nb=0,0,SUMIFS(" in f
+
+
+@pytest.mark.parametrize("col", [Tx.FX2_LOGSUM, Tx.FX2_EPOCH, Tx.FX2_SIGN, Tx.FX_KNOWN])
+def test_the_second_legs_state_is_read_on_its_rows_alone(col: str) -> None:
+    """The received currency's state, and the given currency's known cost, are summed on
+    the rows of exchanges between foreign currencies only: elsewhere the lambda returns at
+    once."""
+    f = _formulas()[f"{col}{trades.FIRST}"]
+    assert re.search(r'LAMBDA\(\w(,\w)*,IF\(\w(="",|<>"' + BETWEEN + '",)', f), f[:200]
+
+
+def test_an_exchange_between_foreign_currencies_comes_between_the_two_in_the_cash_key() -> None:
+    """The owner's decision of 2026-12-06 (#49): buy currency from the base, then an exchange
+    between foreign currencies whichever word, then sell currency, as `reference.BETWEEN_PLACE`
+    puts it; every type after Buy currency moves one place on."""
+    key = _formulas()[f"{Tx.ORDER}{trades.FIRST}"]
+    fx_buy = CASH_ORDER.index(Kind.FX_BUY)
+    places = {k: int(i) for i, k in re.findall(r'(\d+)\*\(kc="(\w+)"\)', key)}
+    assert places == {x.value: i + (i > fx_buy) for i, x in enumerate(CASH_ORDER) if i}
+    assert f"IF(bw,{fx_buy + 1}," in key
+    assert f"+{len(CASH_ORDER) + 1}*(1-((" in key
