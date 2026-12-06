@@ -26,6 +26,21 @@ updates:
         dependency-type: "production"
         update-types: ["minor", "patch"]
 
+  # The phone app (app/), grouped as the Python side is. Biome is pinned
+  # exactly because a nursery rule is on (#157): its update comes in the
+  # app-dev-tools pull request, and a changed rule shows as a red `app / lint`.
+  - package-ecosystem: "npm"
+    directory: "/app"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      app-dev-tools:
+        dependency-type: "development"
+      app-runtime-minor:
+        dependency-type: "production"
+        update-types: ["minor", "patch"]
+
   # The reusable workflows are pinned to a bare commit SHA of coolbress/plinth,
   # with no version comment. Dependabot reads the release from the SHA itself
   # and raises ci.yml and label.yml together in one pull request, after

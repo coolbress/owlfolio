@@ -11,5 +11,9 @@ indent_size = 4
 [*.{yml,yaml,json,md}]
 indent_size = 2
 
+# The phone app: Biome formats with two spaces (app/biome.jsonc).
+[app/**.{ts,tsx,html,jsonc}]
+indent_size = 2
+
 [*.md]
 trim_trailing_whitespace = false
