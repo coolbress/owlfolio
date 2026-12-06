@@ -14,7 +14,7 @@ from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Check, In, Tx
 from owlfolio.sheet.sheets import lists
-from owlfolio.trades import Kind
+from owlfolio.trades import SHEET_KINDS, Kind
 from shared_builds import Builds
 
 #: The words a formula must not compare with: every type's name and old name in each
@@ -103,8 +103,8 @@ def test_the_alias_table_holds_every_word_once_names_first(workbook: Workbook) -
     table = alias_table(workbook)
     words = [w.casefold() for w, _ in table]
     assert len(words) == len(set(words))
-    assert {(w, k.value) for k in Kind for w in labels.kind_words(k)} == set(table)
-    assert table[: len(Kind)] == [(labels.kind_name(k), k.value) for k in Kind]
+    assert {(w, k.value) for k in SHEET_KINDS for w in labels.kind_words(k)} == set(table)
+    assert table[: len(SHEET_KINDS)] == [(labels.kind_name(k), k.value) for k in SHEET_KINDS]
 
 
 def test_more_words_than_the_alias_table_holds_stop_the_build(

@@ -158,6 +158,35 @@ from its exchange whatever the base (below).
   before the sale), in the code's currency and in won. The realised gain is
   the sale's won value less the won cost removed.
 - A split adds quantity and leaves the cost unchanged.
+- A fee (#75) takes money out of its currency and counts as a cost, not as money out: net
+  deposits stay, the total gain falls. In a foreign currency it leaves the pool at its
+  average, as a withdrawal does, and books no FX gain.
+- A return of capital (#75) is money in that lowers the code's cost, not income: the cost
+  falls by the amount, in the code's currency and, in proportion, in the base. The part
+  beyond the cost left is a realised gain at its base value. A code not held is all gain.
+- A position is one per code across accounts. An account keeps only its cash by currency
+  and its quantity by code; its cost is that quantity at the code's average cost
+  (owner, 2026-12-07). A transfer (#75) moves cash or quantity between two accounts and
+  changes no total, position or pool; one with no other account moves nothing.
+- In one day, a return of capital counts as money in (after interest), a fee and a
+  transfer as money out (after a withdrawal); in the holdings a return of capital and a
+  share transfer come after the day's buys and before its sales.
+- A corporate action (#75) reads like an exchange: Code is the new stock received,
+  Quantity the shares received, Currency the old stock given up. It moves no money and
+  books no gain, and it acts on the old stock in the row's own account only (owner,
+  2026-12-07): what is received arrives in that account. A row whose old stock is blank,
+  the same as the new one, or not held in that account, or with no shares received or
+  nothing above zero in Amount, changes nothing. One day's corporate actions run in the
+  order of their rows. The cost moves as
+  it is, the two stocks being taken to be in one currency. After the day's transfers,
+  before its sales.
+  - Merger or ticker change: Amount is the old shares given up (at most what the account
+    holds); that share of the position's quantity and cost moves to the new stock.
+  - Spin-off: Amount is the share of cost that moves, typed as printed (`20.26%` is stored
+    as 0.2026; a number above 1 is divided by 100, so exactly 1 is a whole, 100%); the old
+    shares stay, and the account's share of the cost moves.
+  - Demerger: Amount is the ratio; the account's old quantity and its cost both shrink by
+    it, and that cost moves to the new stock. A ratio below 0 or above a whole changes nothing.
 
 ## Exchange rates for foreign trades
 

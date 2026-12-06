@@ -24,7 +24,7 @@ from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import Check, In
 from owlfolio.sheet.workbook import build_workbook
-from owlfolio.trades import Kind, Trade
+from owlfolio.trades import SHEET_KINDS, Kind, Trade
 from shared_builds import Builds, own_build
 from test_kind_codes import formulas
 
@@ -393,7 +393,7 @@ def test_the_guide_names_each_sheet_and_type_as_the_workbook_does(lang: str) -> 
         sheets = [name for name, _ in labels.GUIDE_SHEETS]
         visible = [labels.sheet_name(s) for s in list(Sheet)[: list(Sheet).index(Sheet.GUIDE)]]
         types = {row[3] for _, rows in labels.GUIDE_EXAMPLES for row in rows}
-        kinds = {labels.kind_name(k) for k in Kind}
+        kinds = {labels.kind_name(k) for k in SHEET_KINDS}
         # The headings a person sees: the hidden order and ID columns are not taught.
         hidden = {ord(c) - ord("A") for c in In.HIDDEN}
         heads = [h.split("\n")[0] for i, h in enumerate(labels.INPUT_TRADE_HEADS)

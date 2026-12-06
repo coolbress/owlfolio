@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from ...trades import Kind
+from ...trades import SHEET_KINDS, Kind
 from .. import layout
 from ..context import Build
 from ..labels import LISTS, Sheet, currencies, kind_name, kind_words
@@ -24,8 +24,8 @@ tc, hc = layout.trades, layout.holdings
 def alias_rows() -> list[tuple[str, Kind]]:
     """The alias table's rows: this language's names in drop-down order, then its old
     names for each type. Another language's words are not here (#36)."""
-    names = [(kind_name(kind), kind) for kind in Kind]
-    others = [(w, kind) for kind in Kind for w in kind_words(kind) if w != kind_name(kind)]
+    names = [(kind_name(kind), kind) for kind in SHEET_KINDS]
+    others = [(w, kind) for kind in SHEET_KINDS for w in kind_words(kind) if w != kind_name(kind)]
     rows = names + others
     if len(rows) > layout.KIND_ALIASES.rows:
         msg = f"{len(rows)} type words do not fit the alias table's {layout.KIND_ALIASES.rows} rows"

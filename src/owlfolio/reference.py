@@ -20,9 +20,10 @@ from dataclasses import dataclass, field, replace
 from datetime import date
 
 from .money import guess
-from .trades import FX_KINDS, Kind, Trade
+from .trades import CORPORATE_KINDS, FX_KINDS, Kind, Trade
 
-_INFLOW = frozenset({Kind.DEPOSIT, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST})
+_INFLOW = frozenset({Kind.DEPOSIT, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST,
+                     Kind.RETURN_OF_CAPITAL})  # fmt: skip
 
 #: A foreign balance closer to zero than this is zero, here and on the sheet: amounts with
 #: cents spent to the last cent leave zero, not a remainder of 1e-15 read as money beyond
@@ -61,6 +62,17 @@ class Totals:
     income: float = 0.0  # dividends and interest, after tax
     tax: float = 0.0  # tax withheld from dividends and interest
     fx_gain: float = 0.0  # realised FX gain
+    fees: float = 0.0  # Fee rows: a cost, not money out (#75)
+
+
+@dataclass
+class Account:
+    """What one account holds: its cash by currency and its quantity by code. Its cost is
+    not kept: a position is one per code, so an account's cost is its quantity at the
+    code's average cost (`Result.account_cost`, owner 2026-12-07)."""
+
+    cash: dict[str, float] = field(default_factory=dict)
+    quantity: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass
@@ -71,10 +83,28 @@ class Result:
     cash: dict[str, float] = field(default_factory=dict)
     pools: dict[str, Pool] = field(default_factory=dict)
     totals: Totals = field(default_factory=Totals)
+    accounts: dict[str, Account] = field(default_factory=dict)
+    base: str = "KRW"
     #: Each row's value in the base, by its place among the trades given, as the input
     #: sheet's settled-amount column shows it: an exchange's is its amount, the money paid
     #: or received. A split's is 0; a row of unknown currency has none.
     worth: dict[int, float] = field(default_factory=dict)
+
+    def account_cost(self, account: str, code: str) -> float:
+        """The base-currency cost of the shares of `code` an account holds: their quantity
+        at the code's average cost, so the accounts' costs add up to the position's."""
+        held = self.positions.get(code)
+        have = self.accounts.get(account, Account()).quantity.get(code, 0)
+        return have * held.cost_krw / held.quantity if held and held.quantity else 0.0
+
+    def account_cash_cost(self, account: str, currency: str) -> float:
+        """The base-currency cost of the foreign money an account holds: its balance at the
+        currency's average cost; the base itself costs its amount."""
+        have = self.accounts.get(account, Account()).cash.get(currency, 0)
+        if currency == self.base:
+            return have
+        pool = self.pools.get(currency)
+        return have * pool.basis_krw / pool.units if pool and pool.units else 0.0
 
 
 def normal_code(code: str | None) -> str | None:
@@ -274,8 +304,91 @@ def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str,
     if kind in (Kind.DIVIDEND, Kind.INTEREST):
         totals.income += worth
         totals.tax += (trade.fee or 0) * rate
+    if kind is Kind.FEE:
+        totals.fees += worth
     _move_cash(trade, cur, pool, out, net, worth, base)
     return worth
+
+
+def _return_capital(trade: Trade, worth: float, out: Result) -> None:
+    """Money back from a code lowers its cost, not income (#75). The part of it beyond the
+    cost left is a realised gain, at the money's worth in the base."""
+    held = out.positions.get(trade.code or "", Position())  # not held: no position is made
+    amount = trade.amount or 0
+    if amount <= 0:
+        return
+    take = min(amount, held.cost) if held.cost > 0 else 0
+    out.totals.realized += worth * (amount - take) / amount
+    if take:
+        held.cost_krw -= held.cost_krw * take / held.cost
+        held.cost -= take
+
+
+def _credit(out: Result, account: str, delta: Mapping[str, float], where: str) -> None:
+    """Add `delta` to an account's `where` ("cash" or "quantity")."""
+    book = getattr(out.accounts.setdefault(account, Account()), where)
+    for key, change in delta.items():
+        if change:
+            book[key] = _settled(book.get(key, 0) + change)
+
+
+def _transfer(trade: Trade, cur: str, out: Result) -> None:
+    """Move money (Currency, Amount) or shares (Code, Quantity) to the To account (#75).
+    Nothing but the two accounts changes: a position and a pool are one across accounts. A
+    row with no other account moves nothing."""
+    to = trade.to_account
+    if not to or to == trade.account:
+        return
+    if trade.code:
+        what, key, amount = "quantity", trade.code, trade.quantity or 0
+    else:
+        what, key, amount = "cash", cur, trade.amount or 0
+    _credit(out, trade.account, {key: -amount}, what)
+    _credit(out, to, {key: amount}, what)
+
+
+def share_of(value: float) -> float | None:
+    """A typed ratio as a share from 0 to 1: `20.26%` is stored as 0.2026, and a plain
+    number above 1 is a percentage, so 20.26 reads the same (#75). Below 0 or above a whole
+    (100) is None: the row is no corporate action."""
+    share = value / 100 if value > 1 else value
+    return share if 0 <= share <= 1 else None
+
+
+def _corporate(trade: Trade, out: Result) -> None:
+    """A merger, a spin-off or a demerger (#75), in the row's own account (owner,
+    2026-12-07): part of the old stock's quantity and cost moves to the new stock, and what
+    is received arrives in that account. No money moves and no gain is booked. A row with no
+    old stock, the same stock as the new one, or none of it held in the account changes
+    nothing. Cost moves as it is: both stocks are taken to be in one currency."""
+    new, old = trade.code or "", trade.currency or ""
+    mine = out.accounts.get(trade.account, Account()).quantity.get(old, 0)
+    pos = out.positions.get(old)
+    if not new or not old or new == old or pos is None or pos.quantity <= 0 or mine <= 0:
+        return
+    got, amount = trade.quantity or 0, trade.amount or 0
+    if got <= 0 or amount <= 0:  # nothing received, or nothing given or moved
+        return
+    if trade.kind is Kind.MERGER:
+        gone = min(amount, mine)
+        moved = gone / pos.quantity
+    elif (ratio := share_of(amount)) is None:
+        return
+    elif trade.kind is Kind.SPIN_OFF:
+        gone, moved = 0.0, ratio * mine / pos.quantity
+    else:  # a demerger: the old quantity and its cost both shrink by the ratio
+        gone = ratio * mine
+        moved = gone / pos.quantity
+    cost, cost_krw = pos.cost * moved, pos.cost_krw * moved
+    pos.quantity = _settled(pos.quantity - gone)
+    closed = pos.quantity == 0
+    pos.cost = 0.0 if closed else pos.cost - cost
+    pos.cost_krw = 0.0 if closed else pos.cost_krw - cost_krw
+    arrived = out.positions.setdefault(new, Position())
+    arrived.quantity += got
+    arrived.cost += cost
+    arrived.cost_krw += cost_krw
+    _credit(out, trade.account, {old: -gone, new: got}, "quantity")
 
 
 def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
@@ -285,9 +398,12 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
     on several, the bottom row on the sheet wins (the ticker table's rule), whatever
     the dates.
     """
-    rows = [replace(t, code=normal_code(t.code)) for t in trades]
+    rows = [replace(t, code=normal_code(t.code),
+                    currency=normal_code(t.currency) if t.kind in CORPORATE_KINDS else t.currency)
+            for t in trades]  # fmt: skip
     # An exchange's code is a currency and its currency the money's: neither is a stock's.
-    stock = [t.code is not None and t.kind not in FX_KINDS for t in rows]
+    # A corporate action's currency is the old stock, so it writes no currency for its code.
+    stock = [t.code is not None and t.kind not in FX_KINDS | CORPORATE_KINDS for t in rows]
     written = {t.code: t.currency for t, s in zip(rows, stock, strict=True) if s and t.currency}
     return [replace(t, currency=written.get(t.code, t.currency)) if s else t
             for t, s in zip(rows, stock, strict=True)]  # fmt: skip
@@ -304,10 +420,14 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
 #: 2026-12-06): money comes from the base into a currency first, is converted, and goes
 #: back to the base last. Such exchanges go by their row, or their Order number.
 CASH_ORDER: tuple[Kind, ...] = (
-    Kind.DEPOSIT, Kind.DIVIDEND, Kind.INTEREST, Kind.SPLIT, Kind.SELL, Kind.FX_BUY,
-    Kind.FX_SELL, Kind.BUY, Kind.WITHDRAWAL,
+    Kind.DEPOSIT, Kind.DIVIDEND, Kind.INTEREST, Kind.RETURN_OF_CAPITAL, Kind.SPLIT, Kind.SELL,
+    Kind.FX_BUY, Kind.FX_SELL, Kind.BUY, Kind.WITHDRAWAL, Kind.FEE, Kind.TRANSFER,
 )  # fmt: skip
-HOLDINGS_ORDER: tuple[Kind, ...] = (Kind.SPLIT, Kind.BUY, Kind.SELL)
+#: A return of capital lowers the cost after the day's buys and before its sales; a share
+#: transfer moves what the day's buys brought, before its sales (#75).
+HOLDINGS_ORDER: tuple[Kind, ...] = (Kind.SPLIT, Kind.BUY, Kind.RETURN_OF_CAPITAL,
+                                    Kind.TRANSFER, Kind.MERGER, Kind.SPIN_OFF, Kind.DEMERGER,
+                                    Kind.SELL)  # fmt: skip
 #: An exchange between two foreign currencies' place in `CASH_ORDER`: after Buy currency,
 #: before Sell currency. The sheet's cash key gives it the place after Buy currency and
 #: moves every later type one place on (#49), which orders the rows the same way.
@@ -323,6 +443,8 @@ def order_key(trade: Trade, row: int, ranks: tuple[Kind, ...],
     rank: float = ranks.index(trade.kind) if trade.kind in ranks else len(ranks)
     if ranks == CASH_ORDER and between(trade, base) is not None:
         rank = BETWEEN_PLACE
+    if ranks == HOLDINGS_ORDER and trade.kind in CORPORATE_KINDS:
+        rank = ranks.index(Kind.MERGER)  # the three share a place: the row decides (#75)
     return trade.day, 0 if numbered else 1, trade.order or 0, rank, row
 
 
@@ -342,23 +464,47 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
     not given: a buy beyond what is held, or another trade, an exchange between two
     foreign currencies included, with none of the currency it spends or brings held.
     """
-    out = Result()
+    out = Result(base=base)
     rows = [(row, t, cur) for row, t in enumerate(_as_the_sheet_reads(trades))
-            if (cur := currency_of(t, base)) is not None]  # fmt: skip  # unknown: left out
+            if (cur := "" if t.kind in CORPORATE_KINDS else currency_of(t, base))
+            is not None]  # fmt: skip  # unknown: left out; a corporate action has no currency
     worth = out.worth
     for row, trade, cur in sorted(rows, key=lambda r: order_key(r[1], r[0], CASH_ORDER, base)):
+        if trade.kind in CORPORATE_KINDS:  # moves no money; its shares move below
+            worth[row] = 0
+            continue
+        if trade.kind is Kind.TRANSFER:  # money moves between accounts, shares below
+            worth[row] = 0
+            if not trade.code:
+                _transfer(trade, cur, out)
+            continue
+        cash_before = dict(out.cash)
         if (legs := between(trade, base)) is not None:
             worth[row] = _convert(trade, *legs, out, base)
-            continue
-        pool = out.pools.setdefault(cur, Pool())
-        if trade.kind in FX_KINDS:
-            _exchange(trade, cur, pool, out, base)
-            worth[row] = trade.amount or 0
         else:
-            worth[row] = _settle(trade, cur, pool, out, base, today)
-    for row, trade, _ in sorted(rows, key=lambda r: order_key(r[1], r[0], HOLDINGS_ORDER)):
+            pool = out.pools.setdefault(cur, Pool())
+            if trade.kind in FX_KINDS:
+                _exchange(trade, cur, pool, out, base)
+                worth[row] = trade.amount or 0
+            else:
+                worth[row] = _settle(trade, cur, pool, out, base, today)
+        # The account gets what the row did to the cash in all.
+        _credit(out, trade.account,
+                {c: v - cash_before.get(c, 0) for c, v in out.cash.items()}, "cash")  # fmt: skip
+    for row, trade, cur in sorted(rows, key=lambda r: order_key(r[1], r[0], HOLDINGS_ORDER)):
+        code = trade.code or ""
+        quantity_before = out.positions.get(code, Position()).quantity
         if trade.kind is Kind.SPLIT:
-            out.positions.setdefault(trade.code or "", Position()).quantity += trade.quantity or 0
+            out.positions.setdefault(code, Position()).quantity += trade.quantity or 0
         elif trade.kind in (Kind.BUY, Kind.SELL):
             _hold(trade, _net(trade), worth[row], out)
+        elif trade.kind is Kind.RETURN_OF_CAPITAL:
+            _return_capital(trade, worth[row], out)
+        elif trade.kind is Kind.TRANSFER and code:
+            _transfer(trade, cur, out)
+        elif trade.kind in CORPORATE_KINDS:
+            _corporate(trade, out)
+        if trade.kind in (Kind.SPLIT, Kind.BUY, Kind.SELL):
+            change = out.positions[code].quantity - quantity_before
+            _credit(out, trade.account, {code: change}, "quantity")
     return out
