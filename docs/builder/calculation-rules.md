@@ -32,6 +32,15 @@ from its exchange whatever the base (below).
   base, or empty for it), the foreign amount in quantity and the money paid
   or received in amount (#47); its rate is the amount over the quantity. Its
   code is no holding.
+- An exchange between two foreign currencies is one row too (#49): a Buy
+  currency receives its code and gives its currency, a Sell currency gives its
+  code and receives its currency, so `Buy currency · EUR · USD · 920 · 1,000`
+  and `Sell currency · USD · EUR · 1,000 · 920` are the same conversion. The
+  fee is in the row's currency: a Buy currency gives the amount and the fee, a
+  Sell currency receives the amount less the fee. A row whose code is its
+  currency is no exchange and is left out, as is a Sell currency whose amount
+  less its fee is not above zero (it would receive nothing). The reference model follows this
+  now; the sheet still leaves such a row out, in red, until #49's sheet piece.
 - Trades may be written in any order. Every running value (quantity held,
   moving-average cost, foreign cash and its won cost, the "sold out" epochs)
   is calculated in date order. A trade added at the bottom with an earlier
@@ -43,10 +52,14 @@ from its exchange whatever the base (below).
     deposit, dividend, interest, split, sell, buy currency, sell currency,
     buy, withdrawal, so that a sale pays for a buy of the same day; a
     currency bought comes before one sold, as in the holdings (owner, the
-    same day). An exchange moves one foreign currency and the base, which
-    keeps no average, so exchanges of different currencies give the same
-    result in any order. #49's exchange between two foreign currencies will
-    need this looked at again;
+    same day). An exchange with the base moves one foreign currency and the
+    base, which keeps no average, so exchanges of different currencies give
+    the same result in any order. An exchange between two foreign currencies
+    comes after Buy currency and before Sell currency, whichever word it is
+    written with (owner, 2026-12-06 on #49): money comes into a currency from
+    the base first, is converted, and goes back to the base last. Such
+    exchanges go by their row, or their Order number. The reference model
+    follows this now, the sheet from #49's sheet piece;
   - holdings (each code's quantity, cost and realised gain): split, buy,
     sell, so that a code bought and sold on one day never goes below zero.
     A buy or a sale is worth in the holdings what the cash order made it.
@@ -118,8 +131,9 @@ from its exchange whatever the base (below).
   until then every row of it, cash movements, dividends and realised gains
   included, is left out of every total, its rows ask for a currency, and the
   dashboard and the holdings view name it. An exchange row is left out the
-  same way while its code is not three letters, is the base, its money is
-  another foreign currency (#49), or its quantity is not above zero.
+  same way while its code is not three letters, is the base, is the same as
+  its money, or its quantity is not above zero; on the sheet, also while its
+  money is another foreign currency, until #49's sheet piece.
 - Target weight, manual price, name and asset class live in the ticker
   settings table, one row per code, and are looked up by code (normalised as
   above), never by row position: reordering or adding trades leaves each
@@ -173,6 +187,16 @@ from its exchange whatever the base (below).
   balance's share of the won cost, and that cost moves with it: a stock bought
   costs it. Only an exchange back to won books a realised FX gain, the won
   received less the cost that left (#47).
+- An exchange between two foreign currencies (#49) is money going out of one
+  and coming into the other: the currency given leaves at its average, as a
+  withdrawal does, any part beyond what is held at its value, and that cost
+  is the cost of the currency received. It books no FX gain; the gain waits
+  for the money to come back to won. Base KRW: 1,300,000 KRW → 1,000 USD →
+  920 EUR, later sold for 1,600,000 KRW: the euros cost 1,300,000, and the
+  last row books +300,000. A cost may come back into the currency it left
+  (EUR → JPY → EUR). With none of the currency given held, its cost would be
+  today's rate, which the reference model is not given: it refuses such a row,
+  as it does a withdrawal with none held.
 - Money going out beyond what is held (a withdrawal or an exchange back to
   won larger than the balance) is flagged in red on its row, and the part
   beyond leaves at a cost equal to its value: an exchange's at its own rate,

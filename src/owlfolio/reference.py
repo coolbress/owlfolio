@@ -91,20 +91,48 @@ def currency_of(trade: Trade, base: str = "KRW") -> str | None:
     known here; a trade relying on it names its currency instead.
 
     An exchange's currency is the one bought or sold, its code (#47): three letters
-    and not the base. Its money must be the base (blank is the base); one between two
-    foreign currencies is #49's, and until then it is left out too, as is one whose
-    foreign amount is not above zero (the money alone would move). The money's currency
-    is compared as the sheet compares it: trimmed, whatever its case."""
+    and not the base. Its money is the base (blank is the base) or another foreign
+    currency (#49, `between`); money in the same currency as the code is no exchange and
+    is left out, as is one whose foreign amount is not above zero (the money alone would
+    move). The money's currency is compared as the sheet compares it: trimmed, whatever
+    its case."""
     if trade.kind in FX_KINDS:
-        code, money = normal_code(trade.code), (trade.currency or "").strip().upper()
+        code, money = normal_code(trade.code), _money(trade)
         three = code is not None and re.fullmatch("[A-Z]{3}", code) is not None
         bought = (trade.quantity or 0) > 0
-        return code if three and code != base and money in ("", base) and bought else None
+        paid = money in ("", base) or between(trade, base) is not None
+        return code if three and code != base and paid and bought else None
     if trade.currency:
         return trade.currency
     if trade.code:
         return guess(trade.code)
     return base
+
+
+def _money(trade: Trade) -> str:
+    """An exchange's money currency as the sheet compares it: trimmed, upper case."""
+    return (trade.currency or "").strip().upper()
+
+
+def between(trade: Trade, base: str = "KRW") -> tuple[str, str] | None:
+    """For an exchange between two foreign currencies (#49), the currency received and
+    the currency given; None for any other row.
+
+    Its code and its money are both three letters, both foreign and not the same. A Buy
+    currency receives its code and gives its money; a Sell currency gives its code and
+    receives its money, so the same conversion may be written from either side. One
+    that receives nothing (a Sell currency's amount less its fee not above zero) is no
+    conversion, as an exchange with the base whose foreign amount is not above zero."""
+    if trade.kind not in FX_KINDS:
+        return None
+    code, money = normal_code(trade.code) or "", _money(trade)
+    if not all(re.fullmatch("[A-Z]{3}", x) for x in (code, money)):
+        return None
+    if base in (code, money) or code == money:
+        return None
+    if trade.kind is Kind.FX_SELL and (trade.amount or 0) - (trade.fee or 0) <= 0:
+        return None
+    return (code, money) if trade.kind is Kind.FX_BUY else (money, code)
 
 
 def _spend(pool: Pool, amount: float, base_out: float, totals: Totals) -> None:
@@ -135,6 +163,29 @@ def _exchange(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> Non
         pool.basis_krw += paid
     else:
         _spend(pool, qty, paid, out.totals)
+
+
+def _convert(trade: Trade, got_cur: str, gave_cur: str, out: Result, base: str) -> float:
+    """An exchange between two foreign currencies (#49): the money given leaves its pool
+    at the pool's average, as a withdrawal does, any part beyond the pool at its value
+    (#47), and that cost moves into the pool of the money received; no FX gain is booked.
+    Returns the cost carried, in the base. The fee is in the money's currency, the row's
+    Currency: a Buy currency gives the amount and the fee, a Sell currency receives the
+    amount less the fee."""
+    qty, amount, fee = trade.quantity or 0, trade.amount or 0, trade.fee or 0
+    if trade.kind is Kind.FX_BUY:
+        got, gave = qty, amount + fee
+    else:
+        got, gave = amount - fee, qty
+    gave_pool = out.pools.setdefault(gave_cur, Pool())
+    carried = gave * _base_rate(trade, gave_cur, gave_pool, base)
+    _spend(gave_pool, gave, carried, out.totals)
+    got_pool = out.pools.setdefault(got_cur, Pool())
+    got_pool.units = _settled(got_pool.units + got)
+    got_pool.basis_krw += carried
+    out.cash[gave_cur] = out.cash.get(gave_cur, 0) - gave
+    out.cash[got_cur] = out.cash.get(got_cur, 0) + got
+    return carried
 
 
 def _base_rate(trade: Trade, cur: str, pool: Pool, base: str) -> float:
@@ -246,21 +297,32 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
 #: coming in first, so that a sale pays for a buy of the same day; a Buy currency (money
 #: into that currency) comes before a Sell currency (owner, the same day), as a buy before
 #: a sale in the holdings. Holdings count a split, then buys, then sells, so that a code
-#: bought and sold on one day never goes below zero. An exchange moves one foreign currency
-#: and the base, which keeps no average, so the order of different currencies' exchanges
-#: changes nothing; #49's exchange between two foreign currencies will need this again.
+#: bought and sold on one day never goes below zero. An exchange with the base moves one
+#: foreign currency and the base, which keeps no average, so the order of different
+#: currencies' exchanges changes nothing. An exchange between two foreign currencies (#49)
+#: comes between the two, whichever word it is written with (`BETWEEN_PLACE`, owner
+#: 2026-12-06): money comes from the base into a currency first, is converted, and goes
+#: back to the base last. Such exchanges go by their row, or their Order number.
 CASH_ORDER: tuple[Kind, ...] = (
     Kind.DEPOSIT, Kind.DIVIDEND, Kind.INTEREST, Kind.SPLIT, Kind.SELL, Kind.FX_BUY,
     Kind.FX_SELL, Kind.BUY, Kind.WITHDRAWAL,
 )  # fmt: skip
 HOLDINGS_ORDER: tuple[Kind, ...] = (Kind.SPLIT, Kind.BUY, Kind.SELL)
+#: An exchange between two foreign currencies' place in `CASH_ORDER`: after Buy currency,
+#: before Sell currency. Not yet a place of the sheet's, which leaves such a row out
+#: (#49's sheet piece gives it one).
+BETWEEN_PLACE = CASH_ORDER.index(Kind.FX_BUY) + 0.5
 
 
-def order_key(trade: Trade, row: int, ranks: tuple[Kind, ...]) -> tuple[date, int, int, int, int]:
+def order_key(trade: Trade, row: int, ranks: tuple[Kind, ...],
+              base: str = "KRW") -> tuple[date, int, int, float, int]:  # fmt: skip
     """Where the trade falls: its date, then a row with an Order number before the others
-    by that number, then its type's place in `ranks`, then its row."""
+    by that number, then its type's place in `ranks`, then its row. In the cash order, an
+    exchange between two foreign currencies takes `BETWEEN_PLACE`."""
     numbered = trade.order is not None
-    rank = ranks.index(trade.kind) if trade.kind in ranks else len(ranks)
+    rank: float = ranks.index(trade.kind) if trade.kind in ranks else len(ranks)
+    if ranks == CASH_ORDER and between(trade, base) is not None:
+        rank = BETWEEN_PLACE
     return trade.day, 0 if numbered else 1, trade.order or 0, rank, row
 
 
@@ -276,14 +338,18 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
     Every currency but `base` is foreign: it is held as a pool carrying its cost
     in `base`. `today` is each foreign currency's
     rate into `base`, read only for a buy's shortfall. Raises ValueError for a foreign
-    trade, not an exchange, whose base value depends on today's rate and is not given:
-    a buy beyond what is held, or another trade with none of its currency held.
+    trade, not an exchange with the base, whose base value depends on today's rate and is
+    not given: a buy beyond what is held, or another trade, an exchange between two
+    foreign currencies included, with none of the currency it spends or brings held.
     """
     out = Result()
     rows = [(row, t, cur) for row, t in enumerate(_as_the_sheet_reads(trades))
             if (cur := currency_of(t, base)) is not None]  # fmt: skip  # unknown: left out
     worth = out.worth
-    for row, trade, cur in sorted(rows, key=lambda r: order_key(r[1], r[0], CASH_ORDER)):
+    for row, trade, cur in sorted(rows, key=lambda r: order_key(r[1], r[0], CASH_ORDER, base)):
+        if (legs := between(trade, base)) is not None:
+            worth[row] = _convert(trade, *legs, out, base)
+            continue
         pool = out.pools.setdefault(cur, Pool())
         if trade.kind in FX_KINDS:
             _exchange(trade, cur, pool, out, base)

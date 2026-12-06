@@ -325,7 +325,8 @@ def test_a_foreign_trade_with_no_rate_and_no_currency_held_is_refused() -> None:
         (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, " usd", " krw", 1), "USD"),
         (Trade(date(2026, 1, 1), "a", Kind.FX_SELL, "EUR", None, 1), "EUR"),
         (Trade(date(2026, 1, 1), "a", Kind.FX_SELL, "EUR", None, 0), None),
-        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "EUR", "USD", 1), None),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "EUR", "USD", 1), "EUR"),
+        (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "EUR", " eur", 1), None),
         (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "KRW", None, 1), None),
         (Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "NASDAQ:X", None, 1), None),
         (Trade(date(2026, 1, 1), "a", Kind.DEPOSIT), "KRW"),
@@ -413,8 +414,11 @@ class Draws:
 def _generated(rng: Draws) -> list[Trade]:
     """A random trade list over several codes and dollars, with many same-day rows."""
     days = [date(2026, 1, 1 + rng.randrange(28)) for _ in range(rng.randrange(1, 25))]
-    # Enough dollars never to run out.
-    out = [Trade(date(2025, 12, 31), "a", Kind.FX_BUY, "USD", quantity=10**6, amount=1400 * 10**6)]
+    # Enough dollars and euros never to run out.
+    out = [
+        Trade(date(2025, 12, 31), "a", Kind.FX_BUY, "USD", quantity=10**6, amount=1400 * 10**6),
+        Trade(date(2025, 12, 31), "a", Kind.FX_BUY, "EUR", quantity=10**6, amount=1500 * 10**6),
+    ]
     for day in days:
         code = rng.choice(["KRX:000001", "KRX:000002", "NASDAQ:X"])
         kind = rng.choice([Kind.BUY, Kind.BUY, Kind.SELL, Kind.SPLIT, Kind.DIVIDEND,
@@ -430,6 +434,11 @@ def _generated(rng: Draws) -> list[Trade]:
             continue
         if kind in (Kind.FX_BUY, Kind.FX_SELL):  # the won paid or received (#47)
             out.append(Trade(day, "a", kind, "USD", quantity=qty, amount=qty * (1300 + price)))
+            # Half the time also a conversion between the dollars and the euros (#49),
+            # written from either side.
+            if rng.randrange(2):
+                code, money = rng.choice([("EUR", "USD"), ("USD", "EUR")])
+                out.append(Trade(day, "a", kind, code, money, qty, qty + price % 7))
             continue
         amount = qty * price if kind in (Kind.BUY, Kind.SELL) else price  # a total (#47)
         out.append(Trade(day, "a", kind, code, quantity=qty, amount=amount, fee=1))
@@ -437,7 +446,7 @@ def _generated(rng: Draws) -> list[Trade]:
     # value a dollar stock's buy (#47: no row holds a rate).
     seed = [Trade(date(2025, 12, 31), "a", Kind.BUY, c, quantity=20, amount=200)
             for c in ("KRX:000001", "KRX:000002", "NASDAQ:X")]  # fmt: skip
-    return out[:1] + seed + out[1:]
+    return out[:2] + seed + out[2:]
 
 
 def _shuffle_keeping_same_day_order(rng: Draws, trades: list[Trade]) -> list[Trade]:
