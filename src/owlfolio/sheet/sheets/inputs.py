@@ -171,7 +171,7 @@ def _check_message() -> str:
     same_day = f"IFERROR(XLOOKUP(ROW({kind}),ROW({same_col}),{same_col},0),0)"
     # The hidden Order column: blank, or a whole number from 1 to 99 (#47 piece 11a, #72);
     # anything else is red here, as a pasted value passes the cell's rule.
-    order = box(In.ORDER)
+    order, ids = box(In.ORDER), box(In.ID)
     whole = "IFERROR(ISNUMBER(o)*(o>=1)*(o<=99)*(o=INT(o)),0)"
     bad_order = f'LET(o,{order},(o<>"")*(1-{whole}))'
     # A withdrawal or a sale of a currency beyond what is held (#47), named with its amount.
@@ -235,7 +235,13 @@ def _check_message() -> str:
         # would be valued at the rate today only because the day's buy was not counted
         # first, so numbering the rows is what to do there.
         f'IF({same_day}=1,"{t["same_day"]}",'
-        f'IF({at_today}=1,"{t["at_today"]}",""))))))))))))))))))))' + ")" * len(NOT_HERE)
+        f'IF({at_today}=1,"{t["at_today"]}",'
+        # An ID on two rows or more (#70): the last note, so any red message or other grey
+        # one shows first. A blank ID is none. This check reads the ID column; no
+        # calculation does.
+        f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,"{t["dup_id"]}","")'
+        + ")"
+        * (20 + len(NOT_HERE))
     )
 
 
@@ -285,6 +291,8 @@ def _trade_cells(ws: Worksheet) -> None:
                 c.fill = style.fill(style.BG)
             if col in centred:
                 c.alignment = Alignment(horizontal="center")
+        # The hidden ID is text, so an ID such as 421e24 or 00012345 stays text (#70).
+        put(ws, f"{In.ID}{r}", None, "@", kind="input").fill = style.fill(style.BG)
         for col, fmt in CHECK_FORMATS:
             message = col == Check.MESSAGE
             color = ALERT if message else style.MUTED if col == Check.GUIDE else None
@@ -307,7 +315,7 @@ def _trade_cells(ws: Worksheet) -> None:
     # bold: openpyxl writes no "not bold" into a conditional format.
     msg, end = f"{Check.MESSAGE}{FIRST}", INPUT["converted_end"]
     grey = (f'OR(${msg}="{INPUT["at_today"]}",${msg}="{INPUT["same_day"]}",'
-            f'RIGHT(${msg},{len(end)})="{end}")')  # fmt: skip
+            f'${msg}="{INPUT["dup_id"]}",RIGHT(${msg},{len(end)})="{end}")')  # fmt: skip
     ws.conditional_formatting.add(
         f"{msg}:{Check.MESSAGE}{LAST}", style.when(grey, Font(color=style.MUTED))
     )
@@ -325,6 +333,8 @@ def _sample_trades(ws: Worksheet, ctx: Build) -> None:
                 ws[f"{col}{r}"].value = value
         if t.order is not None:  # the hidden Order column (#47 piece 11a)
             ws[f"{In.ORDER}{r}"].value = t.order
+        if t.id is not None:  # the hidden ID column (#70)
+            ws[f"{In.ID}{r}"].value = t.id
 
 
 def _type_hints(ws: Worksheet) -> None:
@@ -363,7 +373,7 @@ def build(ctx: Build) -> None:
     style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
     if english():
         ws.row_dimensions[4].height = HEAD_HEIGHT_EN
-    for col in In.HIDDEN:  # empty until #72 and #70 fill them
+    for col in In.HIDDEN:  # the order a person may type (#72), the ID the app writes (#70)
         ws.column_dimensions[col].hidden = True
     ws.freeze_panes = f"{In.DAY}{FIRST}"
     # The trade headings' filter buttons: the date's sorts the rows whole, the way to read

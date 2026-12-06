@@ -357,7 +357,8 @@ CHECK_ROOM = 36 * WIDTH_PX - PAD_PX
 #: The check column's fixed messages; the ones that follow what was typed are below.
 MESSAGES = ("unknown_kind", "need_date", "bad_order", "need_code", "need_currency",
             "fx_currency", "same_code", "need_qty", "need_amount", "short", "same_day",
-            "at_today", "no_code", "no_cur", "no_qty", "no_amount", "no_fee", "no_to")  # fmt: skip
+            "at_today", "dup_id", "no_code", "no_cur", "no_qty", "no_amount", "no_fee",
+            "no_to")  # fmt: skip
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)

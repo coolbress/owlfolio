@@ -172,7 +172,11 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "the base currency at the rate today. Add the Buy currency row if you exchanged."),
     ("Check: Same-day buy & sell", "The day's buy was counted first. If the sale came first, "
      "unhide column B (right-click the A to C headings) and number that day's rows 1, 2, 3 …"),
-    ("Check: Currency unknown", "Google Finance does not know this code's currency. Type it "
+    ("Check: Duplicate ID", "The Input sheet's hidden ID column (D) is how the app finds a "
+     "trade: do not delete it, and sort whole rows. Copying a row copies its ID, so the check "
+     "column shows a grey 'Duplicate ID' and both rows still count. The app gives the copy a "
+     "new ID the next time it opens."),
+    ("Check: Currency unknown","Google Finance does not know this code's currency. Type it "
      "in the Currency cell of one row of the code (USD, say). Until then it is left out of "
      "totals."),
     ("Check: Code, … the base", "On a Buy or Sell currency row, Code takes the currency bought "

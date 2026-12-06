@@ -422,3 +422,13 @@ its pull request.
   new), and the realised FX gain, the won and euro cash and the euros' cost
   move, each listed in the pull request. No stored digest holds the edge
   sample's sheets.
+- #70, the hidden trade ID: `입력` D (hidden, between the account and the type)
+  is formatted as text and, in the sample builds, holds `t` and 8 Crockford
+  base32 characters on each trade (the same ID follows its trade through a
+  shuffle); Q ends with a grey note `ID 중복: 앱이 새 ID 줌` (English
+  `Duplicate ID: app renews`) for an ID found on two rows or more, never for a
+  blank one, and its grey rule takes that word. `사용법`'s stuck table has a row
+  `확인: ID 중복` (English `Check: Duplicate ID`), so the guide ends at 82 and
+  its cut is at 83. No calculation reads D. `입력` and `사용법` change, and the
+  stored digests of the won, English and other bases' builds with them; the
+  app contract's version stays 8.
