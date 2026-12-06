@@ -21,7 +21,7 @@ from shared_builds import Builds, SharedBuildError, own_build
 #: calls, and why. A call added there changes its count here, in the same pull request.
 #: Any other test file takes its workbook from the `builds` fixture.
 DIRECT = {
-    "test_entry_point.py": (10, "reads the files the command writes, which are what it tests"),
+    "test_entry_point.py": (3, "the command's files: opened() read-only, and two full reads"),
     "test_language.py": (4, "builds inside own_build(): one it changes, or one that fails"),
     "test_base_currency.py": (1, "builds inside own_build() a base the build refuses"),
     "test_shared_builds.py": (3, "tests the guard itself"),
