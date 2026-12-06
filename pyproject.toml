@@ -29,6 +29,12 @@ Issues = "https://github.com/coolbress/owlfolio/issues"
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+# The phone app is not part of the Python package. Hatchling reads only the
+# root .gitignore, so without this the source archive takes app/, and its
+# node_modules after a local `npm ci`.
+[tool.hatch.build.targets.sdist]
+exclude = ["/app"]
+
 [dependency-groups]
 dev = [
     "mypy>=1.14",

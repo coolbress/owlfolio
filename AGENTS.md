@@ -8,6 +8,14 @@ scripts/heavy.sh uv run pytest  # waits its turn in this machine's queue, sandbo
 uv build                  # `ci / build` is a required check
 ```
 
+The phone app, in `app/` (Node from `app/.nvmrc`):
+
+```bash
+cd app && npm ci
+npm run lint && npm run typecheck && npm test
+npm run build             # type check, then static files in app/dist
+```
+
 `main` is protected: a change lands as a pull request whose required checks are green. While changing code, run the tests of what changed (`uv run pytest tests/test_<module>.py`, or `-k`); the whole block runs once, before the pull request, and CI is the gate. A check not run locally, `heavy.sh`'s "did not run" included, is named under "Not verified" in the description.
 
 ## Where you are
