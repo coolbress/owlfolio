@@ -15,6 +15,7 @@ from openpyxl.utils import column_index_from_string
 from openpyxl.worksheet.worksheet import Worksheet
 
 from old_build import KINDS, built_digest, stored_digest
+from owlfolio import sample
 from owlfolio.sheet import labels, layout, style
 from owlfolio.sheet.context import Build, new_build
 from owlfolio.sheet.labels import INPUT, Sheet, language
@@ -37,13 +38,56 @@ def test_input_sheet_equals_its_stored_digest(kind: str, tmp_path: Path) -> None
     assert built == stored_digest(Sheet.INPUT, kind)
 
 
-def test_the_order_and_id_columns_are_hidden_empty_and_apart(builds: Builds) -> None:
+def test_the_order_and_id_columns_are_hidden_and_apart(builds: Builds) -> None:
     """#47: B (order, #72) and D (ID, #70) sit between visible columns, so a sort carries
-    them, and stay empty until their tickets fill them."""
+    them; the sample numbers no day's rows, so B is empty there."""
     ws = builds.read("ko", sample=True)["입력"]
     assert [c for c in "ABCDE" if ws.column_dimensions[c].hidden] == list(In.HIDDEN)
     rows = range(inputs.FIRST, layout.TRADE_LAST_ROW + 1)
-    assert [f"{c}{r}" for c in In.HIDDEN for r in rows if ws[f"{c}{r}"].value is not None] == []
+    assert [f"{In.ORDER}{r}" for r in rows if ws[f"{In.ORDER}{r}"].value is not None] == []
+
+
+ID_FORM = re.compile(r"t[0-9a-hjkmnp-tv-z]{8}")
+
+
+def test_the_hidden_id_is_text_empty_in_a_blank_build_and_one_per_trade_in_a_sample(
+    builds: Builds,
+) -> None:
+    """#70: the ID column is formatted as text, so 421e24 and 00012345 stay text; a blank
+    build holds no ID; a sample build holds one per trade, in the form `t` and 8 base32
+    characters, each different, and none below the trades."""
+    rows = range(inputs.FIRST, layout.TRADE_LAST_ROW + 1)
+    blank = builds.read("ko")["입력"]
+    assert {blank[f"{In.ID}{r}"].number_format for r in rows} == {"@"}
+    assert [r for r in rows if blank[f"{In.ID}{r}"].value is not None] == []
+    filled = builds.read("ko", sample=True)["입력"]
+    used = [r for r in rows if filled[f"{In.KIND}{r}"].value]
+    given = [filled[f"{In.ID}{r}"].value for r in used]
+    assert used
+    assert all(ID_FORM.fullmatch(str(i)) for i in given)
+    assert len(set(given)) == len(given)
+    assert [r for r in rows if r not in used and filled[f"{In.ID}{r}"].value is not None] == []
+
+
+def test_a_shuffled_sample_keeps_each_id_with_its_trade() -> None:
+    """#70: a shuffle moves a trade with its ID, so the sample can show that a sort does."""
+    written = sample.rows()
+    shuffled = sample.rows(shuffle=1)
+    assert [t.id for t in written] == [sample.trade_id(i) for i in range(len(written))]
+    assert {t.id: t for t in shuffled} == {t.id: t for t in written}
+    assert [t.id for t in shuffled] != [t.id for t in written]
+
+
+def test_no_calculation_reads_the_hidden_id_column(builds: Builds) -> None:
+    """#70: the ID is the app's. No sheet but the input sheet names it in a formula (a
+    reference to column D, alone or inside a wider range of the input sheet)."""
+    wb = builds.read("ko", sample=True)
+    name = "'" + labels.sheet_name(Sheet.INPUT) + "'!"
+    reads = re.compile(re.escape(name) + r"\$?(?:[A-C]\$?\d*:\$?[D-Z]|D)\b")
+    found = [f"{ws.title}!{c.coordinate}" for ws in wb.worksheets if ws.title != "입력"
+             for row in ws.iter_rows() for c in row
+             if isinstance(c.value, str) and reads.search(c.value)]  # fmt: skip
+    assert found == []
 
 
 #: Each automatic column beside a typed table, and the last row its formula fills.
@@ -141,8 +185,12 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
     # The last two branches, notes: every red message comes first. The same-day note
     # (#47 piece 11a) comes before this one, which a same-day sale of all the currency
     # held would show only for the buy not counted first.
-    head, tail = formula.split(f'{flag},0),0)=1,"{INPUT["at_today"]}",""')
-    assert set(tail) == {")"}
+    head, tail = formula.split(f'{flag},0),0)=1,"{INPUT["at_today"]}",')
+    # The last note of all (#70): an ID on two rows or more, after every other message.
+    ids = inputs.box(In.ID)
+    dup = f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,"{INPUT["dup_id"]}","")'
+    assert tail.startswith(dup)
+    assert set(tail.removeprefix(dup)) == {")"}
     assert head.endswith(f'{same},0),0)=1,"{INPUT["same_day"]}",IF(IFERROR(XLOOKUP(ROW('
                          f"{inputs.box(In.KIND)}),ROW({flag}),")  # fmt: skip
     assert INPUT["short"] in head
@@ -151,7 +199,7 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
              for r in cf.rules]  # fmt: skip
     end = INPUT["converted_end"]  # a buy's shortfall converted, also a note (#47)
     grey = (f'OR(${first}="{INPUT["at_today"]}",${first}="{INPUT["same_day"]}",'
-            f'RIGHT(${first},{len(end)})="{end}")')  # fmt: skip
+            f'${first}="{INPUT["dup_id"]}",RIGHT(${first},{len(end)})="{end}")')  # fmt: skip
     assert [(r.formula, r.dxf.font.color.rgb[-6:]) for r in rules] == [([grey], style.MUTED)]
 
 

@@ -355,6 +355,8 @@ INPUT = Words("INPUT", {
     # A sale of a code, or a Sell currency, bought the same day with no Order numbers: the
     # buy was counted first (#47 piece 11a, owner 2026-12-05). A note, in grey.
     "same_day": "같은 날 사고팖: 산 것 먼저 계산",
+    # Two rows share a hidden ID (#70, owner delegated 2026-12-06): a note, in grey, last.
+    "dup_id": "ID 중복: 앱이 새 ID 줌",
     "bad_order": "순서는 1~99 정수",  # the hidden Order column (B), red
     "order_error": "같은 날 순서: 1~99 정수",
     # "가진 것보다 480 USD 더 팖: …": the amount and currency come between.

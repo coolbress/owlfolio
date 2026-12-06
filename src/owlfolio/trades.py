@@ -41,7 +41,8 @@ class Trade:
     `amount`. No row holds a rate (#47): a foreign row's base value comes from the
     currency held. `to_account` is where a transfer goes, read by nothing until #75.
     `order` is the hidden Order column (B): a number puts the row before the other rows
-    of its day, by that number (#47 piece 11a, #72).
+    of its day, by that number (#47 piece 11a, #72). `id` is the hidden ID column (D, #70): `t`
+    and 8 lowercase Crockford base32 characters, written by the app and read by no calculation.
     """
 
     day: date
@@ -55,3 +56,4 @@ class Trade:
     to_account: str | None = None
     memo: str | None = None
     order: int | None = None
+    id: str | None = None

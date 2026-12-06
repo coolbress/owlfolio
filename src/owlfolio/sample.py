@@ -120,13 +120,26 @@ EDGE_TRADES: tuple[Trade, ...] = (
 )  # fmt: skip
 
 
+#: Crockford's base32 in lower case: no i, l, o or u, so an ID read aloud or typed is not
+#: mistaken for another.
+CROCKFORD = "0123456789abcdefghjkmnpqrstvwxyz"
+
+
+def trade_id(n: int) -> str:
+    """The sample's ID for its n-th written trade, in #70's form: `t` and 8 base32 characters."""
+    digest = hashlib.sha256(f"owlfolio-trade-id:{n}".encode()).digest()
+    return "t" + "".join(CROCKFORD[b % 32] for b in digest[:8])
+
+
 def rows(shuffle: int | None = None, trades: tuple[Trade, ...] = TRADES) -> tuple[Trade, ...]:
     """`trades` in their written order, or shuffled with the seed `shuffle`.
 
     A shuffled sample shows that the sheet calculates in date order: the
     check sheet must still read the same numbers. Only `TRADES` is offered
     shuffled: in the second sample, the order of one day's rows is a case.
+    Each trade carries the ID of its written place, so a shuffle moves it with its row (#70).
     """
+    trades = tuple(replace(t, id=trade_id(i)) for i, t in enumerate(trades))
     if shuffle is None:
         return trades
 

@@ -210,6 +210,7 @@ INPUT: dict[str, str] = {
     "short": "Not enough held",
     "at_today": "At the rate today: none held",
     "same_day": "Same-day buy & sell: buy first",
+    "dup_id": "Duplicate ID: app renews",  # two rows share a hidden ID (#70), a grey note
     "bad_order": "Order: a whole number 1 to 99",
     "order_error": "Order within a day: a whole number from 1 to 99",
     # "480 USD more than held was sold: …": the amount and currency come first.

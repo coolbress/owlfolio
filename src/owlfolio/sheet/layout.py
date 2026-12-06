@@ -120,8 +120,9 @@ class In:
 
     ORDER (#72) and ID (#70) are hidden, each between visible columns, so that a sort of
     the rows carries them along (a hidden column at the edge is left behind, measured
-    2026-12-02); they are apart so that unhiding ORDER does not show the ID. Both stay
-    empty until their tickets fill them (#47's trade row).
+    2026-12-02); they are apart so that unhiding ORDER does not show the ID. ORDER stays
+    empty until a person numbers a day's rows; ID is text, `t` and 8 Crockford base32
+    characters (#70), empty in a blank build, written by the app and read by no calculation.
     """
 
     # fmt: off
@@ -362,4 +363,4 @@ HV_CLOSED: Final = Area(Sheet.HOLDINGS_VIEW, "B", 53, "N", 62)  # 10 codes sold 
 HV_LAST_ROW: Final = HV_CLOSED.last_row
 CV_TREND_FIRST: Final = 28  # the currency view's rate trends, one row per foreign currency
 CV_LAST_ROW: Final = CV_TREND_FIRST + CURRENCY_LIST.rows - 2  # less KRW, less one
-GD_LAST_ROW: Final = 81  # the guide's last line; its Apps Script sections are not ported
+GD_LAST_ROW: Final = 82  # the guide's last line; its Apps Script sections are not ported
