@@ -127,7 +127,9 @@ def _days(path: Path) -> list[object]:
         rows = wb["입력"].iter_rows(
             min_row=5, max_row=4 + len(sample.TRADES), max_col=1, values_only=True
         )
-        return [day for (day,) in rows]
+        days: list[object] = [day for (day,) in rows]
+    assert len(days) == len(sample.TRADES)  # read-only gives no rows past the sheet's end
+    return days
 
 
 def test_build_with_shuffle_writes_the_sample_trades_in_another_order(
@@ -174,9 +176,10 @@ def test_build_with_edge_sample_writes_the_second_sample_and_its_check_sheet(
     assert [(r["message"], r["sample"], r["sheets"]) for r in records(done)] == [
         ("built", True, 15)
     ]
-    with opened(out) as wb:
-        assert wb["입력"][f"{In.CODE}10"].value == "005930"
-        assert "모두 일치 (31개)" in str(wb["검증"]["A2"].value)
+    # Read in full: no other test parses a saved edge sample whole.
+    wb = load_workbook(out)
+    assert wb["입력"][f"{In.CODE}10"].value == "005930"
+    assert "모두 일치 (31개)" in str(wb["검증"]["A2"].value)
     # The same in this process, so coverage sees `__main__`'s lines.
     main([*KO, "--out", str(tmp_path / "again.xlsx"), "--edge-sample"])
     with opened(tmp_path / "again.xlsx") as wb:
@@ -264,7 +267,7 @@ def test_rebuilding_over_an_existing_file_replaces_it_whole(tmp_path: Path) -> N
     out.write_text("an older file")
     done = run(*KO, "--out", str(out))
     assert done.returncode == 0, done.stderr
-    # Read in full, the one test here that does: every sheet of the file parses.
+    # Read in full: every sheet of the blank file the command wrote parses.
     assert len(load_workbook(out).sheetnames) == 14
     assert [p.name for p in tmp_path.iterdir()] == ["template.xlsx"]  # no temporary file left
 
