@@ -3,7 +3,8 @@
 The Korean words; `labels_en` holds the English ones with the same keys, and a
 build reads the language it was asked for (`language`). The sheet modules look
 words up here instead of writing them inline, so a language changes these
-tables, not the sheets.
+tables, not the sheets. The guide sheet's Korean words are in `labels_guide`
+(#135), the English ones in `labels_guide_en`; they are read from here all the same.
 
 `BASE_MARK` in a word stands for the base currency's name (#38): 원, 달러, 엔 or 유로
 in Korean, with 으로/로 and 을/를 after it chosen by its last sound, and the code in
@@ -21,6 +22,7 @@ from typing import overload
 from ..money import base
 from ..trades import Kind
 from . import labels_en as en
+from . import labels_guide as guide
 
 BASE_MARK = "¤"
 #: Each base's Korean name; in English a base is named by its code.
@@ -692,224 +694,19 @@ CHECK = Words("CHECK", {
 CHECK_HEADS = Heads("CHECK_HEADS", ("항목", "따로 계산한 값", "시트의 값", "판정"))
 
 
-#: The guide sheet's words. A line is (label, text, muted); a table is (headers, rows).
-GUIDE = Words("GUIDE", {
-    "bar": "GUIDE  사용법",
-    "bar_right": "거래는 입력 시트에, 설정은 설정 시트에 적습니다  ",
-    "start": "처음 시작하기",
-    "example": "이렇게 적습니다  ·  입력 시트 ① 의 예",
-    "fields": "구분마다 적는 칸",
-    "sheets": "시트마다 답해 주는 질문",
-    "stuck": "막힐 때",
-    "how": "계산 방식",
-    "empty": "비움",  # a cell the type leaves empty, shown muted
-    "example_note": "종목코드: 미국은 티커만 (AAPL), 다른 시장은 거래소를 붙입니다 (KRX:005930, "
-    "코스닥은 KOSDAQ:). 종목명은 구글 금융에서 가져오며, 바꾸려면 설정 시트 ② 종목 설정에 "
-    "적습니다.",
-    "field_note": "구분을 고르면 적을 칸에만 색이 칠해집니다. 빠진 것이 있으면 확인 칸에 빨간 "
-    "글씨로 나옵니다.",
-    # Under the field table (#47 piece 12): the settled amount, and a dividend after tax.
-    "amount_note": "금액은 주문 화면이 아니라 거래 내역에 찍힌 금액을 적습니다. 주문 때 환율은 "
-    "다음 영업일 정산 때 바뀔 수 있습니다.",
-    "dividend_note": "증권사가 세후 금액만 보여 주면, 받은 금액에 뗀 세금을 더해 금액에, 뗀 "
-    "세금은 수수료·세금에 적습니다. 세금을 모르면 받은 금액만 적고 세금은 비워도 합계는 "
-    "맞습니다.",
-})  # fmt: skip
-GUIDE_GLANCE = Heads[tuple[str, str, bool]]("GUIDE_GLANCE", (
-    ("이 파일은", "증권 계좌에서 한 거래를 한 줄씩 적으면, 지금 얼마를 들고 있고 얼마를 "
-     "벌었는지 알아서 계산해 보여 줍니다.", False),
-    ("적는 곳", "입력 시트와 설정 시트뿐입니다. 파란 글씨 칸만 적습니다. 다른 시트는 보기만 "
-     "합니다.", False),
-    ("자동인 것", "주가, 환율, 종목명, 통화, 자산군, 계좌 목록, 평균단가, 손익, 배당 합계, "
-     "리밸런싱 계산.", False),
-))  # fmt: skip
-GUIDE_START = Heads[tuple[str, str, bool]]("GUIDE_START", (
-    ("1", "입력 시트 ① 의 첫 줄에 증권 계좌에 넣은 돈을 적습니다. 구분은 입금, 금액 칸에 금액.",
-     False),
-    ("2", "산 주식을 한 줄씩 적습니다. 구분은 매수, 종목코드, 수량, 금액(수수료 전 합계). "
-     "순서는 상관없습니다. 예전 거래를 맨 아래에 적어도 날짜대로 계산합니다.", False),
-    ("3", "", False),  # the base's own line, `GUIDE_FX_STEP` (`guide_start`)
-    ("4", "대시보드 시트를 엽니다. 숫자가 나오면 끝입니다. 주가와 환율은 구글 금융 값이라 최대 "
-     "20분쯤 늦습니다.", False),
-    # The person's own time zone in every build, Seoul only as Korea's (#132, owner 2026-12-05).
-    ("", "처음 한 번: 파일 > 설정 > 시간대를 사는 곳의 시간대로 바꿉니다 (한국이면 (GMT+09:00) "
-     "서울). 안 바꾸면 오늘 날짜가 하루 어긋날 수 있습니다.", True),
-    ("5", "원하면 설정 시트 ② 종목 설정에 종목코드와 목표 비중을, ③ 에 목표 자산과 넣을 금액을 "
-     "적습니다. 안 적어도 됩니다.", False),
-))  # fmt: skip
-GUIDE_EXAMPLE_HEADS = Heads("GUIDE_EXAMPLE_HEADS", (
-    "무엇을 했나", "날짜", "계좌", "구분", "종목·외화", "통화", "수량", "금액", "수수료·세금",
-))  # fmt: skip
-#: The start step's exchange line and the example rows follow the base (#47 piece 12b,
-#: owner 2026-12-05): each base explains with its own money and a foreign one, the dollar,
-#: or the euro in a dollar build (Google gives no quote for `TYO:7203`, owner 2026-12-05),
-#: so that only the won's build names the won.
-GUIDE_FX_STEP = Words("GUIDE_FX_STEP", {
-    "KRW": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
-    "금액 칸에 낸 원화를 적습니다.",
-    "USD": "유로로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 EUR, 수량 칸에 유로 금액, "
-    "금액 칸에 낸 달러를 적습니다.",
-    "JPY": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
-    "금액 칸에 낸 엔을 적습니다.",
-    "EUR": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
-    "금액 칸에 낸 유로를 적습니다.",
-})  # fmt: skip
-#: Said after the line under the examples, in the bases named only (#136, owner
-#: 2026-12-05): the yen build's examples buy a Tokyo stock, which Google gives no quote.
-GUIDE_EXAMPLE_EXTRA = Words("GUIDE_EXAMPLE_EXTRA", {
-    "JPY": "도쿄 종목(TYO:)은 구글 시세가 오지 않습니다. 설정 시트 ② 종목 설정의 수동 현재가 "
-    "칸에 현재가를 손으로 적습니다.",
-})  # fmt: skip
-#: The example's days and account, the same in every base. Lower case: `language` reads
-#: every upper-case name as a table both languages hold.
-_day, _acct = ("2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-04-15",
-               "2026-05-20"), "일반"  # fmt: skip
-_apple = (
-    ("애플 3주를 228.5달러에 삼", _day[3], _acct, "매수", "AAPL", "", "3", "685.5", "0.1"),
-    ("애플 배당 0.78달러, 세금 0.12", _day[4], _acct, "배당", "AAPL", "", "", "0.78", "0.12"),
-)  # fmt: skip
-#: Per base, the example's rows: (base, rows). A SAP buy names its currency, which Google
-#: cannot be relied on to give for `ETR:` (`money.GUESSES`).
-GUIDE_EXAMPLES = Heads[tuple[str, tuple[tuple[str, ...], ...]]]("GUIDE_EXAMPLES", (
-    ("KRW", (
-        ("계좌에 1,000만 원 입금", _day[0], _acct, "입금", "", "", "", "10,000,000", ""),
-        ("삼성전자 10주를 71,000원에 삼", _day[1], _acct, "매수", "KRX:005930", "", "10", "710,000",
-         "150"),
-        ("1,000달러를 1,450원에 환전", _day[2], _acct, "외화 사기", "USD", "KRW", "1,000",
-         "1,450,000", ""),
-        *_apple,
-        ("삼성전자 5주를 80,000원에 팖", _day[5], _acct, "매도", "KRX:005930", "", "5", "400,000",
-         "920"),
-    )),
-    ("USD", (
-        ("계좌에 1만 달러 입금", _day[0], _acct, "입금", "", "", "", "10,000", ""),
-        ("애플 10주를 228.5달러에 삼", _day[1], _acct, "매수", "AAPL", "", "10", "2,285", "1"),
-        ("1,000유로를 1,150달러에 환전", _day[2], _acct, "외화 사기", "EUR", "USD", "1,000",
-         "1,150", ""),
-        ("SAP 4주를 220유로에 삼", _day[3], _acct, "매수", "ETR:SAP", "EUR", "4", "880", "2"),
-        ("SAP 배당 8유로, 세금 2", _day[4], _acct, "배당", "ETR:SAP", "", "", "8", "2"),
-        ("애플 5주를 250달러에 팖", _day[5], _acct, "매도", "AAPL", "", "5", "1,250", "1"),
-    )),
-    ("JPY", (
-        ("계좌에 100만 엔 입금", _day[0], _acct, "입금", "", "", "", "1,000,000", ""),
-        ("도요타 200주를 2,800엔에 삼", _day[1], _acct, "매수", "TYO:7203", "", "200", "560,000",
-         "500"),
-        ("1,000달러를 150엔에 환전", _day[2], _acct, "외화 사기", "USD", "JPY", "1,000", "150,000",
-         ""),
-        *_apple,
-        ("도요타 100주를 3,000엔에 팖", _day[5], _acct, "매도", "TYO:7203", "", "100", "300,000",
-         "500"),
-    )),
-    ("EUR", (
-        ("계좌에 1만 유로 입금", _day[0], _acct, "입금", "", "", "", "10,000", ""),
-        ("SAP 10주를 220유로에 삼", _day[1], _acct, "매수", "ETR:SAP", "EUR", "10", "2,200", "5"),
-        ("1,000달러를 0.87유로에 환전", _day[2], _acct, "외화 사기", "USD", "EUR", "1,000", "870",
-         ""),
-        *_apple,
-        ("SAP 5주를 240유로에 팖", _day[5], _acct, "매도", "ETR:SAP", "", "5", "1,200", "5"),
-    )),
-))  # fmt: skip
-GUIDE_FIELD_HEADS = Heads("GUIDE_FIELD_HEADS", (
-    "구분", "종목·외화", "통화", "수량", "금액", "수수료·세금", "받는 계좌",
-))  # fmt: skip
-#: Per type (or pair of types, joined with ", "), what each input column takes.
-GUIDE_FIELD_ROWS = Heads[tuple[tuple[Kind, ...], tuple[str, ...]]]("GUIDE_FIELD_ROWS", (
-    ((Kind.DEPOSIT, Kind.WITHDRAWAL),
-     ("비움", "외화일 때만", "비움", "금액", "비움", "비움")),
-    ((Kind.BUY, Kind.SELL),
-     ("적음", "선택", "주식 수", "수수료 전 합계", "수수료와 세금", "비움")),
-    ((Kind.DIVIDEND,), ("적음", "비움", "비움", "받은 금액 (세전)", "뗀 세금", "비움")),
-    ((Kind.INTEREST,), ("비움", "외화일 때만", "비움", "받은 금액", "뗀 세금", "비움")),
-    ((Kind.FX_BUY,),
-     ("산 외화", "¤ (비워도 됨)", "산 외화 금액", "낸 돈 (¤)", "환전 수수료 (¤)", "비움")),
-    ((Kind.FX_SELL,),
-     ("판 외화", "¤ (비워도 됨)", "판 외화 금액", "받은 돈 (¤)", "환전 수수료 (¤)", "비움")),
-    ((Kind.SPLIT,), ("적음", "비움", "늘어난 주식 수", "비움", "비움", "비움")),
-))  # fmt: skip
-GUIDE_SHEETS = Heads[tuple[str, str]](
-    "GUIDE_SHEETS",
-    (
-        ("대시보드", "지금 내 자산은 얼마이고, 넣은 돈보다 얼마나 불었나? 오늘은 어땠나?"),
-        ("입력", "(적는 곳) ① 거래."),
-        (
-            "설정",
-            "(적는 곳) ② 종목 설정 (목표 비중, 수동 현재가, 종목명, 자산군), ③ 목표 자산과 "
-            "넣을 금액.",
-        ),
-        ("보유종목", "무엇을 얼마나 들고 있고, 종목마다 얼마나 벌고 있나?"),
-        ("통화·환전", "¤화 자산과 외화 자산은 각각 얼마인가? 환전은 잘했나?"),
-        ("배당", "배당을 한 해에 얼마 받고, 어느 종목이 몇 월에 주나?"),
-        ("리밸런싱", "목표 비중에 맞추려면 무엇을 얼마나 사고팔아야 하나?"),
-        ("성과", "번 돈은 어디서 왔고, 시장보다 잘했나? 해마다 어땠나?"),
-    ),
-)
-GUIDE_STUCK_HEADS = Heads("GUIDE_STUCK_HEADS", ("이런 일이 생기면", "이렇게 합니다"))
-GUIDE_STUCK_ROWS = Heads[tuple[str, str]]("GUIDE_STUCK_ROWS", (
-    ("확인: 빨간 글씨", "글씨가 빠진 것을 알려 줍니다. 예: 수량 필요, 금액 필요, "
-     "보유수량 부족."),
-    # The markets Google gives no quote for, named (#136, owner 2026-12-05).
-    ("종목의 현재가가 0 이다", "먼저 거래소를 확인합니다 (KRX:, 코스닥은 KOSDAQ:). 도쿄(TYO:), "
-     "상하이(SHA:), 싱가포르(SGX:) 종목은 구글 시세가 오지 않습니다. 이런 종목이나 구글 금융에 "
-     "없는 종목은 설정 시트 ② 종목 설정에 종목코드와 수동 현재가를 적습니다."),
-    ("종목명이 영어로 나온다", "설정 시트 ② 종목 설정에 종목코드를 적고 종목명 칸에 한글 이름을 "
-     "적습니다."),
-    ("자산군이 틀리게 나온다", "설정 시트 ② 종목 설정에 종목코드를 적고 자산군을 고릅니다. "
-     "비우면 이름과 통화로 짐작합니다."),
-    ("현금이 음수로 나온다", "입금이나 환전 기록이 빠졌습니다. 주식만 볼 생각이면 입금과 환전을 "
-     "아예 적지 않으면 됩니다."),
-    ("확인: 보유보다 … 더 뺌·팖", "가진 외화보다 더 빼거나 팔았습니다. 빠진 "
-     "외화 사기나 입금이 있는지 확인합니다."),
-    ("확인: … 오늘 환율로 환전", "가진 외화보다 더 산 만큼을 기준 통화에서 오늘 "
-     "환율로 바꾼 것으로 칩니다 (통합증거금). 원가가 날마다 바뀌니, 실제로 환전했다면 그 외화 "
-     "사기 줄을 넣습니다."),
-    # The hidden Order column (#47 piece 11a, owner 2026-12-05).
-    ("확인: 같은 날 사고팖", "그날 산 것을 먼저 계산했습니다. 판 것이 먼저였다면 "
-     "A~C 열 머리를 오른쪽 클릭 → 열 표시로 순서 열을 열고, 그날 줄에 실제 순서대로 "
-     "1, 2, 3 … 을 적습니다."),
-    # The check column's short message, and what to do (#110, owner 2026-12-05).
-    ("확인: 통화 모름", "구글 금융이 이 종목의 통화를 모릅니다. 그 종목의 거래 한 줄의 통화 "
-     "칸에 적습니다 (예: USD). 그때까지 합계에서 뺍니다."),
-    # The exchange rows' short messages, and what to do (#110, owner 2026-12-05).
-    ("확인: 외화 코드, … 외화 아님", "외화 사기·팔기 줄의 종목 칸에는 산 외화나 판 외화를 세 "
-     "글자로 적습니다. 기준 통화는 외화가 아니니 적지 않습니다. 그때까지 합계에서 뺍니다."),
-    ("확인: 외화끼리 환전", "두 외화를 서로 바꾼 줄은 아직 계산하지 못해 합계에서 뺍니다 "
-     "(#49)."),
-    ("환율이 0 으로 나온다", "구글 금융이 그 통화의 환율을 주지 않고, 금액을 적은 그 통화의 "
-     "외화 사기나 외화 팔기 줄도 없습니다. 실제로 환전한 줄을 넣으면 그 환율로 계산합니다."),
-    ("예전 거래를 중간에 넣었다", "날짜대로 다시 계산합니다. 목표 비중 같은 종목 설정은 "
-     "종목코드에 붙어 있어 그대로입니다."),
-    ("거래를 날짜순으로 보고 싶다", "입력 시트 날짜 제목의 단추에서 정렬을 고릅니다. 줄이 통째로 "
-     "움직입니다. 값으로 걸러도 거래 줄만 숨습니다."),
-    ("숫자가 한참 안 바뀐다", "주가와 환율은 최대 20분쯤 늦습니다. 구글 금융이 잠시 값을 못 줄 "
-     "때도 있습니다."),
-    ("오늘 날짜가 하루 어긋난다", "시간대가 사는 곳과 다릅니다. 파일 > 설정 > 시간대를 사는 "
-     "곳의 시간대로 바꿉니다 (한국이면 서울)."),
-    ("같은 종목이 두 줄로 나온다", "종목코드를 다르게 적은 것입니다 (AAPL 과 NASDAQ:AAPL). 한 "
-     "종목은 늘 같은 모양으로 적습니다. 005930 과 KRX:005930 도 서로 다른 종목입니다."),
-    # The template is not released, so rows in the old form are moved by hand (#47).
-    ("예전 형식으로 적은 줄", "새 파일에 거래를 옮겨 적습니다. 매수·매도는 금액 칸에 수량에 "
-     "단가를 곱한 값을 적고 환율은 버립니다. 환전 줄은 외화 사기·팔기로 바꿔 종목에 외화, "
-     "수량에 외화 금액, 금액에 수량에 환율을 곱한 값을 적습니다."),
-))  # fmt: skip
-GUIDE_HOW = Heads[tuple[str, str]]("GUIDE_HOW", (
-    ("평균단가", "이동평균법이고 종목코드별로 계산합니다 (계좌를 나누지 않습니다). 매수 수수료는 "
-     "원가에 더합니다."),
-    ("실현손익", "판 금액에서 수수료·세금과 평균 원가를 뺀 값입니다."),
-    ("¤화와 외화","평균단가와 현재가는 그 종목의 통화로, 평가금액과 손익은 ¤화로 (환율 변동 "
-     "포함) 보여 줍니다."),
-    ("외화의 ¤화 값", "외화 거래는 그때 들고 있던 외화의 평균 원가로 계산합니다. 그 외화가 "
-     "없을 때만 오늘 환율을 쓰고, 확인 칸에 회색으로 적습니다."),
-    ("환차익", "외화를 ¤화로 되팔 때만 평균 원가와 견주어 잡습니다. 외화로 주식을 사면 원가가 "
-     "그대로 옮겨 갑니다. 남은 외화 현금은 오늘 환율로 평가합니다."),
-    ("현금", "입금이나 환전이 한 줄이라도 있으면 현금까지 계산하고, 없으면 주식만 봅니다."),
-    ("색", "오르면 초록, 내리면 빨강입니다. 파란 글씨 칸은 입력 시트와 설정 시트에만 있습니다."),
-    ("한도", "거래 줄 수는 한도가 없습니다 (입력 시트는 2,000줄까지 꾸며 두었고, 아래에 줄을 더 "
-     "붙이면 됩니다). 시세는 종목 200개까지, 자산 기록은 500줄까지입니다."),
-    ("숨긴 시트", "거래 계산, 보유 계산, 통화 계산, 환율과 목록은 계산용입니다. 보기 > 숨겨진 시트 "
-     "표시에서 열 수 있습니다."),
-    ("시간대", "파일을 가져온 직후에는 시간대가 사는 곳과 다를 수 있습니다. 파일 > 설정 > "
-     "시간대를 사는 곳의 시간대로 바꿉니다 (한국이면 서울. 자동 기록을 켜면 알아서 바뀝니다)."),
-))  # fmt: skip
+GUIDE = Words("GUIDE", guide.GUIDE)
+GUIDE_GLANCE = Heads("GUIDE_GLANCE", guide.GUIDE_GLANCE)
+GUIDE_START = Heads("GUIDE_START", guide.GUIDE_START)
+GUIDE_EXAMPLE_HEADS = Heads("GUIDE_EXAMPLE_HEADS", guide.GUIDE_EXAMPLE_HEADS)
+GUIDE_FX_STEP = Words("GUIDE_FX_STEP", guide.GUIDE_FX_STEP)
+GUIDE_EXAMPLE_EXTRA = Words("GUIDE_EXAMPLE_EXTRA", guide.GUIDE_EXAMPLE_EXTRA)
+GUIDE_EXAMPLES = Heads("GUIDE_EXAMPLES", guide.GUIDE_EXAMPLES)
+GUIDE_FIELD_HEADS = Heads("GUIDE_FIELD_HEADS", guide.GUIDE_FIELD_HEADS)
+GUIDE_FIELD_ROWS = Heads("GUIDE_FIELD_ROWS", guide.GUIDE_FIELD_ROWS)
+GUIDE_SHEETS = Heads("GUIDE_SHEETS", guide.GUIDE_SHEETS)
+GUIDE_STUCK_HEADS = Heads("GUIDE_STUCK_HEADS", guide.GUIDE_STUCK_HEADS)
+GUIDE_STUCK_ROWS = Heads("GUIDE_STUCK_ROWS", guide.GUIDE_STUCK_ROWS)
+GUIDE_HOW = Heads("GUIDE_HOW", guide.GUIDE_HOW)
 
 
 #: The rebalance sheet's own words.
