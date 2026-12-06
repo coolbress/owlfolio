@@ -256,7 +256,10 @@ def test_a_withdrawal_or_a_sale_beyond_what_is_held_names_the_excess() -> None:
     over = layout.column(Sheet.TRADES, Tx.FX_EXCESS, inputs.FIRST)
     # Rounded to cents first: a remainder of 1e-8 showed 700,000.00 KRW (#109).
     # #49: and the currency given by an exchange between two foreign currencies.
-    assert 'IF((((kc="withdrawal")+(kc="fx_sell")>0)+((kc="fx_buy")+(kc="fx_sell")>0)*(' in formula
+    # #75: a fee pays out as a withdrawal does.
+    assert (
+        'IF((((kc="withdrawal")+(kc="fee")+(kc="fx_sell")>0)+((kc="fx_buy")+(kc="fx_sell")>0)*('
+    ) in formula
     assert ")*(ROUND(IFERROR(XLOOKUP(ROW(" in formula
     assert f"{over},0),0),2)>0)>0," in formula
     assert f'{over},0),0),2)),"#,###","#,##0.00"))' in formula

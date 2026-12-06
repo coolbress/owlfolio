@@ -52,6 +52,7 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.FX_BUY: "Buy currency",
     Kind.FX_SELL: "Sell currency",
     Kind.SPLIT: "Split",
+    Kind.FEE: "Fee",
 }
 FIELD_NAMES: dict[str, str] = {
     "code": "Code", "currency": "Currency", "quantity": "Quantity", "amount": "Amount",
@@ -67,10 +68,11 @@ FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
     Kind.FX_BUY: (("code", "currency bought"), ("quantity", "how much"), ("amount", "paid")),
     Kind.FX_SELL: (("code", "currency sold"), ("quantity", "how much"), ("amount", "received")),
     Kind.SPLIT: (("quantity", "shares added (below 0 for a reverse split)"),),
+    Kind.FEE: (("amount", "money out"), ("currency", "blank = base")),
 }
 #: English words a person may still type for a type besides its name: a renamed
-#: type's old English name goes here.
-KIND_OLD_NAMES: dict[Kind, tuple[str, ...]] = {}
+#: type's old English name goes here, and a word read as another type (#75).
+KIND_OLD_NAMES: dict[Kind, tuple[str, ...]] = {Kind.SPLIT: ("Stock dividend", "Bonus issue")}
 
 HOLDINGS_CALC: dict[str, str] = {
     "title": "Holding calc",

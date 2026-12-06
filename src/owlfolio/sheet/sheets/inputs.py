@@ -188,13 +188,15 @@ def _check_message() -> str:
     base, money = layout.BASE.ref(), f"UPPER(TRIM({box(In.CUR)}))"
     between = f'({money}<>"")*({money}<>{base})'
     # The currency given, by either word, may run out too (#49): its row's CUR is it.
-    over_kind = f"({any_of(kc, k(Kind.WITHDRAWAL), k(Kind.FX_SELL))}+{fx}*{between})"
+    # A fee pays out as a withdrawal does (#75).
+    over_kind = f"({any_of(kc, k(Kind.WITHDRAWAL), k(Kind.FEE), k(Kind.FX_SELL))}+{fx}*{between})"
 
     def amount_of(x: str) -> str:
         """In the currency held, not the base: cents only when it has them (always above 0)."""
         return f'TEXT({x},IF({x}=INT({x}),"#,###","#,##0.00"))&" "&{over_cur}'
 
-    over_text = (f'"{t["over_start"]}"&{amount_of(over)}&IF({kc}="{k(Kind.WITHDRAWAL)}",'
+    paid_out = any_of(kc, k(Kind.WITHDRAWAL), k(Kind.FEE))
+    over_text = (f'"{t["over_start"]}"&{amount_of(over)}&IF({paid_out},'
                  f'"{t["over_withdrawn"]}",IF({fx}*{between}>0,"{t["over_changed"]}",'
                  f'"{t["over_sold"]}"))')  # fmt: skip
     # A buy's shortfall converted from the base at today's rate (#47): a note, in grey.

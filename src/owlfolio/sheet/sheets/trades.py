@@ -15,7 +15,7 @@ calculation-rules.md says the same in full.
 
 from __future__ import annotations
 
-from ...reference import CASH_ORDER, DUST, HOLDINGS_ORDER
+from ...reference import CASH_ORDER, DUST, HOLDINGS_ORDER, SHARES_PLACE
 from ...trades import SHEET_KINDS, Kind
 from .. import layout
 from ..context import Build
@@ -166,8 +166,11 @@ def order_key(ranks: tuple[Kind, ...]) -> str:
     # every type after it one place on: ten places, 0 to 9. A type in no order, whose row
     # the type column leaves out, takes 10, and its place matters to no sum.
     fx_buy = ranks.index(Kind.FX_BUY)
-    place = "+".join(f'{i + (i > fx_buy)}*(kc="{k(x)}")' for i, x in enumerate(ranks) if i)
-    rest = f"{len(ranks) + 1}*(1-{any_of('kc', *(k(x) for x in ranks))})"
+    # A type that takes another's place (`reference.SHARES_PLACE`, #75) is in its place.
+    places = {x: i + (i > fx_buy) for i, x in enumerate(ranks)}
+    places |= {x: places[to] for x, to in SHARES_PLACE.items() if x in SHEET_KINDS}
+    place = "+".join(f'{p}*(kc="{k(x)}")' for x, p in places.items() if p)
+    rest = f"{len(ranks) + 1}*(1-{any_of('kc', *(k(x) for x in places))})"
     fx, with_base, _ = _exchange_parts()
     return (f'IF({day}="",,{_let()}b,{src(In.ORDER)},bw,{fx}*(1-{with_base})>0,'
             f"INT({day})*1000000000+({number}*10+IF(bw,{fx_buy + 1},{place}+{rest}))*100000"
@@ -185,7 +188,7 @@ def _settled() -> list[Column]:
     # An exchange between two foreign currencies gives its quantity (`_pulled`) like an
     # exchange, and that money leaves its currency like a withdrawal's (#49).
     is_fx = any_of(kind, k(Kind.FX_BUY), k(Kind.FX_SELL), BETWEEN)
-    out = any_of(kind, k(Kind.WITHDRAWAL), k(Kind.BUY), k(Kind.FX_SELL), BETWEEN)
+    out = any_of(kind, k(Kind.WITHDRAWAL), k(Kind.BUY), k(Kind.FX_SELL), k(Kind.FEE), BETWEEN)
     name_at, cur_at = layout.nth(Hold.CODE, Hold.NAME), layout.nth(Hold.CODE, Hold.CUR)
     return [
         (Tx.NAME, f'IF({code}="",,IFERROR(VLOOKUP({code},{names},{name_at},FALSE),'
@@ -454,10 +457,11 @@ def _summaries() -> list[Column]:
     income = ty(Kind.DIVIDEND, Kind.INTEREST)
     track = layout.TRACK_CASH.ref()
     dep, wd, buy = k(Kind.DEPOSIT), k(Kind.WITHDRAWAL), k(Kind.BUY)
+    fee = k(Kind.FEE)
     # Money from outside, negative when it goes in. Without cash tracking, buys and
     # sales stand in for deposits and withdrawals.
     flow = (f'IF({kind}="",0,IF({track}="{layout.TRACKED}",IF({kind}="{dep}",-{net_krw},'
-            f'IF({kind}="{wd}",{net_krw},0)),IF({kind}="{buy}",-{net_krw},'
+            f'IF({kind}="{wd}",{net_krw},0)),IF({any_of(kind, buy, fee)},-{net_krw},'
             f"IF({ty(Kind.SELL, Kind.DIVIDEND, Kind.INTEREST)},{net_krw},0))))")  # fmt: skip
     return [
         (Tx.INCOME_KRW, f"IF({income},{net_krw},)", F_KRW),
