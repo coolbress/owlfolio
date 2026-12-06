@@ -27,6 +27,11 @@ class Kind(StrEnum):
     FEE = "fee"  # money out that counts as a cost (#75)
     TRANSFER = "transfer"  # money or shares from Account to To account (#75)
     RETURN_OF_CAPITAL = "return_of_capital"  # money in that lowers the code's cost (#75)
+    # The corporate actions read like an exchange: Code the new stock received, Quantity
+    # the shares received, Currency the old stock given up (#75).
+    MERGER = "merger"  # Amount: the old shares given up; a ticker change has Quantity = Amount
+    SPIN_OFF = "spin_off"  # Amount: the share of cost that moves; the old shares stay
+    DEMERGER = "demerger"  # Amount: the ratio by which the old quantity and cost shrink
 
 
 #: The types the workbook offers and its formulas calculate, in the order the input sheet
@@ -38,6 +43,8 @@ SHEET_KINDS: tuple[Kind, ...] = (
 )  # fmt: skip
 
 FX_KINDS = frozenset({Kind.FX_BUY, Kind.FX_SELL})
+#: Rows whose Currency holds the old stock, not a currency, and which move no money.
+CORPORATE_KINDS = frozenset({Kind.MERGER, Kind.SPIN_OFF, Kind.DEMERGER})
 
 
 @dataclass(frozen=True)
