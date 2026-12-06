@@ -104,6 +104,9 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "BF": "Weighted cost", "BG": "Weighted cost\n(¤)", "BH": "Cost\n(before)",
     "BI": "Cost\n(¤, before)", "BJ": "Cost change", "BK": "Cost change\n(¤)",
     "BL": "FX cost change\n(¤)", "BM": "Same-day\nbuy & sell note",
+    "BN": "Currency\nreceived", "BO": "Amount\nreceived", "BP": "Received\nlog sum",
+    "BQ": "Received\nround", "BR": "Received\nsign", "BS": "Given cost\n(known part)",
+    "BT": "Cost carried\n(¤)", "BU": "Cost carried\nweighted",
 }  # fmt: skip
 HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",

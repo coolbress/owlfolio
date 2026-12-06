@@ -82,7 +82,10 @@ def test_the_holding_currency_falls_back_to_the_guesses_in_order(built: Built) -
 
 
 def test_a_row_whose_currency_is_unknown_has_no_type_in_the_calculation(built: Built) -> None:
-    assert ',"",kc))' in built.cell(Sheet.TRADES, "C5")
+    # Left out: "", else the typed type's code (an exchange between two foreign currencies
+    # takes its own, #49).
+    assert ',"",IF(' in built.cell(Sheet.TRADES, "C5")
+    assert ',"fx_between",kc)))' in built.cell(Sheet.TRADES, "C5")
     assert '"USD"' not in built.cell(Sheet.TRADES, "L5")  # an exchange no longer defaults
 
 

@@ -154,6 +154,11 @@ class Tx:
     KEEP, KEEP_LOG, SOLD_ALL, LOGSUM, EPOCH = "BA", "BB", "BC", "BD", "BE"
     WEIGHTED, WEIGHTED_KRW, COST_BEFORE, COST_KRW_BEFORE = "BF", "BG", "BH", "BI"
     COST_CHANGE, COST_KRW_CHANGE, FX_COST_CHANGE, SAME_DAY = "BJ", "BK", "BL", "BM"
+    # An exchange between two foreign currencies (#49): CUR is the currency given, which
+    # leaves as a withdrawal does; the currency received is CUR2, with the amount CASH2
+    # and the cost carried FX2_ADD, solved for every such row at once.
+    CUR2, CASH2, FX2_LOGSUM, FX2_EPOCH, FX2_SIGN = "BN", "BO", "BP", "BQ", "BR"
+    FX_KNOWN, FX2_ADD, FX2_WEIGHTED = "BS", "BT", "BU"
     # fmt: on
 
 

@@ -309,8 +309,8 @@ CASH_ORDER: tuple[Kind, ...] = (
 )  # fmt: skip
 HOLDINGS_ORDER: tuple[Kind, ...] = (Kind.SPLIT, Kind.BUY, Kind.SELL)
 #: An exchange between two foreign currencies' place in `CASH_ORDER`: after Buy currency,
-#: before Sell currency. Not yet a place of the sheet's, which leaves such a row out
-#: (#49's sheet piece gives it one).
+#: before Sell currency. The sheet's cash key gives it the place after Buy currency and
+#: moves every later type one place on (#49), which orders the rows the same way.
 BETWEEN_PLACE = CASH_ORDER.index(Kind.FX_BUY) + 0.5
 
 
