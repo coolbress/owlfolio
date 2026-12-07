@@ -343,6 +343,7 @@ def test_an_exchange_between_foreign_currencies_comes_between_the_two_in_the_cas
     # #75: a fee takes a withdrawal's place (`reference.SHARES_PLACE`).
     expected[Kind.FEE.value] = expected[Kind.WITHDRAWAL.value]
     expected[Kind.RETURN_OF_CAPITAL.value] = expected[Kind.INTEREST.value]
+    expected[Kind.TRANSFER.value] = expected[Kind.WITHDRAWAL.value]
     assert places == expected
     assert f"IF(bw,{fx_buy + 1}," in key
     assert f"+{len(CASH_ORDER) + 1}*(1-((" in key

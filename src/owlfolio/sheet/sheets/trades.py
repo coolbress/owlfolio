@@ -483,8 +483,11 @@ def _transfers() -> list[Column]:
     or pool reads these: only the per-account figures and the account list do."""
     code, account, to, qty = (c(x) for x in (Tx.CODE, Tx.ACCOUNT, Tx.TO_ACCOUNT, Tx.QTY))
     # One with no other account moves nothing, as in the reference; nor does one with no
-    # account to send from. Both names are text (TRIM), and `<>` ignores case.
-    moves = f'({ty(Kind.TRANSFER)}*({account}<>"")*({to}<>"")*({to}<>{account})>0)'
+    # account to send from. Both names are text (TRIM), and `<>` ignores case. Nor does a
+    # quantity (shares) or an amount (money) that is no number above zero.
+    size = f'IF({code}<>"",{qty},{c(Tx.AMOUNT)})'
+    moves = (f'({ty(Kind.TRANSFER)}*({account}<>"")*({to}<>"")*({to}<>{account})'
+             f"*ISNUMBER({size})*({size}>0)>0)")  # fmt: skip
     # A code is held in both accounts at its average cost: the cost held over the shares,
     # and nothing when none is held.
     held = c(Tx.HELD)

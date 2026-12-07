@@ -473,3 +473,9 @@ its pull request.
   keeps one name of those that differ only in case. A file that spelled an account
   with and without spaces now counts them as one. Those two sheets and their stored
   digests change.
+- #75, the Transfer type is offered (piece C3, last part): `옮기기` / `Transfer` ends
+  the type list, and the To account column is used. The check column asks for both
+  accounts and for a quantity or an amount above zero, warns of a sender with too few
+  shares, and notes a To account no other row names in grey. A row without them moves
+  nothing. The guide gains the type's row and a line about the warning. `입력`, `사용법`
+  (with its prefix file), `거래 계산` and `환율과 목록` and their stored digests change.

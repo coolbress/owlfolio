@@ -104,7 +104,7 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "reads it), type, code "
           "(an exchange's: the currency bought or sold), currency (of the money), quantity, "
           "amount (a buy's or a sale's total before fees; an exchange's money paid or "
-          "received), fee, to account (empty until #75), memo"),
+          "received), fee, to account (a transfer's receiving account), memo"),
     Entry("owl_ticker_settings", layout.TICKER_SETTINGS, "write",
           "one code per row: code, name, asset class, target weight, manual price"),
     Entry("owl_goal", layout.GOAL, "write", "the target assets, in the base currency"),

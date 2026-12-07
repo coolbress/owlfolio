@@ -30,7 +30,7 @@ def held() -> list[Trade]:
 
 
 def test_the_sheet_offers_only_the_types_its_formulas_calculate() -> None:
-    assert Kind.TRANSFER not in SHEET_KINDS
+    assert not {Kind.MERGER, Kind.SPIN_OFF, Kind.DEMERGER} & set(SHEET_KINDS)
 
 
 def test_a_fee_lowers_cash_and_counts_as_a_cost_but_not_as_money_out() -> None:
