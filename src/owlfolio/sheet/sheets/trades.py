@@ -649,7 +649,9 @@ def _corporate() -> Column:
                                              Tx.HOLD_ORDER))  # fmt: skip
     # One with no old code, or the new one itself, or nothing received, does nothing.
     acts = (f'({ty(*CORPORATE)}*({code}<>"")*({old}<>"")*({code}<>{old})'
-            f"*ISNUMBER({qty})*({qty}>0)*ISNUMBER({amount})*({amount}>0)>0)")  # fmt: skip
+            f"*ISNUMBER({qty})*({qty}>0)*ISNUMBER({amount})*({amount}>0)"
+            # A date typed as text has no place in the order: its error stays its own.
+            f"*ISNUMBER({c(Tx.HOLD_ORDER)})>0)")  # fmt: skip
 
     def sorted_of(x: str) -> str:
         return f"SORT(FILTER({x},co),FILTER({hold},co),TRUE)"

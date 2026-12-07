@@ -158,7 +158,8 @@ def build(ctx: Build) -> None:
     page.line("", GUIDE["field_note"], muted=True)
     page.line("", GUIDE["amount_note"], muted=True)
     page.line("", GUIDE["dividend_note"], muted=True)
-    page.line("", GUIDE["roc_note"], muted=True)  # #75
+    for note in ("roc_note", "corp_numbers_note", "corp_account_note", "corp_cost_note"):  # #75
+        page.line("", GUIDE[note], muted=True)
     page.title(GUIDE["sheets"])
     page.lines(GUIDE_SHEETS)
     page.title(GUIDE["stuck"])

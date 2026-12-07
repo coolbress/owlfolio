@@ -189,9 +189,9 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
     # The last note of all (#70): an ID on two rows or more, after every other message.
     ids = inputs.box(In.ID)
     dup = f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,"{INPUT["dup_id"]}","")'
-    # Before it only the new-account note (#75), for a transfer's To account.
+    # Before it the demerger's part of a share and the new-account note (#75).
     note, after = tail.split(f'"{INPUT["new_to"]}",')
-    assert note.startswith("IF(LET(m,")
+    assert f'&"{INPUT["fraction_end"]}",IF(LET(m,' in note
     assert after.startswith(dup)
     assert set(after.removeprefix(dup)) == {")"}
     assert head.endswith(f'{same},0),0)=1,"{INPUT["same_day"]}",IF(IFERROR(XLOOKUP(ROW('
@@ -200,10 +200,12 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
     first = f"{Check.MESSAGE}{inputs.FIRST}"
     rules = [r for cf in ws.conditional_formatting if str(cf.sqref).startswith(first)
              for r in cf.rules]  # fmt: skip
-    end = INPUT["converted_end"]  # a buy's shortfall converted, also a note (#47)
+    # A buy's shortfall converted (#47) and a demerger's part of a share (#75), also notes.
+    end, part = INPUT["converted_end"], INPUT["fraction_end"]
     grey = (f'OR(${first}="{INPUT["at_today"]}",${first}="{INPUT["same_day"]}",'
             f'${first}="{INPUT["dup_id"]}",${first}="{INPUT["new_to"]}",'
-            f'RIGHT(${first},{len(end)})="{end}")')  # fmt: skip
+            f'RIGHT(${first},{len(end)})="{end}",'
+            f'RIGHT(${first},{len(part)})="{part}")')  # fmt: skip
     assert [(r.formula, r.dxf.font.color.rgb[-6:]) for r in rules] == [([grey], style.MUTED)]
 
 
