@@ -4,11 +4,44 @@
 
 const en = {
   name: "owlfolio",
+  updateReady: "A new version is ready.",
+  update: "Update",
+  // A screen's heading, and its name on the bar or the add button, is the word
+  // of its own name (frame.ts).
+  currency: "Base currency",
+  home: "Home",
+  add: "Add trade",
+  trades: "Trades",
+  settings: "Settings",
+  version: "Different sheet version",
+  languageName: "English",
+  signIn: "Sign in with Google",
+  signOut: "Sign out",
+  // Why a sign-in gave nothing: the words of `Failure` (signin.ts).
+  cancelled: "Sign-in was cancelled.",
+  failed: "Sign-in failed. Please try again.",
+  again: "Please sign in again.",
 };
 
 export const words = {
   en,
-  ko: { name: "owlfolio" },
+  ko: {
+    name: "owlfolio",
+    updateReady: "새 버전이 준비됐습니다.",
+    update: "업데이트",
+    currency: "기준 통화",
+    home: "홈",
+    add: "거래 추가",
+    trades: "거래",
+    settings: "설정",
+    version: "시트 버전이 다릅니다",
+    languageName: "한국어",
+    signIn: "Google로 로그인",
+    signOut: "로그아웃",
+    cancelled: "로그인을 취소했습니다.",
+    failed: "로그인하지 못했습니다. 다시 시도해 주세요.",
+    again: "다시 로그인해 주세요.",
+  },
 } satisfies Record<string, typeof en>;
 
 export type Language = keyof typeof words;

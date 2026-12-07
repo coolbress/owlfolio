@@ -189,8 +189,11 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
     # The last note of all (#70): an ID on two rows or more, after every other message.
     ids = inputs.box(In.ID)
     dup = f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,"{INPUT["dup_id"]}","")'
-    assert tail.startswith(dup)
-    assert set(tail.removeprefix(dup)) == {")"}
+    # Before it only the new-account note (#75), for a transfer's To account.
+    note, after = tail.split(f'"{INPUT["new_to"]}",')
+    assert note.startswith("IF(LET(m,")
+    assert after.startswith(dup)
+    assert set(after.removeprefix(dup)) == {")"}
     assert head.endswith(f'{same},0),0)=1,"{INPUT["same_day"]}",IF(IFERROR(XLOOKUP(ROW('
                          f"{inputs.box(In.KIND)}),ROW({flag}),")  # fmt: skip
     assert INPUT["short"] in head
@@ -199,7 +202,8 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
              for r in cf.rules]  # fmt: skip
     end = INPUT["converted_end"]  # a buy's shortfall converted, also a note (#47)
     grey = (f'OR(${first}="{INPUT["at_today"]}",${first}="{INPUT["same_day"]}",'
-            f'${first}="{INPUT["dup_id"]}",RIGHT(${first},{len(end)})="{end}")')  # fmt: skip
+            f'${first}="{INPUT["dup_id"]}",${first}="{INPUT["new_to"]}",'
+            f'RIGHT(${first},{len(end)})="{end}")')  # fmt: skip
     assert [(r.formula, r.dxf.font.color.rgb[-6:]) for r in rules] == [([grey], style.MUTED)]
 
 
@@ -394,16 +398,17 @@ NEEDED = {
     },
     In.CUR: set(),
     In.QTY: {Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT},
-    In.AMOUNT: ALL - {Kind.SPLIT},
+    In.AMOUNT: ALL - {Kind.SPLIT, Kind.TRANSFER},
     In.FEE: set(),
-    In.TO_ACCOUNT: set(),  # until #75's Transfer
+    In.TO_ACCOUNT: {Kind.TRANSFER},
     In.MEMO: set(),
 }
+# A transfer (#75) takes shares (code, quantity) or money (amount).
 OPTIONAL = {
-    In.CODE: set(),
+    In.CODE: {Kind.TRANSFER},
     In.CUR: ALL - {Kind.SPLIT},
-    In.QTY: set(),
-    In.AMOUNT: set(),
+    In.QTY: {Kind.TRANSFER},
+    In.AMOUNT: {Kind.TRANSFER},
     In.FEE: {Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST, Kind.FX_BUY, Kind.FX_SELL},
     In.TO_ACCOUNT: set(),
     In.MEMO: ALL,

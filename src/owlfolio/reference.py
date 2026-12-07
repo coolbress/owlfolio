@@ -335,14 +335,15 @@ def _credit(out: Result, account: str, delta: Mapping[str, float], where: str) -
 def _transfer(trade: Trade, cur: str, out: Result) -> None:
     """Move money (Currency, Amount) or shares (Code, Quantity) to the To account (#75).
     Nothing but the two accounts changes: a position and a pool are one across accounts. A
-    row with no other account moves nothing."""
+    row with no account on either side, one account for both, or nothing above zero to
+    move moves nothing."""
     to = trade.to_account
-    if not to or to == trade.account:
-        return
     if trade.code:
         what, key, amount = "quantity", trade.code, trade.quantity or 0
     else:
         what, key, amount = "cash", cur, trade.amount or 0
+    if not trade.account or not to or to == trade.account or amount <= 0:
+        return
     _credit(out, trade.account, {key: -amount}, what)
     _credit(out, to, {key: amount}, what)
 
@@ -379,6 +380,9 @@ def _corporate(trade: Trade, out: Result) -> None:
     else:  # a demerger: the old quantity and its cost both shrink by the ratio
         gone = ratio * mine
         moved = gone / pos.quantity
+    # An account's share can pass all that is held, after another account sold or sent more
+    # than it had: an action gives up, and moves the cost of, at most all (owner, 2026-12-07).
+    gone, moved = min(gone, pos.quantity), min(moved, 1)
     cost, cost_krw = pos.cost * moved, pos.cost_krw * moved
     pos.quantity = _settled(pos.quantity - gone)
     closed = pos.quantity == 0
@@ -457,6 +461,31 @@ def order_key(trade: Trade, row: int, ranks: tuple[Kind, ...],
     return trade.day, 0 if numbered else 1, trade.order or 0, rank, row
 
 
+def one_name_per_account(trades: Iterable[Trade]) -> list[Trade]:
+    """Account names as the sheet reads them (#75, owner 2026-12-07): outer and doubled
+    spaces removed, and names that differ only in case are one account, spelled as its
+    first row has it, the Account column before the To column of the transfers."""
+    rows = list(trades)
+
+    def tidy(name: str | None) -> str:
+        return re.sub(" +", " ", name or "").strip(" ")
+
+    first: dict[str, str] = {}
+
+    def spelled(name: str | None) -> str:
+        return first.get(tidy(name).lower(), tidy(name))
+
+    # Only the To column of a transfer that moves names an account, as the sheet's list
+    # reads it.
+    to = [t.to_account for t in rows
+          if t.kind is Kind.TRANSFER and t.account
+          and ((t.quantity if t.code else t.amount) or 0) > 0]  # fmt: skip
+    for name in [t.account for t in rows] + to:
+        first.setdefault(tidy(name).lower(), tidy(name))
+    return [replace(t, account=spelled(t.account), to_account=spelled(t.to_account) or None)
+            for t in rows]  # fmt: skip
+
+
 def calculate(trades: Iterable[Trade], base: str = "KRW",
               today: Mapping[str, float] | None = None) -> Result:  # fmt: skip
     """Run the trades in date order and return what they decide, in `base`.
@@ -474,7 +503,7 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
     foreign currencies included, with none of the currency it spends or brings held.
     """
     out = Result(base=base)
-    rows = [(row, t, cur) for row, t in enumerate(_as_the_sheet_reads(trades))
+    rows = [(row, t, cur) for row, t in enumerate(_as_the_sheet_reads(one_name_per_account(trades)))
             if (cur := "" if t.kind in CORPORATE_KINDS else currency_of(t, base))
             is not None]  # fmt: skip  # unknown: left out; a corporate action has no currency
     worth = out.worth

@@ -153,6 +153,7 @@ GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
      ("Its code", "¤ or empty", "Amount sold", "¤ received", "Fee (¤)", "Empty")),
     ((Kind.SPLIT,), ("Required", "Empty", "Shares added", "Empty", "Empty", "Empty")),
     ((Kind.FEE,), ("Empty", "If foreign", "Empty", "Money out", "Empty", "Empty")),
+    ((Kind.TRANSFER,), ("For shares", "If foreign", "Shares", "For money", "Empty", "Required")),
     ((Kind.RETURN_OF_CAPITAL,), ("Required", "Optional", "Empty", "Money received", "Empty",
                                  "Empty")),
 )  # fmt: skip
@@ -173,6 +174,10 @@ GUIDE_STUCK_HEADS: tuple[str, ...] = ("If this happens", "Do this")
 GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("Red text in a Check cell", "It names what is missing, for example a quantity, an amount "
      "needed, or too few shares held."),
+    ("Check: Not enough in account", "A sale or a transfer took more than its account holds. It "
+     "still counts as typed. Check the account name, look for a missing buy, and for a split "
+     "written for each account. For several sales or transfers on one day, unhide column B "
+     "(right-click the A to C headings) and number all of that day's rows 1, 2, 3 …"),
     ("A code shows a price of 0", "First check the exchange (KRX:, KOSDAQ: for KOSDAQ). Google "
      "gives no quote for Tokyo (TYO:), Shanghai (SHA:) or Singapore (SGX:) stocks. For those, or "
      "a code Google Finance does not know, give it a manual price in ② on the Settings sheet."),

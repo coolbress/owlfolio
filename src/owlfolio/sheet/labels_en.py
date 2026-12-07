@@ -54,6 +54,7 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.SPLIT: "Split",
     Kind.FEE: "Fee",
     Kind.RETURN_OF_CAPITAL: "Return of capital",
+    Kind.TRANSFER: "Transfer",
 }
 FIELD_NAMES: dict[str, str] = {
     "code": "Code", "currency": "Currency", "quantity": "Quantity", "amount": "Amount",
@@ -71,6 +72,7 @@ FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
     Kind.SPLIT: (("quantity", "shares added (below 0 for a reverse split)"),),
     Kind.FEE: (("amount", "money out"), ("currency", "blank = base")),
     Kind.RETURN_OF_CAPITAL: (("code", "the stock"), ("amount", "money received")),
+    Kind.TRANSFER: (("code", "to move shares"), ("amount", "to move money")),
 }
 #: English words a person may still type for a type besides its name: a renamed
 #: type's old English name goes here, and a word read as another type (#75).
@@ -116,6 +118,14 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "BX": "Filled up\nto stay above 0\n(before)", "BY": "Cost ratio kept\n(¤)",
     "BZ": "Cost ratio log\n(¤)", "CA": "Cost all spent\n(¤)", "CB": "Cost log sum\n(¤)",
     "CC": "Cost round\n(¤)",
+    # A transfer between two accounts (#75).
+    "CD": "Shares moved", "CE": "Moved\n(¤)", "CF": "Moved to\naccount",
+    "CG": "Account is\nshort",
+    # A corporate action (#75).
+    "CH": "Old code", "CI": "Trade qty\nchange", "CJ": "Shares\ngiven up", "CK": "Old code\nchange",
+    "CL": "Kept on\nold code", "CM": "Kept\nlog", "CN": "All cost\nmoved",
+    "CO": "Trade\nweighted", "CP": "Trade\nweighted (¤)",
+    "CQ": "Old code\ncost change", "CR": "Old code\ncost change (¤)",
 }  # fmt: skip
 HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",
@@ -217,6 +227,12 @@ INPUT: dict[str, str] = {
     "no_to": "Leave To account empty",
     "need_amount": "Amount needed",
     "short": "Not enough held",
+    "need_account": "Account needed",
+    "need_to": "To account needed",
+    "same_to": "Same account: pick another",
+    "moved_short": "Not enough in account",
+    "sold_short": "Not enough in account",
+    "new_to": "New account",
     "at_today": "At the rate today: none held",
     "same_day": "Same-day buy & sell: buy first",
     "dup_id": "Duplicate ID: app renews",  # two rows share a hidden ID (#70), a grey note
@@ -248,7 +264,7 @@ INPUT_TRADE_HEADS: tuple[str, ...] = (
     "Date", "Order", "Account", "ID", "Type", "Code\n(exchange:\nthe currency)",
     "Currency\n(of the money)", "Quantity\n(exchange:\nforeign amount)",
     "Amount\n(buy, sell: total\nbefore fees)", "Fees and tax",
-    "To account\n(transfer,\nnot yet)", "Note", "Name", "Price per unit\n(automatic)",
+    "To account\n(Transfer)", "Note", "Name", "Price per unit\n(automatic)",
     "Settled\n(¤)", "Realized gain\n(¤)", "Check", "What to type",
 )  # fmt: skip
 INPUT_TICKER_HEADS: tuple[str, ...] = (

@@ -182,6 +182,7 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.SPLIT: "분할",
     Kind.FEE: "수수료",
     Kind.RETURN_OF_CAPITAL: "자본 반환",
+    Kind.TRANSFER: "옮기기",
 }
 #: What each type's coloured cells take, field by field (#47, owner 2026-12-05): the input
 #: sheet's guide column joins them into one line, and the app's entry form takes each as
@@ -202,6 +203,7 @@ FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
     Kind.SPLIT: (("quantity", "늘어난 주식 수 (병합은 음수)"),),
     Kind.FEE: (("amount", "나간 돈"), ("currency", "비우면 기준 통화")),
     Kind.RETURN_OF_CAPITAL: (("code", "받은 종목"), ("amount", "받은 돈")),
+    Kind.TRANSFER: (("code", "주식 옮길 때"), ("amount", "돈 옮길 때")),
 }
 #: Korean words a person may still type for a type besides its name: a renamed type's
 #: old Korean name goes here, and a word read as another type (#75: a stock dividend and a
@@ -292,6 +294,14 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "BX": "0 밑으로\n못 가게 채움\n(거래 전)",
     "BY": "원가 남는 비율\n(¤)", "BZ": "원가 비율 로그\n(¤)", "CA": "원가 다 씀\n(¤)",
     "CB": "원가 로그 누적\n(¤)", "CC": "원가 회차\n(¤)",
+    # A transfer between two accounts (#75).
+    "CD": "옮긴 수량", "CE": "옮긴 금액\n(¤)", "CF": "옮겨 받은\n계좌",
+    "CG": "계좌\n수량 부족",
+    # A corporate action (#75).
+    "CH": "옛 종목", "CI": "거래의\n수량 변화", "CJ": "내준 수량", "CK": "옛 종목\n수량 변화",
+    "CL": "옛 종목에\n남는 비율", "CM": "남는 비율\n로그", "CN": "원가 모두\n옮김",
+    "CO": "거래의\n가중 원가", "CP": "거래의\n가중 원가 (¤)",
+    "CQ": "옛 종목\n원가 변화", "CR": "옛 종목\n원가 변화 (¤)",
 })  # fmt: skip
 HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",
@@ -361,6 +371,14 @@ INPUT = Words("INPUT", {
     "no_to": "받는 계좌 칸은 비웁니다",
     "need_amount": "금액 필요",
     "short": "보유수량 부족",
+    # A transfer (#75, owner 2026-12-07): its red messages, and a grey note.
+    "need_account": "계좌 필요",
+    "need_to": "받는 계좌 필요",
+    "same_to": "받는 계좌가 같음: 다른 계좌 적기",
+    "moved_short": "보낸 계좌에 수량 부족",
+    # A sale of more than its own account holds, while enough is held in all (#75).
+    "sold_short": "계좌에 수량 부족",
+    "new_to": "처음 보는 계좌",
     "at_today": "오늘 환율로 계산 (그 외화가 없음)",
     # A sale of a code, or a Sell currency, bought the same day with no Order numbers: the
     # buy was counted first (#47 piece 11a, owner 2026-12-05). A note, in grey.
@@ -395,7 +413,7 @@ INPUT = Words("INPUT", {
 INPUT_TRADE_HEADS = Heads("INPUT_TRADE_HEADS", (
     "날짜", "순서", "계좌", "ID", "구분", "종목·외화\n(환전은 외화)", "통화\n(돈의 통화)",
     "수량\n(환전은 외화 금액)", "금액\n(매매: 수수료 전)", "수수료·세금",
-    "받는 계좌\n(이체, 준비 중)", "메모", "종목명", "단가\n(자동)", "정산금액\n(¤)",
+    "받는 계좌\n(옮기기)", "메모", "종목명", "단가\n(자동)", "정산금액\n(¤)",
     "실현손익\n(¤)", "확인", "입력 안내",
 ))  # fmt: skip
 INPUT_TICKER_HEADS = Heads("INPUT_TICKER_HEADS", (

@@ -78,12 +78,14 @@ _NOT_SPLIT = tuple(x for x in SHEET_KINDS if x != Kind.SPLIT)
 #: calculation reads them: the types that need it, then those that may take it; every
 #: other type leaves it unused. The colours and the check's "leave it empty" read it.
 ROLES: dict[str, tuple[tuple[Kind, ...], tuple[Kind, ...]]] = {
-    In.CODE: ((*_STOCK, Kind.DIVIDEND, *_FX, Kind.SPLIT, Kind.RETURN_OF_CAPITAL), ()),
+    In.CODE: ((*_STOCK, Kind.DIVIDEND, *_FX, Kind.SPLIT, Kind.RETURN_OF_CAPITAL), (Kind.TRANSFER,)),
     In.CUR: ((), _NOT_SPLIT),
-    In.QTY: ((*_STOCK, *_FX, Kind.SPLIT), ()),
-    In.AMOUNT: (_NOT_SPLIT, ()),
+    # A transfer (#75) moves shares (code, quantity) or money (amount): either, so both
+    # are optional, and the check column says which is missing.
+    In.QTY: ((*_STOCK, *_FX, Kind.SPLIT), (Kind.TRANSFER,)),
+    In.AMOUNT: (tuple(x for x in _NOT_SPLIT if x != Kind.TRANSFER), (Kind.TRANSFER,)),
     In.FEE: ((), (*_STOCK, Kind.DIVIDEND, Kind.INTEREST, *_FX)),
-    In.TO_ACCOUNT: ((), ()),  # until #75's Transfer
+    In.TO_ACCOUNT: ((Kind.TRANSFER,), ()),
     In.MEMO: ((), SHEET_KINDS),
 }
 #: The check's words for a value typed in a cell its row's type does not use.
@@ -214,6 +216,29 @@ def _check_message() -> str:
     # nothing, and it is left out (`reference.between`). Text there is not this message's.
     receives_none = (f'{fx}*{between}*({kc}="{k(Kind.FX_SELL)}")'
                      f"*IFERROR(({amount}-{box(In.FEE)}<=0)*1,0)")  # fmt: skip
+    # A transfer (#75): both accounts, then shares (a code) or money, above zero.
+    move = f'({kc}="{k(Kind.TRANSFER)}")'
+    sender, receiver = (f"TRIM({box(x)})" for x in (In.ACCOUNT, In.TO_ACCOUNT))
+    shares, cash_move = f'{move}*({code}<>"")', f'{move}*({code}="")'
+    qty_alone = f'{cash_move}*({qty}<>"")'
+
+    def not_above_zero(x: str) -> str:
+        return f"(1-ISNUMBER({x})*({x}>0))"
+
+    transfer = (f'IF({move}*({sender}="")>0,"{t["need_account"]}",'
+                f'IF({move}*({receiver}="")>0,"{t["need_to"]}",'
+                f'IF({move}*({receiver}={sender})>0,"{t["same_to"]}",'
+                f'IF({qty_alone}*({amount}="")>0,"{t["need_code"]}",'
+                f'IF({qty_alone}>0,"{t["no_qty"]}",'
+                f'IF({shares}*({amount}<>"")>0,"{t["no_amount"]}",')  # fmt: skip
+    # Looked up by row, as `held`: 1 where the sending account had too few shares, and
+    # the account a row moved to, noted when no other row names it.
+    moved_col, to_col, names = (
+        layout.column(Sheet.TRADES, x, FIRST) for x in (Tx.MOVED_SHORT, Tx.MOVED_TO, Tx.ACCOUNT)
+    )
+    moved_short = f"IFERROR(XLOOKUP(ROW({kind}),ROW({moved_col}),{moved_col},0),0)"
+    moved_to = f'IFERROR(XLOOKUP(ROW({kind}),ROW({to_col}),{to_col},""),"")'
+    new_to = f'LET(m,{moved_to},(m<>"")*(COUNTIF({names},m)=0)*(COUNTIF({to_col},m)=1))'
     return (
         f"=ARRAYFORMULA(LET({kc},{layout.kind_code(kind)},"
         f'IF({kind}="",,IF({kc}="","{t["unknown_kind"]}",IF({day}="","{t["need_date"]}",'
@@ -228,9 +253,15 @@ def _check_message() -> str:
         # #49: the code is its money, both foreign; then money that is no currency.
         f'IF({fx}*({cd}={money})>0,"{t["same_code"]}",'
         f'IF({fx}*{between}*(1-REGEXMATCH({money},"^[A-Z]{{3}}$"))>0,"{t["need_currency"]}",'
-        f'IF({need_qty}*({qty}="")+{fx}*({qty}<=0)>0,"{t["need_qty"]}",'
-        f'IF(({kc}<>"{k(Kind.SPLIT)}")*({amount}="")+{receives_none}>0,"{t["need_amount"]}",'
+        f"{transfer}"
+        f'IF({need_qty}*({qty}="")+{fx}*({qty}<=0)+{shares}*{not_above_zero(qty)}>0,'
+        f'"{t["need_qty"]}",'
+        f'IF(({kc}<>"{k(Kind.SPLIT)}")*(1-{move})*({amount}="")'
+        f"+{cash_move}*{not_above_zero(amount)}+{receives_none}>0,"
+        f'"{t["need_amount"]}",'
         f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}",'
+        # A sale's own words (#75): the same column marks it and a transfer.
+        f'IF({moved_short}=1,IF({kc}="{k(Kind.SELL)}","{t["sold_short"]}","{t["moved_short"]}"),'
         f"IF({over_kind}*({over}>0)>0,{over_text},"
         # Not a problem, a note, in grey (`_trade_cells`): any red message comes first.
         f"IF({short}>0,{converted},"
@@ -239,12 +270,14 @@ def _check_message() -> str:
         # first, so numbering the rows is what to do there.
         f'IF({same_day}=1,"{t["same_day"]}",'
         f'IF({at_today}=1,"{t["at_today"]}",'
+        # A To account no other row names (#75, owner 2026-12-07): a new one, or a typo.
+        f'IF({new_to}>0,"{t["new_to"]}",'
         # An ID on two rows or more (#70): the last note, so any red message or other grey
         # one shows first. A blank ID is none. This check reads the ID column; no
         # calculation does.
         f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,"{t["dup_id"]}","")'
         + ")"
-        * (20 + len(NOT_HERE))
+        * (28 + len(NOT_HERE))
     )
 
 
@@ -319,7 +352,8 @@ def _trade_cells(ws: Worksheet) -> None:
     # bold: openpyxl writes no "not bold" into a conditional format.
     msg, end = f"{Check.MESSAGE}{FIRST}", INPUT["converted_end"]
     grey = (f'OR(${msg}="{INPUT["at_today"]}",${msg}="{INPUT["same_day"]}",'
-            f'${msg}="{INPUT["dup_id"]}",RIGHT(${msg},{len(end)})="{end}")')  # fmt: skip
+            f'${msg}="{INPUT["dup_id"]}",${msg}="{INPUT["new_to"]}",'
+            f'RIGHT(${msg},{len(end)})="{end}")')  # fmt: skip
     ws.conditional_formatting.add(
         f"{msg}:{Check.MESSAGE}{LAST}", style.when(grey, Font(color=style.MUTED))
     )

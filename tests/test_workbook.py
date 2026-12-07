@@ -57,7 +57,7 @@ def test_the_guide_equals_the_old_build_above_its_left_out_sections(
 #: Each view's last row and column in use, as the old builder trimmed them (the
 #: guide ends at 69 instead of 607, docs/builder/port.md).
 TRIMMED = {"대시보드": (42, 16), "보유종목": (62, 17), "통화·환전": (32, 14), "배당": (31, 24),
-           "리밸런싱": (73, 17), "성과": (546, 14), GUIDE: (87, 11)}  # fmt: skip
+           "리밸런싱": (73, 17), "성과": (546, 14), GUIDE: (89, 11)}  # fmt: skip
 
 
 @pytest.mark.parametrize(("title", "edge"), TRIMMED.items())

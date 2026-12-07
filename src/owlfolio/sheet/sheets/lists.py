@@ -100,8 +100,12 @@ def build(ctx: Build) -> None:
         put(ws, f"{aliases.first_col}{aliases.first_row + i}", word, kind="help")
         put(ws, f"{aliases.last_col}{aliases.first_row + i}", kind.value, kind="help")
     accounts = f"{layout.ACCOUNT_LIST.first_col}{layout.ACCOUNT_LIST.first_row}"
-    account = tc(Tx.ACCOUNT)
-    put(ws, accounts, f'=IFERROR(UNIQUE(FILTER({account},{account}<>"")),)', kind="help")
+    # The accounts of the trades, then any a transfer only sends to (#75). One name for
+    # those that differ only in case, as its first row spells it: the sums that read the
+    # list ignore case, and UNIQUE would not. XMATCH takes no wildcard.
+    named = f"VSTACK({tc(Tx.ACCOUNT)},{tc(Tx.MOVED_TO)})"
+    first = "FILTER(n,XMATCH(n,n)=SEQUENCE(ROWS(n)))"
+    put(ws, accounts, f'=IFERROR(LET(n,FILTER({named},{named}<>""),{first}),)', kind="help")
     held_class = hc(Hold.CLASS)
     classes = f'=IFERROR(UNIQUE(FILTER({held_class},{held_class}<>"")),)'
     put(ws, layout.CLASS_LIST.a1, classes, kind="help")

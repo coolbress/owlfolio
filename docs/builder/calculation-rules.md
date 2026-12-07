@@ -96,7 +96,9 @@ from its exchange whatever the base (below).
     follow it; the sheet's two keys are described under "Running values"
     below. The samples have no day where it differs from the row order.
 - A sale of more than is held only raises a warning in the row's check
-  column; the calculation still includes it.
+  column; the calculation still includes it. So does a sale of more than its own account
+  holds while enough is held in all, with its own words (#75, owner 2026-12-07); the
+  warning for all that is held comes first.
 - A code left with a quantity below zero (sold, never bought: usually a buy
   row left out) keeps that quantity and its cost in the calculation. The
   holdings view's table and count of holdings list only quantities above
@@ -167,7 +169,15 @@ from its exchange whatever the base (below).
 - A position is one per code across accounts. An account keeps only its cash by currency
   and its quantity by code; its cost is that quantity at the code's average cost
   (owner, 2026-12-07). A transfer (#75) moves cash or quantity between two accounts and
-  changes no total, position or pool; one with no other account moves nothing.
+  changes no total, position or pool; one with no sending account or no other account
+  moves nothing, and so does a quantity (shares) or an amount (money) that is not above
+  zero (owner, 2026-12-07). In each
+  account's net deposits, what moves is taken from the sender and added to the receiver:
+  money at its value in the base, shares at their quantity at the code's average cost
+  (owner, 2026-12-07). Account names lose their outer and doubled spaces, and names that
+  differ only in case are one account, spelled as its first row has it. A share transfer
+  of more than the sending account holds still moves; the sheet marks it, to warn of it
+  (owner, 2026-12-07).
 - In one day, a return of capital takes interest's place in the cash order, and a fee and
   a money transfer a withdrawal's (`reference.SHARES_PLACE`: the sheet's cash key has no
   place left); rows of one place go by their row, or their Order number. In the holdings a
@@ -188,6 +198,15 @@ from its exchange whatever the base (below).
     shares stay, and the account's share of the cost moves.
   - Demerger: Amount is the ratio; the account's old quantity and its cost both shrink by
     it, and that cost moves to the new stock. A ratio below 0 or above a whole changes nothing.
+  - An action gives up, and moves the cost of, at most all that is held of the old stock
+    (owner, 2026-12-07): an account's share can pass it after another account sold or sent
+    more than it had.
+  - In the sheet an action reads what its account holds of the old stock, which an earlier
+    action may have given or taken, so the actions are worked out one by one in the
+    holdings order, from the trades' and transfers' own quantities (`거래 계산` CJ).
+  - The part of the cost that stays on the old stock follows from the quantities alone
+    (`거래 계산` CL). The cost that arrives is then worked out one action at a time, beside
+    what the trades alone add, first in the stock's currency and then in the base.
 - The sheet shows a fee only as less cash: no view totals the fees. With cash tracking off,
   a fee stands in for money put in, as a buy does, so that the gain still falls by it.
 

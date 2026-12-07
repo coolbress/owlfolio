@@ -58,7 +58,7 @@ def test_no_formula_of_an_english_build_names_a_korean_sheet(english: Workbook) 
 def test_an_english_build_offers_english_types_and_classes(english: Workbook) -> None:
     lists = [str(dv.formula1) for dv in english["Input"].data_validations.dataValidation]
     types = "Deposit,Withdrawal,Buy,Sell,Dividend,Interest,Buy currency,Sell currency,Split"
-    assert f'"{types},Fee,Return of capital"' in lists
+    assert f'"{types},Fee,Transfer,Return of capital"' in lists
     classes = [str(dv.formula1) for dv in english["Settings"].data_validations.dataValidation]
     assert '"Domestic stocks,Foreign stocks,ETF,Bonds,Options,Other"' in classes
 

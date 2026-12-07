@@ -21,7 +21,7 @@ FEE = Kind.FEE.value
 
 
 def test_fee_follows_split_in_the_drop_down() -> None:
-    assert SHEET_KINDS[-3:-1] == (Kind.SPLIT, Kind.FEE)
+    assert SHEET_KINDS[SHEET_KINDS.index(Kind.SPLIT) + 1] is Kind.FEE
 
 
 @pytest.mark.parametrize(("lang", "name"), [("ko", "수수료"), ("en", "Fee")])

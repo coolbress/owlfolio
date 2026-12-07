@@ -167,6 +167,19 @@ class Tx:
     # its own running product, in logarithms, and its own rounds.
     COST_RAW, COVER, COVER_BEFORE = "BV", "BW", "BX"
     KEEP_K, KEEP_K_LOG, SOLD_K, LOGSUM_K, EPOCH_K = "BY", "BZ", "CA", "CB", "CC"
+    # A transfer (#75) from its account to another: the shares moved, what moved in the
+    # base (shares at the code's average cost, money at its worth) and the other account.
+    # All empty or 0 on every other row, and on a transfer with no other account.
+    MOVED_QTY, MOVED_KRW, MOVED_TO = "CD", "CE", "CF"
+    MOVED_SHORT = "CG"  # 1 where the account had fewer shares than it moves or sells
+    # A corporate action (#75): the old code given up, what the trades alone change the
+    # quantity by, the old shares given up where the action applies (else ""), and the
+    # change of the old code's quantity.
+    CODE2, TRADE_QTY, CORP_GONE, CHANGE2 = "CH", "CI", "CJ", "CK"
+    # Its cost: the part left on the old code (and its log, and 1 when none is left), what
+    # the trades alone weigh in both currencies, and the change of the old code's cost.
+    KEEP2, KEEP2_LOG, SOLD2, WEIGHTED_T, WEIGHTED_T_KRW = "CL", "CM", "CN", "CO", "CP"
+    COST2_CHANGE, COST2_KRW_CHANGE = "CQ", "CR"
     # fmt: on
 
 
@@ -370,4 +383,4 @@ HV_CLOSED: Final = Area(Sheet.HOLDINGS_VIEW, "B", 53, "N", 62)  # 10 codes sold 
 HV_LAST_ROW: Final = HV_CLOSED.last_row
 CV_TREND_FIRST: Final = 28  # the currency view's rate trends, one row per foreign currency
 CV_LAST_ROW: Final = CV_TREND_FIRST + CURRENCY_LIST.rows - 2  # less KRW, less one
-GD_LAST_ROW: Final = 87  # the guide's last line; its Apps Script sections are not ported
+GD_LAST_ROW: Final = 89  # the guide's last line; its Apps Script sections are not ported

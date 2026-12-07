@@ -460,3 +460,46 @@ its pull request.
   P to Q, the title bar and the held section end at O, and the view is cut one column
   further right. `보유종목` changes, and its stored digests in the won, English and
   other bases' builds.
+- #75, what a transfer moves (piece C3, second part): `거래 계산` gains columns CD to CF
+  (shares moved; what moved in the base, shares at the code's average cost and money
+  at its worth; the account it moved to), 0 or empty on every row while the type is
+  not offered. `환율과 목록`'s account list also names an account a transfer only
+  sends to, `성과`'s accounts count what moved in their net deposits, and `보유종목`'s
+  line by account counts the shares moved. No figure changes. Those four sheets and
+  their stored digests change.
+- #75, one name per account and a short sender (piece C3, third part, first half):
+  `거래 계산` trims the account and To account names it pulls, and gains column CG, 1
+  where a share transfer takes more than its account holds. `환율과 목록`'s account list
+  keeps one name of those that differ only in case. A file that spelled an account
+  with and without spaces now counts them as one. Those two sheets and their stored
+  digests change.
+- #75, the Transfer type is offered (piece C3, last part): `옮기기` / `Transfer` ends
+  the type list, and the To account column is used. The check column asks for both
+  accounts and for a quantity or an amount above zero, warns of a sender with too few
+  shares, and notes a To account no other row names in grey. A row without them moves
+  nothing. The guide gains the type's row and a line about the warning. `입력`, `사용법`
+  (with its prefix file), `거래 계산` and `환율과 목록` and their stored digests change.
+- #75, the type list's order (piece D, first part): Fee, Transfer, Return of capital, as
+  decided; Transfer had been added after Return of capital. The drop-down, the guide's
+  table and `환율과 목록`'s word table follow. A row holds the type's word, so nothing
+  typed changes. `입력`, `사용법` (with its prefix file) and `환율과 목록` and their
+  stored digests change.
+- #75, the corporate actions' quantities (piece D, second part): `거래 계산` gains columns
+  CH to CK (the old code; the trades' own change; the old shares given up where an action
+  applies; the old code's change). The actions are worked out one by one in the
+  holdings order (`REDUCE`), so one may act on what an earlier one gave. The quantity
+  column adds the shares received; the shares held, `보유 계산`'s quantity, the line by
+  account, the transfer warning and the same-day note take off what was given up. The
+  types are not offered yet, and cost does not move yet. `보유종목`, `거래 계산` and
+  `보유 계산` and their stored digests change.
+- #75, the corporate actions' cost (piece D, third part): `거래 계산` gains columns CL to
+  CR (the part of the cost left on the old code, its log and whether none is left; what the
+  trades alone weigh, in the code's currency and the base; the change of the old code's
+  cost in both). The old code's running logarithm and round count the actions, and the
+  weighted cost columns add what arrives, worked out one by one (`REDUCE`). `보유 계산`'s
+  costs add the old code's change. The reference gives up, and moves the cost of, at most
+  all that is held. `거래 계산` and `보유 계산` and their stored digests change.
+- #75, the sale's account warning (piece D, fourth part, first of three): `거래 계산` CG marks
+  a sale, as it did a share transfer, that leaves its account below zero shares; the check
+  column says it in the sale's own words, and the guide's "막힐 때" line covers both.
+  `입력`, `사용법` (with its prefix file) and `거래 계산` and their stored digests change.
