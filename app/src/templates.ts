@@ -2,9 +2,12 @@
 // (scripts/build_templates.py writes both, #159). `appPath` is the path the app
 // is served under: pass `import.meta.env.BASE_URL`.
 
+import type { Base } from "./format";
+import type { Language } from "./words";
+
 export type Template = {
-  lang: "ko" | "en";
-  base: "KRW" | "USD";
+  lang: Language;
+  base: Base;
   file: string;
   contractVersion: number;
   commit: string;
@@ -26,8 +29,8 @@ export async function loadTemplates(
 export function templateUrl(
   appPath: string,
   templates: Template[],
-  lang: Template["lang"],
-  base: Template["base"],
+  lang: Language,
+  base: Base,
 ): string | undefined {
   const found = templates.find((t) => t.lang === lang && t.base === base);
   return found && `${folder(appPath)}${found.file}`;
