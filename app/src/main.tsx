@@ -11,6 +11,8 @@ render(<App language={language} />, root);
 
 watchForUpdate(
   registerSW,
-  (update) => render(<App language={language} update={update} />, root),
+  async () => (await navigator.serviceWorker.getRegistration())?.waiting,
+  (accept) =>
+    render(<App language={language} update={() => void accept()} />, root),
   () => location.reload(),
 );
