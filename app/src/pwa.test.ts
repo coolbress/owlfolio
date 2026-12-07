@@ -86,7 +86,7 @@ test("every icon the manifest and the page name is in the output", () => {
   }
 });
 
-test("another served path moves the start, scope, id and icons", () => {
+test("another served path moves the start, scope, id, icons and worker", () => {
   for (const [output, path] of [
     [served, "/owlfolio/"],
     [moved, "/elsewhere/"],
@@ -98,6 +98,12 @@ test("another served path moves the start, scope, id and icons", () => {
       id: path,
     });
     for (const icon of icons) expect(output.has(icon.src), icon.src).toBe(true);
+    // The app's own code registers the worker, from that path and for it.
+    const code = output.assets
+      .map((file) => output.read(`assets/${file}`))
+      .join("\n");
+    expect(code).toContain(`${path}sw.js`);
+    expect(code).toMatch(new RegExp(`scope:\\s*["'\`]${path}["'\`]`));
     expect(output.read("index.html")).toContain(
       `href="${path}manifest.webmanifest"`,
     );

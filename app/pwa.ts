@@ -68,7 +68,7 @@ export function pwa(path: string) {
       // A new version waits until the person takes it, or the app is next
       // opened: a reload would lose what is being typed.
       registerType: "prompt",
-      injectRegister: false, // the app's own code is what registers it
+      injectRegister: false, // src/main.tsx registers it
       includeManifestIcons: false, // globPatterns already lists them
       manifest: {
         name: "owlfolio",
