@@ -116,6 +116,8 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "BX": "Filled up\nto stay above 0\n(before)", "BY": "Cost ratio kept\n(¤)",
     "BZ": "Cost ratio log\n(¤)", "CA": "Cost all spent\n(¤)", "CB": "Cost log sum\n(¤)",
     "CC": "Cost round\n(¤)",
+    # A transfer between two accounts (#75).
+    "CD": "Shares moved", "CE": "Moved\n(¤)", "CF": "Moved to\naccount",
 }  # fmt: skip
 HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",

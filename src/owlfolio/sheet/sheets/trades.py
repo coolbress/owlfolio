@@ -476,6 +476,26 @@ def _same_day() -> Column:
     return Tx.SAME_DAY, body, "0"
 
 
+def _transfers() -> list[Column]:
+    """What a transfer moves between two accounts (#75, owner 2026-12-07). No total, position
+    or pool reads these: only the per-account figures and the account list do."""
+    code, account, to, qty = (c(x) for x in (Tx.CODE, Tx.ACCOUNT, Tx.TO_ACCOUNT, Tx.QTY))
+    # One with no other account moves nothing, as in the reference; nor does one with no
+    # account to send from. `&""`: a name typed as a number is the same name as its text,
+    # which the To account column keeps.
+    moves = (f'({ty(Kind.TRANSFER)}*({account}<>"")*({to}<>"")'
+             f'*({to}&""<>{account}&"")>0)')  # fmt: skip
+    # A code is held in both accounts at its average cost: the cost held over the shares,
+    # and nothing when none is held.
+    held = c(Tx.HELD)
+    shares = f"IF({held}>0,{qty}*{c(Tx.COST_KRW)}/{held},0)"
+    return [
+        (Tx.MOVED_QTY, f'IF({moves}*({code}<>"")>0,{qty},0)', None),
+        (Tx.MOVED_KRW, f'IF({moves},IF({code}<>"",{shares},{c(Tx.NET_KRW)}),0)', F_KRW),
+        (Tx.MOVED_TO, f'IF({moves},{to},"")', None),
+    ]
+
+
 def _summaries() -> list[Column]:
     """Columns the views group by: income, money in and out, month, year, tax."""
     kind, day, net_krw = c(Tx.KIND), c(Tx.DAY), c(Tx.NET_KRW)
@@ -502,9 +522,9 @@ def _summaries() -> list[Column]:
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.TRADES]
-    paint(ws, 8, 84)
+    paint(ws, 8, 87)
     title(ws, TRADES_CALC["title"], TRADES_CALC["sub"])
     for col, body, fmt in [*_pulled(), *_settled(), *_foreign_cash(), *_received(),
-                           *_positions(), *_summaries(), _same_day()]:  # fmt: skip
+                           *_positions(), *_transfers(), *_summaries(), _same_day()]:  # fmt: skip
         put_arr(ws, f"{col}{FIRST}", body, fmt)
     heads(ws, TRADES_CALC_HEADS)

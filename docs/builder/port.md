@@ -460,3 +460,10 @@ its pull request.
   P to Q, the title bar and the held section end at O, and the view is cut one column
   further right. `보유종목` changes, and its stored digests in the won, English and
   other bases' builds.
+- #75, what a transfer moves (piece C3, second part): `거래 계산` gains columns CD to CF
+  (shares moved; what moved in the base, shares at the code's average cost and money
+  at its worth; the account it moved to), 0 or empty on every row while the type is
+  not offered. `환율과 목록`'s account list also names an account a transfer only
+  sends to, `성과`'s accounts count what moved in their net deposits, and `보유종목`'s
+  line by account counts the shares moved. No figure changes. Those four sheets and
+  their stored digests change.

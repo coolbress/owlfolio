@@ -167,6 +167,10 @@ class Tx:
     # its own running product, in logarithms, and its own rounds.
     COST_RAW, COVER, COVER_BEFORE = "BV", "BW", "BX"
     KEEP_K, KEEP_K_LOG, SOLD_K, LOGSUM_K, EPOCH_K = "BY", "BZ", "CA", "CB", "CC"
+    # A transfer (#75) from its account to another: the shares moved, what moved in the
+    # base (shares at the code's average cost, money at its worth) and the other account.
+    # All empty or 0 on every other row, and on a transfer with no other account.
+    MOVED_QTY, MOVED_KRW, MOVED_TO = "CD", "CE", "CF"
     # fmt: on
 
 
