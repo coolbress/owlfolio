@@ -492,3 +492,10 @@ its pull request.
   account, the transfer warning and the same-day note take off what was given up. The
   types are not offered yet, and cost does not move yet. `보유종목`, `거래 계산` and
   `보유 계산` and their stored digests change.
+- #75, the corporate actions' cost (piece D, third part): `거래 계산` gains columns CL to
+  CR (the part of the cost left on the old code, its log and whether none is left; what the
+  trades alone weigh, in the code's currency and the base; the change of the old code's
+  cost in both). The old code's running logarithm and round count the actions, and the
+  weighted cost columns add what arrives, worked out one by one (`REDUCE`). `보유 계산`'s
+  costs add the old code's change. The reference gives up, and moves the cost of, at most
+  all that is held. `거래 계산` and `보유 계산` and their stored digests change.

@@ -176,6 +176,10 @@ class Tx:
     # quantity by, the old shares given up where the action applies (else ""), and the
     # change of the old code's quantity.
     CODE2, TRADE_QTY, CORP_GONE, CHANGE2 = "CH", "CI", "CJ", "CK"
+    # Its cost: the part left on the old code (and its log, and 1 when none is left), what
+    # the trades alone weigh in both currencies, and the change of the old code's cost.
+    KEEP2, KEEP2_LOG, SOLD2, WEIGHTED_T, WEIGHTED_T_KRW = "CL", "CM", "CN", "CO", "CP"
+    COST2_CHANGE, COST2_KRW_CHANGE = "CQ", "CR"
     # fmt: on
 
 
