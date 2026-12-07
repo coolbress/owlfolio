@@ -457,6 +457,28 @@ def order_key(trade: Trade, row: int, ranks: tuple[Kind, ...],
     return trade.day, 0 if numbered else 1, trade.order or 0, rank, row
 
 
+def one_name_per_account(trades: Iterable[Trade]) -> list[Trade]:
+    """Account names as the sheet reads them (#75, owner 2026-12-07): outer and doubled
+    spaces removed, and names that differ only in case are one account, spelled as its
+    first row has it, the Account column before the To column of the transfers."""
+    rows = list(trades)
+
+    def tidy(name: str | None) -> str:
+        return re.sub(" +", " ", name or "").strip(" ")
+
+    first: dict[str, str] = {}
+
+    def spelled(name: str | None) -> str:
+        return first.get(tidy(name).lower(), tidy(name))
+
+    # Only a transfer's To column names an account, as the sheet's list reads it.
+    to = [t.to_account for t in rows if t.kind is Kind.TRANSFER]
+    for name in [t.account for t in rows] + to:
+        first.setdefault(tidy(name).lower(), tidy(name))
+    return [replace(t, account=spelled(t.account), to_account=spelled(t.to_account) or None)
+            for t in rows]  # fmt: skip
+
+
 def calculate(trades: Iterable[Trade], base: str = "KRW",
               today: Mapping[str, float] | None = None) -> Result:  # fmt: skip
     """Run the trades in date order and return what they decide, in `base`.
@@ -474,7 +496,7 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
     foreign currencies included, with none of the currency it spends or brings held.
     """
     out = Result(base=base)
-    rows = [(row, t, cur) for row, t in enumerate(_as_the_sheet_reads(trades))
+    rows = [(row, t, cur) for row, t in enumerate(_as_the_sheet_reads(one_name_per_account(trades)))
             if (cur := "" if t.kind in CORPORATE_KINDS else currency_of(t, base))
             is not None]  # fmt: skip  # unknown: left out; a corporate action has no currency
     worth = out.worth
