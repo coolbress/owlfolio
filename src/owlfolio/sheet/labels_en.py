@@ -121,6 +121,8 @@ TRADES_CALC_HEADS: dict[str, str] = {
     # A transfer between two accounts (#75).
     "CD": "Shares moved", "CE": "Moved\n(¤)", "CF": "Moved to\naccount",
     "CG": "Sender is\nshort",
+    # A corporate action (#75).
+    "CH": "Old code", "CI": "Trade qty\nchange", "CJ": "Shares\ngiven up", "CK": "Old code\nchange",
 }  # fmt: skip
 HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",

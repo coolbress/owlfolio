@@ -172,6 +172,10 @@ class Tx:
     # All empty or 0 on every other row, and on a transfer with no other account.
     MOVED_QTY, MOVED_KRW, MOVED_TO = "CD", "CE", "CF"
     MOVED_SHORT = "CG"  # 1 where the sending account had fewer shares than it moves
+    # A corporate action (#75): the old code given up, what the trades alone change the
+    # quantity by, the old shares given up where the action applies (else ""), and the
+    # change of the old code's quantity.
+    CODE2, TRADE_QTY, CORP_GONE, CHANGE2 = "CH", "CI", "CJ", "CK"
     # fmt: on
 
 

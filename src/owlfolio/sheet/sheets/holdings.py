@@ -91,7 +91,9 @@ def _columns() -> list[tuple[str, str, str | None]]:
                            f'IF(REGEXMATCH(UPPER({h(Hold.NAME)}),"{ETF_WORDS}"),"{etf}",'
                            f'IF({cur}={layout.BASE.ref()},"{domestic}","{foreign}")))'),
          None),
-        (Hold.QTY, _each(_sum_trades(Tx.QTY_CHANGE)), None),
+        # With what corporate actions took from the code as the old one (#75).
+        (Hold.QTY, _each(f"{_sum_trades(Tx.QTY_CHANGE)}+SUMIF({tc(Tx.CODE2)},{a},"
+                         f"{tc(Tx.CHANGE2)})"), None),
         (Hold.COST, _each(f"ROUND({_sum_trades(Tx.COST_CHANGE)},6)"), F_LOCAL),
         (Hold.COST_KRW, _each(f"ROUND({_sum_trades(Tx.COST_KRW_CHANGE)},4)"), F_KRW),
         # A price, so below 1 it shows its digits as a typed price does (#96, #47 piece 14).
