@@ -454,3 +454,9 @@ its pull request.
   table row and a grey line, so the guide ends at 87 and its cut is at 88. `입력`,
   `거래 계산`, `환율과 목록` and `사용법` change, and the stored digests of the won,
   English and other bases' builds with them.
+- #75, where each held code's shares are (piece C3, first part): `보유종목` gains the
+  column O `계좌별 수량` (`By account`), 28 wide, a line such as `일반 30 · ISA 10`
+  per held code, empty while the file names one account. The helper column moves from
+  P to Q, the title bar and the held section end at O, and the view is cut one column
+  further right. `보유종목` changes, and its stored digests in the won, English and
+  other bases' builds.

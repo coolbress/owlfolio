@@ -486,7 +486,7 @@ HOLDINGS_VIEW: dict[str, str] = {
 HOLDINGS_VIEW_HEADS: dict[str, str] = {
     "B": "Code", "C": "Class · currency", "D": "Quantity", "E": "Average cost", "F": "Price",
     "G": "Today", "H": "52-week\nlow → high", "I": "Value (¤)", "J": "Share",
-    "K": "Gain (¤)", "L": "Return", "M": "Gain bar", "N": "Last 3 months",
+    "K": "Gain (¤)", "L": "Return", "M": "Gain bar", "N": "Last 3 months", "O": "By account",
 }  # fmt: skip
 HOLDINGS_VIEW_CLOSED_HEADS: dict[str, str] = {
     "B": "Code", "C:D": "Realized gain (¤)", "E:F": "Dividends (¤)", "G:H": "Total (¤)",
