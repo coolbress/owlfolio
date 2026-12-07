@@ -167,7 +167,10 @@ from its exchange whatever the base (below).
 - A position is one per code across accounts. An account keeps only its cash by currency
   and its quantity by code; its cost is that quantity at the code's average cost
   (owner, 2026-12-07). A transfer (#75) moves cash or quantity between two accounts and
-  changes no total, position or pool; one with no other account moves nothing.
+  changes no total, position or pool; one with no other account moves nothing. In each
+  account's net deposits, what moves is taken from the sender and added to the receiver:
+  money at its value in the base, shares at their quantity at the code's average cost
+  (owner, 2026-12-07).
 - In one day, a return of capital takes interest's place in the cash order, and a fee and
   a money transfer a withdrawal's (`reference.SHARES_PLACE`: the sheet's cash key has no
   place left); rows of one place go by their row, or their Order number. In the holdings a
