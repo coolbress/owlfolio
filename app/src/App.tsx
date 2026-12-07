@@ -1,3 +1,5 @@
-export function App() {
-  return <h1>owlfolio</h1>;
+import { type Language, words } from "./words";
+
+export function App({ language }: { language: Language }) {
+  return <h1>{words[language].name}</h1>;
 }
