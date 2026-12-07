@@ -37,7 +37,19 @@ npm run build
 `app.yml` runs each as its own check (`app / lint`, `app / typecheck`,
 `app / test`, `app / build`) on every pull request, one that touches no app
 file too. The build runs the type check first, so a type error fails both.
-The output, `app/dist`, is static files any file server shows.
+The output, `app/dist`, is static files served under the path in
+`app/address.json` (`/owlfolio/`); `npx vite preview` shows them there.
+
+The templates deployed beside the app, one per language and supported base, and
+the index that names them are written, after `npm run build` (which empties
+`app/dist`), from the repository's root:
+
+```bash
+uv run python scripts/build_templates.py --out app/dist/templates --commit "$(git rev-parse HEAD)"
+```
+
+It stops when the template's contract version is not the one in
+`app/contract.json`: change that file with the template.
 
 ## Land a change
 

@@ -1,0 +1,109 @@
+"""`scripts/build_templates.py`: the templates Pages serves, and the index beside them (#159).
+
+The builds themselves are not run here: `owlfolio build` has its own tests, and CI runs the
+script for real. A stand-in records what the script asks `owlfolio` to do.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+from collections.abc import Sequence
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+from owlfolio.sheet.sheets import contract
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _script() -> ModuleType:
+    path = ROOT / "scripts" / "build_templates.py"
+    spec = importlib.util.spec_from_file_location("build_templates", path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+class Owlfolio:
+    """Answers `layout --json` with a version, and writes an empty file for each build."""
+
+    def __init__(self, version: int = 8) -> None:
+        self.version = version
+        self.builds: list[list[str]] = []
+
+    def __call__(self, args: Sequence[str]) -> str:
+        if list(args) == ["layout", "--json"]:
+            return json.dumps({"version": self.version, "names": {}})
+        self.builds.append(list(args))
+        Path(args[args.index("--out") + 1]).write_bytes(b"")
+        return ""
+
+
+def _app_contract(tmp_path: Path, version: int) -> Path:
+    path = tmp_path / "contract.json"
+    path.write_text(json.dumps({"version": version}), encoding="utf-8")
+    return path
+
+
+def test_the_four_templates_and_their_index(tmp_path: Path) -> None:
+    out, owlfolio = tmp_path / "templates", Owlfolio()
+    argv = ["--out", str(out), "--commit", "abc123"]
+    _script().main([*argv, "--app-contract", str(_app_contract(tmp_path, 8))], owlfolio)
+
+    names = {f"owlfolio-{lang}-{base}.xlsx" for lang in ("ko", "en") for base in ("KRW", "USD")}
+    assert {p.name for p in out.iterdir()} == names | {"index.json"}
+    index = json.loads((out / "index.json").read_text(encoding="utf-8"))
+    assert index == {
+        "templates": [
+            {
+                "lang": lang,
+                "base": base,
+                "file": f"owlfolio-{lang}-{base}.xlsx",
+                "contractVersion": 8,
+                "commit": "abc123",
+            }
+            for lang in ("ko", "en")
+            for base in ("KRW", "USD")
+        ]
+    }
+    # Each file is the blank build of the language and base in its name.
+    assert owlfolio.builds == [
+        [
+            "build",
+            "--lang",
+            lang,
+            "--base",
+            base,
+            "--out",
+            str(out / f"owlfolio-{lang}-{base}.xlsx"),
+        ]
+        for lang in ("ko", "en")
+        for base in ("KRW", "USD")
+    ]
+
+
+def test_another_contract_version_in_the_app_stops_before_any_build(tmp_path: Path) -> None:
+    out, owlfolio = tmp_path / "templates", Owlfolio(version=9)
+    argv = ["--out", str(out), "--commit", "abc123"]
+    with pytest.raises(SystemExit) as stopped:
+        _script().main([*argv, "--app-contract", str(_app_contract(tmp_path, 8))], owlfolio)
+
+    assert "version 9" in str(stopped.value)
+    assert "version 8" in str(stopped.value)
+    assert owlfolio.builds == []
+    assert not out.exists()
+
+
+def test_the_real_command_answers_the_version() -> None:
+    run = _script().owlfolio
+    assert json.loads(run(["layout", "--json"]))["version"] == contract.CONTRACT_VERSION
+
+
+def test_the_app_reads_the_version_the_template_has() -> None:
+    app = json.loads((ROOT / "app" / "contract.json").read_text(encoding="utf-8"))
+    assert app == {"version": contract.CONTRACT_VERSION}
