@@ -189,6 +189,22 @@ def test_a_closed_old_position_keeps_no_cost() -> None:
     assert out.positions["KRX:AAA"].cost_krw == 0
 
 
+@pytest.mark.parametrize(
+    ("kind", "amount", "left"), [(Kind.MERGER, 10, 0), (Kind.DEMERGER, 1, 0), (Kind.SPIN_OFF, 1, 4)]
+)
+def test_an_account_holding_more_than_all_that_is_held_gives_up_at_most_all(
+    kind: Kind, amount: float, left: float
+) -> None:
+    # The other account sold 6 it did not have: 4 held in all, 10 in this account.
+    sold = Trade(day(3), ISA, Kind.SELL, "KRX:AAA", "KRW", 6, 600_000)
+    out = calculate(
+        [*holding("KRX:AAA", 10, 1_000_000), sold, row(kind, "KRX:BBB", "KRX:AAA", 5, amount)]
+    )
+    assert out.positions["KRX:AAA"].quantity == left
+    assert out.positions["KRX:AAA"].cost == pytest.approx(0)
+    assert out.positions["KRX:BBB"].cost == pytest.approx(400_000)
+
+
 def test_corporate_actions_of_one_day_run_in_the_order_written() -> None:
     held = holding("KRX:AAA", 100, 1_000_000)
     spin = row(Kind.SPIN_OFF, "KRX:CCC", "KRX:BBB", 5, 0.5)

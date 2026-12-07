@@ -380,6 +380,9 @@ def _corporate(trade: Trade, out: Result) -> None:
     else:  # a demerger: the old quantity and its cost both shrink by the ratio
         gone = ratio * mine
         moved = gone / pos.quantity
+    # An account's share can pass all that is held, after another account sold or sent more
+    # than it had: an action gives up, and moves the cost of, at most all (owner, 2026-12-07).
+    gone, moved = min(gone, pos.quantity), min(moved, 1)
     cost, cost_krw = pos.cost * moved, pos.cost_krw * moved
     pos.quantity = _settled(pos.quantity - gone)
     closed = pos.quantity == 0
