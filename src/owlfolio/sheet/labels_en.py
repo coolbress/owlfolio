@@ -109,6 +109,11 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "BN": "Currency\nreceived", "BO": "Amount\nreceived", "BP": "Received\nlog sum",
     "BQ": "Received\nround", "BR": "Received\nsign", "BS": "Given cost\n(known part)",
     "BT": "Cost carried\n(¤)", "BU": "Cost carried\nweighted",
+    # A return of capital lowers the cost (#75).
+    "BV": "Cost running sum\n(before ratios)", "BW": "Filled up\nto stay above 0",
+    "BX": "Filled up\nto stay above 0\n(before)", "BY": "Cost ratio kept\n(¤)",
+    "BZ": "Cost ratio log\n(¤)", "CA": "Cost all spent\n(¤)", "CB": "Cost log sum\n(¤)",
+    "CC": "Cost round\n(¤)",
 }  # fmt: skip
 HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",

@@ -388,6 +388,12 @@ def _positions() -> list[Column]:
     cost, cost_krw, before, before_krw = (c(x) for x in (Tx.COST, Tx.COST_KRW, Tx.COST_BEFORE,
                                                          Tx.COST_KRW_BEFORE))  # fmt: skip
     buy, sell, hold = k(Kind.BUY), k(Kind.SELL), Tx.HOLD_ORDER
+    hold_col = c(hold)
+    raw, cover, cover_before = (c(x) for x in (Tx.COST_RAW, Tx.COVER, Tx.COVER_BEFORE))
+    keep_k, keep_k_log, sold_k, logsum_k, epoch_k = (c(x) for x in (
+        Tx.KEEP_K, Tx.KEEP_K_LOG, Tx.SOLD_K, Tx.LOGSUM_K, Tx.EPOCH_K))  # fmt: skip
+    # A return of capital that takes cost off: money back (a positive amount) for a code.
+    back = f"({ty(Kind.RETURN_OF_CAPITAL)}*({net}>0)>0)"
     return [
         (Tx.QTY_CHANGE, f'IF({code}="",0,IF({ty(Kind.BUY, Kind.SPLIT)},{qty},'
                         f'IF({kind}="{sell}",-{qty},0)))', None),
@@ -399,18 +405,37 @@ def _positions() -> list[Column]:
         (Tx.SOLD_ALL, f'IF(({kind}="{sell}")*({keep}<=0)>0,1,0)', "0"),
         (Tx.LOGSUM, f'IF({code}="",0,{_run(keep_log, code, order=hold)})', None),
         (Tx.EPOCH, f'IF({code}="",0,{_run(sold_all, code, order=hold)})', "0"),
-        (Tx.WEIGHTED, f'IF({kind}="{buy}",{net}*EXP(-{logsum}),0)', None),
-        (Tx.WEIGHTED_KRW, f'IF({kind}="{buy}",{net_krw}*EXP(-{logsum}),0)', None),
-        (Tx.COST, f'IF({code}="",,ROUND(EXP({logsum})*{_run_in(weighted, code, epoch)},6))',
-         F_LOCAL),
-        (Tx.COST_KRW, f'IF({code}="",,ROUND(EXP({logsum})*'
-                      f"{_run_in(weighted_krw, code, epoch)},4))", F_KRW),
-        (Tx.COST_BEFORE, f'IF({code}="",0,EXP({logsum}-{keep_log})*'
-                         f'{_run_in(weighted, code, epoch, "<", sold_all)})', None),
-        (Tx.COST_KRW_BEFORE, f'IF({code}="",0,EXP({logsum}-{keep_log})*'
-                             f'{_run_in(weighted_krw, code, epoch, "<", sold_all)})', None),
-        (Tx.REALIZED, f'IF({kind}="{sell}",{net}-({before}-{cost}),)', F_LOCAL),
-        (Tx.REALIZED_KRW, f'IF({kind}="{sell}",{net_krw}-({before_krw}-{cost_krw}),)', F_KRW),
+        # A buy adds its cost and a return of capital takes its money off, in units that
+        # the sales' keep ratios have not scaled yet (#75).
+        (Tx.WEIGHTED, f'IF({kind}="{buy}",{net}*EXP(-{logsum}),'
+                      f"IF({back},-{net}*EXP(-{logsum}),0))", None),
+        (Tx.WEIGHTED_KRW, f'IF({kind}="{buy}",{net_krw}*EXP(-{logsum_k}),0)', None),
+        (Tx.COST_RAW, f'IF({code}="",0,{_run_in(weighted, code, epoch)})', None),
+        (Tx.COVER, f'MAP({code},{epoch},{hold_col},LAMBDA(q,e,r,IF(q="",0,LET('
+                   f'm,MINIFS({raw},{code},q,{epoch},e,{hold_col},"<="&r),IF(m<0,-m,0)))))',
+         None),
+        (Tx.COVER_BEFORE, f'MAP({code},{epoch},{sold_all},{hold_col},LAMBDA(q,e,b,r,IF(q="",0,'
+                          f'LET(m,MINIFS({raw},{code},q,{epoch},e-b,{hold_col},"<"&r),'
+                          f"IF(m<0,-m,0)))))", None),
+        (Tx.COST, f'IF({code}="",,ROUND(EXP({logsum})*({raw}+{cover}),6))', F_LOCAL),
+        (Tx.COST_KRW, f'IF({code}="",,ROUND(EXP({logsum_k})*'
+                      f"{_run_in(weighted_krw, code, epoch_k)},4))", F_KRW),
+        (Tx.COST_BEFORE, f'IF({code}="",0,EXP({logsum}-{keep_log})*('
+                         f'{_run_in(weighted, code, epoch, "<", sold_all)}+{cover_before}))',
+         None),
+        (Tx.COST_KRW_BEFORE, f'IF({code}="",0,EXP({logsum_k}-{keep_k_log})*'
+                             f'{_run_in(weighted_krw, code, epoch_k, "<", sold_k)})', None),
+        # The cost of a return of capital shrinks by the part it took (#75).
+        (Tx.KEEP_K, f"IF({back},IF({before}>0,{cost}/{before},1),{keep})", None),
+        (Tx.KEEP_K_LOG, f"IF({keep_k}>0,LN({keep_k}),0)", None),
+        (Tx.SOLD_K, f"IF({keep_k}<=0,1,0)", "0"),
+        (Tx.LOGSUM_K, f'IF({code}="",0,{_run(keep_k_log, code, order=hold)})', None),
+        (Tx.EPOCH_K, f'IF({code}="",0,{_run(sold_k, code, order=hold)})', "0"),
+        # What a sale or a return of capital gets beyond the cost it takes off.
+        (Tx.REALIZED, f'IF({kind}="{sell}",{net}-({before}-{cost}),'
+                      f"IF({back},{net}-({before}-{cost}),))", F_LOCAL),
+        (Tx.REALIZED_KRW, f'IF({kind}="{sell}",{net_krw}-({before_krw}-{cost_krw}),'
+                          f"IF({back},{net_krw}*(1-({before}-{cost})/{net}),))", F_KRW),
         (Tx.COST_CHANGE, f'IF({code}="",0,{cost}-{before})', None),
         (Tx.COST_KRW_CHANGE, f'IF({code}="",0,{cost_krw}-{before_krw})', None),
     ]  # fmt: skip
@@ -476,7 +501,7 @@ def _summaries() -> list[Column]:
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.TRADES]
-    paint(ws, 8, 76)
+    paint(ws, 8, 84)
     title(ws, TRADES_CALC["title"], TRADES_CALC["sub"])
     for col, body, fmt in [*_pulled(), *_settled(), *_foreign_cash(), *_received(),
                            *_positions(), *_summaries(), _same_day()]:  # fmt: skip

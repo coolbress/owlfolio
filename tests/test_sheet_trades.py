@@ -88,7 +88,11 @@ def test_each_codes_running_values_follow_the_holdings_key() -> None:
     """A code's quantity, cost and epochs count in the holdings order; a currency's
     balance and cost in the cash order (#47 piece 11a)."""
     f = _formulas()
-    for col in (Tx.HELD, Tx.LOGSUM, Tx.EPOCH, Tx.COST, Tx.COST_KRW, Tx.COST_BEFORE,
+    # The cost reads the running sum and its fill-up, which count in the holdings order (#75).
+    assert trades.c(Tx.COST_RAW) in f[f"{Tx.COST}{trades.FIRST}"]
+    assert trades.c(Tx.COVER) in f[f"{Tx.COST}{trades.FIRST}"]
+    for col in (Tx.HELD, Tx.LOGSUM, Tx.EPOCH, Tx.COST_RAW, Tx.COVER, Tx.COVER_BEFORE,
+                Tx.LOGSUM_K, Tx.EPOCH_K, Tx.COST_KRW, Tx.COST_BEFORE,
                 Tx.COST_KRW_BEFORE):  # fmt: skip
         assert HOLD_ORDER in f[f"{col}{trades.FIRST}"], col
         assert f"{ORDER}," not in f[f"{col}{trades.FIRST}"], col
