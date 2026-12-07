@@ -28,10 +28,16 @@ function screenFor(facts: Facts, hash: string): Screen {
   return OPEN_SHEET.find((screen) => hash === `#/${screen}`) ?? "home";
 }
 
+// Where in the tab's history the app began, for this opening of it (#163).
+const FIRST = "owlfolio.history.first";
+
 // The parts of `window` used here.
 export type Browser = {
   location: { readonly hash: string };
-  history: Pick<History, "state" | "pushState" | "replaceState" | "go">;
+  history: Pick<
+    History,
+    "state" | "length" | "pushState" | "replaceState" | "go"
+  >;
   addEventListener: (type: "popstate", listener: () => void) => void;
 };
 
@@ -91,9 +97,35 @@ export function openFrame(
     show(current());
   }
 
+  // From the page a sign-in came back to, the last in the history, to where the
+  // app began: Google's pages are then ahead of "back", not behind it. False
+  // when that place is not known.
+  function toFirst(): boolean {
+    let first: string | null;
+    try {
+      first = sessionStorage.getItem(FIRST);
+    } catch {
+      return false;
+    }
+    const steps = history.length - 1 - Number(first);
+    if (first === null || steps <= 0) return false;
+    history.go(-steps);
+    return true;
+  }
+
   const fragment = location.hash.slice(1);
   // Google's answer may put `state` first.
-  if (/(^|&)(access_token|error)=/.test(fragment)) {
+  const answered = /(^|&)(access_token|error)=/.test(fragment);
+  // A new entry that is no answer is the last one, so its place is known. An
+  // answer's is not: a silent one replaces an entry with others ahead of it.
+  if (!answered && history.state === null) {
+    try {
+      sessionStorage.setItem(FIRST, String(history.length - 1));
+    } catch {
+      // Not known: nothing steps back.
+    }
+  }
+  if (answered) {
     readSignIn(fragment);
     put("home", depth(), "replace"); // the token leaves the address at once
   }
@@ -110,5 +142,5 @@ export function openFrame(
   browser.addEventListener("popstate", popped);
   refresh();
 
-  return { go, refresh };
+  return { go, refresh, toFirst };
 }
