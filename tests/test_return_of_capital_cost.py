@@ -16,7 +16,7 @@ from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import Tx
 from owlfolio.sheet.sheets import trades
-from owlfolio.trades import SHEET_KINDS, Kind, Trade
+from owlfolio.trades import Kind, Trade
 
 ROC = Kind.RETURN_OF_CAPITAL
 
@@ -25,10 +25,6 @@ def _column(col: str) -> str:
     ctx = new_build()
     trades.build(ctx)
     return str(ctx[Sheet.TRADES][f"{col}{trades.FIRST}"].value)
-
-
-def test_the_type_is_not_offered_before_its_cash_and_words_are() -> None:
-    assert ROC not in SHEET_KINDS
 
 
 def test_the_cost_in_the_base_reads_its_own_running_product() -> None:
