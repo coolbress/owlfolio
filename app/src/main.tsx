@@ -1,6 +1,7 @@
 import { render } from "preact";
 import { App } from "./App";
+import { showLanguage } from "./language";
 
 const root = document.getElementById("app");
 if (root === null) throw new Error("index.html has no #app element");
-render(<App />, root);
+render(<App language={showLanguage()} />, root);
