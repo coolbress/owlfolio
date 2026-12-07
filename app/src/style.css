@@ -21,6 +21,17 @@ button {
   font: inherit;
 }
 
+.languages {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.languages button[aria-pressed="true"] {
+  border-color: #ffa028;
+  color: #ffa028;
+}
+
 svg {
   width: 24px;
   height: 24px;
