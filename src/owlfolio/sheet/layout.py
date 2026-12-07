@@ -171,6 +171,7 @@ class Tx:
     # base (shares at the code's average cost, money at its worth) and the other account.
     # All empty or 0 on every other row, and on a transfer with no other account.
     MOVED_QTY, MOVED_KRW, MOVED_TO = "CD", "CE", "CF"
+    MOVED_SHORT = "CG"  # 1 where the sending account had fewer shares than it moves
     # fmt: on
 
 

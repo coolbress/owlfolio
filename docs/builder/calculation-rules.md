@@ -170,6 +170,9 @@ from its exchange whatever the base (below).
   changes no total, position or pool; one with no other account moves nothing. In each
   account's net deposits, what moves is taken from the sender and added to the receiver:
   money at its value in the base, shares at their quantity at the code's average cost
+  (owner, 2026-12-07). Account names lose their outer and doubled spaces, and names that
+  differ only in case are one account, spelled as its first row has it. A share transfer
+  of more than the sending account holds still moves; the sheet marks it, to warn of it
   (owner, 2026-12-07).
 - In one day, a return of capital takes interest's place in the cash order, and a fee and
   a money transfer a withdrawal's (`reference.SHARES_PLACE`: the sheet's cash key has no

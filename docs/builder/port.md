@@ -467,3 +467,9 @@ its pull request.
   sends to, `성과`'s accounts count what moved in their net deposits, and `보유종목`'s
   line by account counts the shares moved. No figure changes. Those four sheets and
   their stored digests change.
+- #75, one name per account and a short sender (piece C3, third part, first half):
+  `거래 계산` trims the account and To account names it pulls, and gains column CG, 1
+  where a share transfer takes more than its account holds. `환율과 목록`'s account list
+  keeps one name of those that differ only in case. A file that spelled an account
+  with and without spaces now counts them as one. Those two sheets and their stored
+  digests change.
