@@ -40,7 +40,7 @@ file too. The build runs the type check first, so a type error fails both.
 The output, `app/dist`, is static files served under the path in
 `app/address.json` (`/owlfolio/`); `npx vite preview` shows them there.
 
-The templates to be served beside the app, one per language and supported base, and
+The templates served beside the app, one per language and supported base, and
 the index that names them are written, after `npm run build` (which empties
 `app/dist`), from the repository's root:
 
@@ -50,6 +50,11 @@ uv run python scripts/build_templates.py --out app/dist/templates --commit "$(gi
 
 It stops when the template's contract version is not the one in
 `app/contract.json`: change that file with the template.
+
+`pages.yml` runs both builds on every pull request (`pages / build`) and, on a
+push to `main`, deploys `app/dist` to GitHub Pages (`pages / deploy`). The
+deploy needs Pages turned on, a repository setting: **Settings** > **Pages** >
+**Source: GitHub Actions**.
 
 ## Land a change
 

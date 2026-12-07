@@ -2,7 +2,7 @@
 
 The builds themselves are not run here: `owlfolio build` has its own tests. A stand-in
 records what the script asks `owlfolio` to do, so this does not show that `owlfolio build`
-takes those arguments; no workflow runs the script yet (the Pages workflow of #159 will).
+takes those arguments; `pages / build` runs the script for real.
 """
 
 from __future__ import annotations
