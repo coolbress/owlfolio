@@ -1,7 +1,8 @@
 """`scripts/build_templates.py`: the templates Pages serves, and the index beside them (#159).
 
-The builds themselves are not run here: `owlfolio build` has its own tests, and CI runs the
-script for real. A stand-in records what the script asks `owlfolio` to do.
+The builds themselves are not run here: `owlfolio build` has its own tests. A stand-in
+records what the script asks `owlfolio` to do, so this does not show that `owlfolio build`
+takes those arguments; no workflow runs the script yet (the Pages workflow of #159 will).
 """
 
 from __future__ import annotations

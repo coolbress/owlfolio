@@ -5,7 +5,7 @@
 One workbook per language and supported base, each by `owlfolio build`, and `index.json`:
 per file its language, base, contract version and commit. The app picks its file from the
 index (app/src/templates.ts). Nothing is built when the contract version `owlfolio layout
---json` prints is not the one in app/contract.json, which the app is built with.
+--json` prints is not the one in app/contract.json, the version the app is written for.
 """
 
 from __future__ import annotations

@@ -40,7 +40,7 @@ file too. The build runs the type check first, so a type error fails both.
 The output, `app/dist`, is static files served under the path in
 `app/address.json` (`/owlfolio/`); `npx vite preview` shows them there.
 
-The templates deployed beside the app, one per language and supported base, and
+The templates to be served beside the app, one per language and supported base, and
 the index that names them are written, after `npm run build` (which empties
 `app/dist`), from the repository's root:
 
