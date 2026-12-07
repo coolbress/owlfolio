@@ -4,11 +4,17 @@
 
 const en = {
   name: "owlfolio",
+  updateReady: "A new version is ready.",
+  update: "Update",
 };
 
 export const words = {
   en,
-  ko: { name: "owlfolio" },
+  ko: {
+    name: "owlfolio",
+    updateReady: "새 버전이 준비됐습니다.",
+    update: "업데이트",
+  },
 } satisfies Record<string, typeof en>;
 
 export type Language = keyof typeof words;
