@@ -1,0 +1,193 @@
+import { expect, test } from "vitest";
+import contract from "../contract.json" with { type: "json" };
+import { type Facts, openFrame, type Screen } from "./frame";
+
+const NOT_SIGNED_IN: Facts = { signedIn: false };
+const NO_SHEET: Facts = { signedIn: true };
+const OPEN: Facts = { signedIn: true, sheetVersion: contract.version };
+const OTHER: Facts = { signedIn: true, sheetVersion: contract.version + 1 };
+
+// A tab's history as a browser keeps it: the app's first address is entry 0, so
+// "back" there leaves the app.
+function phone(hash = "") {
+  const entries = [{ state: null as unknown, hash }];
+  let at = 0;
+  let popped = () => {};
+  const go = (steps: number) => {
+    if (entries[at + steps] === undefined) return;
+    at += steps;
+    popped();
+  };
+  return {
+    location: {
+      get hash() {
+        return entries[at]?.hash ?? "";
+      },
+    },
+    history: {
+      get state() {
+        return entries[at]?.state;
+      },
+      pushState(state: unknown, _: string, url: string) {
+        entries.splice(++at, entries.length, { state, hash: url });
+      },
+      replaceState(state: unknown, _: string, url: string) {
+        entries[at] = { state, hash: url };
+      },
+      go,
+    },
+    addEventListener(_: "popstate", listener: () => void) {
+      popped = listener;
+    },
+    back: () => go(-1),
+    // How many times "back" stays in the app.
+    behind: () => at,
+  };
+}
+
+// `world.facts` is read afresh each time, so a test can change it after opening.
+function open(facts: Facts, hash = "", browser = phone(hash)) {
+  const shown: Screen[] = [];
+  const read: string[] = [];
+  const world = { facts };
+  const frame = openFrame(
+    browser,
+    () => world.facts,
+    (fragment) => read.push(fragment),
+    (screen) => shown.push(screen),
+  );
+  return { ...frame, browser, read, world, screen: () => shown.at(-1) };
+}
+
+test.each([
+  [NOT_SIGNED_IN, "start"],
+  [NO_SHEET, "currency"],
+  [OPEN, "home"],
+  [OTHER, "version"],
+])("%j opens the %s screen, at its own address", (facts, screen) => {
+  const app = open(facts);
+  expect(app.screen()).toBe(screen);
+  expect(app.browser.location.hash).toBe(`#/${screen}`);
+  expect(app.browser.behind()).toBe(0);
+});
+
+test.each(["home", "add", "trades", "settings"])(
+  "#/%s opens that screen when a sheet is open",
+  (screen) => {
+    expect(open(OPEN, `#/${screen}`).screen()).toBe(screen);
+  },
+);
+
+test("an address the facts do not allow shows the screen they do", () => {
+  const app = open(NOT_SIGNED_IN, "#/trades");
+  expect(app.screen()).toBe("start");
+  expect(app.browser.location.hash).toBe("#/start");
+});
+
+test.each(["#/nowhere", "#/start", "#nowhere"])(
+  "with a sheet open, %s is Home",
+  (hash) => {
+    expect(open(OPEN, hash).screen()).toBe("home");
+  },
+);
+
+test.each(["trades", "settings"] as const)(
+  "back on %s goes to Home, and back on Home leaves the app",
+  (screen) => {
+    const app = open(OPEN);
+    app.go(screen);
+    expect(app.screen()).toBe(screen);
+    app.browser.back();
+    expect(app.screen()).toBe("home");
+    expect(app.browser.behind()).toBe(0);
+  },
+);
+
+test("moving between Trades and Settings leaves one step to Home", () => {
+  const app = open(OPEN);
+  app.go("trades");
+  app.go("settings");
+  app.go("trades");
+  expect(app.browser.behind()).toBe(1);
+  app.browser.back();
+  expect(app.screen()).toBe("home");
+});
+
+test("choosing Home leaves nothing to go back to", () => {
+  const app = open(OPEN);
+  app.go("settings");
+  app.go("home");
+  expect(app.screen()).toBe("home");
+  expect(app.browser.behind()).toBe(0);
+});
+
+test("choosing the screen already shown adds no step", () => {
+  const app = open(OPEN);
+  app.go("home");
+  app.go("trades");
+  app.go("trades");
+  expect(app.browser.behind()).toBe(1);
+});
+
+test.each(["home", "trades"] as const)(
+  "back on add-a-trade returns to %s",
+  (from) => {
+    const app = open(OPEN);
+    app.go(from);
+    app.go("add");
+    expect(app.screen()).toBe("add");
+    app.browser.back();
+    expect(app.screen()).toBe(from);
+  },
+);
+
+test("a screen opened by its address has Home behind it", () => {
+  const app = open(OPEN, "#/trades");
+  app.browser.back();
+  expect(app.screen()).toBe("home");
+  expect(app.browser.behind()).toBe(0);
+});
+
+test("a reload keeps the history it had", () => {
+  const first = open(OPEN);
+  first.go("trades");
+  const again = open(OPEN, "", first.browser);
+  expect(again.screen()).toBe("trades");
+  expect(again.browser.behind()).toBe(1);
+});
+
+test.each(["access_token=abc&state=1", "error=access_denied&state=1"])(
+  "#%s goes to the sign-in's reader, not to the router",
+  (fragment) => {
+    const app = open(NOT_SIGNED_IN, `#${fragment}`);
+    expect(app.read).toEqual([fragment]);
+    expect(app.screen()).toBe("start");
+    expect(app.browser.location.hash).toBe("#/start");
+  },
+);
+
+test("the facts are read after the sign-in's reader has run", () => {
+  let facts = NOT_SIGNED_IN;
+  const shown: Screen[] = [];
+  openFrame(
+    phone("#access_token=abc"),
+    () => facts,
+    () => {
+      facts = NO_SHEET;
+    },
+    (screen) => shown.push(screen),
+  );
+  expect(shown).toEqual(["currency"]);
+});
+
+test("an ordinary address is not given to the sign-in's reader", () => {
+  expect(open(OPEN, "#/trades").read).toEqual([]);
+});
+
+test("facts that change are shown on refresh, with no new step", () => {
+  const app = open(NOT_SIGNED_IN);
+  app.world.facts = OPEN;
+  app.refresh();
+  expect(app.screen()).toBe("home");
+  expect(app.browser.behind()).toBe(0);
+});
