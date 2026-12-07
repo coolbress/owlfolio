@@ -22,7 +22,8 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 // The app opened at an address, as far as its screen goes.
-function open(hash = "", ready = true) {
+// Without `ready`, the session reads the repository's own client ID.
+function open(hash = "", ready?: boolean) {
   let url = hash;
   let view: View | undefined;
   const left: string[] = [];
@@ -107,6 +108,17 @@ test("choosing English redraws the screen and keeps the choice", () => {
   expect(app.html()).toContain("Sign in with Google</button>");
   // The next opening is in English too.
   expect(open().now().language).toBe("en");
+});
+
+test("with the app's client ID the button can be pressed", () => {
+  const app = open();
+  expect(app.html()).toContain(
+    '<button type="button">Google로 로그인</button>',
+  );
+  app.now().signIn?.();
+  expect(new URL(app.left[0] ?? "").searchParams.get("client_id")).toMatch(
+    /^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/,
+  );
 });
 
 test("without a client ID the button cannot be pressed", () => {
