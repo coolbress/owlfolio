@@ -10,7 +10,8 @@ function page(screen: Screen, language: Language = "ko", update?: () => void) {
       language={language}
       screen={screen}
       go={() => {}}
-      preview={() => {}}
+      choose={() => {}}
+      signIn={() => {}}
       {...(update && { update })}
     />,
   );
@@ -30,7 +31,7 @@ function buttons(html: string): string[] {
 
 // A screen's heading and buttons, in the order the page has them.
 test.each<[Screen, string, string[]]>([
-  ["start", "owlfolio", ["화면 미리보기"]],
+  ["start", "owlfolio", ["한국어", "English", "Google로 로그인"]],
   ["currency", "기준 통화", []],
   ["version", "시트 버전이 다릅니다", []],
   ["home", "홈", ["거래 추가", "[홈]", "거래", "설정"]],
@@ -45,7 +46,12 @@ test.each<[Screen, string, string[]]>([
 });
 
 test("the same screens in English", () => {
-  expect(page("start", "en")).toContain("Preview screens");
+  expect(buttons(page("start", "en"))).toEqual([
+    "한국어",
+    "English",
+    "Sign in with Google",
+  ]);
+  expect(page("start", "en")).toContain('aria-pressed="true">English<');
   expect(page("currency", "en")).toContain("<h1>Base currency</h1>");
   expect(page("version", "en")).toContain("<h1>Different sheet version</h1>");
   expect(page("add", "en")).toContain("<h1>Add trade</h1>");

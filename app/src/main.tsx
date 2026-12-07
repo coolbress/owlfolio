@@ -1,45 +1,27 @@
 import { registerSW } from "virtual:pwa-register";
 import { render } from "preact";
-import contract from "../contract.json" with { type: "json" };
 import { App } from "./App";
-import { type Facts, openFrame, type Screen } from "./frame";
-import { showLanguage } from "./language";
+import { openSession, type View } from "./session";
 import { watchForUpdate } from "./update";
 import "./style.css";
 
 const root = document.getElementById("app");
 if (root === null) throw new Error("index.html has no #app element");
-const language = showLanguage();
 
-// Nobody can sign in yet (#162). Kept in memory only: a reload forgets them.
-let facts: Facts = { signedIn: false };
-let screen: Screen = "start";
+let view: View | undefined;
 let update: (() => void) | undefined;
 
 function draw(into: HTMLElement) {
-  render(
-    <App
-      language={language}
-      screen={screen}
-      go={(to) => frame.go(to)}
-      preview={() => {
-        facts = { signedIn: true, sheetVersion: contract.version };
-        frame.refresh();
-      }}
-      {...(update && { update })}
-    />,
-    into,
-  );
+  if (view) render(<App {...view} {...(update && { update })} />, into);
 }
 
-const frame = openFrame(
+openSession(
   window,
-  () => facts,
-  () => {}, // the sign-in's reader comes with #162
   (next) => {
-    screen = next;
+    view = next;
     draw(root);
   },
+  (url) => location.assign(url),
 );
 
 watchForUpdate(

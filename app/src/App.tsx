@@ -1,5 +1,5 @@
-import type { Screen } from "./frame";
-import { type Language, words } from "./words";
+import type { View } from "./session";
+import { words } from "./words";
 
 // Drawn on a 24 grid, in the colour of the text beside them.
 const ICONS = {
@@ -21,19 +21,19 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
-// The screens are placeholders: each later ticket fills its own.
+// The start screen's choice, in this order, each named in its own language.
+const LANGUAGES = ["ko", "en"] as const;
+
+// But for the start screen, placeholders: each later ticket fills its own.
 export function App({
   language,
   screen,
   go,
-  preview,
+  choose,
+  signIn,
+  failure,
   update,
-}: {
-  language: Language;
-  screen: Screen;
-  go: (to: Screen) => void;
-  // Temporary, until sign-in (#162): opens Home as if a sheet were there.
-  preview: () => void;
+}: View & {
   // Given when a new version waits; calling it takes that version.
   update?: () => void;
 }) {
@@ -51,9 +51,25 @@ export function App({
           </p>
         )}
         {screen === "start" && (
-          <button type="button" onClick={preview}>
-            {word.preview}
-          </button>
+          <>
+            <div class="languages">
+              {LANGUAGES.map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  lang={choice}
+                  aria-pressed={choice === language}
+                  onClick={() => choose(choice)}
+                >
+                  {words[choice].languageName}
+                </button>
+              ))}
+            </div>
+            {failure && <p role="alert">{word[failure]}</p>}
+            <button type="button" disabled={!signIn} onClick={signIn}>
+              {word.signIn}
+            </button>
+          </>
         )}
       </main>
       {(screen === "home" || screen === "trades") && (
