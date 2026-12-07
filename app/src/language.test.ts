@@ -27,6 +27,8 @@ test("both languages' tables have the same keys", () => {
 test.each([
   [["ko-KR", "en-US"], null, "ko"],
   [["de-DE", "en-GB"], null, "en"],
+  // The device's order decides, not the app's.
+  [["en-US", "ko-KR"], null, "en"],
   [["de-DE"], null, "en"],
   [["en-US"], "ko", "ko"],
   // Not a language the app has, so as if nothing were stored.

@@ -24,7 +24,8 @@ function put(language: Language): Language {
 }
 
 // A browser set to block site data throws on any use of localStorage. The app
-// then follows the device, and a choice lasts until the page is closed.
+// then follows the device: a choice is shown when made, but not remembered, so
+// the next showLanguage() is the device's again.
 function storedChoice(): string | null {
   try {
     return localStorage.getItem(KEY);
