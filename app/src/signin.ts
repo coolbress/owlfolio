@@ -13,6 +13,13 @@ const ACCOUNT = "owlfolio.account";
 // only (#163).
 const SILENT = "owlfolio.signin.silent";
 
+// "going" from the step back after a tapped sign-in until the app is there, then
+// "went" until a silent answer is good: if the renewal there fails, sign-ins are
+// left where they are until one is, or the person could never get past it. Kept
+// in local storage: a page Chrome brings back as it was reads session storage as
+// it was too, and would not see this.
+const BACK = "owlfolio.signin.back";
+
 // Why there is no token, for the start screen's sentence.
 export type Failure = "cancelled" | "failed" | "again";
 export type Answer =
@@ -59,6 +66,28 @@ export function renewSignIn(leave: Leave): "leaving" | "tried" | "none" {
   return startSignIn(leave, hint) ? "leaving" : "none";
 }
 
+// Steps back, by `go`, to renew there. The token in hand does not survive it.
+export function stepBack(go: () => boolean): void {
+  try {
+    if (localStorage.getItem(BACK)) return;
+    localStorage.setItem(BACK, "going");
+    if (!go()) localStorage.removeItem(BACK);
+  } catch {
+    // Storage is blocked: stay signed in where it is.
+  }
+}
+
+// Whether this showing of a page is the arrival of a step back, told once.
+export function arrivedBack(): boolean {
+  try {
+    if (localStorage.getItem(BACK) !== "going") return false;
+    localStorage.setItem(BACK, "went");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function askedSilently(): boolean {
   try {
     return sessionStorage.getItem(SILENT) !== null;
@@ -99,6 +128,7 @@ export function readAnswer(fragment: string): Answer {
   const answer = { token, expiresAt: Date.now() + seconds * 1000 };
   if (!silent) return answer;
   sessionStorage.removeItem(SILENT);
+  localStorage.removeItem(BACK);
   return { ...answer, silent };
 }
 
@@ -117,21 +147,24 @@ export function forgetAccount(): void {
 
 // Keeps the signed-in address on this phone, the hint for silent sign-in (#163).
 // The last one is dropped first, so a failure here never leaves another
-// account's address; the sign-in itself stands either way.
-export async function rememberAccount(token: string): Promise<void> {
+// account's address; the sign-in itself stands either way. True when kept.
+export async function rememberAccount(token: string): Promise<boolean> {
   const asked = forgotten;
   try {
     localStorage.removeItem(ACCOUNT);
     const response = await fetch(ABOUT, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!response.ok) return;
+    if (!response.ok) return false;
     const about = (await response.json()) as {
       user?: { emailAddress?: string };
     };
     const email = about.user?.emailAddress;
-    if (email && asked === forgotten) localStorage.setItem(ACCOUNT, email);
+    if (!email || asked !== forgotten) return false;
+    localStorage.setItem(ACCOUNT, email);
+    return true;
   } catch {
     // No hint: the next sign-in asks which account.
+    return false;
   }
 }

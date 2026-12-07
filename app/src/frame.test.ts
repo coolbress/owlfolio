@@ -28,6 +28,9 @@ function phone(hash = "") {
       get state() {
         return entries[at]?.state;
       },
+      get length() {
+        return entries.length;
+      },
       pushState(state: unknown, _: string, url: string) {
         entries.splice(++at, entries.length, { state, hash: url });
       },
