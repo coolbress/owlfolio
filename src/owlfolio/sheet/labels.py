@@ -296,7 +296,7 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "CB": "원가 로그 누적\n(¤)", "CC": "원가 회차\n(¤)",
     # A transfer between two accounts (#75).
     "CD": "옮긴 수량", "CE": "옮긴 금액\n(¤)", "CF": "옮겨 받은\n계좌",
-    "CG": "보낸 계좌\n수량 부족",
+    "CG": "계좌\n수량 부족",
     # A corporate action (#75).
     "CH": "옛 종목", "CI": "거래의\n수량 변화", "CJ": "내준 수량", "CK": "옛 종목\n수량 변화",
     "CL": "옛 종목에\n남는 비율", "CM": "남는 비율\n로그", "CN": "원가 모두\n옮김",
@@ -376,6 +376,8 @@ INPUT = Words("INPUT", {
     "need_to": "받는 계좌 필요",
     "same_to": "받는 계좌가 같음: 다른 계좌 적기",
     "moved_short": "보낸 계좌에 수량 부족",
+    # A sale of more than its own account holds, while enough is held in all (#75).
+    "sold_short": "계좌에 수량 부족",
     "new_to": "처음 보는 계좌",
     "at_today": "오늘 환율로 계산 (그 외화가 없음)",
     # A sale of a code, or a Sell currency, bought the same day with no Order numbers: the

@@ -57,17 +57,17 @@ def test_account_names_lose_their_spaces_as_they_are_pulled() -> None:
         assert f"TRIM({trades.src(source)})" in formula
 
 
-def test_a_share_transfer_beyond_its_accounts_shares_is_marked() -> None:
+def test_a_share_transfer_or_a_sale_beyond_its_accounts_shares_is_marked() -> None:
     ctx = new_build()
     trades.build(ctx)
     formula = str(ctx[Sheet.TRADES][f"{Tx.MOVED_SHORT}{trades.FIRST}"].value)
     account, to, moved = (trades.c(x) for x in (Tx.ACCOUNT, Tx.MOVED_TO, Tx.MOVED_QTY))
-    # The sender's own shares, up to this row: its trades, plus received, less sent.
+    # The account's own shares, up to this row: its trades, plus received, less sent.
     assert f"SUMIFS({trades.c(Tx.QTY_CHANGE)},{account},s," in formula
     assert f"+SUMIFS({moved},{to},s," in formula
     assert f"-SUMIFS({moved},{account},s," in formula
     assert f',{trades.c(Tx.HOLD_ORDER)},"<="&h' in formula
-    assert "IF(q>0,IF(ROUND(" in formula
+    assert 'IF((q>0)+(t="sell")*(a<>"")>0,IF(ROUND(' in formula
     assert ",8)<0,1,0),0)" in formula
 
 
