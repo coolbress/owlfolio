@@ -543,7 +543,8 @@ def _arrived(trades_add: str, logsum: str, epoch: str, keep_log: str, sold: str,
         "got,IF((nw=x)*(ep=e)*(o<r),g,0),"
         f'old,IF(COUNTIFS({code},x,{epoch},e,{hold},"<"&r)=0,0,'
         f"LET(tr,FILTER({trades_add},{same}),"
-        f"EXP(INDEX(lx,j))*{total})),"
+        # The whole sum is scaled: what an earlier action brought shrinks with the rest.
+        f"EXP(INDEX(lx,j))*({total}))),"
         "IF(SEQUENCE(ROWS(g))=j,old*(1-INDEX(kp,j))*EXP(-INDEX(lw,j)),g)))"
     )
     return (

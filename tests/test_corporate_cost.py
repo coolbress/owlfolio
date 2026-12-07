@@ -46,6 +46,15 @@ def test_what_arrives_is_worked_out_one_by_one_beside_what_the_trades_add(builds
             assert f"!${read}$" not in formula
 
 
+def test_the_whole_sum_before_an_action_is_scaled_by_what_the_old_code_has_kept(
+    builds: Builds,
+) -> None:
+    # Without the brackets only the trades' part is scaled, and what an earlier action brought
+    # moves on whole: Google Sheets showed it in both try files.
+    assert "EXP(INDEX(lx,j))*(SUM(tr)+SUM(got))" in built(builds, Tx.WEIGHTED_KRW)
+    assert "EXP(INDEX(lx,j))*(IF(SUM((tr<0)*1)=0,SUM(tr)+SUM(got)," in built(builds, Tx.WEIGHTED)
+
+
 def test_the_cost_in_the_codes_currency_never_goes_below_nothing_on_the_way(
     builds: Builds,
 ) -> None:
