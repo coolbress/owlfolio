@@ -1,0 +1,70 @@
+/* Dark, in the brand's colours (brand/BRAND.md): Night, Panel and Owl Amber.
+   The viewport is not "cover", so the browser is expected to keep the page
+   clear of the phone's gesture area itself; #161 asks for a check on a phone. */
+:root {
+  color-scheme: dark;
+  background: #0b0b0c;
+  color: #ededed;
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  padding: 16px 16px 160px; /* the end of a screen scrolls above the button */
+}
+
+button {
+  min-height: 48px;
+  font: inherit;
+}
+
+svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+nav {
+  position: fixed;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #16161a;
+}
+
+nav button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 0.75rem;
+}
+
+nav button[aria-current="page"] {
+  color: #ffa028;
+}
+
+.add {
+  position: fixed;
+  right: 16px;
+  bottom: 88px; /* above the bar */
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffa028;
+  color: #0b0b0c;
+}
