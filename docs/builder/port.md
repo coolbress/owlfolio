@@ -447,3 +447,10 @@ its pull request.
   cost and realised-gain columns read them. No type is offered yet, so no figure
   changes. `거래 계산` changes, and its stored digests in the won, English and other
   bases' builds.
+- #75, the Return of capital type (piece C2, second half): `입력` offers `자본 반환`
+  last (a code is needed; the English type column is 23 wide, was 20), `거래 계산`
+  counts it as money in (the cash column, interest's place in the cash key, and
+  without cash tracking as money taken out), and `사용법` gains an example row, a
+  table row and a grey line, so the guide ends at 87 and its cut is at 88. `입력`,
+  `거래 계산`, `환율과 목록` and `사용법` change, and the stored digests of the won,
+  English and other bases' builds with them.

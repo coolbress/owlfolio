@@ -202,7 +202,7 @@ def _settled() -> list[Column]:
                  f"IF({ty(Kind.SELL, Kind.DIVIDEND, Kind.INTEREST)},{gross}-{fee},{gross})))",
          F_LOCAL),
         (Tx.CASH, f'IF({kind}="",,IF({ty(Kind.DEPOSIT, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST,
-                                         Kind.FX_BUY)},{net},'
+                                         Kind.RETURN_OF_CAPITAL, Kind.FX_BUY)},{net},'
                   f"IF({out},-{net},0)))", F_LOCAL),
         # The money an exchange between two foreign currencies receives, in CUR2 (#49).
         (Tx.CASH2, f'IF({kind}="{BETWEEN}",{amount},0)', F_LOCAL),
@@ -487,7 +487,8 @@ def _summaries() -> list[Column]:
     # sales stand in for deposits and withdrawals.
     flow = (f'IF({kind}="",0,IF({track}="{layout.TRACKED}",IF({kind}="{dep}",-{net_krw},'
             f'IF({kind}="{wd}",{net_krw},0)),IF({any_of(kind, buy, fee)},-{net_krw},'
-            f"IF({ty(Kind.SELL, Kind.DIVIDEND, Kind.INTEREST)},{net_krw},0))))")  # fmt: skip
+            f"IF({ty(Kind.SELL, Kind.DIVIDEND, Kind.INTEREST, Kind.RETURN_OF_CAPITAL)},"
+            f"{net_krw},0))))")  # fmt: skip
     return [
         (Tx.INCOME_KRW, f"IF({income},{net_krw},)", F_KRW),
         (Tx.FLOW, flow, F_KRW),
