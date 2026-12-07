@@ -16,7 +16,7 @@ calculation-rules.md says the same in full.
 from __future__ import annotations
 
 from ...reference import CASH_ORDER, DUST, HOLDINGS_ORDER, SHARES_PLACE
-from ...trades import SHEET_KINDS, Kind
+from ...trades import CORPORATE_KINDS, SHEET_KINDS, Kind
 from .. import layout
 from ..context import Build
 from ..labels import TRADES_CALC, TRADES_CALC_HEADS, Sheet
@@ -33,6 +33,8 @@ Column = tuple[str, str, str | None]
 #: The type column's code for an exchange between two foreign currencies (#49), whichever
 #: word it was typed with: no type word has it, so no other sheet reads it as another type.
 BETWEEN = "fx_between"
+#: A corporate action's types (#75), in a fixed order for the formulas.
+CORPORATE = (Kind.MERGER, Kind.SPIN_OFF, Kind.DEMERGER)
 
 
 def _exchange_parts() -> tuple[str, str, str]:
@@ -111,7 +113,10 @@ def _pulled() -> list[Column]:
     # Left out too while its foreign amount is not above zero: the money alone would move.
     fx_off = (f'(1-REGEXMATCH(cd&"","^[A-Z]{{3}}$"))+(cd={base()})'
               f"+(1-{with_base})*(1-{between})+({qty}<=0)")  # fmt: skip
-    off = f'((1-{fx})*(cd<>"")*({known}="")+{fx}*({fx_off})>0)'
+    # A corporate action (#75) reads like an exchange: its code the new stock, its Currency
+    # the old one. It moves no money, so no currency leaves it out, and it writes none.
+    corp = any_of("kc", *(k(x) for x in CORPORATE))
+    off = f'((1-{fx})*(1-{corp})*(cd<>"")*({known}="")+{fx}*({fx_off})>0)'
     # An exchange between two foreign currencies (#49) takes its own code, and is read as
     # money given (its CUR_IN, QTY) and money received (CUR2, AMOUNT): a Buy currency
     # gives its money, the amount and the fee, and receives its code; a Sell currency
@@ -127,7 +132,8 @@ def _pulled() -> list[Column]:
     account, to = (f"TRIM({src(x)})" for x in (In.ACCOUNT, In.TO_ACCOUNT))
     pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, account), (Tx.KIND, kind),
              (Tx.CODE, f'{let}IF(({fx})+(kc="")>0,"",cd))'),
-             (Tx.CUR_IN, f"{let}IF({fx},IF({bw}*{buy}>0,m,cd),{money}))"),
+             (Tx.CUR_IN, f'{let}IF({fx},IF({bw}*{buy}>0,m,cd),IF({corp},"",{money})))'),
+             (Tx.CODE2, f'{let}IF({corp},{normal_code(src(In.CUR))},""))'),
              (Tx.QTY, f"{let}IF({bw},IF({buy},{amount}+{fee},{qty}),{qty}))"),
              (Tx.AMOUNT, f"{let}IF({bw},IF({buy},{qty},{amount}-{fee}),{amount}))"),
              (Tx.FEE, f"{let}IF({bw},0,{fee}))"),
@@ -159,7 +165,10 @@ def order_key(ranks: tuple[Kind, ...]) -> str:
     number = "IFERROR(IF(ISNUMBER(b),IF((b>=1)*(b<=99)*(b=INT(b))>0,b,100),100),100)"
     rest = f"{len(ranks)}*(1-{any_of('kc', *(k(x) for x in ranks))})"
     if ranks != SHEET_CASH_ORDER:
-        place = "+".join(f'{i}*(kc="{k(x)}")' for i, x in enumerate(ranks) if i)
+        # The corporate actions share one place: their rows decide (#75, as the reference).
+        first = next((i for i, x in enumerate(ranks) if x in CORPORATE_KINDS), 0)
+        at = [(first if x in CORPORATE_KINDS else i, x) for i, x in enumerate(ranks)]
+        place = "+".join(f'{i}*(kc="{k(x)}")' for i, x in at if i)
         return (f'IF({day}="",,LET(kc,{layout.kind_code(src(In.KIND))},b,{src(In.ORDER)},'
                 f"INT({day})*1000000000+({number}*10+{place}+{rest})*100000"
                 f"+ROW({day})))")  # fmt: skip
@@ -198,7 +207,9 @@ def _settled() -> list[Column]:
         (Tx.CUR, f'IF({kind}="",,IF({code}<>"",IFERROR(VLOOKUP({code},{curs},{cur_at},FALSE),""),'
                  f'IF({cur_in}<>"",{cur_in},{base()})))', None),
         # A buy's or a sale's amount is its total before fees (#47), like every other row's.
-        (Tx.GROSS, f'IF({kind}="",,IF({kind}="{k(Kind.SPLIT)}",0,IF({is_fx},{qty},{amount})))',
+        # A corporate action's amount is shares or a ratio, not money (#75).
+        (Tx.GROSS, f'IF({kind}="",,IF({ty(Kind.SPLIT, *CORPORATE)},0,'
+                   f"IF({is_fx},{qty},{amount})))",
          F_LOCAL),
         (Tx.NET, f'IF({kind}="",,IF({kind}="{k(Kind.BUY)}",{gross}+{fee},'
                  f"IF({ty(Kind.SELL, Kind.DIVIDEND, Kind.INTEREST)},{gross}-{fee},{gross})))",
@@ -396,10 +407,20 @@ def _positions() -> list[Column]:
         Tx.KEEP_K, Tx.KEEP_K_LOG, Tx.SOLD_K, Tx.LOGSUM_K, Tx.EPOCH_K))  # fmt: skip
     # A return of capital that takes cost off: money back (a positive amount) for a code.
     back = f"({ty(Kind.RETURN_OF_CAPITAL)}*({net}>0)>0)"
+    trade_qty, gone, code2, change2 = (c(x) for x in (Tx.TRADE_QTY, Tx.CORP_GONE, Tx.CODE2,
+                                                      Tx.CHANGE2))  # fmt: skip
+    # What corporate actions took from the code up to the row (#75); with no such row the
+    # sums are not reached.
+    taken = (f'LET(nb,COUNTIF({code2},"?*"),MAP({code},{hold_col},LAMBDA(q,r,IF(nb=0,0,'
+             f'SUMIFS({change2},{code2},q,{hold_col},"<="&r)))))')  # fmt: skip
     return [
-        (Tx.QTY_CHANGE, f'IF({code}="",0,IF({ty(Kind.BUY, Kind.SPLIT)},{qty},'
-                        f'IF({kind}="{sell}",-{qty},0)))', None),
-        (Tx.HELD, f'IF({code}="",,{_run(change, code, order=hold)})', None),
+        (Tx.TRADE_QTY, f'IF({code}="",0,IF({ty(Kind.BUY, Kind.SPLIT)},{qty},'
+                       f'IF({kind}="{sell}",-{qty},0)))', None),
+        # The trades' change, and the new shares of a corporate action that applies.
+        # Chosen, not added: a quantity typed as text stays text, which the sums skip.
+        (Tx.QTY_CHANGE, f"IF(ISNUMBER({gone}),{qty},{trade_qty})", None),
+        (Tx.CHANGE2, f"IF(ISNUMBER({gone}),-{gone},0)", None),
+        (Tx.HELD, f'IF({code}="",,{_run(change, code, order=hold)}+{taken})', None),
         (Tx.HELD_BEFORE, f'IF({code}="",0,{held}-{change})', None),
         (Tx.KEEP, f'IF({kind}="{sell}",IF({held_before}<=0,0,IF({qty}>={held_before},0,'
                   f"1-{qty}/{held_before})),1)", None),
@@ -465,7 +486,8 @@ def _same_day() -> Column:
 
     stock = (f'(COUNTIFS({kind},"{k(Kind.BUY)}",{code},a,{on_day(hold)})>0)*'
              f"(COUNTIFS({code},a,{numbered(hold)})=0)*"
-             f'(SUMIFS({change},{code},a,{hold},"<"&s)>0)')  # fmt: skip
+             f'(SUMIFS({change},{code},a,{hold},"<"&s)'
+             f'+SUMIFS({c(Tx.CHANGE2)},{c(Tx.CODE2)},a,{hold},"<"&s)>0)')  # fmt: skip
     # Money received by an exchange between two foreign currencies before the day is held
     # too (#49).
     held = (f'SUMIFS({cash},{cur},q,{order},"<"&s)+SUMIFS({short},{cur},q,{order},"<"&s)'
@@ -507,12 +529,67 @@ def _moved_short() -> Column:
     code, account, moved = (c(x) for x in (Tx.CODE, Tx.ACCOUNT, Tx.MOVED_QTY))
     change, hold, to = (c(x) for x in (Tx.QTY_CHANGE, Tx.HOLD_ORDER, Tx.MOVED_TO))
     upto = f'{code},a,{hold},"<="&h'
+    taken = f'SUMIFS({c(Tx.CHANGE2)},{account},s,{c(Tx.CODE2)},a,{hold},"<="&h)'
     held = (f"SUMIFS({change},{account},s,{upto})+SUMIFS({moved},{to},s,{upto})"
-            f"-SUMIFS({moved},{account},s,{upto})")  # fmt: skip
+            f"-SUMIFS({moved},{account},s,{upto})+{taken}")  # fmt: skip
     # MAP with an IF: only a row that moves shares pays for the sums.
     body = (f"MAP({code},{account},{moved},{hold},LAMBDA(a,s,q,h,"
             f"IF(q>0,IF(ROUND({held},8)<0,1,0),0)))")  # fmt: skip
     return Tx.MOVED_SHORT, body, "0"
+
+
+def _corporate() -> Column:
+    """Which corporate actions apply, and the old shares each gives up (#75, owner
+    2026-12-07, as `reference._corporate`): those shares where one applies (0 for a
+    spin-off), else "". Kept as they are, so giving up all that is held leaves exactly none.
+
+    An action reads the shares its account holds of the old code, which an earlier action
+    may have given or taken. So the actions are worked out one by one in the holdings order
+    (REDUCE), each adding to the trades' and transfers' own shares what the ones before it
+    gave and took. Nothing here reads a column that reads this one. With no action there is
+    nothing to work out."""
+    code, old, account, qty, amount, kind = (c(x) for x in (
+        Tx.CODE, Tx.CODE2, Tx.ACCOUNT, Tx.QTY, Tx.AMOUNT, Tx.KIND))  # fmt: skip
+    trade, moved, to, hold = (c(x) for x in (Tx.TRADE_QTY, Tx.MOVED_QTY, Tx.MOVED_TO,
+                                             Tx.HOLD_ORDER))  # fmt: skip
+    # One with no old code, or the new one itself, or nothing received, does nothing.
+    acts = (f'({ty(*CORPORATE)}*({code}<>"")*({old}<>"")*({code}<>{old})'
+            f"*ISNUMBER({qty})*({qty}>0)*ISNUMBER({amount})*({amount}>0)>0)")  # fmt: skip
+
+    def sorted_of(x: str) -> str:
+        return f"SORT(FILTER({x},co),FILTER({hold},co),TRUE)"
+
+    before = f'{code},x,{hold},"<"&r'
+    mine = (f'SUMIFS({trade},{account},a,{before})+SUMIFS({moved},{to},a,{before})'
+            f"-SUMIFS({moved},{account},a,{before})")  # fmt: skip
+    # The account's shares of the old code, then all accounts', as the actions before left
+    # them: `gi` what each gave of its new code, `go` what it took of its old.
+    step = (
+        "LAMBDA(g,j,LET(x,INDEX(ox,j),a,INDEX(ac,j),v,INDEX(am,j),t,INDEX(kd,j),"
+        "gi,IF(ISNUMBER(g),gt,0),go,IF(ISNUMBER(g),g,0),"
+        "m,INDEX(ba,j)+SUM((nw=x)*(ac=a)*gi)-SUM((ox=x)*(ac=a)*go),"
+        "h,INDEX(bt,j)+SUM((nw=x)*gi)-SUM((ox=x)*go),"
+        # A ratio above 1 is a percentage; above a whole it is no action.
+        "p,IF(v>1,v/100,v),"
+        # Less than DUST held is none held, as in the reference.
+        f'ok,(m>={DUST})*(h>={DUST})*IF(t="{k(Kind.MERGER)}",1,p<=1),'
+        # A merger gives up what Amount says, at most what is held; a demerger that share.
+        f'w,IF(t="{k(Kind.MERGER)}",IF(v<m,v,m),IF(t="{k(Kind.DEMERGER)}",p*m,0)),'
+        # What would leave less than DUST of the code gives up all of it.
+        f"y,IF(h-w<{DUST},h,w),"
+        'IF(SEQUENCE(ROWS(g))=j,IF(ok>0,y,""),g)))'
+    )
+    body = (
+        f'LET(co,{acts},IF(SUM(co*1)=0,"",LET('
+        f"o,{sorted_of(hold)},ox,{sorted_of(old)},nw,{sorted_of(code)},"
+        f"ac,{sorted_of(account)},gt,{sorted_of(qty)},am,{sorted_of(amount)},"
+        f"kd,{sorted_of(kind)},"
+        f"ba,MAP(ox,ac,o,LAMBDA(x,a,r,{mine})),"
+        f"bt,MAP(ox,o,LAMBDA(x,r,SUMIFS({trade},{before}))),"
+        f'res,REDUCE(IF(SEQUENCE(ROWS(o))>0,""),SEQUENCE(ROWS(o)),{step}),'
+        f'IF(co,XLOOKUP({hold},o,res,""),""))))'
+    )
+    return Tx.CORP_GONE, body, None
 
 
 def _summaries() -> list[Column]:
@@ -541,9 +618,10 @@ def _summaries() -> list[Column]:
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.TRADES]
-    paint(ws, 8, 88)
+    paint(ws, 8, 92)
     title(ws, TRADES_CALC["title"], TRADES_CALC["sub"])
     for col, body, fmt in [*_pulled(), *_settled(), *_foreign_cash(), *_received(),
-                           *_positions(), *_transfers(), *_summaries(), _same_day()]:  # fmt: skip
+                           *_positions(), *_transfers(), _corporate(), *_summaries(),
+                           _same_day()]:  # fmt: skip
         put_arr(ws, f"{col}{FIRST}", body, fmt)
     heads(ws, TRADES_CALC_HEADS)

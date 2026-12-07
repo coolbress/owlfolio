@@ -196,6 +196,9 @@ from its exchange whatever the base (below).
     shares stay, and the account's share of the cost moves.
   - Demerger: Amount is the ratio; the account's old quantity and its cost both shrink by
     it, and that cost moves to the new stock. A ratio below 0 or above a whole changes nothing.
+  - In the sheet an action reads what its account holds of the old stock, which an earlier
+    action may have given or taken, so the actions are worked out one by one in the
+    holdings order, from the trades' and transfers' own quantities (`거래 계산` CJ).
 - The sheet shows a fee only as less cash: no view totals the fees. With cash tracking off,
   a fee stands in for money put in, as a buy does, so that the gain still falls by it.
 
