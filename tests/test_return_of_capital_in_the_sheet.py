@@ -16,8 +16,8 @@ from owlfolio.trades import SHEET_KINDS, Kind
 ROC = Kind.RETURN_OF_CAPITAL
 
 
-def test_return_of_capital_follows_fee_in_the_drop_down() -> None:
-    assert SHEET_KINDS[SHEET_KINDS.index(Kind.FEE) + 1] is ROC
+def test_return_of_capital_follows_transfer_in_the_drop_down() -> None:
+    assert SHEET_KINDS[SHEET_KINDS.index(Kind.TRANSFER) + 1] is ROC
 
 
 @pytest.mark.parametrize(("lang", "name"), [("ko", "자본 반환"), ("en", "Return of capital")])
