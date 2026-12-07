@@ -28,7 +28,8 @@ SIGNED_PCT = '+0.0%;-0.0%;"-"'
 SIGNED_0 = "+#,##0;-#,##0;0"
 STOCK = Later(lambda: f"SUM({hc(Hold.VALUE_KRW)})")
 COST = Later(lambda: f"SUM({hc(Hold.COST_KRW)})")
-HELPER = "P"  # each row's holdings-sheet row, black on black (not hidden)
+HELPER = "Q"  # each row's holdings-sheet row, black on black (not hidden)
+BY_ACCOUNT = "O"  # where a held code's shares are, one line of text (#75)
 #: In English, `Foreign stocks · KRW` (C) and the heading `Quantity` (D) need room (#36).
 WIDTHS_EN = {"C": 22, "D": 11}
 
@@ -36,11 +37,11 @@ WIDTHS_EN = {"C": 22, "D": 11}
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.HOLDINGS_VIEW]
     ui = Ui(ws)
-    style.paint(ws, 70, 18)
-    widths = [2, 24, 13, 9, 14, 16, 9, 12, 14, 12, 14, 10, 12, 12, 2, 8]
+    style.paint(ws, 70, 19)
+    widths = [2, 24, 13, 9, 14, 16, 9, 12, 14, 12, 14, 10, 12, 12, 28, 2, 8]
     style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
     first = layout.HV_HELD.first_row
-    ui.bar(t["bar"], t["bar_right"])
+    ui.bar(t["bar"], t["bar_right"], c2=BY_ACCOUNT)
     ui.kpi(
         "B",
         "B",
@@ -109,9 +110,22 @@ def _short(ui: Ui) -> None:
     ui.ws.row_dimensions[6].height = 18
 
 
+def _by_account(code: str) -> str:
+    """Where a code's shares are, as `General 30 · ISA 10`, in the account list's order and
+    without the accounts that hold none (#75, owner 2026-12-07): the position stays one per
+    code. An account that sold more than it bought shows below zero, as the rows say. Empty
+    while the file names only one account, whether the names are words or numbers."""
+    accounts = layout.column_area(layout.ACCOUNT_LIST, layout.ACCOUNT_LIST.first_col)
+    held = f"SUMIFS({tc(Tx.QTY_CHANGE)},{tc(Tx.CODE)},{code},{tc(Tx.ACCOUNT)},a)"
+    # ROUNDed: sales to the last fraction of a share leave none, not a floating remainder.
+    one = f'IF(a="","",LET(q,ROUND({held},8),IF(q=0,"",a&" "&q)))'
+    return (f'IF(SUMPRODUCT(({accounts}<>"")*1)<2,"",'
+            f'TEXTJOIN(" · ",TRUE,MAP({accounts},LAMBDA(a,{one}))))')  # fmt: skip
+
+
 def _held(ui: Ui) -> None:
     first, last = layout.HV_HELD.first_row, layout.HV_HELD.last_row
-    ui.section(first - 2, t["held"])
+    ui.section(first - 2, t["held"], "B", BY_ACCOUNT)
     ui.head(first - 1, list(HOLDINGS_VIEW_HEADS.items()))
     ui.cell(f"{HELPER}{first - 1}", t["helper"], size=8, color=BG, align="center")
     biggest_pl = f"MAX(MAX($K${first}:$K${last}),-MIN($K${first}:$K${last}),1)"
@@ -148,6 +162,8 @@ def _held(ui: Ui) -> None:
         )
         history = f'GOOGLEFINANCE({pick(Hold.QUOTE)},"price",TODAY()-90,TODAY())'
         ui.td(f"N{r}", f'=IF({off},"",IFERROR(SPARKLINE({history},{spark["line"]}),""))')
+        ui.td(f"{BY_ACCOUNT}{r}", f'=IF({off},"",{_by_account(pick(Hold.CODE))})', size=9,
+              color=MUTED)  # fmt: skip
         ui.ws.row_dimensions[r].height = 22
     updown(ui.ws, f"G{first}:G{last}")
     updown(ui.ws, f"K{first}:L{last}")
