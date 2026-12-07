@@ -134,7 +134,7 @@ def test_the_type_drop_down_offers_this_language_and_warns(workbook: Workbook) -
     dv = next(dv for dv in rules if first in dv.sqref)
     assert (
         dv.formula1
-        == '"입금,출금,매수,매도,배당,이자,외화 사기,외화 팔기,분할,수수료,자본 반환,옮기기"'
+        == '"입금,출금,매수,매도,배당,이자,외화 사기,외화 팔기,분할,수수료,옮기기,자본 반환"'
     )
     assert (dv.showErrorMessage, dv.errorStyle) == (True, "warning")
     assert dv.error == labels.INPUT["kind_warning"]

@@ -479,3 +479,8 @@ its pull request.
   shares, and notes a To account no other row names in grey. A row without them moves
   nothing. The guide gains the type's row and a line about the warning. `입력`, `사용법`
   (with its prefix file), `거래 계산` and `환율과 목록` and their stored digests change.
+- #75, the type list's order (piece D, first part): Fee, Transfer, Return of capital, as
+  decided; Transfer had been added after Return of capital. The drop-down, the guide's
+  table and `환율과 목록`'s word table follow. A row holds the type's word, so nothing
+  typed changes. `입력`, `사용법` (with its prefix file) and `환율과 목록` and their
+  stored digests change.
