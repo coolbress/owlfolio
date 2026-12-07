@@ -1,6 +1,6 @@
 /* Dark, in the brand's colours (brand/BRAND.md): Night, Panel and Owl Amber.
-   The viewport is not "cover", so the browser keeps the page clear of the
-   phone's gesture area itself (#161: checked on a phone). */
+   The viewport is not "cover", so the browser is expected to keep the page
+   clear of the phone's gesture area itself; #161 asks for a check on a phone. */
 :root {
   color-scheme: dark;
   background: #0b0b0c;
