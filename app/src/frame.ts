@@ -52,31 +52,53 @@ export function openFrame(
     history[`${how}State`]({ depth: steps }, "", `#/${screen}`);
   }
 
+  const current = () => screenFor(facts(), location.hash);
+
   // Shows the screen the facts and the address give, and corrects the address.
   function refresh() {
-    const screen = screenFor(facts(), location.hash);
+    const screen = current();
+    // With no open sheet there is nothing to go back to: drop the steps first.
+    if (depth() > 0 && !OPEN_SHEET.includes(screen)) {
+      return history.go(-depth()); // `popstate` comes here again
+    }
     put(screen, depth(), "replace");
     show(screen);
   }
 
+  // Asked for while the history had to step back first.
+  let next: Screen | undefined;
+
+  function popped() {
+    refresh();
+    const to = next;
+    next = undefined;
+    if (to) go(to);
+  }
+
   function go(to: Screen) {
-    const from = screenFor(facts(), location.hash);
+    const from = current();
     if (to === from) return;
     // Home is the bottom of the history, so "back" there leaves the app.
     if (to === "home" && depth() > 0) return history.go(-depth());
+    // Add-a-trade over Trades: leave it first, or Trades stays behind `to`.
+    if (from === "add" && depth() > 1) {
+      next = to;
+      return history.go(-1);
+    }
     // Trades and Settings take each other's place, one step above Home.
     const swap = to !== "add" && from !== "home";
     put(to, swap ? depth() : depth() + 1, swap ? "replace" : "push");
-    show(screenFor(facts(), location.hash));
+    show(current());
   }
 
   const fragment = location.hash.slice(1);
-  if (/^(access_token|error)=/.test(fragment)) {
+  // Google's answer may put `state` first.
+  if (/(^|&)(access_token|error)=/.test(fragment)) {
     readSignIn(fragment);
     put("home", depth(), "replace"); // the token leaves the address at once
   }
   // Opened by another screen's address: Home goes underneath it first.
-  const first = screenFor(facts(), location.hash);
+  const first = current();
   if (
     history.state === null &&
     first !== "home" &&
@@ -85,7 +107,7 @@ export function openFrame(
     put("home", 0, "replace");
     put(first, 1, "push");
   }
-  browser.addEventListener("popstate", refresh);
+  browser.addEventListener("popstate", popped);
   refresh();
 
   return { go, refresh };

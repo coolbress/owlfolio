@@ -141,6 +141,34 @@ test.each(["home", "trades"] as const)(
   },
 );
 
+test.each(["trades", "settings"] as const)(
+  "from add-a-trade over Trades, choosing %s still leaves one step to Home",
+  (to) => {
+    const app = open(OPEN);
+    app.go("trades");
+    app.go("add");
+    app.go(to);
+    expect(app.screen()).toBe(to);
+    expect(app.browser.behind()).toBe(1);
+    app.browser.back();
+    expect(app.screen()).toBe("home");
+  },
+);
+
+test.each([
+  [NOT_SIGNED_IN, "start"],
+  [OTHER, "version"],
+])("when the facts become %j above Home, back leaves", (facts, screen) => {
+  const app = open(OPEN);
+  app.go("trades");
+  app.go("add");
+  app.world.facts = facts;
+  app.refresh();
+  expect(app.screen()).toBe(screen);
+  expect(app.browser.location.hash).toBe(`#/${screen}`);
+  expect(app.browser.behind()).toBe(0);
+});
+
 test("a screen opened by its address has Home behind it", () => {
   const app = open(OPEN, "#/trades");
   app.browser.back();
@@ -156,15 +184,17 @@ test("a reload keeps the history it had", () => {
   expect(again.browser.behind()).toBe(1);
 });
 
-test.each(["access_token=abc&state=1", "error=access_denied&state=1"])(
-  "#%s goes to the sign-in's reader, not to the router",
-  (fragment) => {
-    const app = open(NOT_SIGNED_IN, `#${fragment}`);
-    expect(app.read).toEqual([fragment]);
-    expect(app.screen()).toBe("start");
-    expect(app.browser.location.hash).toBe("#/start");
-  },
-);
+test.each([
+  "access_token=abc&state=1",
+  "error=access_denied&state=1",
+  "state=1&access_token=abc",
+  "state=1&error=access_denied",
+])("#%s goes to the sign-in's reader, not to the router", (fragment) => {
+  const app = open(NOT_SIGNED_IN, `#${fragment}`);
+  expect(app.read).toEqual([fragment]);
+  expect(app.screen()).toBe("start");
+  expect(app.browser.location.hash).toBe("#/start");
+});
 
 test("the facts are read after the sign-in's reader has run", () => {
   let facts = NOT_SIGNED_IN;
