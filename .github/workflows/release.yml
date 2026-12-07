@@ -1,35 +1,37 @@
-# Publishes this package to PyPI when a version tag (`v1.2.3`) is pushed, then
-# makes a GitHub Release with generated notes. The steps a person takes once
-# before the first tag: docs/how-to/publish-a-release.md.
+# When a version tag (`v1.2.3`) is pushed, makes a GitHub Release with the four
+# blank templates, for someone who uses the sheet alone or needs an older app's
+# workbook: Pages keeps no versions. Nothing goes to a package index. The steps
+# a person takes: docs/how-to/publish-a-release.md.
 #
-# Not a required check and not part of `ci`: it runs on a tag, never on a pull
-# request, so no ruleset waits for it. No job is skipped with `if:`; each job
-# runs or fails, so a red run says which step stopped.
+# Draft, upload, publish, in that order: with immutable releases on, a published
+# release takes no more files, and its files and tag cannot be changed. A wrong
+# one is fixed only by a new version.
 #
-# No stored secret. PyPI trusts this workflow through Trusted Publishing: the
-# publish job asks GitHub for a short-lived identity token (`id-token: write`)
-# and PyPI accepts it only from the repository, workflow file and environment
-# registered as the project's publisher. The action also signs what it
-# uploads (attestations), and PyPI shows that on the project page. The
-# GitHub Release also carries an SBOM, `sbom.spdx.json`: what installing the
-# wheel puts in an environment.
+# A pull request that changes this file or the build script runs `build` alone:
+# the workbooks and the notes are made, the tag is not checked, and `publish` is
+# skipped. Not a required check.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/build_templates.py
 
 # Nothing by default; each job asks for what it uses.
 permissions: {}
 
-# Two tags pushed together publish one after the other, never at once.
+# Tags publish one after the other, never at once; a pull request's runs wait in
+# their own group, so they never take a tag's place in the queue.
 concurrency:
-  group: release
+  group: release-${{ github.event_name == 'push' && 'tag' || github.ref }}
   cancel-in-progress: false
 
 jobs:
   # Checks before anything leaves the repository, then builds. A tag that
-  # fails here uploads nothing.
+  # fails here publishes nothing.
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -43,29 +45,21 @@ jobs:
           persist-credentials: false   # nothing here pushes
       # A `v*` tag must be `v` and pyproject.toml's version exactly.
       - name: Check the tag against pyproject.toml's version
+        if: github.ref_type == 'tag'
         run: |
           set -euo pipefail
-          python3 - <<'PY'
-          import os, sys, tomllib
-          from pathlib import Path
-
-          tag = os.environ["GITHUB_REF_NAME"]
-          STAY = "Leave this tag where it is: plinth's tag ruleset, on a repository that has it, refuses to move or delete it."
-
-          def stop(title, text):
-              print(f"::error title={title}::{text} Nothing was uploaded.")
-              sys.exit(1)
-
-          version = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-          if tag != f"v{version}":
-              stop("The tag and the version differ", f"The tag is {tag}, but pyproject.toml says version = \"{version}\". {STAY} To release {version}, tag a commit on main v{version}. To release another version, change version in pyproject.toml in a pull request to one that has no tag yet, merge it, and tag the merged commit with it.")
-          print(f"The tag {tag} matches pyproject.toml's version {version}.")
-          PY
+          version="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error title=The tag and the version differ::The tag is $GITHUB_REF_NAME, but pyproject.toml says version = \"$version\". Nothing was released. Leave this tag where it is. To release another version, change it in pyproject.toml in a pull request to one that has no tag yet, merge it, and tag the merged commit."
+            exit 1
+          fi
+          echo "The tag $GITHUB_REF_NAME matches pyproject.toml's version $version."
       - name: Check the tagged commit is on main
+        if: github.ref_type == 'tag'
         run: |
           set -euo pipefail
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "::error title=The tag is not on main::$GITHUB_REF_NAME points at a commit that is not on main, so it never passed the checks a pull request needs. Nothing was uploaded. Leave this tag where it is: plinth's tag ruleset, on a repository that has it, refuses to move or delete this tag. Tag a commit on main with a version that has no tag yet."
+            echo "::error title=The tag is not on main::$GITHUB_REF_NAME points at a commit that is not on main, so it never passed the checks a pull request needs. Nothing was released. Leave this tag where it is. Tag a commit on main with a version that has no tag yet."
             exit 1
           fi
           echo "$GITHUB_REF_NAME is on main."
@@ -83,88 +77,28 @@ jobs:
           echo "${UV_SHA256}  $d/$f" | sha256sum -c -
           tar -xzf "$d/$f" -C "$d" --strip-components=1 "${f%.tar.gz}/uv" "${f%.tar.gz}/uvx"
           echo "$d" >> "$GITHUB_PATH"
-      - name: Build the package
-        run: uv build
-      # A software bill of materials (SBOM), attached to the GitHub Release.
-      # The wheel names what it needs, not what it installs, so the SBOM is
-      # of a fresh environment with the built wheel installed at the runtime
-      # versions uv.lock names. It travels apart from dist/: the publish job
-      # uploads dist/ whole, and PyPI refuses a file that is not a package.
-      - name: Install syft (official release, SHA256 verified)
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          SYFT_VERSION: "1.55.0"
-          SYFT_SHA256: "bb65249542db5fedeeb4d3f9b018b75e7264dbfbbb10486f044581a92f90490d"
+      - name: Build the four workbooks and the release notes
         run: |
           set -euo pipefail
-          d="$RUNNER_TEMP/syft"; mkdir -p "$d"
-          f="syft_${SYFT_VERSION}_linux_amd64.tar.gz"
-          curl -fsSL --retry 3 ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} -o "$d/$f" \
-            "https://github.com/anchore/syft/releases/download/v${SYFT_VERSION}/$f"
-          echo "${SYFT_SHA256}  $d/$f" | sha256sum -c -
-          tar -xzf "$d/$f" -C "$d" syft
-          echo "$d" >> "$GITHUB_PATH"
-      - name: Make the SBOM of the wheel and what it installs
-        run: |
-          set -euo pipefail
-          env="$RUNNER_TEMP/sbom-env"
-          uv venv --quiet "$env"
-          uv export --locked --no-dev --no-emit-project --no-hashes --quiet -o "$RUNNER_TEMP/constraints.txt"
-          uv pip install --quiet --python "$env" --constraint "$RUNNER_TEMP/constraints.txt" dist/*.whl
-          name="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["name"])')"
-          version="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
-          mkdir -p sbom
-          syft scan "dir:$env" --source-name "$name" --source-version "$version" -o spdx-json=sbom/sbom.spdx.json
+          uv sync --locked --no-dev
+          mkdir -p release
+          uv run --no-sync python scripts/build_templates.py --out release/templates --commit "$GITHUB_SHA" --notes release/notes.md
+          ls -l release/templates
+          cat release/notes.md
+      # The workbooks and the notes; the index is for the app, not the release.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: dist
-          path: dist/
-          if-no-files-found: error
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: sbom
-          path: sbom/
+          name: release
+          path: |
+            release/templates/*.xlsx
+            release/notes.md
           if-no-files-found: error
 
-  # The only job that can speak for this repository to PyPI, and it runs no
-  # code from the repository: it uploads what `build` made.
+  # The only job that can write a release, and it runs no code from the
+  # repository: it publishes what `build` made.
   publish:
     needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    # The environment PyPI's publisher names. Its protection rules (who may
-    # approve, which tags) are set in the repository's settings.
-    environment: pypi
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist/
-      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-        with:
-          # PyPI unless the repository variable PYPI_REPOSITORY_URL says
-          # otherwise; https://test.pypi.org/legacy/ rehearses on TestPyPI.
-          repository-url: ${{ vars.PYPI_REPOSITORY_URL || 'https://upload.pypi.org/legacy/' }}
-          attestations: true
-      - name: Say why PyPI refused, in plain words
-        if: failure()
-        run: |
-          {
-            echo "### PyPI did not accept this release"
-            echo
-            echo "If the log of the step above says \`invalid-publisher\`, PyPI has no publisher registered for this project that matches this repository. On PyPI (or TestPyPI), add a pending publisher with this repository's owner and name, the workflow file \`release.yml\` and the environment \`pypi\`, then re-run this run's failed jobs (Re-run jobs on the run's page, or gh run rerun <run id> --failed): the tag stays as it is."
-            echo
-            echo "If it says the file already exists, this version was published before: PyPI never takes a version twice. Raise the version in pyproject.toml and tag again."
-            echo
-            echo "The steps, in order: docs/how-to/publish-a-release.md."
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "::error title=PyPI did not accept this release::Read the run summary for what to check. The steps: docs/how-to/publish-a-release.md."
-
-  # The release page on GitHub, once PyPI has the files.
-  github-release:
-    needs: [build, publish]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -172,15 +106,22 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: dist
-          path: dist/
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: sbom
-          path: sbom/
-      # The wheel and sdist PyPI has, and the SBOM beside them.
-      - name: Create the GitHub Release
+          name: release
+          path: release/
+      # Anything already under this tag stops the run, a draft too: it may hold
+      # other notes or files, and publishing cannot be undone. The list is read
+      # for that, and a failed read stops the run as well.
+      - name: Draft the release, upload the workbooks, publish it
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes dist/* sbom/sbom.spdx.json
+        run: |
+          set -euo pipefail
+          found="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == env.GITHUB_REF_NAME) | if .draft then "a draft" else "published" end')"
+          if [ -n "$found" ]; then
+            echo "::error title=This tag already has a release::$GITHUB_REF_NAME: $(printf '%s' "$found" | tr '\n' ' '). Nothing was changed. A draft: delete it on the Releases page, keeping the tag, then re-run the failed jobs. A published release is final: release a new version."
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes "$(cat release/notes.md)" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" release/templates/*.xlsx
+          gh release edit "$GITHUB_REF_NAME" --draft=false

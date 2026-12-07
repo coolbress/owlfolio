@@ -21,6 +21,15 @@ LANGS = ("ko", "en")
 #: The supported bases, the README's table. EUR and JPY build but are not offered.
 BASES = ("KRW", "USD")
 APP_CONTRACT = Path(__file__).resolve().parents[1] / "app" / "contract.json"
+#: What release.yml puts above GitHub's list of changes. Unwrapped: a release page
+#: shows a line break as one.
+NOTES = """\
+Blank owlfolio templates. Pick the file by language (ko, en) and base currency (KRW, USD), \
+then in Google Sheets: File > Import > Upload.
+
+- Contract version of these workbooks: {workbooks}
+- Contract version the app reads: {app}
+"""
 
 
 def owlfolio(args: Sequence[str]) -> str:
@@ -37,6 +46,7 @@ def main(argv: Sequence[str] | None = None, run: Callable[[Sequence[str]], str] 
     parser.add_argument(
         "--app-contract", type=Path, default=APP_CONTRACT, help="the app's contract.json"
     )
+    parser.add_argument("--notes", type=Path, help="also write the release notes to this file")
     args = parser.parse_args(argv)
 
     version = json.loads(run(["layout", "--json"]))["version"]
@@ -57,6 +67,9 @@ def main(argv: Sequence[str] | None = None, run: Callable[[Sequence[str]], str] 
             templates.append({**entry, "contractVersion": version, "commit": args.commit})
     index = json.dumps({"templates": templates}, indent=2)
     (args.out / "index.json").write_text(index + "\n", encoding="utf-8")
+    if args.notes:
+        notes = NOTES.format(workbooks=version, app=app_version)
+        args.notes.write_text(notes, encoding="utf-8")
 
 
 if __name__ == "__main__":
