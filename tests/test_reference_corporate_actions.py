@@ -12,7 +12,7 @@ from datetime import date
 import pytest
 
 from owlfolio.reference import calculate, share_of
-from owlfolio.trades import SHEET_KINDS, Kind, Trade
+from owlfolio.trades import Kind, Trade
 
 GENERAL, ISA = "General", "ISA"
 
@@ -32,10 +32,6 @@ def holding(
 
 def row(kind: Kind, new: str, old: str, got: float, amount: float, account: str = GENERAL) -> Trade:
     return Trade(day(5), account, kind, new, old, got, amount)
-
-
-def test_the_sheet_does_not_offer_the_corporate_actions_yet() -> None:
-    assert not {Kind.MERGER, Kind.SPIN_OFF, Kind.DEMERGER} & set(SHEET_KINDS)
 
 
 def test_a_merger_moves_all_the_old_stocks_shares_and_cost_and_books_no_gain() -> None:

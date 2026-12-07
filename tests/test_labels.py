@@ -26,7 +26,7 @@ def test_sheet_order_is_the_workbook_order() -> None:
 def test_kind_order_is_the_drop_down_order() -> None:
     assert [labels.kind_name(k) for k in SHEET_KINDS] == [
         "입금", "출금", "매수", "매도", "배당", "이자", "외화 사기", "외화 팔기", "분할",
-        "수수료", "옮기기", "자본 반환",
+        "수수료", "옮기기", "자본 반환", "합병·종목 변경", "스핀오프", "인적분할",
     ]  # fmt: skip
 
 

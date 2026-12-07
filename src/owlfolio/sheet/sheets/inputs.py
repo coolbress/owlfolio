@@ -27,27 +27,27 @@ from ..labels import (
     INPUT,
     INPUT_TRADE_HEADS,
     Sheet,
-    currencies,
     english,
     guide_line,
     kind_name,
 )  # fmt: skip
-from ..layout import Check, Hold, In, Tx
+from ..layout import Check, Cur, Hold, In, Tx
 from ..refs import any_of, arr, down, normal_code, text
 from ..style import ALERT, F_KRW, F_LOCAL, F_PRICE, F_QTY, INPUT_FG, put
+from .trades import CORPORATE
 
 FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 #: The trade headings that wrap are wider by the filter button, which takes about three
 #: characters of the cell (seen in Google Sheets, #47): F, G, H, J and K. J's one word,
 #: 수수료·세금, broke at 13 beside the button.
 #: R, the guide column, holds its longest line with the headings' margin (owner, 2026-12-05).
-WIDTHS = (13, 8, 10, 12, 15, 19, 11, 13, 17, 16, 14, 18, 18, 12, 13, 12, 36, 51, 2)
+WIDTHS = (13, 8, 10, 12, 15, 19, 17, 13, 17, 16, 14, 18, 18, 12, 13, 12, 36, 51, 2)
 #: Wider columns in English, so that a heading's words and a drop-down's choice
 #: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47), each trade
 #: heading with the filter button beside it (#47: C, G, H and K); the heading row is
 #: taller for its four lines. The guide's longest line, 59 characters, needs 69 by the
 #: pixels measured in Google Sheets: at 62 it ran past the column (tower, 2026-12-05).
-WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 23, In.CUR: 14, In.QTY: 16, In.AMOUNT: 23,
+WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 23, In.QTY: 16, In.AMOUNT: 23,
              In.TO_ACCOUNT: 16, Check.UNIT: 13, Check.GUIDE: 69}  # fmt: skip
 HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros, and so is an account name.
@@ -79,11 +79,15 @@ _NOT_SPLIT = tuple(x for x in SHEET_KINDS if x != Kind.SPLIT)
 #: calculation reads them: the types that need it, then those that may take it; every
 #: other type leaves it unused. The colours and the check's "leave it empty" read it.
 ROLES: dict[str, tuple[tuple[Kind, ...], tuple[Kind, ...]]] = {
-    In.CODE: ((*_STOCK, Kind.DIVIDEND, *_FX, Kind.SPLIT, Kind.RETURN_OF_CAPITAL), (Kind.TRANSFER,)),
-    In.CUR: ((), _NOT_SPLIT),
+    In.CODE: (
+        (*_STOCK, Kind.DIVIDEND, *_FX, Kind.SPLIT, Kind.RETURN_OF_CAPITAL, *CORPORATE),
+        (Kind.TRANSFER,),
+    ),
+    # A corporate action's Currency is its old stock (#75), so it is needed there.
+    In.CUR: (CORPORATE, tuple(x for x in _NOT_SPLIT if x not in CORPORATE)),
     # A transfer (#75) moves shares (code, quantity) or money (amount): either, so both
     # are optional, and the check column says which is missing.
-    In.QTY: ((*_STOCK, *_FX, Kind.SPLIT), (Kind.TRANSFER,)),
+    In.QTY: ((*_STOCK, *_FX, Kind.SPLIT, *CORPORATE), (Kind.TRANSFER,)),
     In.AMOUNT: (tuple(x for x in _NOT_SPLIT if x != Kind.TRANSFER), (Kind.TRANSFER,)),
     In.FEE: ((), (*_STOCK, Kind.DIVIDEND, Kind.INTEREST, *_FX)),
     In.TO_ACCOUNT: ((Kind.TRANSFER,), ()),
@@ -211,6 +215,14 @@ def _check_message() -> str:
     # A buy's shortfall converted from the base at today's rate (#47): a note, in grey.
     converted = f'{amount_of(short)}&"{t["converted_end"]}"'
     typed = f"TRIM({code})"
+    # A Currency value the currency sheet has no rate for counts as 0 (#75, owner
+    # 2026-12-08), looked up as the calculation reads it: an exchange's money trimmed, any
+    # other as typed. A corporate action's is its old stock.
+    typed_cur = box(In.CUR)
+    rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
+    rate = (f"IFERROR(VLOOKUP(IF({fx}>0,{money},{typed_cur}),{rates},"
+            f"{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)")  # fmt: skip
+    unrated = f'({typed_cur}<>"")*(1-{corp})*({rate}=0)'
     # A row left out of the totals because its currency is unknown (#38).
     # The trade calculation's own test (`trades._pulled`): the same code key and range.
     curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR)
@@ -297,6 +309,8 @@ def _check_message() -> str:
         f'IF({moved_short}=1,IF({kc}="{k(Kind.SELL)}","{t["sold_short"]}","{t["moved_short"]}"),'
         f'IF({not_held}>0,"{t["old_not_held"]}",'
         f'IF({gave_less}>0,"{t["sold_short"]}",'
+        # Before the money messages: money in such a currency runs short because of it.
+        f'IF({unrated}>0,"{t["unrated"]}",'
         f"IF({over_kind}*({over}>0)>0,{over_text},"
         # Not a problem, a note, in grey (`_trade_cells`): any red message comes first.
         f"IF({short}>0,{converted},"
@@ -313,7 +327,7 @@ def _check_message() -> str:
         # calculation does.
         f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,"{t["dup_id"]}","")'
         + ")"
-        * (37 + len(NOT_HERE))
+        * (38 + len(NOT_HERE))
     )
 
 
@@ -349,7 +363,8 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     # A word not on the list is kept with a warning, as a pasted or API-written value
     # would be anyway; the check column names a word this language does not have.
     dropdown(ws, rows(In.KIND), written(map(kind_name, SHEET_KINDS)), warn=INPUT["kind_warning"])
-    dropdown(ws, rows(In.CUR), written(currencies(ctx.base)), warn=INPUT["currency_warning"])
+    # No list on Currency (#75, owner 2026-12-08): Google Sheets marks every value off a
+    # list, a corporate action's old stock included. The check column speaks instead.
     if ctx.sample:
         _sample_trades(ws, ctx)
 

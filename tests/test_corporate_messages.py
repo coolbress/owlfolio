@@ -1,5 +1,5 @@
-"""What the check column and the guide say of a merger, a spin-off and a demerger (#75). The
-types are not offered yet. Google Sheets is not run: the tests read the built formulas."""
+"""What the check column and the guide say of a merger, a spin-off and a demerger (#75).
+Google Sheets is not run: the tests read the built formulas."""
 
 from __future__ import annotations
 

@@ -381,13 +381,14 @@ def test_the_choices_and_highlights_still_end_at_the_last_styled_row() -> None:
     last = layout.TRADE_LAST_ROW
     ranges = {str(dv.sqref) for dv in ws.data_validations.dataValidation}
     expected = {f"{In.DAY}5:{In.DAY}{last}", f"{In.KIND}5:{In.KIND}{last}",
-                f"{In.CUR}5:{In.CUR}{last}", f"{In.QTY}5:{In.FEE}{last}"}  # fmt: skip
+                f"{In.QTY}5:{In.FEE}{last}"}  # fmt: skip
     assert expected <= ranges
 
 
 #: What each type does with each cell after the type (#47, owner 2026-12-05): the cells the
 #: calculation reads. Needed, optional; every other type leaves the cell unused.
 ALL = frozenset(SHEET_KINDS)
+CORPORATE = {Kind.MERGER, Kind.SPIN_OFF, Kind.DEMERGER}
 NEEDED = {
     In.CODE: {
         Kind.BUY,
@@ -397,9 +398,10 @@ NEEDED = {
         Kind.FX_SELL,
         Kind.SPLIT,
         Kind.RETURN_OF_CAPITAL,
+        *CORPORATE,
     },
-    In.CUR: set(),
-    In.QTY: {Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT},
+    In.CUR: CORPORATE,  # the old stock (#75)
+    In.QTY: {Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT, *CORPORATE},
     In.AMOUNT: ALL - {Kind.SPLIT, Kind.TRANSFER},
     In.FEE: set(),
     In.TO_ACCOUNT: {Kind.TRANSFER},
@@ -408,7 +410,7 @@ NEEDED = {
 # A transfer (#75) takes shares (code, quantity) or money (amount).
 OPTIONAL = {
     In.CODE: {Kind.TRANSFER},
-    In.CUR: ALL - {Kind.SPLIT},
+    In.CUR: ALL - {Kind.SPLIT} - CORPORATE,
     In.QTY: {Kind.TRANSFER},
     In.AMOUNT: {Kind.TRANSFER},
     In.FEE: {Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST, Kind.FX_BUY, Kind.FX_SELL},

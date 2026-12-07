@@ -183,6 +183,9 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.FEE: "수수료",
     Kind.RETURN_OF_CAPITAL: "자본 반환",
     Kind.TRANSFER: "옮기기",
+    Kind.MERGER: "합병·종목 변경",
+    Kind.SPIN_OFF: "스핀오프",
+    Kind.DEMERGER: "인적분할",
 }
 #: What each type's coloured cells take, field by field (#47, owner 2026-12-05): the input
 #: sheet's guide column joins them into one line, and the app's entry form takes each as
@@ -204,6 +207,11 @@ FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
     Kind.FEE: (("amount", "나간 돈"), ("currency", "비우면 기준 통화")),
     Kind.RETURN_OF_CAPITAL: (("code", "받은 종목"), ("amount", "받은 돈")),
     Kind.TRANSFER: (("code", "주식 옮길 때"), ("amount", "돈 옮길 때")),
+    # A corporate action (#75): its Currency is the old stock. Only that and the amount fit
+    # the column (owner, 2026-12-08).
+    Kind.MERGER: (("currency", "옛 종목"), ("amount", "내준 옛 주식 수")),
+    Kind.SPIN_OFF: (("currency", "옛 종목"), ("amount", "옮길 원가 비율 (20.26%)")),
+    Kind.DEMERGER: (("currency", "옛 종목"), ("amount", "분할 비율 (0.088)")),
 }
 #: Korean words a person may still type for a type besides its name: a renamed type's
 #: old Korean name goes here, and a word read as another type (#75: a stock dividend and a
@@ -220,13 +228,13 @@ def kind_words(kind: Kind) -> tuple[str, ...]:
     return (kind_name(kind), *old.get(kind, ()))
 
 
-#: The currencies the input sheet's drop-down offers. Codes, not translated.
+#: The currencies the lists sheet holds for the app's form. Codes, not translated.
 CURRENCIES: tuple[str, ...] = ("KRW", "USD", "JPY", "EUR", "HKD", "CNY")
 
 
 def currencies(base: str) -> tuple[str, ...]:
-    """`CURRENCIES` with the base first and the others in their order, as the drop-down,
-    the lists sheet and the currency sheet list them."""
+    """`CURRENCIES` with the base first and the others in their order, as the lists sheet
+    and the currency sheet list them."""
     return (base, *(cur for cur in CURRENCIES if cur != base))
 
 
@@ -348,8 +356,7 @@ INPUT = Words("INPUT", {
     "unknown_kind": "모르는 구분: 목록에서 고르기",
     "kind_warning": "목록에 없는 구분입니다. 목록에서 고르세요. 모르는 낱말이면 확인 칸에 안내가 "
     "나옵니다.",
-    "currency_warning": "목록에 없는 값입니다. 다른 통화나 기업 이벤트의 옛 종목은 그대로 "
-    "적어도 됩니다.",
+    "unrated": "환율 없는 통화: 통화 칸 확인",
     "need_date": "날짜 필요",
     # Around "KRX:" and the six digits typed.
     "bare_code_start": "",

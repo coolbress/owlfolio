@@ -11,7 +11,7 @@ from datetime import date
 import pytest
 
 from owlfolio.reference import calculate
-from owlfolio.trades import SHEET_KINDS, Kind, Trade
+from owlfolio.trades import Kind, Trade
 
 CODE = "KRX:005930"
 GENERAL, ISA = "General", "ISA"
@@ -27,10 +27,6 @@ def held() -> list[Trade]:
         Trade(day(1), GENERAL, Kind.DEPOSIT, amount=10_000_000),
         Trade(day(2), GENERAL, Kind.BUY, CODE, None, 40, 2_800_000),
     ]
-
-
-def test_the_sheet_offers_only_the_types_its_formulas_calculate() -> None:
-    assert not {Kind.MERGER, Kind.SPIN_OFF, Kind.DEMERGER} & set(SHEET_KINDS)
 
 
 def test_a_fee_lowers_cash_and_counts_as_a_cost_but_not_as_money_out() -> None:

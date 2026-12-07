@@ -55,6 +55,9 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.FEE: "Fee",
     Kind.RETURN_OF_CAPITAL: "Return of capital",
     Kind.TRANSFER: "Transfer",
+    Kind.MERGER: "Merger",
+    Kind.SPIN_OFF: "Spin-off",
+    Kind.DEMERGER: "Demerger",
 }
 FIELD_NAMES: dict[str, str] = {
     "code": "Code", "currency": "Currency", "quantity": "Quantity", "amount": "Amount",
@@ -73,6 +76,9 @@ FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
     Kind.FEE: (("amount", "money out"), ("currency", "blank = base")),
     Kind.RETURN_OF_CAPITAL: (("code", "the stock"), ("amount", "money received")),
     Kind.TRANSFER: (("code", "to move shares"), ("amount", "to move money")),
+    Kind.MERGER: (("currency", "old stock"), ("amount", "old shares given")),
+    Kind.SPIN_OFF: (("currency", "old stock"), ("amount", "cost share to move (20.26%)")),
+    Kind.DEMERGER: (("currency", "old stock"), ("amount", "demerger ratio (0.088)")),
 }
 #: English words a person may still type for a type besides its name: a renamed
 #: type's old English name goes here, and a word read as another type (#75).
@@ -208,8 +214,7 @@ INPUT: dict[str, str] = {
     "unknown_kind": "Unknown type: use the list",
     "kind_warning": "Not a type on the list: pick one from it. An unknown word gets a note "
     "in the check column.",
-    "currency_warning": "Not on the list. Another currency, or the old code of a corporate "
-    "action, can stay as typed.",
+    "unrated": "No rate: check Currency",
     "need_date": "Date needed",
     "bare_code_start": "Type ",
     "bare_code_end": " (or KOSDAQ:)",
