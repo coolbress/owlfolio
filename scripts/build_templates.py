@@ -1,0 +1,63 @@
+"""Write the blank templates Pages serves beside the app, and their index (#159).
+
+    uv run python scripts/build_templates.py --out app/dist/templates --commit <sha>
+
+One workbook per language and supported base, each by `owlfolio build`, and `index.json`:
+per file its language, base, contract version and commit. The app picks its file from the
+index (app/src/templates.ts). Nothing is built when the contract version `owlfolio layout
+--json` prints is not the one in app/contract.json, the version the app is written for.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from collections.abc import Callable, Sequence
+from pathlib import Path
+
+LANGS = ("ko", "en")
+#: The supported bases, the README's table. EUR and JPY build but are not offered.
+BASES = ("KRW", "USD")
+APP_CONTRACT = Path(__file__).resolve().parents[1] / "app" / "contract.json"
+
+
+def owlfolio(args: Sequence[str]) -> str:
+    """Run the `owlfolio` of this Python and return what it printed."""
+    command = [sys.executable, "-m", "owlfolio", *args]
+    done = subprocess.run(command, check=True, stdout=subprocess.PIPE, text=True)  # noqa: S603
+    return done.stdout
+
+
+def main(argv: Sequence[str] | None = None, run: Callable[[Sequence[str]], str] = owlfolio) -> None:
+    parser = argparse.ArgumentParser(description="Build the templates and their index.")
+    parser.add_argument("--out", required=True, type=Path, help="the folder to write into")
+    parser.add_argument("--commit", required=True, help="the commit being built")
+    parser.add_argument(
+        "--app-contract", type=Path, default=APP_CONTRACT, help="the app's contract.json"
+    )
+    args = parser.parse_args(argv)
+
+    version = json.loads(run(["layout", "--json"]))["version"]
+    app_version = json.loads(args.app_contract.read_text(encoding="utf-8"))["version"]
+    if version != app_version:
+        raise SystemExit(
+            f"The template is contract version {version}, the app is built for "
+            f"version {app_version} ({args.app_contract}). Change the app with the template."
+        )
+
+    args.out.mkdir(parents=True, exist_ok=True)
+    templates = []
+    for lang in LANGS:
+        for base in BASES:
+            name = f"owlfolio-{lang}-{base}.xlsx"
+            run(["build", "--lang", lang, "--base", base, "--out", str(args.out / name)])
+            entry = {"lang": lang, "base": base, "file": name}
+            templates.append({**entry, "contractVersion": version, "commit": args.commit})
+    index = json.dumps({"templates": templates}, indent=2)
+    (args.out / "index.json").write_text(index + "\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
