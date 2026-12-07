@@ -40,6 +40,7 @@ class Kind(StrEnum):
 SHEET_KINDS: tuple[Kind, ...] = (
     Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST,
     Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT, Kind.FEE,
+    Kind.RETURN_OF_CAPITAL,
 )  # fmt: skip
 
 FX_KINDS = frozenset({Kind.FX_BUY, Kind.FX_SELL})

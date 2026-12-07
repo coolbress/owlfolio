@@ -160,6 +160,13 @@ class Tx:
     # and the cost carried FX2_ADD, solved for every such row at once.
     CUR2, CASH2, FX2_LOGSUM, FX2_EPOCH, FX2_SIGN = "BN", "BO", "BP", "BQ", "BR"
     FX_KNOWN, FX2_ADD, FX2_WEIGHTED = "BS", "BT", "BU"
+    # A return of capital (#75) lowers a code's cost by the money back, never below zero:
+    # in the units the cost is kept in (its running sum, COST_RAW) the cost left is the sum
+    # plus COVER, what the sum fell below zero at most, and the part beyond the cost is the
+    # growth of COVER. The cost in the base shrinks by the same ratio (KEEP_K), so it has
+    # its own running product, in logarithms, and its own rounds.
+    COST_RAW, COVER, COVER_BEFORE = "BV", "BW", "BX"
+    KEEP_K, KEEP_K_LOG, SOLD_K, LOGSUM_K, EPOCH_K = "BY", "BZ", "CA", "CB", "CC"
     # fmt: on
 
 
@@ -363,4 +370,4 @@ HV_CLOSED: Final = Area(Sheet.HOLDINGS_VIEW, "B", 53, "N", 62)  # 10 codes sold 
 HV_LAST_ROW: Final = HV_CLOSED.last_row
 CV_TREND_FIRST: Final = 28  # the currency view's rate trends, one row per foreign currency
 CV_LAST_ROW: Final = CV_TREND_FIRST + CURRENCY_LIST.rows - 2  # less KRW, less one
-GD_LAST_ROW: Final = 84  # the guide's last line; its Apps Script sections are not ported
+GD_LAST_ROW: Final = 87  # the guide's last line; its Apps Script sections are not ported

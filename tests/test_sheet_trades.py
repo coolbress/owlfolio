@@ -88,7 +88,11 @@ def test_each_codes_running_values_follow_the_holdings_key() -> None:
     """A code's quantity, cost and epochs count in the holdings order; a currency's
     balance and cost in the cash order (#47 piece 11a)."""
     f = _formulas()
-    for col in (Tx.HELD, Tx.LOGSUM, Tx.EPOCH, Tx.COST, Tx.COST_KRW, Tx.COST_BEFORE,
+    # The cost reads the running sum and its fill-up, which count in the holdings order (#75).
+    assert trades.c(Tx.COST_RAW) in f[f"{Tx.COST}{trades.FIRST}"]
+    assert trades.c(Tx.COVER) in f[f"{Tx.COST}{trades.FIRST}"]
+    for col in (Tx.HELD, Tx.LOGSUM, Tx.EPOCH, Tx.COST_RAW, Tx.COVER, Tx.COVER_BEFORE,
+                Tx.LOGSUM_K, Tx.EPOCH_K, Tx.COST_KRW, Tx.COST_BEFORE,
                 Tx.COST_KRW_BEFORE):  # fmt: skip
         assert HOLD_ORDER in f[f"{col}{trades.FIRST}"], col
         assert f"{ORDER}," not in f[f"{col}{trades.FIRST}"], col
@@ -338,6 +342,7 @@ def test_an_exchange_between_foreign_currencies_comes_between_the_two_in_the_cas
     expected = {x.value: i + (i > fx_buy) for i, x in enumerate(CASH_ORDER) if i}
     # #75: a fee takes a withdrawal's place (`reference.SHARES_PLACE`).
     expected[Kind.FEE.value] = expected[Kind.WITHDRAWAL.value]
+    expected[Kind.RETURN_OF_CAPITAL.value] = expected[Kind.INTEREST.value]
     assert places == expected
     assert f"IF(bw,{fx_buy + 1}," in key
     assert f"+{len(CASH_ORDER) + 1}*(1-((" in key

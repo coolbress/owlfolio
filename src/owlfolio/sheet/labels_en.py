@@ -53,6 +53,7 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.FX_SELL: "Sell currency",
     Kind.SPLIT: "Split",
     Kind.FEE: "Fee",
+    Kind.RETURN_OF_CAPITAL: "Return of capital",
 }
 FIELD_NAMES: dict[str, str] = {
     "code": "Code", "currency": "Currency", "quantity": "Quantity", "amount": "Amount",
@@ -69,6 +70,7 @@ FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
     Kind.FX_SELL: (("code", "currency sold"), ("quantity", "how much"), ("amount", "received")),
     Kind.SPLIT: (("quantity", "shares added (below 0 for a reverse split)"),),
     Kind.FEE: (("amount", "money out"), ("currency", "blank = base")),
+    Kind.RETURN_OF_CAPITAL: (("code", "the stock"), ("amount", "money received")),
 }
 #: English words a person may still type for a type besides its name: a renamed
 #: type's old English name goes here, and a word read as another type (#75).
@@ -109,6 +111,11 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "BN": "Currency\nreceived", "BO": "Amount\nreceived", "BP": "Received\nlog sum",
     "BQ": "Received\nround", "BR": "Received\nsign", "BS": "Given cost\n(known part)",
     "BT": "Cost carried\n(¤)", "BU": "Cost carried\nweighted",
+    # A return of capital lowers the cost (#75).
+    "BV": "Cost running sum\n(before ratios)", "BW": "Filled up\nto stay above 0",
+    "BX": "Filled up\nto stay above 0\n(before)", "BY": "Cost ratio kept\n(¤)",
+    "BZ": "Cost ratio log\n(¤)", "CA": "Cost all spent\n(¤)", "CB": "Cost log sum\n(¤)",
+    "CC": "Cost round\n(¤)",
 }  # fmt: skip
 HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",

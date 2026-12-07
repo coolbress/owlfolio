@@ -46,7 +46,7 @@ WIDTHS = (13, 8, 10, 12, 15, 19, 11, 13, 17, 16, 14, 18, 18, 12, 13, 12, 36, 51,
 #: heading with the filter button beside it (#47: C, G, H and K); the heading row is
 #: taller for its four lines. The guide's longest line, 59 characters, needs 69 by the
 #: pixels measured in Google Sheets: at 62 it ran past the column (tower, 2026-12-05).
-WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 20, In.CUR: 14, In.QTY: 16, In.AMOUNT: 23,
+WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 23, In.CUR: 14, In.QTY: 16, In.AMOUNT: 23,
              In.TO_ACCOUNT: 16, Check.UNIT: 13, Check.GUIDE: 69}  # fmt: skip
 HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros, and so is an account name.
@@ -78,7 +78,7 @@ _NOT_SPLIT = tuple(x for x in SHEET_KINDS if x != Kind.SPLIT)
 #: calculation reads them: the types that need it, then those that may take it; every
 #: other type leaves it unused. The colours and the check's "leave it empty" read it.
 ROLES: dict[str, tuple[tuple[Kind, ...], tuple[Kind, ...]]] = {
-    In.CODE: ((*_STOCK, Kind.DIVIDEND, *_FX, Kind.SPLIT), ()),
+    In.CODE: ((*_STOCK, Kind.DIVIDEND, *_FX, Kind.SPLIT, Kind.RETURN_OF_CAPITAL), ()),
     In.CUR: ((), _NOT_SPLIT),
     In.QTY: ((*_STOCK, *_FX, Kind.SPLIT), ()),
     In.AMOUNT: (_NOT_SPLIT, ()),
@@ -151,7 +151,8 @@ def _check_message() -> str:
     t = INPUT
     day, kind, code, qty, amount = (box(c) for c in (In.DAY, In.KIND, In.CODE, In.QTY, In.AMOUNT))
     kc = "kc"  # the row's type as its code, named by the LET below
-    need_code = any_of(kc, k(Kind.BUY), k(Kind.SELL), k(Kind.DIVIDEND), k(Kind.SPLIT))
+    need_code = any_of(kc, k(Kind.BUY), k(Kind.SELL), k(Kind.DIVIDEND), k(Kind.SPLIT),
+                       k(Kind.RETURN_OF_CAPITAL))  # fmt: skip
     need_qty = any_of(kc, *(k(x) for x in (Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL,
                                            Kind.SPLIT)))  # fmt: skip
     fx = any_of(kc, k(Kind.FX_BUY), k(Kind.FX_SELL))

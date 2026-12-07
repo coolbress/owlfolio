@@ -383,7 +383,15 @@ def test_the_choices_and_highlights_still_end_at_the_last_styled_row() -> None:
 #: calculation reads. Needed, optional; every other type leaves the cell unused.
 ALL = frozenset(SHEET_KINDS)
 NEEDED = {
-    In.CODE: {Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT},
+    In.CODE: {
+        Kind.BUY,
+        Kind.SELL,
+        Kind.DIVIDEND,
+        Kind.FX_BUY,
+        Kind.FX_SELL,
+        Kind.SPLIT,
+        Kind.RETURN_OF_CAPITAL,
+    },
     In.CUR: set(),
     In.QTY: {Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL, Kind.SPLIT},
     In.AMOUNT: ALL - {Kind.SPLIT},

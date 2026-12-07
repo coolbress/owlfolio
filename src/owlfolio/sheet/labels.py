@@ -181,6 +181,7 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.FX_SELL: "외화 팔기",
     Kind.SPLIT: "분할",
     Kind.FEE: "수수료",
+    Kind.RETURN_OF_CAPITAL: "자본 반환",
 }
 #: What each type's coloured cells take, field by field (#47, owner 2026-12-05): the input
 #: sheet's guide column joins them into one line, and the app's entry form takes each as
@@ -200,6 +201,7 @@ FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
     Kind.FX_SELL: (("code", "판 외화"), ("quantity", "판 양"), ("amount", "받은 돈")),
     Kind.SPLIT: (("quantity", "늘어난 주식 수 (병합은 음수)"),),
     Kind.FEE: (("amount", "나간 돈"), ("currency", "비우면 기준 통화")),
+    Kind.RETURN_OF_CAPITAL: (("code", "받은 종목"), ("amount", "받은 돈")),
 }
 #: Korean words a person may still type for a type besides its name: a renamed type's
 #: old Korean name goes here, and a word read as another type (#75: a stock dividend and a
@@ -285,6 +287,11 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "BN": "받은 외화", "BO": "받은 금액", "BP": "받은 외화\n로그 누적", "BQ": "받은 외화\n회차",
     "BR": "받은 외화\n부호", "BS": "준 외화 원가\n(받은 것 빼고)", "BT": "넘어간 원가\n(¤)",
     "BU": "넘어간 원가\n가중",
+    # A return of capital lowers the cost (#75).
+    "BV": "원가 누적\n(비율 반영 전)", "BW": "0 밑으로\n못 가게 채움",
+    "BX": "0 밑으로\n못 가게 채움\n(거래 전)",
+    "BY": "원가 남는 비율\n(¤)", "BZ": "원가 비율 로그\n(¤)", "CA": "원가 다 씀\n(¤)",
+    "CB": "원가 로그 누적\n(¤)", "CC": "원가 회차\n(¤)",
 })  # fmt: skip
 HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",
