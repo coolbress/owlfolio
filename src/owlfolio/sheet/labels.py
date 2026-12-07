@@ -742,6 +742,8 @@ CHECK = Words("CHECK", {
     "qty": "{code} 수량",
     "cost": "{code} 원가",
     "cost_krw": "{code} 원가 (¤)",
+    "account_qty": "{account} {code} 수량",
+    "moved_cost": "옮긴 원가 합계 (¤)",
 })  # fmt: skip
 CHECK_HEADS = Heads("CHECK_HEADS", ("항목", "따로 계산한 값", "시트의 값", "판정"))
 

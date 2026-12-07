@@ -110,22 +110,25 @@ def _short(ui: Ui) -> None:
     ui.ws.row_dimensions[6].height = 18
 
 
+def account_quantity(code: str, account: str) -> str:
+    """The shares of `code` an account holds: its trades' changes, plus what transfers
+    brought it, less what they sent away, less what corporate actions took from the code as
+    the old one (#75). The check sheet reads it too."""
+    of_code, moved, old_code = f"{tc(Tx.CODE)},{code}", tc(Tx.MOVED_QTY), tc(Tx.CODE2)
+    return (f"SUMIFS({tc(Tx.QTY_CHANGE)},{of_code},{tc(Tx.ACCOUNT)},{account})"
+            f"+SUMIFS({moved},{of_code},{tc(Tx.MOVED_TO)},{account})"
+            f"-SUMIFS({moved},{of_code},{tc(Tx.ACCOUNT)},{account})"
+            f"+SUMIFS({tc(Tx.CHANGE2)},{old_code},{code},{tc(Tx.ACCOUNT)},{account})")  # fmt: skip
+
+
 def _by_account(code: str) -> str:
     """Where a code's shares are, as `General 30 · ISA 10`, in the account list's order and
     without the accounts that hold none (#75, owner 2026-12-07): the position stays one per
     code. An account that sold more than it bought shows below zero, as the rows say. Empty
     while the file names only one account, whether the names are words or numbers."""
     accounts = layout.column_area(layout.ACCOUNT_LIST, layout.ACCOUNT_LIST.first_col)
-    of_code = f"{tc(Tx.CODE)},{code}"
-    moved = tc(Tx.MOVED_QTY)
-    # Its trades' changes, plus what transfers brought it, less what they sent away, less
-    # what corporate actions took from the code as the old one.
-    held = (f"SUMIFS({tc(Tx.QTY_CHANGE)},{of_code},{tc(Tx.ACCOUNT)},a)"
-            f"+SUMIFS({moved},{of_code},{tc(Tx.MOVED_TO)},a)"
-            f"-SUMIFS({moved},{of_code},{tc(Tx.ACCOUNT)},a)"
-            f"+SUMIFS({tc(Tx.CHANGE2)},{tc(Tx.CODE2)},{code},{tc(Tx.ACCOUNT)},a)")  # fmt: skip
     # ROUNDed: sales to the last fraction of a share leave none, not a floating remainder.
-    one = f'IF(a="","",LET(q,ROUND({held},8),IF(q=0,"",a&" "&q)))'
+    one = f'IF(a="","",LET(q,ROUND({account_quantity(code, "a")},8),IF(q=0,"",a&" "&q)))'
     return (f'IF(SUMPRODUCT(({accounts}<>"")*1)<2,"",'
             f'TEXTJOIN(" · ",TRUE,MAP({accounts},LAMBDA(a,{one}))))')  # fmt: skip
 

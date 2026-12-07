@@ -117,6 +117,25 @@ EDGE_TRADES: tuple[Trade, ...] = (
           "팔고 되삼: 순서 1 (판 것)", order=1),
     Trade(date(2026, 11, 16), GENERAL, Kind.BUY, "KRX:035420", None, 10, 1400000, None, None,
           "팔고 되삼: 순서 2", order=2),
+    # #75: one row of each new type, and a reverse split. The corporate actions' amounts:
+    # the demerger's and the spin-off's ratios, and the old shares the merger gives up.
+    Trade(date(2026, 11, 23), GENERAL, Kind.FEE, None, "KRW", None, 3000, None, None,
+          "수수료: 넣은 돈은 그대로"),
+    Trade(date(2026, 11, 24), GENERAL, Kind.TRANSFER, "KRX:005930", None, 5, None, None, ISA,
+          "ISA로 5주 옮김: 원가 400,000"),
+    Trade(date(2026, 11, 25), GENERAL, Kind.RETURN_OF_CAPITAL, "KRX:035420", None, None,
+          1500000, None, None, "원가보다 큰 자본 반환: 이익 100,000"),
+    Trade(date(2026, 11, 26), GENERAL, Kind.SPLIT, "KRX:000660", None, -5, None, None, None,
+          "역분할: 10주가 5주로"),
+    Trade(date(2026, 11, 27), GENERAL, Kind.BUY, "KRX:003550", None, 100, 8000000, None, None,
+          "확인용 예시"),
+    Trade(date(2026, 11, 30), GENERAL, Kind.DEMERGER, "KRX:383800", "KRX:003550", 44, 0.088,
+          None, None, "인적분할: 91.2주 남음"),
+    # Invented codes: the NASDAQ prefix alone makes them dollars (`money.GUESSES`).
+    Trade(date(2026, 12, 1), GENERAL, Kind.SPIN_OFF, "NASDAQ:OWLSPIN", "NASDAQ:NVDA", 4,
+          0.2026, None, None, "스핀오프: 원가의 20.26%"),
+    Trade(date(2026, 12, 2), GENERAL, Kind.MERGER, "NASDAQ:OWLCO", "NASDAQ:OWLSPIN", 2, 4,
+          None, None, "합병: 방금 받은 종목을 다시"),
 )  # fmt: skip
 
 
@@ -217,7 +236,10 @@ class Example(NamedTuple):
 
 #: `--sample`, the walkthrough a user reads first, and `--edge-sample`.
 WALKTHROUGH = Example(TRADES, SETTINGS)
-EDGE_CASES = Example(EDGE_TRADES, (Setting("OWL:EUROFUND", "가상 유로 펀드", manual_price=105),))
+EDGE_CASES = Example(EDGE_TRADES, (
+    Setting("OWL:EUROFUND", "가상 유로 펀드", manual_price=105),
+    Setting("NASDAQ:OWLCO", "가상 합병 회사", manual_price=60),
+))  # fmt: skip
 DOLLARS = Example(DOLLAR_TRADES, (
     Setting("NASDAQ:AAPL", target=0.25),
     Setting("KRX:005930", "삼성전자", target=0.25),
@@ -280,6 +302,14 @@ ENGLISH: dict[str, str] = {
     "SK하이닉스": "SK hynix",
     "슈왑 미국 배당 ETF": "Schwab US Div ETF",
     "가상 유로 펀드": "Euro test fund",
+    "가상 합병 회사": "Merged test co",
+    "수수료: 넣은 돈은 그대로": "Fee: money in unchanged",
+    "ISA로 5주 옮김: 원가 400,000": "5 to the ISA, cost 400,000",
+    "원가보다 큰 자본 반환: 이익 100,000": "Beyond cost: gain 100,000",
+    "역분할: 10주가 5주로": "Reverse: 10 to 5",
+    "인적분할: 91.2주 남음": "Demerger: 91.2 left",
+    "스핀오프: 원가의 20.26%": "Spin-off: 20.26%",
+    "합병: 방금 받은 종목을 다시": "Merger of that stock",
 }
 
 
@@ -289,7 +319,8 @@ def in_english(example: Example) -> Example:
     def word(text: str | None) -> str | None:
         return ENGLISH.get(text, text) if text else text
 
-    trades = tuple(replace(t, account=word(t.account) or t.account, memo=word(t.memo))
+    trades = tuple(replace(t, account=word(t.account) or t.account,
+                           to_account=word(t.to_account), memo=word(t.memo))
                    for t in example.trades)  # fmt: skip
     settings = tuple(s._replace(name=word(s.name)) for s in example.settings)
     return example._replace(trades=trades, settings=settings)
