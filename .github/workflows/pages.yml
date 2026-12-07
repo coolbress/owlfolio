@@ -1,0 +1,64 @@
+name: pages
+#
+# Builds the app and the four templates beside it, and uploads them as the run's
+# Pages artifact (#159). It deploys nothing: a pull request runs it as it is, and
+# pages-deploy.yml calls it on a push to main, then deploys what it uploaded.
+# Two files so that no job is skipped with `if:` on a pull request: a skipped
+# check does not read as green.
+#
+# No path filter, as in app.yml, so that `pages / build` can be required. No
+# concurrency here: a called workflow would share its caller's group.
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: pages / build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false   # nothing here pushes
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: app/.nvmrc
+      - name: Install uv (official release, SHA256 verified)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          UV_VERSION: "0.13.7"
+          UV_SHA256: "c5221ff41b7892bfc223543883600125f6a47fe845093e0f5bdff4f359196d83"
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/uv"; mkdir -p "$d"
+          f="uv-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL --retry 3 ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} -o "$d/$f" \
+            "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/$f"
+          echo "${UV_SHA256}  $d/$f" | sha256sum -c -
+          tar -xzf "$d/$f" -C "$d" --strip-components=1 "${f%.tar.gz}/uv" "${f%.tar.gz}/uvx"
+          echo "$d" >> "$GITHUB_PATH"
+      # The app first: its build empties app/dist.
+      - name: Build the app
+        working-directory: app
+        run: |
+          npm ci
+          npm run build
+      # `owlfolio build` writes a file only its owner can read, and the upload
+      # below keeps the mode: Pages needs every file readable.
+      - name: Build the templates and their index
+        run: |
+          set -euo pipefail
+          uv sync --locked --no-dev
+          uv run --no-sync python scripts/build_templates.py --out app/dist/templates --commit "$GITHUB_SHA"
+          chmod -R a+rX app/dist
+          ls -l app/dist/templates
+          cat app/dist/templates/index.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: app/dist
+
