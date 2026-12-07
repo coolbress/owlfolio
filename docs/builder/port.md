@@ -441,3 +441,9 @@ its pull request.
   dividend`, `Bonus issue`) and `사용법` (one example row and one row of the
   per-type table for the fee, so the guide ends at 84 and its cut is at 85).
   The stored digests of the won, English and other bases' builds move with them.
+- #75, the cost columns for a return of capital (piece C2, first half): `거래 계산`
+  gains columns BV to CC (the cost's running sum, its fill-up so that the cost stays
+  above zero, and the base cost's own ratio, logarithm, epochs and sums), and the
+  cost and realised-gain columns read them. No type is offered yet, so no figure
+  changes. `거래 계산` changes, and its stored digests in the won, English and other
+  bases' builds.

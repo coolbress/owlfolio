@@ -285,6 +285,11 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "BN": "받은 외화", "BO": "받은 금액", "BP": "받은 외화\n로그 누적", "BQ": "받은 외화\n회차",
     "BR": "받은 외화\n부호", "BS": "준 외화 원가\n(받은 것 빼고)", "BT": "넘어간 원가\n(¤)",
     "BU": "넘어간 원가\n가중",
+    # A return of capital lowers the cost (#75).
+    "BV": "원가 누적\n(비율 반영 전)", "BW": "0 밑으로\n못 가게 채움",
+    "BX": "0 밑으로\n못 가게 채움\n(거래 전)",
+    "BY": "원가 남는 비율\n(¤)", "BZ": "원가 비율 로그\n(¤)", "CA": "원가 다 씀\n(¤)",
+    "CB": "원가 로그 누적\n(¤)", "CC": "원가 회차\n(¤)",
 })  # fmt: skip
 HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",

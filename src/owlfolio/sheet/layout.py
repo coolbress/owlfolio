@@ -160,6 +160,13 @@ class Tx:
     # and the cost carried FX2_ADD, solved for every such row at once.
     CUR2, CASH2, FX2_LOGSUM, FX2_EPOCH, FX2_SIGN = "BN", "BO", "BP", "BQ", "BR"
     FX_KNOWN, FX2_ADD, FX2_WEIGHTED = "BS", "BT", "BU"
+    # A return of capital (#75) lowers a code's cost by the money back, never below zero:
+    # in the units the cost is kept in (its running sum, COST_RAW) the cost left is the sum
+    # plus COVER, what the sum fell below zero at most, and the part beyond the cost is the
+    # growth of COVER. The cost in the base shrinks by the same ratio (KEEP_K), so it has
+    # its own running product, in logarithms, and its own rounds.
+    COST_RAW, COVER, COVER_BEFORE = "BV", "BW", "BX"
+    KEEP_K, KEEP_K_LOG, SOLD_K, LOGSUM_K, EPOCH_K = "BY", "BZ", "CA", "CB", "CC"
     # fmt: on
 
 
