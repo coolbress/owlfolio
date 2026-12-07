@@ -167,6 +167,9 @@ GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
     ((Kind.TRANSFER,), ("For shares", "If foreign", "Shares", "For money", "Empty", "Required")),
     ((Kind.RETURN_OF_CAPITAL,), ("Required", "Optional", "Empty", "Money received", "Empty",
                                  "Empty")),
+    ((Kind.MERGER,), ("New stock", "Old stock", "Received", "Old shares", "Empty", "Empty")),
+    ((Kind.SPIN_OFF,), ("New stock", "Old stock", "Received", "Cost share", "Empty", "Empty")),
+    ((Kind.DEMERGER,), ("New stock", "Old stock", "Received", "Ratio", "Empty", "Empty")),
 )  # fmt: skip
 GUIDE_SHEETS: tuple[tuple[str, str], ...] = (
     ("Dashboard", "What are my assets worth, and how much have they grown over the money put in? "

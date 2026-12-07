@@ -174,8 +174,9 @@ def order_key(ranks: tuple[Kind, ...]) -> str:
                 f"+ROW({day})))")  # fmt: skip
     # In the cash order an exchange between two foreign currencies comes right after Buy
     # currency, whichever word it was typed with (#49, `reference.BETWEEN_PLACE`), and
-    # every type after it one place on: ten places, 0 to 9. A type in no order, whose row
-    # the type column leaves out, takes 10, and its place matters to no sum.
+    # every type after it one place on: ten places, 0 to 9. A type in no order (a corporate
+    # action, which moves no money, or a row the type column leaves out) takes 10, and its
+    # place matters to no cash sum.
     fx_buy = ranks.index(Kind.FX_BUY)
     # A type that takes another's place (`reference.SHARES_PLACE`, #75) is in its place.
     places = {x: i + (i > fx_buy) for i, x in enumerate(ranks)}

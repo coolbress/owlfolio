@@ -82,9 +82,6 @@ def test_the_currency_lists_start_with_the_base(built: Built) -> None:
     area, lists = layout.CURRENCY_LIST, built[Sheet.LISTS]
     rows = range(area.first_row, area.last_row + 1)
     assert tuple(lists[f"{area.first_col}{r}"].value for r in rows) == listed
-    entry = built[Sheet.INPUT]
-    offered = [str(dv.formula1) for dv in entry.data_validations.dataValidation]
-    assert f'"{",".join(listed)}"' in offered
 
 
 def test_a_build_in_each_base_passes_the_lint(built: Built) -> None:

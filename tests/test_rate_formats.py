@@ -17,7 +17,7 @@ from openpyxl import Workbook
 from owlfolio.money import RATE_MARK, SMALL_RATE, WHOLE_RATES, base_currency, rate_text, shown
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import CURRENCIES, Sheet, language, sheet_name
-from owlfolio.sheet.layout import Check, Cur, Hold, In, Set, Tx
+from owlfolio.sheet.layout import Check, Cur, Hold, Set, Tx
 from shared_builds import Builds
 
 SMALL = f"[<1]{SMALL_RATE};#,##0.00"
@@ -73,8 +73,8 @@ RATE_CELLS = [
     (Sheet.CURRENCIES, f"{Cur.RATE}6"), (Sheet.CURRENCIES, f"{layout.CURRENCY_LIVE}6"),
     (Sheet.CURRENCIES, f"{Cur.AVG_BUY}5"), (Sheet.CURRENCIES, f"{Cur.NOW}5"),
     (Sheet.TRADES, f"{Tx.RATE}5"), (Sheet.HOLDINGS, f"{Hold.RATE}5"),
-    # A typed price, which is an exchange row's rate, and where it is shown again.
-    (Sheet.INPUT, f"{In.AMOUNT}5"),
+    # A typed price, and where it is shown again. The input sheet's Amount has its own format,
+    # up to eight decimals for a corporate action's ratio (#75, `test_offering_corporate`).
     (Sheet.SETTINGS, f"{Set.MANUAL}{layout.TICKER_SETTINGS.first_row}"),
     (Sheet.HOLDINGS, f"{Hold.MANUAL}5"), (Sheet.HOLDINGS, f"{Hold.PRICE}5"),
     (Sheet.HOLDINGS_VIEW, f"F{layout.HV_HELD.first_row}"),

@@ -1,5 +1,5 @@
-"""The corporate actions' quantities in the workbook, before the types are offered (#75, piece D,
-second part). Google Sheets is not run: the tests read the built formulas."""
+"""The corporate actions' quantities in the workbook (#75, piece D, second part). Google Sheets
+is not run: the tests read the built formulas."""
 
 from __future__ import annotations
 
@@ -10,17 +10,12 @@ from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import Hold, In, Tx
 from owlfolio.sheet.refs import normal_code
 from owlfolio.sheet.sheets import holdings, holdings_view, trades
-from owlfolio.trades import CORPORATE_KINDS, SHEET_KINDS
 
 
 def built(col: str) -> str:
     ctx = new_build()
     trades.build(ctx)
     return str(ctx[Sheet.TRADES][f"{col}{trades.FIRST}"].value)
-
-
-def test_the_types_are_not_offered_yet_so_no_figure_changes() -> None:
-    assert not CORPORATE_KINDS & set(SHEET_KINDS)
 
 
 def test_the_old_code_is_pulled_from_the_currency_cell_of_a_corporate_action_only() -> None:

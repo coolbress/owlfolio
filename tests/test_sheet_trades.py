@@ -15,7 +15,7 @@ from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Check, Cur, Found, Hold, In, Tx
 from owlfolio.sheet.refs import down
 from owlfolio.sheet.sheets import currencies, inputs, trades
-from owlfolio.trades import Kind
+from owlfolio.trades import CORPORATE_KINDS, Kind
 from shared_builds import Builds
 
 #: The two orders as far as the sheet calculates them (#75), the reference's orders less
@@ -67,8 +67,10 @@ def test_the_two_order_keys_are_the_date_the_number_the_type_then_the_row(
         fx_buy = ranks.index(Kind.FX_BUY)
         places = [f'{i + (i > fx_buy)}*(kc="{x.value}")' for i, x in enumerate(ranks) if i]
         rest = len(ranks) + 1
-    else:
-        places = [f'{i}*(kc="{x.value}")' for i, x in enumerate(ranks) if i]
+    else:  # the corporate actions share one place, the merger's (#75)
+        shared = ranks.index(Kind.MERGER)
+        places = [f'{shared if x in CORPORATE_KINDS else i}*(kc="{x.value}")'
+                  for i, x in enumerate(ranks) if i]  # fmt: skip
         rest = len(ranks)
     assert key.endswith(f")*100000+ROW({day}))))")
     assert "+".join(places) in key

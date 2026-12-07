@@ -14,7 +14,7 @@ from owlfolio.trades import SHEET_KINDS, Kind
 
 
 def test_fee_transfer_and_return_of_capital_follow_the_first_nine_in_that_order() -> None:
-    assert SHEET_KINDS[9:] == (Kind.FEE, Kind.TRANSFER, Kind.RETURN_OF_CAPITAL)
+    assert SHEET_KINDS[9:12] == (Kind.FEE, Kind.TRANSFER, Kind.RETURN_OF_CAPITAL)
     assert SHEET_KINDS[8] is Kind.SPLIT
 
 

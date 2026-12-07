@@ -510,3 +510,11 @@ its pull request.
   that names the old stock, three grey lines in the guide and two more points in its
   "막힐 때" line, so the guide ends at 92 and its cut is at 93. The types are not offered
   yet. `입력`, `사용법` (with its prefix file) and `거래 계산` and their stored digests change.
+- #75, offering the corporate actions (piece D, fourth part, third of three): the type
+  drop-down ends with `합병·종목 변경`, `스핀오프` and `인적분할`, their cells are coloured and
+  each has its guide line; the field table gains three rows, so the guide ends at 95 and its
+  cut is at 96. The Currency cell loses its drop-down, its column is 17 wide, and the check
+  column names a currency with no rate. `입력`'s Amount shows up to eight decimals, in every
+  base. `입력`, `사용법` (with its prefix file), `거래 계산`
+  (the corporate actions' place in a day) and `환율과 목록` (the type words) and their stored
+  digests change.

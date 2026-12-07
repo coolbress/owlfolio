@@ -214,6 +214,16 @@ from its exchange whatever the base (below).
     part of an old share left over, unrounded, for a Sell if it was paid in cash. A bare
     number as the old stock gets the hint a bare code gets. A row whose date no day can be
     read from is no action.
+- The Currency cell has no list (owner, 2026-12-08): Google Sheets marks every value off a
+  list rule, a corporate action's old stock included. The check column says in red,
+  `환율 없는 통화: 통화 칸 확인`, a value `통화 계산` has no rate for, which counts as 0 in the
+  totals: a typo, a stock code, or a currency neither Google, the app nor an exchange row gave
+  a rate for. A corporate action's Currency, its old stock, is not looked up. A value a lower
+  row of the same code overrides is in no sum, so it is not listed there and is named too,
+  even when it is a real currency.
+- The input sheet's Amount shows two decimals, and up to eight when more are typed, so a
+  spin-off's or demerger's ratio reads as typed (owner, 2026-12-08). One format for the whole
+  column: a conditional format in Google Sheets cannot set a number format.
 - The sheet shows a fee only as less cash: no view totals the fees. With cash tracking off,
   a fee stands in for money put in, as a buy does, so that the gain still falls by it.
 
