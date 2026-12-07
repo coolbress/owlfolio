@@ -7,13 +7,18 @@ let kept: Map<string, string>;
 // Drive never answers: the screen must not wait for the account's address.
 const drive = vi.fn(() => new Promise(() => {}));
 
+function storage(into: Map<string, string>) {
+  return {
+    getItem: (key: string) => into.get(key) ?? null,
+    setItem: (key: string, value: string) => into.set(key, value),
+    removeItem: (key: string) => into.delete(key),
+  };
+}
+
 beforeEach(() => {
   kept = new Map();
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => kept.get(key) ?? null,
-    setItem: (key: string, value: string) => kept.set(key, value),
-    removeItem: (key: string) => kept.delete(key),
-  });
+  vi.stubGlobal("localStorage", storage(kept));
+  vi.stubGlobal("sessionStorage", storage(new Map()));
   vi.stubGlobal("navigator", { languages: ["ko-KR"] });
   vi.stubGlobal("document", { title: "", documentElement: { lang: "" } });
   drive.mockClear();
@@ -27,6 +32,7 @@ function open(hash = "", ready?: boolean) {
   let url = hash;
   let view: View | undefined;
   const left: string[] = [];
+  const how: string[] = [];
   const browser = {
     location: {
       get hash() {
@@ -50,7 +56,10 @@ function open(hash = "", ready?: boolean) {
     (next) => {
       view = next;
     },
-    (to) => left.push(to),
+    (to, by) => {
+      left.push(to);
+      how.push(by);
+    },
     ready,
   );
   const now = () => {
@@ -60,6 +69,7 @@ function open(hash = "", ready?: boolean) {
   return {
     ...session,
     left,
+    how,
     now,
     hash: () => url,
     html: () => renderToString(<App {...now()} />),
@@ -141,4 +151,107 @@ test("a phone that cannot keep the state stays, saying sign-in failed", () => {
   app.now().signIn?.();
   expect(app.left).toEqual([]);
   expect(app.html()).toContain("로그인하지 못했습니다.");
+});
+
+// The phone after a sign-in that read the account's address.
+function remember(email = "one@example.com") {
+  kept.set("owlfolio.account", email);
+}
+
+test("with a kept address, opening leaves silently, adding no history", () => {
+  remember();
+  const app = open();
+  expect(app.how).toEqual(["replace"]);
+  const asked = new URL(app.left[0] ?? "").searchParams;
+  expect(asked.get("prompt")).toBe("none");
+  expect(asked.get("login_hint")).toBe("one@example.com");
+  // Only the name shows while away.
+  expect(app.html()).toBe("<main><h1>owlfolio</h1></main>");
+});
+
+// Google's answer to the silent request an opening just left with.
+function silently(more = "access_token=ya29.new&expires_in=3599"): string {
+  const first = open();
+  const state = new URL(first.left[0] ?? "").searchParams.get("state");
+  return `#state=${state}&${more}`;
+}
+
+test("a silent return is signed in, and renews again next time", () => {
+  remember();
+  const app = open(silently());
+  expect(app.now().screen).toBe("currency");
+  expect(app.hash()).toBe("#/currency");
+  expect(app.held()?.token).toBe("ya29.new");
+  expect(app.left).toEqual([]);
+  // The address stays: asked again, a slow Drive could leave none behind.
+  expect(drive).not.toHaveBeenCalled();
+  expect(kept.get("owlfolio.account")).toBe("one@example.com");
+  expect(open().how).toEqual(["replace"]);
+});
+
+// Google's words for prompt=none, one it has for a tap, and one unknown.
+test.each([
+  "login_required",
+  "interaction_required",
+  "consent_required",
+  "access_denied",
+  "something_new",
+])("a silent %s shows the button and does not go round", (error) => {
+  remember();
+  const hash = silently(`error=${error}`);
+  const opened = [open(hash), open(hash), open()];
+  for (const app of opened) {
+    expect(app.left).toEqual([]);
+    expect(app.html()).toContain('<p role="alert">다시 로그인해 주세요.</p>');
+    expect(app.html()).toContain("Google로 로그인</button>");
+  }
+});
+
+test("a silent request never answered is not sent twice", () => {
+  // Google's window closed, or a page of Google's that does not come back.
+  remember();
+  expect(open().left).toHaveLength(1);
+  const app = open();
+  expect(app.left).toEqual([]);
+  app.now().choose("en");
+  expect(app.html()).toContain("Please sign in again.");
+  // One tap signs in again, and its own cancel is said as before.
+  app.now().signIn?.();
+  expect(app.how).toEqual(["assign"]);
+  expect(open("#error=access_denied").html()).toContain("cancelled");
+});
+
+test("offline, opening stays on the start screen", () => {
+  remember();
+  vi.stubGlobal("navigator", { languages: ["ko-KR"], onLine: false });
+  const app = open();
+  expect(app.left).toEqual([]);
+  expect(app.html()).not.toContain('role="alert"');
+});
+
+test("sign out forgets the token and the address, and stays out", () => {
+  remember();
+  const app = open(silently());
+  app.now().signOut();
+  expect(app.held()).toBeUndefined();
+  expect(app.now().screen).toBe("start");
+  expect(app.html()).not.toContain('role="alert"');
+  expect(kept.has("owlfolio.account")).toBe(false);
+  expect(open().left).toEqual([]);
+});
+
+test("an address read late does not come back after sign out", async () => {
+  let reply = (_: Response) => {};
+  vi.stubGlobal("fetch", () => new Promise((done) => (reply = done)));
+  const app = open(answer());
+  app.now().signOut();
+  reply(Response.json({ user: { emailAddress: "one@example.com" } }));
+  await new Promise((done) => setTimeout(done));
+  expect(kept.has("owlfolio.account")).toBe(false);
+});
+
+test("with no kept address, opening shows the start screen and stays", () => {
+  const app = open();
+  expect(app.left).toEqual([]);
+  expect(app.html()).toContain("Google로 로그인</button>");
 });

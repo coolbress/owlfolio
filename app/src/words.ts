@@ -16,9 +16,11 @@ const en = {
   version: "Different sheet version",
   languageName: "English",
   signIn: "Sign in with Google",
+  signOut: "Sign out",
   // Why a sign-in gave nothing: the words of `Failure` (signin.ts).
   cancelled: "Sign-in was cancelled.",
   failed: "Sign-in failed. Please try again.",
+  again: "Please sign in again.",
 };
 
 export const words = {
@@ -35,8 +37,10 @@ export const words = {
     version: "시트 버전이 다릅니다",
     languageName: "한국어",
     signIn: "Google로 로그인",
+    signOut: "로그아웃",
     cancelled: "로그인을 취소했습니다.",
     failed: "로그인하지 못했습니다. 다시 시도해 주세요.",
+    again: "다시 로그인해 주세요.",
   },
 } satisfies Record<string, typeof en>;
 

@@ -9,16 +9,27 @@ const ABOUT =
   "https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)";
 const ACCOUNT = "owlfolio.account";
 
+// Set while a silent request has had no good answer, in this opening of the app
+// only (#163).
+const SILENT = "owlfolio.signin.silent";
+
 // Why there is no token, for the start screen's sentence.
-export type Failure = "cancelled" | "failed";
-export type Answer = { token: string; expiresAt: number } | { failed: Failure };
+export type Failure = "cancelled" | "failed" | "again";
+export type Answer =
+  | { token: string; expiresAt: number; silent?: true }
+  | { failed: Failure };
+// `replace` leaves no history entry behind.
+export type Leave = (url: string, by: "assign" | "replace") => void;
 
 // Leaves the page for Google, keeping a random state for the answer to match.
+// With a hint it asks silently: Google answers without showing a screen.
 // False when the state cannot be kept: no answer could then be accepted.
-export function startSignIn(leave: (url: string) => void): boolean {
+export function startSignIn(leave: Leave, hint?: string): boolean {
   const state = crypto.randomUUID();
   try {
     localStorage.setItem(STATE, state);
+    if (hint) sessionStorage.setItem(SILENT, "1");
+    else sessionStorage.removeItem(SILENT);
   } catch {
     return false;
   }
@@ -28,9 +39,32 @@ export function startSignIn(leave: (url: string) => void): boolean {
     response_type: "token",
     scope: SCOPE,
     state,
+    ...(hint && { prompt: "none", login_hint: hint }),
   });
-  leave(`${AUTHORISE}?${asked}`);
+  leave(`${AUTHORISE}?${asked}`, hint ? "replace" : "assign");
   return true;
+}
+
+// Asks for a new token without a tap, for the account last signed in. Once: until
+// a good answer it says "tried", so an error or a closed window never loops.
+export function renewSignIn(leave: Leave): "leaving" | "tried" | "none" {
+  let hint: string | null;
+  try {
+    hint = localStorage.getItem(ACCOUNT);
+    if (!hint) return "none";
+    if (sessionStorage.getItem(SILENT)) return "tried";
+  } catch {
+    return "none";
+  }
+  return startSignIn(leave, hint) ? "leaving" : "none";
+}
+
+function askedSilently(): boolean {
+  try {
+    return sessionStorage.getItem(SILENT) !== null;
+  } catch {
+    return false;
+  }
 }
 
 // The state kept for the sign-in under way, given out once.
@@ -50,22 +84,42 @@ function takeState(): string | null {
 export function readAnswer(fragment: string): Answer {
   const given = new URLSearchParams(fragment);
   const state = takeState();
+  // Whatever went wrong with a silent request, the person has one thing to do.
+  const silent = askedSilently();
   const error = given.get("error");
   if (error !== null) {
+    if (silent) return { failed: "again" };
     return { failed: error === "access_denied" ? "cancelled" : "failed" };
   }
   const token = given.get("access_token");
   const seconds = Number(given.get("expires_in"));
   if (!state || given.get("state") !== state || !token || !(seconds > 0)) {
-    return { failed: "failed" };
+    return { failed: silent ? "again" : "failed" };
   }
-  return { token, expiresAt: Date.now() + seconds * 1000 };
+  const answer = { token, expiresAt: Date.now() + seconds * 1000 };
+  if (!silent) return answer;
+  sessionStorage.removeItem(SILENT);
+  return { ...answer, silent };
+}
+
+// Counts sign-outs: an address read after one is not kept.
+let forgotten = 0;
+
+// Sign-out's part on this phone. With no address nothing renews by itself.
+export function forgetAccount(): void {
+  forgotten += 1;
+  try {
+    localStorage.removeItem(ACCOUNT);
+  } catch {
+    // Storage is blocked: nothing was kept.
+  }
 }
 
 // Keeps the signed-in address on this phone, the hint for silent sign-in (#163).
 // The last one is dropped first, so a failure here never leaves another
 // account's address; the sign-in itself stands either way.
 export async function rememberAccount(token: string): Promise<void> {
+  const asked = forgotten;
   try {
     localStorage.removeItem(ACCOUNT);
     const response = await fetch(ABOUT, {
@@ -76,7 +130,7 @@ export async function rememberAccount(token: string): Promise<void> {
       user?: { emailAddress?: string };
     };
     const email = about.user?.emailAddress;
-    if (email) localStorage.setItem(ACCOUNT, email);
+    if (email && asked === forgotten) localStorage.setItem(ACCOUNT, email);
   } catch {
     // No hint: the next sign-in asks which account.
   }
