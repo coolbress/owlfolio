@@ -335,14 +335,15 @@ def _credit(out: Result, account: str, delta: Mapping[str, float], where: str) -
 def _transfer(trade: Trade, cur: str, out: Result) -> None:
     """Move money (Currency, Amount) or shares (Code, Quantity) to the To account (#75).
     Nothing but the two accounts changes: a position and a pool are one across accounts. A
-    row with no other account moves nothing."""
+    row with no account on either side, one account for both, or nothing above zero to
+    move moves nothing."""
     to = trade.to_account
-    if not to or to == trade.account:
-        return
     if trade.code:
         what, key, amount = "quantity", trade.code, trade.quantity or 0
     else:
         what, key, amount = "cash", cur, trade.amount or 0
+    if not trade.account or not to or to == trade.account or amount <= 0:
+        return
     _credit(out, trade.account, {key: -amount}, what)
     _credit(out, to, {key: amount}, what)
 
@@ -471,8 +472,11 @@ def one_name_per_account(trades: Iterable[Trade]) -> list[Trade]:
     def spelled(name: str | None) -> str:
         return first.get(tidy(name).lower(), tidy(name))
 
-    # Only a transfer's To column names an account, as the sheet's list reads it.
-    to = [t.to_account for t in rows if t.kind is Kind.TRANSFER]
+    # Only the To column of a transfer that moves names an account, as the sheet's list
+    # reads it.
+    to = [t.to_account for t in rows
+          if t.kind is Kind.TRANSFER and t.account
+          and ((t.quantity if t.code else t.amount) or 0) > 0]  # fmt: skip
     for name in [t.account for t in rows] + to:
         first.setdefault(tidy(name).lower(), tidy(name))
     return [replace(t, account=spelled(t.account), to_account=spelled(t.to_account) or None)

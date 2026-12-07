@@ -1,6 +1,6 @@
-"""What a transfer moves between two accounts, before the type is offered (#75, piece C3, second
-part): the moved columns, the account list, the performance sheet's accounts and the holdings
-view's line. Google Sheets is not run: the tests read the built formulas."""
+"""What a transfer moves between two accounts (#75, piece C3): the moved columns, the account
+list, the performance sheet's accounts and the holdings view's line. Google Sheets is not run:
+the tests read the built formulas."""
 
 from __future__ import annotations
 
@@ -12,14 +12,10 @@ from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import In, Tx
 from owlfolio.sheet.sheets import holdings_view, lists, performance, trades
-from owlfolio.trades import SHEET_KINDS, Kind, Trade
+from owlfolio.trades import Kind, Trade
 
 TO, ACCOUNT = layout.trades(Tx.MOVED_TO), layout.trades(Tx.ACCOUNT)
 MOVED, SHARES = layout.trades(Tx.MOVED_KRW), layout.trades(Tx.MOVED_QTY)
-
-
-def test_the_type_is_not_offered_yet_so_no_figure_changes() -> None:
-    assert Kind.TRANSFER not in SHEET_KINDS
 
 
 def test_only_a_transfer_to_another_account_moves_anything() -> None:
@@ -30,7 +26,10 @@ def test_only_a_transfer_to_another_account_moves_anything() -> None:
     for col in (Tx.MOVED_QTY, Tx.MOVED_KRW, Tx.MOVED_TO):
         formula = str(ws[f"{col}{trades.FIRST}"].value)
         assert f'="{Kind.TRANSFER.value}")' in formula
-        assert f'*({account}<>"")*({to}<>"")*({to}<>{account})>0)' in formula
+        assert f'*({account}<>"")*({to}<>"")*({to}<>{account})' in formula
+        # Only a number above zero moves: the quantity of shares, else the amount.
+        size = f'IF({trades.c(Tx.CODE)}<>"",{trades.c(Tx.QTY)},{trades.c(Tx.AMOUNT)})'
+        assert f"*ISNUMBER({size})*({size}>0)>0)" in formula
     # Shares move at the code's average cost, money at its worth in the base.
     moved = str(ws[f"{Tx.MOVED_KRW}{trades.FIRST}"].value)
     held = trades.c(Tx.HELD)
