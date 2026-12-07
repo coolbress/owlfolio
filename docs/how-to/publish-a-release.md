@@ -74,10 +74,7 @@ you decide who may let a release out.
      waits for you to press **Approve** before anything is uploaded.
    - **Deployment branches and tags**: choose **Selected branches and
      tags**, press **Add deployment branch or tag rule**, choose **Tag**,
-     and type `v*`. Only a version tag can then use this environment. A
-     member of a uv workspace released on its own tags needs a second rule
-     with its prefix, such as `checker-v*` (see "A member released on its
-     own tags").
+     and type `v*`. Only a version tag can then use this environment.
 4. Press **Save protection rules**.
 
 Do not add a secret here: Trusted Publishing needs none.
@@ -119,6 +116,10 @@ Do not add a secret here: Trusted Publishing needs none.
    a release.
 
 ## A uv workspace: more than one package
+
+**`release.yml` no longer does what this section and the next describe** (#159):
+it builds and uploads the root package alone, on a `v*` tag. This project has no
+workspace. The same holds for the workspace lines under "When a release fails".
 
 Skip this section unless the root `pyproject.toml` has a
 `[tool.uv.workspace]` table. A uv workspace is one repository that holds
