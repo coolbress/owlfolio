@@ -38,6 +38,10 @@ def test_the_check_asks_for_what_a_transfer_is_missing_in_order(lang: str) -> No
         # Each fits the check column.
         assert all(len(INPUT[key]) <= 31 for key in keys[:3] + keys[6:9])
     assert at == sorted(at)
+    # A sale's own words, where the column marks a sale rather than a transfer.
+    with language(lang):
+        sold, moved = INPUT["sold_short"], INPUT["moved_short"]
+    assert f'IF(kc="{Kind.SELL.value}","{sold}","{moved}")' in formula
     sender, receiver = (f"TRIM({inputs.box(x)})" for x in (In.ACCOUNT, In.TO_ACCOUNT))
     move = f'(kc="{MOVE.value}")'
     assert f'IF({move}*({sender}="")>0,' in formula

@@ -617,18 +617,19 @@ def _transfers() -> list[Column]:
 
 
 def _moved_short() -> Column:
-    """1 on a share transfer that leaves its sending account below zero shares of the code,
+    """1 on a share transfer or a sale that leaves its account below zero shares of the code,
     counting the rows up to it in the holdings order (#75, owner 2026-12-07): the row still
-    moves, and the check column warns of it. Against that account's shares, not all held."""
-    code, account, moved = (c(x) for x in (Tx.CODE, Tx.ACCOUNT, Tx.MOVED_QTY))
+    counts as written, and the check column warns of it. Against that account's shares, not
+    all held."""
+    kind, code, account, moved = (c(x) for x in (Tx.KIND, Tx.CODE, Tx.ACCOUNT, Tx.MOVED_QTY))
     change, hold, to = (c(x) for x in (Tx.QTY_CHANGE, Tx.HOLD_ORDER, Tx.MOVED_TO))
     upto = f'{code},a,{hold},"<="&h'
     taken = f'SUMIFS({c(Tx.CHANGE2)},{account},s,{c(Tx.CODE2)},a,{hold},"<="&h)'
     held = (f"SUMIFS({change},{account},s,{upto})+SUMIFS({moved},{to},s,{upto})"
             f"-SUMIFS({moved},{account},s,{upto})+{taken}")  # fmt: skip
-    # MAP with an IF: only a row that moves shares pays for the sums.
-    body = (f"MAP({code},{account},{moved},{hold},LAMBDA(a,s,q,h,"
-            f"IF(q>0,IF(ROUND({held},8)<0,1,0),0)))")  # fmt: skip
+    # MAP with an IF: only a row that sells or moves shares pays for the sums.
+    body = (f"MAP({kind},{code},{account},{moved},{hold},LAMBDA(t,a,s,q,h,"
+            f'IF((q>0)+(t="{k(Kind.SELL)}")*(a<>"")>0,IF(ROUND({held},8)<0,1,0),0)))')  # fmt: skip
     return Tx.MOVED_SHORT, body, "0"
 
 

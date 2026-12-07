@@ -260,7 +260,8 @@ def _check_message() -> str:
         f"+{cash_move}*{not_above_zero(amount)}+{receives_none}>0,"
         f'"{t["need_amount"]}",'
         f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}",'
-        f'IF({moved_short}=1,"{t["moved_short"]}",'
+        # A sale's own words (#75): the same column marks it and a transfer.
+        f'IF({moved_short}=1,IF({kc}="{k(Kind.SELL)}","{t["sold_short"]}","{t["moved_short"]}"),'
         f"IF({over_kind}*({over}>0)>0,{over_text},"
         # Not a problem, a note, in grey (`_trade_cells`): any red message comes first.
         f"IF({short}>0,{converted},"

@@ -499,3 +499,7 @@ its pull request.
   weighted cost columns add what arrives, worked out one by one (`REDUCE`). `보유 계산`'s
   costs add the old code's change. The reference gives up, and moves the cost of, at most
   all that is held. `거래 계산` and `보유 계산` and their stored digests change.
+- #75, the sale's account warning (piece D, fourth part, first of three): `거래 계산` CG marks
+  a sale, as it did a share transfer, that leaves its account below zero shares; the check
+  column says it in the sale's own words, and the guide's "막힐 때" line covers both.
+  `입력`, `사용법` (with its prefix file) and `거래 계산` and their stored digests change.

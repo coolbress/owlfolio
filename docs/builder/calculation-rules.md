@@ -96,7 +96,9 @@ from its exchange whatever the base (below).
     follow it; the sheet's two keys are described under "Running values"
     below. The samples have no day where it differs from the row order.
 - A sale of more than is held only raises a warning in the row's check
-  column; the calculation still includes it.
+  column; the calculation still includes it. So does a sale of more than its own account
+  holds while enough is held in all, with its own words (#75, owner 2026-12-07); the
+  warning for all that is held comes first.
 - A code left with a quantity below zero (sold, never bought: usually a buy
   row left out) keeps that quantity and its cost in the calculation. The
   holdings view's table and count of holdings list only quantities above

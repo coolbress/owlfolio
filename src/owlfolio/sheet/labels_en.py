@@ -120,7 +120,7 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "CC": "Cost round\n(¤)",
     # A transfer between two accounts (#75).
     "CD": "Shares moved", "CE": "Moved\n(¤)", "CF": "Moved to\naccount",
-    "CG": "Sender is\nshort",
+    "CG": "Account is\nshort",
     # A corporate action (#75).
     "CH": "Old code", "CI": "Trade qty\nchange", "CJ": "Shares\ngiven up", "CK": "Old code\nchange",
     "CL": "Kept on\nold code", "CM": "Kept\nlog", "CN": "All cost\nmoved",
@@ -231,6 +231,7 @@ INPUT: dict[str, str] = {
     "need_to": "To account needed",
     "same_to": "Same account: pick another",
     "moved_short": "Not enough in account",
+    "sold_short": "Not enough in account",
     "new_to": "New account",
     "at_today": "At the rate today: none held",
     "same_day": "Same-day buy & sell: buy first",
