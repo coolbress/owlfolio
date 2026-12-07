@@ -25,6 +25,21 @@ export function formatMoney(
   }).format(amount);
 }
 
+// A currency's sign and name, for any code the template index lists.
+export function currencySign(code: string, language: Language): string {
+  const parts = new Intl.NumberFormat(LOCALE[language], {
+    style: "currency",
+    currency: code,
+    currencyDisplay: "narrowSymbol",
+  }).formatToParts(0);
+  return parts.find((part) => part.type === "currency")?.value ?? code;
+}
+
+export function currencyName(code: string, language: Language): string {
+  const names = new Intl.DisplayNames(LOCALE[language], { type: "currency" });
+  return names.of(code) ?? code;
+}
+
 // A quantity or another plain number, with the 15 significant digits a sheet
 // holds on to.
 export function formatNumber(value: number, language: Language): string {

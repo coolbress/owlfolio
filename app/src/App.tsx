@@ -1,3 +1,4 @@
+import { Currency } from "./Currency";
 import type { View } from "./session";
 import { words } from "./words";
 
@@ -34,6 +35,7 @@ export function App({
   signOut,
   failure,
   waiting,
+  currency,
   update,
 }: View & {
   // Given when a new version waits; calling it takes that version.
@@ -79,6 +81,9 @@ export function App({
               {word.signIn}
             </button>
           </>
+        )}
+        {screen === "currency" && currency && (
+          <Currency language={language} view={currency} />
         )}
         {screen === "settings" && (
           <button type="button" onClick={signOut}>

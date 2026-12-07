@@ -14,6 +14,7 @@ body {
 
 main {
   padding: 16px 16px 160px; /* the end of a screen scrolls above the button */
+  word-break: keep-all; /* a Korean line breaks between words */
 }
 
 button {
@@ -78,4 +79,58 @@ nav button[aria-current="page"] {
   border-radius: 50%;
   background: #ffa028;
   color: #0b0b0c;
+}
+
+.quiet,
+.bases small {
+  color: #a1a1aa;
+  font-size: 0.875rem;
+}
+
+/* The base: each choice is led by its sign, the thing a person knows it by. */
+.bases {
+  display: grid;
+  gap: 8px;
+  margin: 24px 0;
+}
+
+.bases button {
+  display: grid;
+  grid-template-columns: 3rem 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 2px solid #2c2c33;
+  border-radius: 12px;
+  background: #16161a;
+  color: inherit;
+  text-align: start;
+}
+
+.bases b {
+  font-size: 2rem;
+  text-align: center;
+}
+
+.bases button[aria-pressed="true"] {
+  border-color: #ffa028;
+}
+
+.bases button[aria-pressed="true"] b {
+  color: #ffa028;
+}
+
+.confirm {
+  width: 100%;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffa028;
+  color: #0b0b0c;
+  font-weight: 700;
+}
+
+.confirm:disabled {
+  background: #2c2c33;
+  color: #a1a1aa;
 }

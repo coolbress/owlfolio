@@ -1,6 +1,7 @@
 // What this opening of the app knows: the sign-in's token, the language shown
 // and the screen. It gives the page what to draw, again after each change.
 import google from "../google.json" with { type: "json" };
+import { type CurrencyView, openCurrency, type Sheet } from "./bases";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
 import { chooseLanguage, showLanguage } from "./language";
 import {
@@ -14,6 +15,7 @@ import {
   startSignIn,
   stepBack,
 } from "./signin";
+import { loadTemplates } from "./templates";
 import type { Language } from "./words";
 
 export type View = {
@@ -28,6 +30,8 @@ export type View = {
   failure?: Failure;
   // Away asking Google silently: there is nothing to press.
   waiting?: true;
+  // On the base-currency screen only.
+  currency?: CurrencyView;
 };
 
 type Shown = (type: "pageshow", listener: (e: PageShown) => void) => void;
@@ -38,6 +42,7 @@ export function openSession(
   draw: (view: View) => void,
   leave: Leave,
   hasClientId = google.clientId !== "",
+  sheet: Sheet = { load: () => loadTemplates(import.meta.env.BASE_URL) },
 ) {
   let language = showLanguage();
   let screen: Screen = "start";
@@ -51,6 +56,9 @@ export function openSession(
   let waiting = false;
   // The person has gone to another screen since opening.
   let moved = false;
+  const currency = openCurrency(sheet, redraw, () => {
+    moved = true;
+  });
 
   function readSignIn(fragment: string) {
     answered = true;
@@ -109,6 +117,7 @@ export function openSession(
       ...(hasClientId && { signIn }),
       ...(failure && { failure }),
       ...(waiting && { waiting }),
+      ...(screen === "currency" && { currency: currency.view(language) }),
     });
   }
 
@@ -122,6 +131,8 @@ export function openSession(
       renew();
     }
     shown = true;
+    // Not while leaving to renew: this page is going.
+    if (next === "currency" && !waiting) currency.open();
     redraw();
   });
 

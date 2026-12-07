@@ -1,7 +1,9 @@
 import { renderToString } from "preact-render-to-string";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
+import type { Sheet } from "./bases";
 import { openSession, type View } from "./session";
+import type { Template } from "./templates";
 
 let kept: Map<string, string>;
 // Drive never answers: the screen must not wait for the account's address.
@@ -29,7 +31,13 @@ afterEach(() => vi.unstubAllGlobals());
 // The app opened at an address, as far as its screen goes.
 // Without `ready`, the session reads the repository's own client ID.
 // `length` is how many entries the tab's history has, this page the last.
-function open(hash = "", ready?: boolean, length = 1) {
+// The template index never arrives unless a test gives one.
+function open(
+  hash = "",
+  ready?: boolean,
+  length = 1,
+  load: Sheet["load"] = () => new Promise(() => {}),
+) {
   let url = hash;
   let view: View | undefined;
   const left: string[] = [];
@@ -69,6 +77,7 @@ function open(hash = "", ready?: boolean, length = 1) {
       how.push(by);
     },
     ready,
+    { load },
   );
   const now = () => {
     if (!view) throw new Error("nothing was drawn");
@@ -350,4 +359,35 @@ test("with no kept address, opening shows the start screen and stays", () => {
   const app = open();
   expect(app.left).toEqual([]);
   expect(app.html()).toContain("Google로 로그인</button>");
+});
+
+const index = async (): Promise<Template[]> =>
+  (["KRW", "USD"] as const).map((base) => ({
+    lang: "ko",
+    base,
+    file: `owlfolio-ko-${base}.xlsx`,
+    contractVersion: 8,
+    commit: "abc123",
+  }));
+
+test("signed in with no sheet, the index's bases are offered", async () => {
+  const load = vi.fn(index);
+  open("", undefined, 1, load); // not signed in: nothing is read
+  expect(load).not.toHaveBeenCalled();
+  const app = open(answer(), undefined, 1, load);
+  await settle();
+  expect(app.html()).toContain('aria-pressed="true"><b aria-hidden="true">₩');
+  expect(app.html()).toContain("<small>USD</small>");
+});
+
+test("once a base is tapped, the app does not step back under it", async () => {
+  let reply = (_: Response) => {};
+  vi.stubGlobal("fetch", () => new Promise((done) => (reply = done)));
+  const app = open(answer(), undefined, 4, index);
+  await settle();
+  const view = app.now().currency;
+  if (view?.state === "ready") view.pick("USD");
+  reply(Response.json({ user: { emailAddress: "one@example.com" } }));
+  await settle();
+  expect(app.gone).toEqual([]);
 });
