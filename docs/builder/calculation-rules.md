@@ -167,7 +167,9 @@ from its exchange whatever the base (below).
 - A position is one per code across accounts. An account keeps only its cash by currency
   and its quantity by code; its cost is that quantity at the code's average cost
   (owner, 2026-12-07). A transfer (#75) moves cash or quantity between two accounts and
-  changes no total, position or pool; one with no other account moves nothing. In each
+  changes no total, position or pool; one with no sending account or no other account
+  moves nothing, and so does a quantity (shares) or an amount (money) that is not above
+  zero (owner, 2026-12-07). In each
   account's net deposits, what moves is taken from the sender and added to the receiver:
   money at its value in the base, shares at their quantity at the code's average cost
   (owner, 2026-12-07). Account names lose their outer and doubled spaces, and names that
