@@ -18,8 +18,8 @@ MOVE = Kind.TRANSFER
 
 
 @pytest.mark.parametrize(("lang", "name"), [("ko", "옮기기"), ("en", "Transfer")])
-def test_transfer_comes_last_in_the_drop_down_with_help(lang: str, name: str) -> None:
-    assert SHEET_KINDS[-1] is MOVE
+def test_transfer_follows_fee_in_the_drop_down_with_help(lang: str, name: str) -> None:
+    assert SHEET_KINDS[SHEET_KINDS.index(Kind.FEE) + 1] is MOVE
     with language(lang):
         assert kind_name(MOVE) == name
         assert [field for field, _ in FIELD_HELP[MOVE]] == ["code", "amount"]
