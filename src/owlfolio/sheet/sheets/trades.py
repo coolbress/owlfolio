@@ -123,13 +123,15 @@ def _pulled() -> list[Column]:
     # (#107): its row is left out, so nothing is looked up for its code. The rule is on
     # the typed type: a row left out for its unknown currency keeps the code it is
     # looked up by.
-    pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, src(In.ACCOUNT)), (Tx.KIND, kind),
+    # Account names lose their outer and doubled spaces, so `ISA ` is `ISA` (#75).
+    account, to = (f"TRIM({src(x)})" for x in (In.ACCOUNT, In.TO_ACCOUNT))
+    pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, account), (Tx.KIND, kind),
              (Tx.CODE, f'{let}IF(({fx})+(kc="")>0,"",cd))'),
              (Tx.CUR_IN, f"{let}IF({fx},IF({bw}*{buy}>0,m,cd),{money}))"),
              (Tx.QTY, f"{let}IF({bw},IF({buy},{amount}+{fee},{qty}),{qty}))"),
              (Tx.AMOUNT, f"{let}IF({bw},IF({buy},{qty},{amount}-{fee}),{amount}))"),
              (Tx.FEE, f"{let}IF({bw},0,{fee}))"),
-             (Tx.TO_ACCOUNT, src(In.TO_ACCOUNT)), (Tx.MEMO, src(In.MEMO)),
+             (Tx.TO_ACCOUNT, to), (Tx.MEMO, src(In.MEMO)),
              (Tx.CUR2, f'{let}IF({off},"",IF({bw},IF({buy},cd,m),"")))')]  # fmt: skip
     out: list[Column] = [
         (col, f"IF({active},{value},)", "yyyy-mm-dd" if col == Tx.DAY else None)
@@ -481,10 +483,8 @@ def _transfers() -> list[Column]:
     or pool reads these: only the per-account figures and the account list do."""
     code, account, to, qty = (c(x) for x in (Tx.CODE, Tx.ACCOUNT, Tx.TO_ACCOUNT, Tx.QTY))
     # One with no other account moves nothing, as in the reference; nor does one with no
-    # account to send from. `&""`: a name typed as a number is the same name as its text,
-    # which the To account column keeps.
-    moves = (f'({ty(Kind.TRANSFER)}*({account}<>"")*({to}<>"")'
-             f'*({to}&""<>{account}&"")>0)')  # fmt: skip
+    # account to send from. Both names are text (TRIM), and `<>` ignores case.
+    moves = f'({ty(Kind.TRANSFER)}*({account}<>"")*({to}<>"")*({to}<>{account})>0)'
     # A code is held in both accounts at its average cost: the cost held over the shares,
     # and nothing when none is held.
     held = c(Tx.HELD)
@@ -493,7 +493,23 @@ def _transfers() -> list[Column]:
         (Tx.MOVED_QTY, f'IF({moves}*({code}<>"")>0,{qty},0)', None),
         (Tx.MOVED_KRW, f'IF({moves},IF({code}<>"",{shares},{c(Tx.NET_KRW)}),0)', F_KRW),
         (Tx.MOVED_TO, f'IF({moves},{to},"")', None),
+        _moved_short(),
     ]
+
+
+def _moved_short() -> Column:
+    """1 on a share transfer that leaves its sending account below zero shares of the code,
+    counting the rows up to it in the holdings order (#75, owner 2026-12-07): the row still
+    moves, and the check column warns of it. Against that account's shares, not all held."""
+    code, account, moved = (c(x) for x in (Tx.CODE, Tx.ACCOUNT, Tx.MOVED_QTY))
+    change, hold, to = (c(x) for x in (Tx.QTY_CHANGE, Tx.HOLD_ORDER, Tx.MOVED_TO))
+    upto = f'{code},a,{hold},"<="&h'
+    held = (f"SUMIFS({change},{account},s,{upto})+SUMIFS({moved},{to},s,{upto})"
+            f"-SUMIFS({moved},{account},s,{upto})")  # fmt: skip
+    # MAP with an IF: only a row that moves shares pays for the sums.
+    body = (f"MAP({code},{account},{moved},{hold},LAMBDA(a,s,q,h,"
+            f"IF(q>0,IF(ROUND({held},8)<0,1,0),0)))")  # fmt: skip
+    return Tx.MOVED_SHORT, body, "0"
 
 
 def _summaries() -> list[Column]:
@@ -522,7 +538,7 @@ def _summaries() -> list[Column]:
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.TRADES]
-    paint(ws, 8, 87)
+    paint(ws, 8, 88)
     title(ws, TRADES_CALC["title"], TRADES_CALC["sub"])
     for col, body, fmt in [*_pulled(), *_settled(), *_foreign_cash(), *_received(),
                            *_positions(), *_transfers(), *_summaries(), _same_day()]:  # fmt: skip
