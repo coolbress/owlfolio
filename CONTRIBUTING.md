@@ -40,7 +40,8 @@ file too. The build runs the type check first, so a type error fails both.
 The output, `app/dist`, is static files served under the path in
 `app/address.json` (`/owlfolio/`); `npx vite preview` shows them there.
 The build copies the icons from `brand/assets` and revises the files its
-service worker keeps by the commit, so it needs a git checkout.
+service worker keeps by the commit, so the app's commands that load the Vite
+configuration (build, test, preview) need a git checkout.
 
 The templates served beside the app, one per language and supported base, and
 the index that names them are written, after `npm run build` (which empties

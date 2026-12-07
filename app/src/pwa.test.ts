@@ -1,5 +1,12 @@
 /// <reference types="node" />
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +32,7 @@ async function built(path: string) {
   const read = (file: string) => readFileSync(join(out, file), "utf8");
   const has = (url: string) =>
     url.startsWith(path) && existsSync(join(out, url.slice(path.length)));
-  return { read, has };
+  return { read, has, assets: readdirSync(join(out, "assets")) };
 }
 
 type Output = Awaited<ReturnType<typeof built>>;
@@ -54,6 +61,9 @@ test("the manifest installs the app as owlfolio, in its own window", () => {
     background_color: "#0B0B0C",
     theme_color: "#0B0B0C",
   });
+  expect(served.read("index.html")).toContain(
+    '<meta name="theme-color" content="#0B0B0C">',
+  );
 });
 
 test("every icon the manifest and the page name is in the output", () => {
@@ -101,13 +111,17 @@ const kept = (output: Output) =>
 
 test("the worker keeps the app's own build files only, under the commit", () => {
   const list = kept(served);
+  const head = execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: root,
+    encoding: "utf8",
+  }).trim();
   expect(list.map((entry) => entry.url)).toContain("index.html");
   expect(new Set(list.map((entry) => entry.url)).size).toBe(list.length);
   for (const { url, revision } of list) {
     expect(url).toMatch(
       /^(index\.html|manifest\.webmanifest|assets\/.+\.(js|css)|icons\/.+\.(png|svg))$/,
     );
-    expect(revision, url).toMatch(/^"[0-9a-f]{40}"$/);
+    expect(revision, url).toBe(`"${head}"`);
   }
   expect(kept(again)).toEqual(list);
 });
@@ -124,8 +138,11 @@ test("the worker stores nothing it fetches, and leaves a workbook alone", () => 
   expect(worker).toContain("denylist:[/\\.xlsx($|\\?)/]");
 });
 
-test("the page and the manifest name no other host", () => {
-  for (const file of ["index.html", "manifest.webmanifest", "sw.js"]) {
-    expect(served.read(file), file).not.toMatch(/https?:\/\//);
+test("the page, the app's code and the worker name no other host", () => {
+  const code = served.assets.map((file) => `assets/${file}`);
+  for (const file of ["index.html", "manifest.webmanifest", "sw.js", ...code]) {
+    // Preact's XML namespace names are not addresses anything is fetched from.
+    const text = served.read(file).replaceAll("http://www.w3.org/", "");
+    expect(text, file).not.toMatch(/https?:\/\//);
   }
 });
