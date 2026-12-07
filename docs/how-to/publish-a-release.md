@@ -120,6 +120,10 @@ Do not add a secret here: Trusted Publishing needs none.
 
 ## A uv workspace: more than one package
 
+**`release.yml` no longer does what this section and the next describe** (#159):
+it builds and uploads the root package alone, on a `v*` tag. This project has no
+workspace. The same holds for the workspace lines under "When a release fails".
+
 Skip this section unless the root `pyproject.toml` has a
 `[tool.uv.workspace]` table. A uv workspace is one repository that holds
 several packages, the root and its members. When the root depends on a
