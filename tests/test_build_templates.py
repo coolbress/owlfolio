@@ -88,6 +88,20 @@ def test_the_four_templates_and_their_index(tmp_path: Path) -> None:
     ]
 
 
+def test_the_release_notes_name_both_contract_versions(tmp_path: Path) -> None:
+    out, notes = tmp_path / "templates", tmp_path / "notes.md"
+    argv = ["--out", str(out), "--commit", "abc123", "--notes", str(notes)]
+    _script().main([*argv, "--app-contract", str(_app_contract(tmp_path, 8))], Owlfolio())
+
+    assert notes.read_text(encoding="utf-8") == (
+        "Blank owlfolio templates. Pick the file by language (ko, en) and base currency "
+        "(KRW, USD), then in Google Sheets: File > Import > Upload.\n"
+        "\n"
+        "- Contract version of these workbooks: 8\n"
+        "- Contract version the app reads: 8\n"
+    )
+
+
 def test_another_contract_version_in_the_app_stops_before_any_build(tmp_path: Path) -> None:
     out, owlfolio = tmp_path / "templates", Owlfolio(version=9)
     argv = ["--out", str(out), "--commit", "abc123"]
