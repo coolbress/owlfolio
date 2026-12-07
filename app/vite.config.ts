@@ -1,7 +1,9 @@
 import { defineConfig } from "vite";
+import address from "./address.json" with { type: "json" };
 
-// Relative paths, so a file server shows the built folder at any path. Opened
-// as a file (file://), the browser refuses the module script.
+// The app is served under the Pages project path, from address.json: the one
+// place the served address is written (#159). A file server shows the built
+// folder only under that path; `npx vite preview` does.
 export default defineConfig({
-  base: "./",
+  base: address.path,
 });
