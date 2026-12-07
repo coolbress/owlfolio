@@ -441,11 +441,16 @@ its pull request.
   dividend`, `Bonus issue`) and `사용법` (one example row and one row of the
   per-type table for the fee, so the guide ends at 84 and its cut is at 85).
   The stored digests of the won, English and other bases' builds move with them.
-- #75, the Return of capital type (piece C2): `거래 계산` gains columns BV to CC (the
-  cost's running sum, its fill-up so that the cost stays above zero, and the base
-  cost's own ratio, logarithm, epochs and sums), and the cost, realised-gain and
-  cash columns read them; `입력` offers `자본 반환` last (the English type column is 23
-  wide, was 20, and a code is needed); `사용법` gains an example row, a table row and
-  a grey line, so the guide ends at 87 and its cut is at 88. `입력`, `거래 계산`,
-  `환율과 목록` and `사용법` change, and the stored digests of the won, English and
-  other bases' builds with them.
+- #75, the cost columns for a return of capital (piece C2, first half): `거래 계산`
+  gains columns BV to CC (the cost's running sum, its fill-up so that the cost stays
+  above zero, and the base cost's own ratio, logarithm, epochs and sums), and the
+  cost and realised-gain columns read them. No type is offered yet, so no figure
+  changes. `거래 계산` changes, and its stored digests in the won, English and other
+  bases' builds.
+- #75, the Return of capital type (piece C2, second half): `입력` offers `자본 반환`
+  last (a code is needed; the English type column is 23 wide, was 20), `거래 계산`
+  counts it as money in (the cash column, interest's place in the cash key, and
+  without cash tracking as money taken out), and `사용법` gains an example row, a
+  table row and a grey line, so the guide ends at 87 and its cut is at 88. `입력`,
+  `거래 계산`, `환율과 목록` and `사용법` change, and the stored digests of the won,
+  English and other bases' builds with them.
