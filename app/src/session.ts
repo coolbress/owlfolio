@@ -4,6 +4,7 @@ import google from "../google.json" with { type: "json" };
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
 import { chooseLanguage, showLanguage } from "./language";
 import {
+  arrivedBack,
   type Failure,
   forgetAccount,
   type Leave,
@@ -11,6 +12,7 @@ import {
   rememberAccount,
   renewSignIn,
   startSignIn,
+  stepBack,
 } from "./signin";
 import type { Language } from "./words";
 
@@ -28,8 +30,11 @@ export type View = {
   waiting?: true;
 };
 
+type Shown = (type: "pageshow", listener: (e: PageShown) => void) => void;
+type PageShown = { persisted: boolean };
+
 export function openSession(
-  browser: Browser,
+  browser: Browser & { addEventListener: Shown },
   draw: (view: View) => void,
   leave: Leave,
   hasClientId = google.clientId !== "",
@@ -44,6 +49,8 @@ export function openSession(
   // Whether this opening is Google's answer, and whether it left to renew.
   let answered = false;
   let waiting = false;
+  // The person has gone to another screen since opening.
+  let moved = false;
 
   function readSignIn(fragment: string) {
     answered = true;
@@ -53,15 +60,19 @@ export function openSession(
       return;
     }
     held = answer;
-    // A silent answer is for the account already kept. Not awaited: it has no
-    // time limit, and only the next sign-in needs it.
-    if (!answer.silent) void rememberAccount(answer.token);
+    // A silent answer is for the account already kept.
+    if (answer.silent) return;
+    // Not awaited: it has no time limit, and the screen does not wait for it.
+    // With the address kept, the phone's back is cleared of Google's pages.
+    void rememberAccount(answer.token).then((kept) => {
+      if (kept && !moved) stepBack(frame.toFirst);
+    });
   }
 
-  // On opening with no token (#163). Offline, leaving would strand the app on
-  // the browser's error page.
+  // With no token (#163). Offline, leaving would strand the app on the browser's
+  // error page.
   function renew() {
-    if (answered || !hasClientId || navigator.onLine === false) return;
+    if (!hasClientId || navigator.onLine === false) return;
     const renewal = renewSignIn(leave);
     waiting = renewal === "leaving";
     if (renewal === "tried") failure = "again";
@@ -89,7 +100,10 @@ export function openSession(
     draw({
       language,
       screen,
-      go: (to) => frame.go(to),
+      go: (to) => {
+        moved = true;
+        frame.go(to);
+      },
       choose,
       signOut,
       ...(hasClientId && { signIn }),
@@ -103,8 +117,19 @@ export function openSession(
   let shown = false;
   const frame = openFrame(browser, facts, readSignIn, (next) => {
     screen = next;
-    if (!shown) renew();
+    if (!shown && !answered) {
+      arrivedBack(); // a page loaded anew there renews just below
+      renew();
+    }
     shown = true;
+    redraw();
+  });
+
+  // A step back may bring the old page back as it was: nothing opens again.
+  browser.addEventListener("pageshow", ({ persisted }) => {
+    if (!persisted || !arrivedBack()) return;
+    failure = undefined;
+    renew();
     redraw();
   });
 

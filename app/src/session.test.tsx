@@ -28,11 +28,14 @@ afterEach(() => vi.unstubAllGlobals());
 
 // The app opened at an address, as far as its screen goes.
 // Without `ready`, the session reads the repository's own client ID.
-function open(hash = "", ready?: boolean) {
+// `length` is how many entries the tab's history has, this page the last.
+function open(hash = "", ready?: boolean, length = 1) {
   let url = hash;
   let view: View | undefined;
   const left: string[] = [];
   const how: string[] = [];
+  const gone: number[] = [];
+  let pageshow: ((event: { persisted: boolean }) => void) | undefined;
   const browser = {
     location: {
       get hash() {
@@ -41,15 +44,20 @@ function open(hash = "", ready?: boolean) {
     },
     history: {
       state: null,
+      length,
       pushState: (_: unknown, __: string, to: string) => {
         url = to;
       },
       replaceState: (_: unknown, __: string, to: string) => {
         url = to;
       },
-      go: () => {},
+      go: (steps?: number) => {
+        gone.push(steps ?? 0);
+      },
     },
-    addEventListener: () => {},
+    addEventListener: (type: string, listener: typeof pageshow) => {
+      if (type === "pageshow") pageshow = listener;
+    },
   };
   const session = openSession(
     browser,
@@ -70,19 +78,24 @@ function open(hash = "", ready?: boolean) {
     ...session,
     left,
     how,
+    gone,
+    // The browser showing this page again; `persisted` when kept as it was.
+    shown: (persisted: boolean) => pageshow?.({ persisted }),
     now,
     hash: () => url,
     html: () => renderToString(<App {...now()} />),
   };
 }
 
-// The answer to a sign-in started from this phone.
-function answer(more = "access_token=ya29.secret&expires_in=3599"): string {
-  const first = open();
-  first.now().signIn?.();
-  const state = new URL(first.left[0] ?? "").searchParams.get("state");
-  return `#state=${state}&${more}`;
+// A sign-in tapped on a page of the app, and Google's answer to it.
+function tap(more = "access_token=ya29.secret&expires_in=3599", length = 1) {
+  const page = open("", undefined, length);
+  page.now().signIn?.();
+  const state = new URL(page.left[0] ?? "").searchParams.get("state");
+  return { page, hash: `#state=${state}&${more}` };
 }
+
+const answer = (more?: string) => tap(more).hash;
 
 test("a good return is signed in, with no token left in the address", () => {
   const app = open(answer());
@@ -248,6 +261,89 @@ test("an address read late does not come back after sign out", async () => {
   reply(Response.json({ user: { emailAddress: "one@example.com" } }));
   await new Promise((done) => setTimeout(done));
   expect(kept.has("owlfolio.account")).toBe(false);
+});
+
+const settle = () => new Promise((done) => setTimeout(done));
+
+// Drive names the account, so the sign-in can be renewed.
+function named() {
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ user: { emailAddress: "one@example.com" } }),
+  );
+}
+
+// Back from a tapped sign-in: the app's page, two of Google's, this answer.
+async function returned(start = 1) {
+  const { page, hash } = tap(undefined, start);
+  const app = open(hash, undefined, start + 3);
+  await settle();
+  return { page, app };
+}
+
+test("after a tapped sign-in the app steps back to where it began", async () => {
+  named();
+  expect((await returned()).app.gone).toEqual([-3]);
+  // A tab that held two other pages first: not back onto those.
+  vi.stubGlobal("sessionStorage", storage(new Map()));
+  kept.clear();
+  expect((await returned(3)).app.gone).toEqual([-3]);
+});
+
+test("without the account's address it stays where it is", async () => {
+  vi.stubGlobal("fetch", async () => new Response(null, { status: 403 }));
+  expect((await returned()).app.gone).toEqual([]);
+});
+
+test("not knowing where the app began, it stays and may step later", async () => {
+  named();
+  const { hash } = tap();
+  vi.stubGlobal("sessionStorage", storage(new Map()));
+  const app = open(hash, undefined, 4);
+  await settle();
+  expect(app.gone).toEqual([]);
+  kept.delete("owlfolio.account");
+  expect((await returned()).app.gone).toEqual([-3]);
+});
+
+test("once the person has moved on it stays", async () => {
+  named();
+  const app = open(answer(), undefined, 4);
+  app.now().go("home");
+  await settle();
+  expect(app.gone).toEqual([]);
+});
+
+test("the page stepped back to renews, brought back as it was", async () => {
+  named();
+  const { page } = await returned();
+  // Chrome shows such a page its tab storage as it was: nothing written since.
+  vi.stubGlobal("sessionStorage", storage(new Map()));
+  page.shown(true);
+  expect(page.how).toEqual(["assign", "replace"]);
+  expect(page.html()).toBe("<main><h1>owlfolio</h1></main>");
+  page.shown(true);
+  expect(page.how).toHaveLength(2);
+});
+
+test("back from Google's own pages does not renew", () => {
+  const { page } = tap();
+  remember();
+  page.shown(true);
+  expect(page.how).toEqual(["assign"]);
+});
+
+test("a renewal that fails there is not stepped back to again", async () => {
+  named();
+  await returned();
+  open(silently("error=login_required"));
+  expect((await returned()).app.gone).toEqual([]);
+});
+
+test("after a renewal that worked, a later sign-in steps back too", async () => {
+  named();
+  await returned();
+  open(silently()).now().signOut();
+  expect((await returned()).app.gone).toEqual([-3]);
 });
 
 test("with no kept address, opening shows the start screen and stays", () => {
