@@ -1,27 +1,84 @@
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
 import { App } from "./App";
-import { words } from "./words";
+import type { Screen } from "./frame";
+import { type Language, words } from "./words";
 
-test("the page takes the app's name from the shown language's table", () => {
-  const { name } = words.ko;
-  words.ko.name = "from the Korean table";
+function page(screen: Screen, language: Language = "ko", update?: () => void) {
+  return renderToString(
+    <App
+      language={language}
+      screen={screen}
+      go={() => {}}
+      preview={() => {}}
+      {...(update && { update })}
+    />,
+  );
+}
+
+// The text of each button, without its icon; the add button has only a name.
+function buttons(html: string): string[] {
+  return [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/g)].map(
+    ([, attributes = "", inside = ""]) => {
+      const named = /aria-label="([^"]*)"/.exec(attributes)?.[1];
+      const text = named ?? inside.replace(/<svg.*?<\/svg>|<[^>]*>/g, "");
+      return attributes.includes('aria-current="page"') ? `[${text}]` : text;
+    },
+  );
+}
+
+// A screen's heading and buttons, in the order the page has them.
+test.each<[Screen, string, string[]]>([
+  ["start", "owlfolio", ["화면 미리보기"]],
+  ["currency", "기준 통화", []],
+  ["version", "시트 버전이 다릅니다", []],
+  ["home", "홈", ["거래 추가", "[홈]", "거래", "설정"]],
+  ["trades", "거래", ["거래 추가", "홈", "[거래]", "설정"]],
+  ["settings", "설정", ["홈", "거래", "[설정]"]],
+  ["add", "거래 추가", []],
+])("the %s screen", (screen, heading, shown) => {
+  const html = page(screen);
+  expect(html).toContain(`<h1>${heading}</h1>`);
+  expect(buttons(html)).toEqual(shown);
+  expect(html.includes("<nav>")).toBe(/설정/.test(shown.join()));
+});
+
+test("the same screens in English", () => {
+  expect(page("start", "en")).toContain("Preview screens");
+  expect(page("currency", "en")).toContain("<h1>Base currency</h1>");
+  expect(page("version", "en")).toContain("<h1>Different sheet version</h1>");
+  expect(page("add", "en")).toContain("<h1>Add trade</h1>");
+  expect(buttons(page("home", "en"))).toEqual([
+    "Add trade",
+    "[Home]",
+    "Trades",
+    "Settings",
+  ]);
+});
+
+test("a screen takes its words from the shown language's table", () => {
+  const { home } = words.ko;
+  words.ko.home = "from the Korean table";
   try {
-    expect(renderToString(<App language="ko" />)).toBe(
-      "<h1>from the Korean table</h1>",
-    );
-    expect(renderToString(<App language="en" />)).toBe("<h1>owlfolio</h1>");
+    expect(page("home")).toContain("<h1>from the Korean table</h1>");
+    expect(page("home", "en")).toContain("<h1>Home</h1>");
   } finally {
-    words.ko.name = name;
+    words.ko.home = home;
   }
 });
 
-test("a waiting version is announced under the name, with a button", () => {
+test("an icon says nothing to a screen reader: the words name the control", () => {
+  const icons = page("home").match(/<svg[^>]*>/g) ?? [];
+  expect(icons).toHaveLength(4);
+  for (const icon of icons) expect(icon).toContain('aria-hidden="true"');
+});
+
+test("a waiting version is announced under the heading, with a button", () => {
   const update = () => {};
-  expect(renderToString(<App language="ko" update={update} />)).toBe(
+  expect(page("start", "ko", update)).toContain(
     '<h1>owlfolio</h1><p role="status">새 버전이 준비됐습니다. <button type="button">업데이트</button></p>',
   );
-  expect(renderToString(<App language="en" update={update} />)).toBe(
-    '<h1>owlfolio</h1><p role="status">A new version is ready. <button type="button">Update</button></p>',
+  expect(page("trades", "en", update)).toContain(
+    '<h1>Trades</h1><p role="status">A new version is ready. <button type="button">Update</button></p>',
   );
 });
