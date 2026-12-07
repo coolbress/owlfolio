@@ -21,7 +21,7 @@ openSession(
     view = next;
     draw(root);
   },
-  (url) => location.assign(url),
+  (url, by) => location[by](url),
 );
 
 watchForUpdate(
