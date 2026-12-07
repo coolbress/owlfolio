@@ -74,11 +74,12 @@ ruleset, so it is not repeated here.
 
 ## Releasing
 
-A version tag (`v0.1.0`) publishes this package to PyPI and makes a GitHub
-Release, through [`.github/workflows/release.yml`](.github/workflows/release.yml).
-No password or token is stored: PyPI trusts the workflow itself. Three
-things are set up once, by a person, in a web browser before the first tag;
-the steps, in plain words, are in
+A version tag (`v0.1.0`) makes a GitHub Release with the four blank templates
+(Korean and English, each KRW and USD), through
+[`.github/workflows/release.yml`](.github/workflows/release.yml). Nothing is
+published to a package index. The templates of the current `main` are also
+served beside the app on GitHub Pages, which keeps no older versions. The
+steps, in plain words, are in
 [`docs/how-to/publish-a-release.md`](docs/how-to/publish-a-release.md).
 
 ## Working with Claude Code
