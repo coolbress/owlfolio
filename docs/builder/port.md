@@ -503,3 +503,10 @@ its pull request.
   a sale, as it did a share transfer, that leaves its account below zero shares; the check
   column says it in the sale's own words, and the guide's "막힐 때" line covers both.
   `입력`, `사용법` (with its prefix file) and `거래 계산` and their stored digests change.
+- #75, the corporate actions' messages and guide text (piece D, fourth part, second of
+  three): the check column's red messages and a demerger's grey note, no "unknown currency"
+  on such a row, the bare-code hint for an old stock typed as digits, no action on a row
+  whose date cannot be read, a Currency drop-down warning
+  that names the old stock, three grey lines in the guide and two more points in its
+  "막힐 때" line, so the guide ends at 92 and its cut is at 93. The types are not offered
+  yet. `입력`, `사용법` (with its prefix file) and `거래 계산` and their stored digests change.

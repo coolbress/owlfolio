@@ -348,7 +348,8 @@ INPUT = Words("INPUT", {
     "unknown_kind": "모르는 구분: 목록에서 고르기",
     "kind_warning": "목록에 없는 구분입니다. 목록에서 고르세요. 모르는 낱말이면 확인 칸에 안내가 "
     "나옵니다.",
-    "currency_warning": "목록에 없는 통화입니다. 다른 통화도 적을 수 있습니다.",
+    "currency_warning": "목록에 없는 값입니다. 다른 통화나 기업 이벤트의 옛 종목은 그대로 "
+    "적어도 됩니다.",
     "need_date": "날짜 필요",
     # Around "KRX:" and the six digits typed.
     "bare_code_start": "",
@@ -379,6 +380,15 @@ INPUT = Words("INPUT", {
     # A sale of more than its own account holds, while enough is held in all (#75).
     "sold_short": "계좌에 수량 부족",
     "new_to": "처음 보는 계좌",
+    # A merger, a spin-off or a demerger (#75, owner 2026-12-07): red, then a grey note.
+    "need_old": "옛 종목 필요 (통화 칸)",
+    "same_old": "새 종목과 옛 종목이 같음",
+    "need_given": "내준 주식 수 필요 (금액 칸)",
+    "need_ratio": "비율 필요 (금액 칸)",
+    "bad_ratio": "비율: 0보다 크고 100%까지",
+    "old_not_held": "옛 종목이 이 계좌에 없음",
+    "fraction_start": "단주 ",  # the part of a share comes between
+    "fraction_end": "주: 돈 받으면 매도",
     "at_today": "오늘 환율로 계산 (그 외화가 없음)",
     # A sale of a code, or a Sell currency, bought the same day with no Order numbers: the
     # buy was counted first (#47 piece 11a, owner 2026-12-05). A note, in grey.

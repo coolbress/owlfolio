@@ -208,7 +208,8 @@ INPUT: dict[str, str] = {
     "unknown_kind": "Unknown type: use the list",
     "kind_warning": "Not a type on the list: pick one from it. An unknown word gets a note "
     "in the check column.",
-    "currency_warning": "Not a currency on the list. Other currencies can be typed too.",
+    "currency_warning": "Not on the list. Another currency, or the old code of a corporate "
+    "action, can stay as typed.",
     "need_date": "Date needed",
     "bare_code_start": "Type ",
     "bare_code_end": " (or KOSDAQ:)",
@@ -233,6 +234,14 @@ INPUT: dict[str, str] = {
     "moved_short": "Not enough in account",
     "sold_short": "Not enough in account",
     "new_to": "New account",
+    "need_old": "Old code needed (Currency)",
+    "same_old": "New code = old code",
+    "need_given": "Shares given needed (Amount)",
+    "need_ratio": "Ratio needed (Amount)",
+    "bad_ratio": "Ratio: above 0, up to 100%",
+    "old_not_held": "Old code not in account",
+    "fraction_start": "",
+    "fraction_end": " share: Sell if paid",
     "at_today": "At the rate today: none held",
     "same_day": "Same-day buy & sell: buy first",
     "dup_id": "Duplicate ID: app renews",  # two rows share a hidden ID (#70), a grey note

@@ -31,6 +31,17 @@ GUIDE: dict[str, str] = {
     "tax, type what you received and leave the tax empty: the totals are still right.",
     "roc_note": "A return of capital lowers the cost of the stock by the money received. Once the "
     "cost is 0, the rest is a realised gain. It is not a dividend.",
+    "corp_numbers_note": "Copy the shares received from the history your broker gives, and the "
+    "ratio from the document of the company: for a spin-off, line 15 of Form 8937 on the "
+    "investor site of the company; for a demerger, the Decision on Company Split filing on "
+    "DART, the Korean disclosure system (the last correction, if any). The shares received "
+    "can differ from what the ratio gives (a share split at the same time, for one): write "
+    "the number your broker shows.",
+    "corp_account_note": "A merger or ticker change, a spin-off and a demerger apply only to "
+    "the old shares in the account of the row. Several accounts: one row each. A merger that "
+    "also pays cash is written as two rows, a Sell and a Buy.",
+    "corp_cost_note": "The cost after a demerger is split by the ratio: it is for following "
+    "the portfolio, not a tax figure.",
 }
 GUIDE_GLANCE: tuple[tuple[str, str, bool], ...] = (
     ("This file", "Write each trade from your brokerage account on one row, and it works out "
@@ -175,8 +186,10 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("Red text in a Check cell", "It names what is missing, for example a quantity, an amount "
      "needed, or too few shares held."),
     ("Check: Not enough in account", "A sale or a transfer took more than its account holds. It "
-     "still counts as typed. Check the account name, look for a missing buy, and for a split "
-     "written for each account. For several sales or transfers on one day, unhide column B "
+     "still counts as typed. A merger that gives up more than the account holds counts only "
+     "what it holds. Check the account name, look for an earlier row that left Account blank "
+     "or a missing buy, and for a split written for each account. For several sales or "
+     "transfers on one day, unhide column B "
      "(right-click the A to C headings) and number all of that day's rows 1, 2, 3 …"),
     ("A code shows a price of 0", "First check the exchange (KRX:, KOSDAQ: for KOSDAQ). Google "
      "gives no quote for Tokyo (TYO:), Shanghai (SHA:) or Singapore (SGX:) stocks. For those, or "

@@ -207,6 +207,13 @@ from its exchange whatever the base (below).
   - The part of the cost that stays on the old stock follows from the quantities alone
     (`거래 계산` CL). The cost that arrives is then worked out one action at a time, beside
     what the trades alone add, first in the stock's currency and then in the base.
+  - The input sheet's check column (owner, 2026-12-07) names in red what such a row lacks:
+    a code, the old stock, one different from the new, a quantity, the shares given or the
+    ratio, a ratio above a whole, an old stock the account does not hold, and a merger
+    giving more than it holds (calculated as what it holds). In grey, a demerger notes the
+    part of an old share left over, unrounded, for a Sell if it was paid in cash. A bare
+    number as the old stock gets the hint a bare code gets. A row whose date no day can be
+    read from is no action.
 - The sheet shows a fee only as less cash: no view totals the fees. With cash tracking off,
   a fee stands in for money put in, as a buy does, so that the gain still falls by it.
 

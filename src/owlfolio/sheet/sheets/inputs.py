@@ -19,6 +19,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 
 from ... import sample
+from ...reference import DUST
 from ...trades import SHEET_KINDS, Kind
 from .. import layout, style
 from ..context import Build
@@ -153,8 +154,13 @@ def _check_message() -> str:
     t = INPUT
     day, kind, code, qty, amount = (box(c) for c in (In.DAY, In.KIND, In.CODE, In.QTY, In.AMOUNT))
     kc = "kc"  # the row's type as its code, named by the LET below
+    # A corporate action (#75): Code is the new stock, Currency the old one.
+    merger, demerger = (f'({kc}="{k(x)}")' for x in (Kind.MERGER, Kind.DEMERGER))
+    ratio = any_of(kc, k(Kind.SPIN_OFF), k(Kind.DEMERGER))
+    corp = any_of(kc, k(Kind.MERGER), k(Kind.SPIN_OFF), k(Kind.DEMERGER))
     need_code = any_of(kc, k(Kind.BUY), k(Kind.SELL), k(Kind.DIVIDEND), k(Kind.SPLIT),
-                       k(Kind.RETURN_OF_CAPITAL))  # fmt: skip
+                       k(Kind.RETURN_OF_CAPITAL), k(Kind.MERGER), k(Kind.SPIN_OFF),
+                       k(Kind.DEMERGER))  # fmt: skip
     need_qty = any_of(kc, *(k(x) for x in (Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL,
                                            Kind.SPLIT)))  # fmt: skip
     fx = any_of(kc, k(Kind.FX_BUY), k(Kind.FX_SELL))
@@ -210,7 +216,7 @@ def _check_message() -> str:
     curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR)
     cd = normal_code(code)
     known = f'IFERROR(VLOOKUP({cd},{curs},{layout.nth(Hold.CODE, Hold.CUR)},FALSE),"")'
-    unknown = f'(1-{fx})*({cd}<>"")*({known}="")'
+    unknown = f'(1-{fx})*({cd}<>"")*({known}="")*(1-{corp})'
     not_currency = f'(1-REGEXMATCH({cd}&"","^[A-Z]{{3}}$"))'
     # A Sell currency between two foreign currencies receives its amount less its fee:
     # nothing, and it is left out (`reference.between`). Text there is not this message's.
@@ -239,6 +245,30 @@ def _check_message() -> str:
     moved_short = f"IFERROR(XLOOKUP(ROW({kind}),ROW({moved_col}),{moved_col},0),0)"
     moved_to = f'IFERROR(XLOOKUP(ROW({kind}),ROW({to_col}),{to_col},""),"")'
     new_to = f'LET(m,{moved_to},(m<>"")*(COUNTIF({names},m)=0)*(COUNTIF({to_col},m)=1))'
+    old_stock = (f'IF({corp}*({box(In.CUR)}="")>0,"{t["need_old"]}",'
+                 f'IF({corp}*({cd}={money})>0,"{t["same_old"]}",')  # fmt: skip
+    # A ratio above 1 is a percentage, so above 100 it is more than a whole.
+    corporate_amount = (
+        f'IF({merger}*{not_above_zero(amount)}>0,"{t["need_given"]}",'
+        f'IF({ratio}*({amount}="")>0,"{t["need_ratio"]}",'
+        f"IF({ratio}*({not_above_zero(amount)}+IFERROR(({amount}>100)*1,0))>0,"
+        f'"{t["bad_ratio"]}",'
+    )
+    # The old shares the row gave up (`trades._corporate`): no number where none is held.
+    # A date that is no number has no place in the order, so it says nothing of holdings.
+    gone_col = layout.column(Sheet.TRADES, Tx.CORP_GONE, FIRST)
+    gone = f'IFERROR(XLOOKUP(ROW({kind}),ROW({gone_col}),{gone_col},""),"")'
+    not_held = f"{corp}*IFERROR(ISNUMBER(INT({box(In.DAY)}))*1,0)*(1-ISNUMBER({gone}))"
+    gave_less = f"{merger}*IFERROR(({amount}-{gone}>={DUST})*1,0)"
+    # The old shares a demerger leaves its account short of a whole one: what it held is
+    # the part given up over the ratio. Paid for in cash, it is written as a Sell.
+    left = f"LET(p,IF({amount}>1,{amount}/100,{amount}),ROUND({gone}*(1-p)/p,8))"
+    part = f"IFERROR(LET(l,{left},ROUND(l-INT(l),8)),0)"
+    # An old code typed as bare digits: the cell is no text cell, so its zeros are gone.
+    old = f"TRIM({box(In.CUR)})"
+    bare_old = (f'IF({corp}*REGEXMATCH({old}&"","^[0-9]{{1,6}}$")>0,'
+                f'"{t["bare_code_start"]}KRX:"&IFERROR(TEXT(VALUE({old}),"000000"),"")'
+                f'&"{t["bare_code_end"]}",')  # fmt: skip
     return (
         f"=ARRAYFORMULA(LET({kc},{layout.kind_code(kind)},"
         f'IF({kind}="",,IF({kc}="","{t["unknown_kind"]}",IF({day}="","{t["need_date"]}",'
@@ -247,6 +277,7 @@ def _check_message() -> str:
         f'IF((1-{fx})*REGEXMATCH({typed}&"","^[0-9]{{6}}$")>0,'
         f'"{t["bare_code_start"]}KRX:"&{typed}&"{t["bare_code_end"]}",'
         f'IF({need_code}*({code}="")>0,"{t["need_code"]}",'
+        f"{bare_old}"
         f'IF({unknown}>0,"{t["need_currency"]}",'
         f'IF({fx}*{not_currency}>0,"{t["fx_currency"]}",'
         f'IF({fx}*({cd}={base})>0,{base}&"{t["fx_base"]}",'
@@ -254,14 +285,18 @@ def _check_message() -> str:
         f'IF({fx}*({cd}={money})>0,"{t["same_code"]}",'
         f'IF({fx}*{between}*(1-REGEXMATCH({money},"^[A-Z]{{3}}$"))>0,"{t["need_currency"]}",'
         f"{transfer}"
-        f'IF({need_qty}*({qty}="")+{fx}*({qty}<=0)+{shares}*{not_above_zero(qty)}>0,'
+        f"{old_stock}"
+        f'IF({need_qty}*({qty}="")+{fx}*({qty}<=0)+({shares}+{corp})*{not_above_zero(qty)}>0,'
         f'"{t["need_qty"]}",'
+        f"{corporate_amount}"
         f'IF(({kc}<>"{k(Kind.SPLIT)}")*(1-{move})*({amount}="")'
         f"+{cash_move}*{not_above_zero(amount)}+{receives_none}>0,"
         f'"{t["need_amount"]}",'
         f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}",'
         # A sale's own words (#75): the same column marks it and a transfer.
         f'IF({moved_short}=1,IF({kc}="{k(Kind.SELL)}","{t["sold_short"]}","{t["moved_short"]}"),'
+        f'IF({not_held}>0,"{t["old_not_held"]}",'
+        f'IF({gave_less}>0,"{t["sold_short"]}",'
         f"IF({over_kind}*({over}>0)>0,{over_text},"
         # Not a problem, a note, in grey (`_trade_cells`): any red message comes first.
         f"IF({short}>0,{converted},"
@@ -270,6 +305,7 @@ def _check_message() -> str:
         # first, so numbering the rows is what to do there.
         f'IF({same_day}=1,"{t["same_day"]}",'
         f'IF({at_today}=1,"{t["at_today"]}",'
+        f'IF({demerger}*({part}>0)>0,"{t["fraction_start"]}"&{part}&"{t["fraction_end"]}",'
         # A To account no other row names (#75, owner 2026-12-07): a new one, or a typo.
         f'IF({new_to}>0,"{t["new_to"]}",'
         # An ID on two rows or more (#70): the last note, so any red message or other grey
@@ -277,7 +313,7 @@ def _check_message() -> str:
         # calculation does.
         f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,"{t["dup_id"]}","")'
         + ")"
-        * (28 + len(NOT_HERE))
+        * (37 + len(NOT_HERE))
     )
 
 
@@ -350,10 +386,12 @@ def _trade_cells(ws: Worksheet) -> None:
     headed(ws, Check.GUIDE, _guide_line())
     # A row valued at today's rate is noted, not warned of (#47): grey, not red. It stays
     # bold: openpyxl writes no "not bold" into a conditional format.
-    msg, end = f"{Check.MESSAGE}{FIRST}", INPUT["converted_end"]
+    msg = f"{Check.MESSAGE}{FIRST}"
+    ends = (INPUT["converted_end"], INPUT["fraction_end"])  # after an amount or a part
     grey = (f'OR(${msg}="{INPUT["at_today"]}",${msg}="{INPUT["same_day"]}",'
             f'${msg}="{INPUT["dup_id"]}",${msg}="{INPUT["new_to"]}",'
-            f'RIGHT(${msg},{len(end)})="{end}")')  # fmt: skip
+            + ",".join(f'RIGHT(${msg},{len(end)})="{end}"' for end in ends)
+            + ")")  # fmt: skip
     ws.conditional_formatting.add(
         f"{msg}:{Check.MESSAGE}{LAST}", style.when(grey, Font(color=style.MUTED))
     )
