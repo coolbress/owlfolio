@@ -7,8 +7,8 @@ who needs the workbook an older app was written for: GitHub Pages serves only th
 current `main`. Nothing is published to a package index.
 
 How it works: you push a version tag, such as `v0.1.0`. The workflow
-`.github/workflows/release.yml` checks the tag, builds the four workbooks, makes
-a draft release, uploads them to it, then publishes it. No password or token is
+`.github/workflows/release.yml` checks the tag, has `release-build.yml` build the
+four workbooks, makes a draft release, uploads them to it, then publishes it. No password or token is
 stored: the workflow uses the one GitHub gives each run.
 
 ## Once, before the first tag
@@ -66,6 +66,9 @@ A wrong release that is already published is fixed only by a new version.
 
 ## Trying it without releasing
 
-A pull request that changes `release.yml` or `scripts/build_templates.py` runs
-the build job: it makes the workbooks and the notes and prints them in the log.
-No tag is checked and nothing is released. The publishing job runs on a tag only.
+A pull request that changes `release.yml`, `release-build.yml` or
+`scripts/build_templates.py` runs `release-build.yml` (`release / build`): it
+makes the workbooks and the notes and prints them in the log. No tag is checked
+and nothing is released. `release.yml`, which calls that build and then
+publishes, runs on a tag only, so its tag checks and publishing step are first
+tried by a tag.

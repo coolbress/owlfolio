@@ -7,34 +7,28 @@
 # release takes no more files, and its files and tag cannot be changed. A wrong
 # one is fixed only by a new version.
 #
-# A pull request that changes this file or the build script runs `build` alone:
-# the workbooks and the notes are made, the tag is not checked, and `publish` is
-# skipped. Not a required check.
+# Runs on a version tag only: it checks the tag, calls release-build.yml, then
+# publishes what that uploaded. A pull request tries the build there, and never
+# reaches this file's jobs. No job is skipped with `if:`.
 name: Release
 
 on:
   push:
     tags: ["v*"]
-  pull_request:
-    paths:
-      - .github/workflows/release.yml
-      - scripts/build_templates.py
 
 # Nothing by default; each job asks for what it uses.
 permissions: {}
 
-# Tags publish one after the other, never at once; a pull request's runs wait in
-# their own group, so they never take a tag's place in the queue.
+# Two tags pushed together publish one after the other, never at once.
 concurrency:
-  group: release-${{ github.event_name == 'push' && 'tag' || github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
-  # Checks before anything leaves the repository, then builds. A tag that
-  # fails here publishes nothing.
-  build:
+  # Before anything is built. A tag that fails here publishes nothing.
+  check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -45,7 +39,6 @@ jobs:
           persist-credentials: false   # nothing here pushes
       # A `v*` tag must be `v` and pyproject.toml's version exactly.
       - name: Check the tag against pyproject.toml's version
-        if: github.ref_type == 'tag'
         run: |
           set -euo pipefail
           version="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
@@ -55,7 +48,6 @@ jobs:
           fi
           echo "The tag $GITHUB_REF_NAME matches pyproject.toml's version $version."
       - name: Check the tagged commit is on main
-        if: github.ref_type == 'tag'
         run: |
           set -euo pipefail
           if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
@@ -63,42 +55,17 @@ jobs:
             exit 1
           fi
           echo "$GITHUB_REF_NAME is on main."
-      - name: Install uv (official release, SHA256 verified)
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          UV_VERSION: "0.13.7"
-          UV_SHA256: "c5221ff41b7892bfc223543883600125f6a47fe845093e0f5bdff4f359196d83"
-        run: |
-          set -euo pipefail
-          d="$RUNNER_TEMP/uv"; mkdir -p "$d"
-          f="uv-x86_64-unknown-linux-gnu.tar.gz"
-          curl -fsSL --retry 3 ${GITHUB_TOKEN:+-H "Authorization: Bearer $GITHUB_TOKEN"} -o "$d/$f" \
-            "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/$f"
-          echo "${UV_SHA256}  $d/$f" | sha256sum -c -
-          tar -xzf "$d/$f" -C "$d" --strip-components=1 "${f%.tar.gz}/uv" "${f%.tar.gz}/uvx"
-          echo "$d" >> "$GITHUB_PATH"
-      - name: Build the four workbooks and the release notes
-        run: |
-          set -euo pipefail
-          uv sync --locked --no-dev
-          mkdir -p release
-          uv run --no-sync python scripts/build_templates.py --out release/templates --commit "$GITHUB_SHA" --notes release/notes.md
-          ls -l release/templates
-          cat release/notes.md
-      # The workbooks and the notes; the index is for the app, not the release.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release
-          path: |
-            release/templates/*.xlsx
-            release/notes.md
-          if-no-files-found: error
+
+  build:
+    needs: check
+    uses: ./.github/workflows/release-build.yml
+    permissions:
+      contents: read
 
   # The only job that can write a release, and it runs no code from the
   # repository: it publishes what `build` made.
   publish:
     needs: build
-    if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
