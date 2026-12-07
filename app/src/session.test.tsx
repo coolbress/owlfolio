@@ -294,6 +294,17 @@ test("without the account's address it stays where it is", async () => {
   expect((await returned()).app.gone).toEqual([]);
 });
 
+test("not knowing where the app began, it stays and may step later", async () => {
+  named();
+  const { hash } = tap();
+  vi.stubGlobal("sessionStorage", storage(new Map()));
+  const app = open(hash, undefined, 4);
+  await settle();
+  expect(app.gone).toEqual([]);
+  kept.delete("owlfolio.account");
+  expect((await returned()).app.gone).toEqual([-3]);
+});
+
 test("once the person has moved on it stays", async () => {
   named();
   const app = open(answer(), undefined, 4);
