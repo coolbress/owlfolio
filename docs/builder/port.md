@@ -514,6 +514,7 @@ its pull request.
   drop-down ends with `합병·종목 변경`, `스핀오프` and `인적분할`, their cells are coloured and
   each has its guide line; the field table gains three rows, so the guide ends at 95 and its
   cut is at 96. The Currency cell loses its drop-down, its column is 17 wide, and the check
-  column names a currency with no rate. `입력`, `사용법` (with its prefix file), `거래 계산`
+  column names a currency with no rate. `입력`'s Amount shows up to eight decimals, in every
+  base. `입력`, `사용법` (with its prefix file), `거래 계산`
   (the corporate actions' place in a day) and `환율과 목록` (the type words) and their stored
   digests change.

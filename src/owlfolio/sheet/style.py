@@ -81,6 +81,10 @@ F_RATE = RATE_MARK + "#,##0.00"
 #: A typed price, or a price shown from one: the same rule as a rate, since an exchange
 #: row's price is its rate (#95) and a share can cost less than 1.
 F_PRICE = F_FX
+#: The input sheet's Amount: money or a price, and on a spin-off or demerger a ratio (#75),
+#: which must read as typed. Two decimals always, up to eight when typed. One format for the
+#: column, in every base: Google Sheets' conditional formats set no number format.
+F_AMOUNT = '#,##0.00######;-#,##0.00######;"-"'
 
 _THIN = Side(style="thin", color=LINE)
 BOX = Border(left=_THIN, right=_THIN, top=_THIN, bottom=_THIN)

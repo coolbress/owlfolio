@@ -51,6 +51,17 @@ def test_the_currency_cell_has_no_list_and_is_17_wide(sheet: tuple[str, Workshee
     assert ws.column_dimensions[In.CUR].width == 17
 
 
+@pytest.mark.parametrize("base", ["KRW", "USD"])
+def test_an_amount_shows_its_decimals_so_a_ratio_reads_as_typed(base: str, builds: Builds) -> None:
+    # Two places always, as money; up to eight when typed (a ratio of 0.2026 or 0.088).
+    # No condition: Google Sheets cannot give one row's cell its own number format.
+    with language("ko"):
+        ws = builds.book("ko", base=base)[sheet_name(Sheet.INPUT)]
+    for row in (inputs.FIRST, layout.TRADE_LAST_ROW):
+        assert ws[f"{In.AMOUNT}{row}"].number_format == '#,##0.00######;-#,##0.00######;"-"'
+        assert ws[f"{In.FEE}{row}"].number_format == '#,##0.00;-#,##0.00;"-"'
+
+
 def test_a_currency_with_no_rate_is_red_before_any_grey_note(
     sheet: tuple[str, Worksheet],
 ) -> None:

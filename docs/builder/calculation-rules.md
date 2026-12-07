@@ -221,6 +221,9 @@ from its exchange whatever the base (below).
   a rate for. A corporate action's Currency, its old stock, is not looked up. A value a lower
   row of the same code overrides is in no sum, so it is not listed there and is named too,
   even when it is a real currency.
+- The input sheet's Amount shows two decimals, and up to eight when more are typed, so a
+  spin-off's or demerger's ratio reads as typed (owner, 2026-12-08). One format for the whole
+  column: a conditional format in Google Sheets cannot set a number format.
 - The sheet shows a fee only as less cash: no view totals the fees. With cash tracking off,
   a fee stands in for money put in, as a buy does, so that the gain still falls by it.
 

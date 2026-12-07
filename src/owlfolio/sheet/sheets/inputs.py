@@ -33,7 +33,7 @@ from ..labels import (
 )  # fmt: skip
 from ..layout import Check, Cur, Hold, In, Tx
 from ..refs import any_of, arr, down, normal_code, text
-from ..style import ALERT, F_KRW, F_LOCAL, F_PRICE, F_QTY, INPUT_FG, put
+from ..style import ALERT, F_AMOUNT, F_KRW, F_LOCAL, F_PRICE, F_QTY, INPUT_FG, put
 from .trades import CORPORATE
 
 FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
@@ -51,7 +51,7 @@ WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 23, In.QTY: 16, In.AMOUNT: 23,
              In.TO_ACCOUNT: 16, Check.UNIT: 13, Check.GUIDE: 69}  # fmt: skip
 HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros, and so is an account name.
-FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.AMOUNT: F_PRICE,
+FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.AMOUNT: F_AMOUNT,
            In.FEE: F_LOCAL, In.TO_ACCOUNT: "@"}  # fmt: skip
 CHECK_FORMATS = ((Check.NAME, None), (Check.UNIT, F_PRICE), (Check.NET_KRW, F_KRW),
                  (Check.REALIZED_KRW, '+#,##0;-#,##0;"-"'), (Check.MESSAGE, None),
