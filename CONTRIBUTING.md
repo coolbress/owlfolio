@@ -51,10 +51,12 @@ uv run python scripts/build_templates.py --out app/dist/templates --commit "$(gi
 It stops when the template's contract version is not the one in
 `app/contract.json`: change that file with the template.
 
-`pages.yml` runs both builds on every pull request (`pages / build`) and, on a
-push to `main`, deploys `app/dist` to GitHub Pages (`pages / deploy`). The
-deploy needs Pages turned on, a repository setting: **Settings** > **Pages** >
-**Source: GitHub Actions**.
+`pages.yml` runs both builds on every pull request (`pages / build`). On a push
+to `main`, `pages-deploy.yml` calls it and then deploys `app/dist` to GitHub
+Pages (`pages / deploy`). The deploy needs Pages turned on, a repository
+setting: **Settings** > **Pages** > **Source: GitHub Actions**. To deploy again,
+re-run the `pages-deploy` run of that commit: all jobs once its built files,
+kept one day, are gone. Re-running an older run deploys that older commit.
 
 ## Land a change
 

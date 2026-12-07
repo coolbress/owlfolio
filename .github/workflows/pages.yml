@@ -1,24 +1,17 @@
 name: pages
 #
-# Builds the app and the four templates beside it, and on a push to main deploys
-# them to GitHub Pages in one deployment, so the page and the workbooks are of
-# one commit (#159). A pull request runs the same build and deploys nothing.
+# Builds the app and the four templates beside it, and uploads them as the run's
+# Pages artifact (#159). It deploys nothing: a pull request runs it as it is, and
+# pages-deploy.yml calls it on a push to main, then deploys what it uploaded.
+# Two files so that no job is skipped with `if:` on a pull request: a skipped
+# check does not read as green.
 #
-# The deploy fails until Pages is on: Settings > Pages > Source: GitHub Actions.
-# The built files are kept one day: after that, re-run all jobs, not the failed
-# one. Re-running an older run on main deploys that older commit.
-# No path filter, as in app.yml, so that `pages / build` can be required.
+# No path filter, as in app.yml, so that `pages / build` can be required. No
+# concurrency here: a called workflow would share its caller's group.
 
 on:
-  push:
-    branches: [main]
   pull_request:
-
-# A new push to a pull request cancels its previous run. On main a running
-# deployment finishes, and the newest push waiting goes next.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  workflow_call:
 
 permissions:
   contents: read
@@ -69,19 +62,3 @@ jobs:
         with:
           path: app/dist
 
-  # The only job that can publish. It runs no code from the repository.
-  deploy:
-    name: pages / deploy
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

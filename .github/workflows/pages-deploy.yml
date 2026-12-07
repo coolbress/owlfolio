@@ -1,0 +1,44 @@
+name: pages-deploy
+#
+# On a push to main: the build of pages.yml, then one deployment of what it
+# uploaded to GitHub Pages, so the page and the workbooks are of one commit
+# (#159). Both jobs are in one run, so the deploy takes its own run's artifact.
+#
+# The deploy fails until Pages is on: Settings > Pages > Source: GitHub Actions.
+# To run it again, open this workflow's run for the commit. The built files are
+# kept one day: after that, re-run all jobs, not the failed one. Re-running an
+# older run deploys that older commit.
+
+on:
+  push:
+    branches: [main]
+
+# A running deployment finishes, and the newest push waiting goes next.
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+
+  # The only job that can publish. It runs no code from the repository.
+  deploy:
+    name: pages / deploy
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
