@@ -14,7 +14,11 @@ const en = {
   trades: "Trades",
   settings: "Settings",
   version: "Different sheet version",
-  preview: "Preview screens",
+  languageName: "English",
+  signIn: "Sign in with Google",
+  // Why a sign-in gave nothing: the words of `Failure` (signin.ts).
+  cancelled: "Sign-in was cancelled.",
+  failed: "Sign-in failed. Please try again.",
 };
 
 export const words = {
@@ -29,7 +33,10 @@ export const words = {
     trades: "거래",
     settings: "설정",
     version: "시트 버전이 다릅니다",
-    preview: "화면 미리보기",
+    languageName: "한국어",
+    signIn: "Google로 로그인",
+    cancelled: "로그인을 취소했습니다.",
+    failed: "로그인하지 못했습니다. 다시 시도해 주세요.",
   },
 } satisfies Record<string, typeof en>;
 

@@ -144,11 +144,33 @@ test("the worker stores nothing it fetches, and leaves a workbook alone", () => 
   expect(worker).toContain("denylist:[/\\.xlsx($|\\?)/]");
 });
 
-test("the page, the app's code and the worker name no other host", () => {
-  const code = served.assets.map((file) => `assets/${file}`);
-  for (const file of ["index.html", "manifest.webmanifest", "sw.js", ...code]) {
-    // Preact's XML namespace names are not addresses anything is fetched from.
-    const text = served.read(file).replaceAll("http://www.w3.org/", "");
-    expect(text, file).not.toMatch(/https?:\/\//);
+// Preact's XML namespace names are not addresses anything is fetched from.
+const hosts = (file: string) =>
+  [
+    ...served
+      .read(file)
+      .replaceAll("http://www.w3.org/", "")
+      .matchAll(/(?:https?:)?\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi),
+  ].map((match) => match[0]);
+
+test("the page, its styles and the worker name no host; the code, ours and Google's", () => {
+  const assets = served.assets.map((file) => `assets/${file}`);
+  const code = assets.filter((file) => file.endsWith(".js"));
+  const others = assets.filter((file) => !file.endsWith(".js"));
+  for (const file of [
+    "index.html",
+    "manifest.webmanifest",
+    "sw.js",
+    ...others,
+  ]) {
+    expect(hosts(file), file).toEqual([]);
   }
+  // The app's own address, Google's sign-in page and Google's APIs.
+  expect(new Set(code.flatMap(hosts))).toEqual(
+    new Set([
+      "https://coolbress.github.io",
+      "https://accounts.google.com",
+      "https://www.googleapis.com",
+    ]),
+  );
 });
