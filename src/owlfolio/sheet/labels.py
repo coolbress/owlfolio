@@ -297,6 +297,8 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     # A transfer between two accounts (#75).
     "CD": "옮긴 수량", "CE": "옮긴 금액\n(¤)", "CF": "옮겨 받은\n계좌",
     "CG": "보낸 계좌\n수량 부족",
+    # A corporate action (#75).
+    "CH": "옛 종목", "CI": "거래의\n수량 변화", "CJ": "내준 수량", "CK": "옛 종목\n수량 변화",
 })  # fmt: skip
 HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",

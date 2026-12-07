@@ -118,10 +118,12 @@ def _by_account(code: str) -> str:
     accounts = layout.column_area(layout.ACCOUNT_LIST, layout.ACCOUNT_LIST.first_col)
     of_code = f"{tc(Tx.CODE)},{code}"
     moved = tc(Tx.MOVED_QTY)
-    # Its trades' changes, plus what transfers brought it, less what they sent away.
+    # Its trades' changes, plus what transfers brought it, less what they sent away, less
+    # what corporate actions took from the code as the old one.
     held = (f"SUMIFS({tc(Tx.QTY_CHANGE)},{of_code},{tc(Tx.ACCOUNT)},a)"
             f"+SUMIFS({moved},{of_code},{tc(Tx.MOVED_TO)},a)"
-            f"-SUMIFS({moved},{of_code},{tc(Tx.ACCOUNT)},a)")  # fmt: skip
+            f"-SUMIFS({moved},{of_code},{tc(Tx.ACCOUNT)},a)"
+            f"+SUMIFS({tc(Tx.CHANGE2)},{tc(Tx.CODE2)},{code},{tc(Tx.ACCOUNT)},a)")  # fmt: skip
     # ROUNDed: sales to the last fraction of a share leave none, not a floating remainder.
     one = f'IF(a="","",LET(q,ROUND({held},8),IF(q=0,"",a&" "&q)))'
     return (f'IF(SUMPRODUCT(({accounts}<>"")*1)<2,"",'

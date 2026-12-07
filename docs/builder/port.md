@@ -484,3 +484,11 @@ its pull request.
   table and `환율과 목록`'s word table follow. A row holds the type's word, so nothing
   typed changes. `입력`, `사용법` (with its prefix file) and `환율과 목록` and their
   stored digests change.
+- #75, the corporate actions' quantities (piece D, second part): `거래 계산` gains columns
+  CH to CK (the old code; the trades' own change; the old shares given up where an action
+  applies; the old code's change). The actions are worked out one by one in the
+  holdings order (`REDUCE`), so one may act on what an earlier one gave. The quantity
+  column adds the shares received; the shares held, `보유 계산`'s quantity, the line by
+  account, the transfer warning and the same-day note take off what was given up. The
+  types are not offered yet, and cost does not move yet. `보유종목`, `거래 계산` and
+  `보유 계산` and their stored digests change.
