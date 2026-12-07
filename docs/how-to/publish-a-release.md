@@ -74,10 +74,7 @@ you decide who may let a release out.
      waits for you to press **Approve** before anything is uploaded.
    - **Deployment branches and tags**: choose **Selected branches and
      tags**, press **Add deployment branch or tag rule**, choose **Tag**,
-     and type `v*`. Only a version tag can then use this environment. A
-     member of a uv workspace released on its own tags needs a second rule
-     with its prefix, such as `checker-v*` (see "A member released on its
-     own tags").
+     and type `v*`. Only a version tag can then use this environment.
 4. Press **Save protection rules**.
 
 Do not add a secret here: Trusted Publishing needs none.
