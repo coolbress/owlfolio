@@ -33,7 +33,12 @@ const REGIONS: Record<string, string> = { KR: "KRW", US: "USD" };
 // The base of the first language's region. A later language's region is not
 // taken: the choice cannot be undone, so it is guessed as little as can be.
 function regional(bases: Base[]): Base | undefined {
-  const region = new Intl.Locale(navigator.languages[0] ?? "und").region;
+  let region: string | undefined;
+  try {
+    region = new Intl.Locale(navigator.languages[0] ?? "und").region;
+  } catch {
+    // A tag such as "ko_KR" or "en-US@posix" is not one: no region.
+  }
   return bases.find((base) => base === REGIONS[region ?? ""]);
 }
 
@@ -71,6 +76,7 @@ export function openCurrency(
   }
 
   function retry() {
+    touched();
     open();
     redraw();
   }
@@ -104,7 +110,8 @@ export function openCurrency(
     const bases = templates
       .filter((t) => t.lang === language)
       .map((t) => t.base);
-    const chosen = picked ?? regional(bases);
+    // A base picked in one language's list may not be in another's.
+    const chosen = bases.find((base) => base === picked) ?? regional(bases);
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     return {
       state: "ready",

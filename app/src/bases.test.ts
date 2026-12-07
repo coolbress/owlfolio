@@ -72,6 +72,9 @@ test.each([
   ["ja-JP", undefined],
   // No region in the first language: the second one's is not taken.
   ["ko", undefined],
+  // Not a language tag: no region, and the screen still draws.
+  ["ko_KR", undefined],
+  ["", undefined],
 ])("%s preselects as its region says", async (tag, base) => {
   const { chosen, confirm } = (await open(tag)).ready();
   expect(chosen).toBe(base);
@@ -84,6 +87,16 @@ test("a tap on a choice selects it", async () => {
   expect(screen.ready().chosen).toBe("USD");
   expect(screen.ready().confirm).toBeDefined();
   expect(screen.touched).toHaveBeenCalled();
+});
+
+test("a base the shown language does not offer is not kept", async () => {
+  const screen = await open("de-DE", "ko", {
+    load: async () =>
+      index("KRW", "USD").filter((t) => t.lang === "ko" || t.base === "KRW"),
+  });
+  screen.ready().pick("USD" as Base);
+  expect(screen.view("en")).not.toHaveProperty("chosen");
+  expect(screen.view("en")).not.toHaveProperty("confirm");
 });
 
 test("confirming makes the sheet once, with what the screen shows", async () => {
@@ -137,6 +150,7 @@ test.each([
   const failed = screen.view();
   expect(failed.state).toBe("failed");
   if (failed.state === "failed") failed.retry();
+  expect(screen.touched).toHaveBeenCalled();
   expect(screen.view().state).toBe("loading");
   await settle();
   expect(screen.ready().bases).toEqual(["KRW", "USD"]);
