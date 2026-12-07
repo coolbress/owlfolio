@@ -630,7 +630,7 @@ HOLDINGS_VIEW = Words("HOLDINGS_VIEW", {
 HOLDINGS_VIEW_HEADS = Words("HOLDINGS_VIEW_HEADS", {
     "B": "종목", "C": "자산군 · 통화", "D": "수량", "E": "평균단가", "F": "현재가",
     "G": "오늘", "H": "52주 위치\n(저점 ← → 고점)", "I": "평가금액 (¤)", "J": "비중",
-    "K": "평가손익 (¤)", "L": "수익률", "M": "손익", "N": "최근 3개월",
+    "K": "평가손익 (¤)", "L": "수익률", "M": "손익", "N": "최근 3개월", "O": "계좌별 수량",
 })  # fmt: skip
 HOLDINGS_VIEW_CLOSED_HEADS = Words("HOLDINGS_VIEW_CLOSED_HEADS", {
     "B": "종목", "C:D": "실현손익 (¤)", "E:F": "받은 배당 (¤)", "G:H": "합계 (¤)", "I:N": "",
