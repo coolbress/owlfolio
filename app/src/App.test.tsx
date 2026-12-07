@@ -12,6 +12,7 @@ function page(screen: Screen, language: Language = "ko", update?: () => void) {
       go={() => {}}
       choose={() => {}}
       signIn={() => {}}
+      signOut={() => {}}
       {...(update && { update })}
     />,
   );
@@ -36,7 +37,7 @@ test.each<[Screen, string, string[]]>([
   ["version", "시트 버전이 다릅니다", []],
   ["home", "홈", ["거래 추가", "[홈]", "거래", "설정"]],
   ["trades", "거래", ["거래 추가", "홈", "[거래]", "설정"]],
-  ["settings", "설정", ["홈", "거래", "[설정]"]],
+  ["settings", "설정", ["로그아웃", "홈", "거래", "[설정]"]],
   ["add", "거래 추가", []],
 ])("the %s screen", (screen, heading, shown) => {
   const html = page(screen);

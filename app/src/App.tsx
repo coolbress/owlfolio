@@ -31,13 +31,22 @@ export function App({
   go,
   choose,
   signIn,
+  signOut,
   failure,
+  waiting,
   update,
 }: View & {
   // Given when a new version waits; calling it takes that version.
   update?: () => void;
 }) {
   const word = words[language];
+  if (waiting) {
+    return (
+      <main>
+        <h1>{word.name}</h1>
+      </main>
+    );
+  }
   return (
     <>
       <main>
@@ -70,6 +79,11 @@ export function App({
               {word.signIn}
             </button>
           </>
+        )}
+        {screen === "settings" && (
+          <button type="button" onClick={signOut}>
+            {word.signOut}
+          </button>
         )}
       </main>
       {(screen === "home" || screen === "trades") && (
