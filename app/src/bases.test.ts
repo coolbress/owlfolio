@@ -44,7 +44,7 @@ async function open(
     if (now.state !== "ready") throw new Error(`the screen is ${now.state}`);
     return now;
   };
-  return { ...screen, view, ready, touched };
+  return { ...screen, view, ready, touched, viewIn: screen.view };
 }
 
 test("the choices are the index's bases, in its order", async () => {
@@ -95,8 +95,8 @@ test("a base the shown language does not offer is not kept", async () => {
       index("KRW", "USD").filter((t) => t.lang === "ko" || t.base === "KRW"),
   });
   screen.ready().pick("USD" as Base);
-  expect(screen.view("en")).not.toHaveProperty("chosen");
-  expect(screen.view("en")).not.toHaveProperty("confirm");
+  expect(screen.viewIn("en")).not.toHaveProperty("chosen");
+  expect(screen.viewIn("en")).not.toHaveProperty("confirm");
 });
 
 test("confirming makes the sheet once, with what the screen shows", async () => {
