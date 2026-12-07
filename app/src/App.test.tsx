@@ -21,7 +21,8 @@ function buttons(html: string): string[] {
   return [...html.matchAll(/<button([^>]*)>(.*?)<\/button>/g)].map(
     ([, attributes = "", inside = ""]) => {
       const named = /aria-label="([^"]*)"/.exec(attributes)?.[1];
-      const text = named ?? inside.replace(/<svg.*?<\/svg>|<[^>]*>/g, "");
+      // The words are what follows the icon, if there is one.
+      const text = named ?? inside.slice(inside.lastIndexOf(">") + 1);
       return attributes.includes('aria-current="page"') ? `[${text}]` : text;
     },
   );
