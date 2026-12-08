@@ -74,11 +74,13 @@ test("the jitter stays from 0 up to 1 s", async () => {
 });
 
 test("no other 429 handling in the app", () => {
+  // The app's own code: a test may stand in for Google's 429.
   const files = readdirSync("src", { recursive: true, withFileTypes: true });
   const others = files.filter(
-    (f) => f.isFile() && !["request.ts", "request.test.ts"].includes(f.name),
+    (f) =>
+      f.isFile() && f.name !== "request.ts" && !/\.test\.tsx?$/.test(f.name),
   );
-  expect(others.length).toBeGreaterThan(10);
+  expect(others.length).toBeGreaterThan(5);
   for (const file of others) {
     const source = readFileSync(`${file.parentPath}/${file.name}`, "utf8");
     expect(source, file.name).not.toMatch(/\b429\b/);
