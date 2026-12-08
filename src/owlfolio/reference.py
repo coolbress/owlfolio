@@ -84,6 +84,8 @@ class Result:
     pools: dict[str, Pool] = field(default_factory=dict)
     totals: Totals = field(default_factory=Totals)
     accounts: dict[str, Account] = field(default_factory=dict)
+    #: The base cost that went with the shares transfers moved, each at its row's average.
+    moved_cost: float = 0.0
     base: str = "KRW"
     #: Each row's value in the base, by its place among the trades given, as the input
     #: sheet's settled-amount column shows it: an exchange's is its amount, the money paid
@@ -344,6 +346,9 @@ def _transfer(trade: Trade, cur: str, out: Result) -> None:
         what, key, amount = "cash", cur, trade.amount or 0
     if not trade.account or not to or to == trade.account or amount <= 0:
         return
+    held = out.positions.get(key) if what == "quantity" else None
+    if held and held.quantity > 0:
+        out.moved_cost += amount * held.cost_krw / held.quantity
     _credit(out, trade.account, {key: -amount}, what)
     _credit(out, to, {key: amount}, what)
 
