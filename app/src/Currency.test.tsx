@@ -14,7 +14,6 @@ const ready = (more: Partial<Ready> = {}): Ready => ({
   bases: ["KRW", "USD"],
   zone: "Asia/Seoul",
   making: false,
-  notReady: false,
   pick: vi.fn(),
   ...more,
 });
@@ -106,11 +105,10 @@ test.each([
   },
 );
 
-test("with no creation yet, the screen says it is not ready", () => {
-  expect(html(ready())).not.toContain('role="status"');
-  expect(html(ready({ notReady: true }))).toContain(
-    '<p role="status">시트 만들기는 아직 준비 중입니다.</p>',
-  );
+test("before a tap, nothing is said under the button", () => {
+  const page = html(ready({ chosen: "KRW", confirm: () => {} }));
+  expect(page).not.toContain('role="status"');
+  expect(page).not.toContain('role="alert"');
 });
 
 const RETRY = '<button type="button">다시 시도</button>';

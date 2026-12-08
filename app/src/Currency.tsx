@@ -59,7 +59,6 @@ export function Currency({
       >
         {word.createSheet}
       </button>
-      {view.notReady && <p role="status">{word.notReady}</p>}
       {view.step && (
         <p role="status" class="making">
           {word.making[view.step]}
