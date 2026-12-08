@@ -6,12 +6,12 @@ import { Busy, type Clock, type Fetch, realClock, send } from "./request";
 const API = "https://sheets.googleapis.com/v4/spreadsheets/";
 
 // Past this many trade rows the trades are asked for in two or three ranges of
-// the same request (owner, 2026-12-08): #157's default until its experiment 6
+// the same request. Decided 2026-12-08: #157's default until its experiment 6
 // is measured. A wrong value costs speed, not correctness.
 export const SPLIT_ROWS = 10_000;
 
-// Read from its first row to the sheet's end, not to the name's last row: a
-// trade typed below the name is a trade (owner, 2026-12-06).
+// Decided 2026-12-06: read from its first row to the sheet's end, not to the
+// name's last row, so a trade typed below the name is a trade.
 const TRADES = "owl_trades";
 
 // Read first, in every request: the version gates the rest.
@@ -116,7 +116,7 @@ export function openSheet(
 ) {
   const base = API + encodeURIComponent(id);
   let located: Located | undefined;
-  // Seen once, kept for the run (owner, 2026-12-08).
+  // Decided 2026-12-08: a refusal, once seen, is kept for the run.
   let refused: Read | undefined;
 
   // Throws a `Stop` when Google gives no good answer.
