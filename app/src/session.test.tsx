@@ -1,5 +1,6 @@
+import { readFileSync, writeFileSync } from "node:fs";
 import { renderToString } from "preact-render-to-string";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 import type { Sheet } from "./bases";
 import type { Made } from "./create";
@@ -8,6 +9,8 @@ import type { Read } from "./sheets";
 import type { Template } from "./templates";
 
 let kept: Map<string, string>;
+// The pages drawn, while a test records them.
+let drawn: string[] | undefined;
 // Drive never answers: the screen must not wait for the account's address.
 const drive = vi.fn(() => new Promise(() => {}));
 
@@ -83,6 +86,7 @@ function open(
     browser,
     (next) => {
       view = next;
+      drawn?.push(renderToString(<App {...next} />));
     },
     (to, by) => {
       left.push(to);
@@ -571,4 +575,183 @@ test("a failure's retry tries again from the start, and the second try can open 
   if (view?.state === "ready") view.retry?.();
   await until(() => app.now().screen === "home");
   expect(create).toHaveBeenCalledTimes(2);
+});
+
+// Google and the app's own templates, as far as making the sheet goes:
+// Drive under `drive.file` (only the app's marked files), Sheets answering
+// the version gate and the locale, and Pages serving a workbook whose bytes
+// say its language and base. It records every request; `lose` does a
+// request and loses its answer.
+class FakeGoogle {
+  files: { id: string; mimeType: string; gate?: string }[] = [];
+  asked: { url: string; auth: string | null }[] = [];
+  lose: (url: string) => boolean = () => false;
+  private next = 1;
+
+  fetch = async (url: string, init: RequestInit = {}) => {
+    const auth = new Headers(init.headers).get("Authorization");
+    this.asked.push({ url, auth });
+    const answer = await this.answer(new URL(url, "https://pages"), init);
+    if (this.lose(url)) throw new TypeError("Failed to fetch");
+    return answer;
+  };
+
+  private async answer(u: URL, init: RequestInit) {
+    const { pathname: path, searchParams: query } = u;
+    if (path.endsWith(".xlsx")) {
+      return new Response(
+        /-(ko|en)-([A-Z]+)\.xlsx$/.exec(path)?.slice(1).join(":"),
+      );
+    }
+    if (path.endsWith("/about")) return Response.json({ user: {} });
+    if (path === "/drive/v3/files" && !init.method) {
+      const kind = /mimeType='([^']+)'/.exec(query.get("q") ?? "")?.[1];
+      const files = this.files.filter((f) => f.mimeType === kind);
+      return Response.json({ files: files.map(({ id }) => ({ id })) });
+    }
+    if (path.endsWith("/files")) {
+      const body = await new Response(init.body).text();
+      const meta = JSON.parse(/\{.*\}/.exec(body)?.[0] ?? "{}");
+      const gate = /\r\n\r\n(\w+:\w+)\r\n--/.exec(body)?.[1];
+      const id = `f${this.next++}`;
+      this.files.push({ id, mimeType: meta.mimeType, ...(gate && { gate }) });
+      return Response.json({ id });
+    }
+    const gate = this.files.find((f) => path.includes(f.id))?.gate?.split(":");
+    if (!gate) return new Response("{}", { status: 404 });
+    const [lang, base] = gate;
+    const range = (row: number) => ({
+      ...(row && { startRowIndex: row }),
+      endRowIndex: row + 1,
+      endColumnIndex: 1,
+    });
+    if (path.endsWith(":batchGetByDataFilter")) {
+      return Response.json({
+        valueRanges: [8, lang, base].map((cell, row) => ({
+          dataFilters: [{ gridRange: range(row) }],
+          valueRange: { values: [[cell]] },
+        })),
+      });
+    }
+    if (query.get("fields") === "properties.locale") {
+      return Response.json({
+        properties: { locale: lang === "ko" ? "ko_KR" : "en_US" },
+      });
+    }
+    const names = ["owl_contract_version", "owl_language", "owl_base_currency"];
+    return Response.json({
+      namedRanges: names.map((name, row) => ({ name, range: range(row) })),
+    });
+  }
+
+  sheets = () => this.files.filter((f) => f.mimeType === SPREADSHEET);
+  uploads = () => this.asked.filter((a) => a.url.includes("/upload/"));
+}
+
+const SPREADSHEET = "application/vnd.google-apps.spreadsheet";
+
+// Each run against the fake Google, its title and the pages it drew.
+const runs: [string, string[]][] = [];
+
+async function withGoogle(title: string, google: FakeGoogle) {
+  vi.stubGlobal("fetch", google.fetch);
+  drawn = [];
+  runs.push([title, drawn]);
+  const app = open(answer(), undefined, 1, index);
+  await until(() => app.now().currency?.state === "ready");
+  return app;
+}
+
+afterEach(() => {
+  drawn = undefined;
+});
+
+test("with an empty Drive, a tap makes one sheet, says each step, keeps its ID and opens Home", async () => {
+  const google = new FakeGoogle();
+  const app = await withGoogle("Empty Drive: made, then Home", google);
+  confirm(app);
+  confirm(app);
+  await until(() => app.now().screen === "home");
+  expect(google.uploads()).toHaveLength(1);
+  expect(google.sheets()).toEqual([
+    expect.objectContaining({ gate: "ko:KRW" }),
+  ]);
+  expect(kept.get("owlfolio.sheet")).toBe(google.sheets()[0]?.id);
+  // Every request to Google carries the token; the app's own workbook, none.
+  for (const { url, auth } of google.asked) {
+    expect(auth).toBe(url.startsWith("https://") ? "Bearer ya29.secret" : null);
+  }
+  const first = (line: string) =>
+    drawn?.findIndex((page) => page.includes(line)) ?? -1;
+  const steps = [
+    "이미 만든 시트를 찾는 중…",
+    "템플릿을 받는 중…",
+    "Drive에 시트를 만드는 중…",
+    "시트를 확인하는 중…",
+  ].map(first);
+  expect(steps.every((at, i) => at > (steps[i - 1] ?? -1))).toBe(true);
+});
+
+test("a lost upload answer says the connection dropped; the retry finds that sheet and opens Home", async () => {
+  const google = new FakeGoogle();
+  google.lose = (url) => url.includes("/upload/");
+  const app = await withGoogle("Upload answer lost: retry, then Home", google);
+  confirm(app);
+  await until(() => app.html().includes("연결이 끊겨"));
+  expect(app.html()).toMatch(
+    /class="problem">연결이 끊겨[^<]*<button type="button">다시 시도<\/button><\/p>/,
+  );
+  google.lose = () => false;
+  const view = app.now().currency;
+  if (view?.state === "ready") view.retry?.();
+  await until(() => app.now().screen === "home");
+  expect(google.sheets()).toHaveLength(1);
+  expect(google.uploads()).toHaveLength(1);
+});
+
+test("two sheets of the app's: the count and a retry, nothing made", async () => {
+  const google = new FakeGoogle();
+  for (const id of ["a", "b"]) {
+    google.files.push({ id, mimeType: SPREADSHEET, gate: "ko:KRW" });
+  }
+  const app = await withGoogle("Two sheets of the app's", google);
+  confirm(app);
+  await until(() => app.html().includes("2개 있어"));
+  expect(app.html()).toContain('<button type="button">다시 시도</button></p>');
+  expect(google.uploads()).toEqual([]);
+});
+
+test("a kept sheet opens Home with no search of Drive", () => {
+  const google = new FakeGoogle();
+  google.files.push({ id: "s9", mimeType: SPREADSHEET, gate: "ko:KRW" });
+  vi.stubGlobal("fetch", google.fetch);
+  kept.set("owlfolio.sheet", "s9");
+  const app = open(answer());
+  expect(app.now().screen).toBe("home");
+  expect(google.asked.filter((a) => a.url.includes("/files"))).toEqual([]);
+});
+
+// With OWLFOLIO_PREVIEW set to a file's path, the runs above are written
+// there as one page, screen after screen, in the app's own CSS.
+afterAll(() => {
+  const path = process.env.OWLFOLIO_PREVIEW;
+  if (!path) return;
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  const shots = (pages: string[]) =>
+    pages
+      .filter((page, i) => page !== pages[i - 1])
+      .map((page) => `<div class="shot">${page}</div>`)
+      .join("");
+  writeFileSync(
+    path,
+    `<!doctype html><meta charset="utf-8"><title>owlfolio: making the sheet</title><style>${css}
+body{padding:16px}.run{display:flex;flex-wrap:wrap;gap:16px;margin-bottom:32px}
+h2{width:100%;font:600 18px system-ui;color:#ffe2b0}
+.shot{width:390px;height:720px;overflow:hidden;outline:1px solid #2c2c33;transform:translateZ(0)}</style>${runs
+      .map(
+        ([title, pages]) =>
+          `<section class="run"><h2>${title}</h2>${shots(pages)}</section>`,
+      )
+      .join("")}`,
+  );
 });
