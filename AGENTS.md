@@ -69,3 +69,5 @@ cd app && npm ci
 npm run lint && npm run typecheck && npm test
 npm run build             # type check, then static files in app/dist
 ```
+
+A change under `app/` runs this block before the pull request.
