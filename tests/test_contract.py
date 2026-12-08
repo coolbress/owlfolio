@@ -32,8 +32,8 @@ CORE_CELLS = [
 #: What the old scripts wrote, and the live rates the record script read to save them. The
 #: manual rates they wrote are gone (#47, version 7): no rate is typed.
 WRITTEN: list[Cell | Area] = [
-    layout.TRADE_COLS, layout.TICKER_SETTINGS, layout.GOAL, layout.CONTRIBUTION,
-    layout.HOLDING_SAVED, layout.CURRENCY_SAVED,
+    layout.TRADE_COLS, layout.TICKER_SETTINGS, layout.TICKER_PRICE_DATES,
+    layout.GOAL, layout.CONTRIBUTION, layout.HOLDING_SAVED, layout.CURRENCY_SAVED,
     layout.RECORD, layout.HOLDING_READ, layout.CURRENCY_READ,
     layout.TRADE_CHECKS, layout.TRADE_CHECK_LEVELS,
     Area(Sheet.CURRENCIES, layout.CURRENCY_LIVE, 5, layout.CURRENCY_LIVE, 16),
@@ -166,6 +166,9 @@ def test_layout_json_prints_the_version_and_every_name(books: dict[str, Workbook
     assert set(names) == set(_names(books["ko"]))
     assert names["owl_total_assets"]["app"] == "read"
     assert names["owl_trades"]["app"] == "write"
+    table, dates = names["owl_ticker_settings"], names["owl_manual_price_dates"]
+    assert table["cols"] == 5
+    assert (dates["app"], dates["rows"], dates["cols"]) == ("write", table["rows"], 1)
     assert names["owl_holdings"]["rows"] == 200
     kinds = names["owl_kinds"]
     assert (kinds["app"], kinds["rows"], kinds["cols"]) == ("read", len(SHEET_KINDS), 1)
