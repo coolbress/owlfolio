@@ -2,7 +2,29 @@ import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
 import type { Problem } from "./reading";
 import { OtherVersion, SheetLines } from "./SheetLines";
-import type { Language } from "./words";
+import { type Language, words } from "./words";
+
+// The version read in Korean: 영, 일, 이, 삼, 사, 오, 육, 칠, 팔, 구, 십, 백, 천.
+test.each([
+  [0, "을"],
+  [1, "을"],
+  [2, "를"],
+  [3, "을"],
+  [4, "를"],
+  [5, "를"],
+  [6, "을"],
+  [7, "을"],
+  [8, "을"],
+  [9, "를"],
+  [10, "을"],
+  [12, "를"],
+  [100, "을"],
+  [1000, "을"],
+])("버전 %i takes %s", (app, particle) => {
+  expect(words.ko.versions(99, app)).toBe(
+    `이 시트는 버전 99이고, 이 앱은 버전 ${app}${particle} 읽습니다.`,
+  );
+});
 
 const lines = (
   problem?: Problem,
