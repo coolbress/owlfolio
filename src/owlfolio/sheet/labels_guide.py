@@ -93,10 +93,22 @@ GUIDE_EXAMPLE_EXTRA: dict[str, str] = {
 }  # fmt: skip
 #: The example's days and account, the same in every base.
 _day, _acct = ("2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-04-15",
-               "2026-05-20", "2026-06-10", "2026-06-20", "2026-07-01"), "일반"  # fmt: skip
+               "2026-05-20", "2026-06-10", "2026-06-20", "2026-07-01", "2026-07-10",
+               "2026-07-20", "2026-08-01", "2026-08-10"), "일반"  # fmt: skip
 _apple = (
     ("애플 3주를 228.5달러에 삼", _day[3], _acct, "매수", "AAPL", "", "3", "685.5", "0.1"),
     ("애플 배당 0.78달러, 세금 0.12", _day[4], _acct, "배당", "AAPL", "", "", "0.78", "0.12"),
+)  # fmt: skip
+#: The corporate actions' examples, real events and the same in every base (#75, 2026-12-08):
+#: Currency holds the old stock. The demerger is the Korean kind, so its codes are Korean
+#: in every base. GE's Form 8937 prints 20.26%; LG's ratio is 0.0884121, 100 LG held.
+_corporate = (
+    ("페이스북 티커가 META로 바뀜", _day[10], _acct, "합병·종목 변경", "META", "FB", "10", "10",
+     ""),
+    ("GE에서 GE Vernova 25주를 받음", _day[11], _acct, "스핀오프", "GEV", "GE", "25", "20.26%",
+     ""),
+    ("LG에서 LX홀딩스 44주를 받음", _day[12], _acct, "인적분할", "KRX:383800", "KRX:003550", "44",
+     "0.088", ""),
 )  # fmt: skip
 #: Per base, the example's rows: (base, rows). A SAP buy names its currency, which Google
 #: cannot be relied on to give for `ETR:` (`money.GUESSES`).
@@ -114,6 +126,9 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         ("계좌 수수료 3,000원을 냄", _day[7], _acct, "수수료", "", "", "", "3,000", ""),
         ("삼성전자 자본 반환 5,000원을 받음", _day[8], _acct, "자본 반환", "KRX:005930", "", "",
          "5,000", ""),
+        ("삼성전자 5주를 옮김 (받는 계좌: ISA)", _day[9], _acct, "옮기기", "KRX:005930", "", "5",
+         "", ""),
+        *_corporate,
     )),
     ("USD", (
         ("계좌에 1만 달러 입금", _day[0], _acct, "입금", "", "", "", "10,000", ""),
@@ -126,6 +141,8 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         ("100유로를 85파운드로 바꿈", _day[6], _acct, "외화 사기", "GBP", "EUR", "85", "100", ""),
         ("계좌 수수료 3달러를 냄", _day[7], _acct, "수수료", "", "", "", "3", ""),
         ("애플 자본 반환 2달러를 받음", _day[8], _acct, "자본 반환", "AAPL", "", "", "2", ""),
+        ("애플 5주를 옮김 (받는 계좌: ISA)", _day[9], _acct, "옮기기", "AAPL", "", "5", "", ""),
+        *_corporate,
     )),
     ("JPY", (
         ("계좌에 100만 엔 입금", _day[0], _acct, "입금", "", "", "", "1,000,000", ""),
@@ -140,6 +157,9 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         ("계좌 수수료 300엔을 냄", _day[7], _acct, "수수료", "", "", "", "300", ""),
         ("도요타 자본 반환 500엔을 받음", _day[8], _acct, "자본 반환", "TYO:7203", "", "", "500",
          ""),
+        ("도요타 100주를 옮김 (받는 계좌: ISA)", _day[9], _acct, "옮기기", "TYO:7203", "", "100",
+         "", ""),
+        *_corporate,
     )),
     ("EUR", (
         ("계좌에 1만 유로 입금", _day[0], _acct, "입금", "", "", "", "10,000", ""),
@@ -151,6 +171,8 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         ("300달러를 225파운드로 바꿈", _day[6], _acct, "외화 사기", "GBP", "USD", "225", "300", ""),
         ("계좌 수수료 3유로를 냄", _day[7], _acct, "수수료", "", "", "", "3", ""),
         ("SAP 자본 반환 4유로를 받음", _day[8], _acct, "자본 반환", "ETR:SAP", "", "", "4", ""),
+        ("SAP 5주를 옮김 (받는 계좌: ISA)", _day[9], _acct, "옮기기", "ETR:SAP", "", "5", "", ""),
+        *_corporate,
     )),
 )  # fmt: skip
 GUIDE_FIELD_HEADS: tuple[str, ...] = (

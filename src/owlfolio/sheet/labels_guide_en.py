@@ -79,7 +79,14 @@ GUIDE_FX_STEP: dict[str, str] = {
     "Quantity, the euros paid in Amount.",
 }  # fmt: skip
 _day, _acct = ("2026-01-05", "2026-01-06", "2026-01-07", "2026-01-08", "2026-04-15",
-               "2026-05-20", "2026-06-10", "2026-06-20", "2026-07-01"), "General"  # fmt: skip
+               "2026-05-20", "2026-06-10", "2026-06-20", "2026-07-01", "2026-07-10",
+               "2026-07-20", "2026-08-01", "2026-08-10"), "General"  # fmt: skip
+_corporate = (
+    ("Facebook's ticker became META", _day[10], _acct, "Merger", "META", "FB", "10", "10", ""),
+    ("Got 25 GE Vernova from GE", _day[11], _acct, "Spin-off", "GEV", "GE", "25", "20.26%", ""),
+    ("Got 44 LX Holdings from LG", _day[12], _acct, "Demerger", "KRX:383800", "KRX:003550",
+     "44", "0.088", ""),
+)  # fmt: skip
 _apple = (
     ("Bought 3 Apple at 228.5 USD", _day[3], _acct, "Buy", "AAPL", "", "3", "685.5", "0.1"),
     ("Apple dividend, tax 0.12", _day[4], _acct, "Dividend", "AAPL", "", "", "0.78", "0.12"),
@@ -103,6 +110,9 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         ("Paid an account fee of 3,000 KRW", _day[7], _acct, "Fee", "", "", "", "3,000", ""),
         ("Received a return of capital of 5,000 KRW on Samsung", _day[8], _acct,
          "Return of capital", "KRX:005930", "", "", "5,000", ""),
+        ("Moved 5 Samsung (To account: ISA)", _day[9], _acct, "Transfer", "KRX:005930", "", "5",
+         "", ""),
+        *_corporate,
     )),
     ("USD", (
         ("Put 10,000 USD in", _day[0], _acct, "Deposit", "", "", "", "10,000", ""),
@@ -117,6 +127,8 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         ("Paid an account fee of 3 USD", _day[7], _acct, "Fee", "", "", "", "3", ""),
         ("Received a return of capital of 2 USD on Apple", _day[8], _acct,
          "Return of capital", "AAPL", "", "", "2", ""),
+        ("Moved 5 Apple (To account: ISA)", _day[9], _acct, "Transfer", "AAPL", "", "5", "", ""),
+        *_corporate,
     )),
     ("JPY", (
         ("Put 1,000,000 JPY in", _day[0], _acct, "Deposit", "", "", "", "1,000,000", ""),
@@ -132,6 +144,9 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         ("Paid an account fee of 300 JPY", _day[7], _acct, "Fee", "", "", "", "300", ""),
         ("Received a return of capital of 500 JPY on Toyota", _day[8], _acct,
          "Return of capital", "TYO:7203", "", "", "500", ""),
+        ("Moved 100 Toyota (To account: ISA)", _day[9], _acct, "Transfer", "TYO:7203", "", "100",
+         "", ""),
+        *_corporate,
     )),
     ("EUR", (
         ("Put 10,000 EUR in", _day[0], _acct, "Deposit", "", "", "", "10,000", ""),
@@ -145,6 +160,9 @@ GUIDE_EXAMPLES: tuple[tuple[str, tuple[tuple[str, ...], ...]], ...] = (
         ("Paid an account fee of 3 EUR", _day[7], _acct, "Fee", "", "", "", "3", ""),
         ("Received a return of capital of 4 EUR on SAP", _day[8], _acct,
          "Return of capital", "ETR:SAP", "", "", "4", ""),
+        ("Moved 5 SAP (To account: ISA)", _day[9], _acct, "Transfer", "ETR:SAP", "", "5", "",
+         ""),
+        *_corporate,
     )),
 )  # fmt: skip
 GUIDE_FIELD_HEADS: tuple[str, ...] = (

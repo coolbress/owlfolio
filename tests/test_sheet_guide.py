@@ -84,7 +84,7 @@ def test_the_guide_teaches_the_us_defaults(builds: Builds) -> None:
     ws = built("blank", builds)
     text = [str(c.value) for row in ws.iter_rows() for c in row if c.value is not None]
     assert "005930" not in text  # no example types a bare six-digit code
-    assert text.count("KRX:005930") == 3  # a buy, a sale and a return of capital (#75)
+    assert text.count("KRX:005930") == 4  # a buy, a sale, capital back and a transfer (#75)
     assert not any("여섯 자리 숫자는 알아서" in t or "국내는 여섯 자리" in t for t in text)
     assert any("KRX:005930" in t and "KOSDAQ:" in t and "AAPL" in t for t in text)
     colors = "오르면 초록, 내리면 빨강입니다. 파란 글씨 칸은 입력 시트와 설정 시트에만 있습니다."
@@ -350,6 +350,29 @@ def test_each_base_shows_an_exchange_between_two_foreign_currencies_and_says_how
     assert ("환차손익" if lang == "ko" else "FX gain") in sentence[0]
     assert name in sentence[0]
     assert "¤" not in sentence[0]
+
+
+@pytest.mark.parametrize("base", BASES)
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_each_base_shows_one_example_of_each_type_of_75(lang: str, base: str) -> None:
+    """#75 (decided on the owner's delegation, 2026-12-08): the table has no To account
+    column, so the transfer's description names it; the three corporate actions are the
+    same real events in every base, LG's in the won's market too."""
+    with labels.language(lang), base_currency(base):
+        rows = labels.guide_examples()
+        new = (Kind.FEE, Kind.TRANSFER, Kind.RETURN_OF_CAPITAL, Kind.MERGER, Kind.SPIN_OFF,
+               Kind.DEMERGER)  # fmt: skip
+        of = {kind: [r for r in rows if r[3] == labels.kind_name(kind)] for kind in new}
+    assert [len(found) for found in of.values()] == [1] * 6
+    [moved], [merger], [spin], [demerger] = (of[kind] for kind in new[1:2] + new[3:])
+    assert ("(받는 계좌: ISA)" if lang == "ko" else "(To account: ISA)") in moved[0]
+    assert moved[4] in {r[4] for r in rows if r[3] in ("매수", "Buy")}  # a stock bought above
+    # Code, currency (the old stock), quantity, amount.
+    assert merger[4:8] == ("META", "FB", "10", "10")
+    assert spin[4:8] == ("GEV", "GE", "25", "20.26%")
+    assert demerger[4:8] == ("KRX:383800", "KRX:003550", "44", "0.088")
+    if base != "KRW":  # LG's is the only row that names the won's market or money
+        assert [r for r in rows if WON.search(" ".join(r))] == [demerger]
 
 
 #: The room a check-column message has: column Q's width less a cell's padding.
