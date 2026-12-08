@@ -58,7 +58,12 @@ export function openReading({
   }
 
   const refresh = openRefresh(async () => {
-    const answer = await read(names());
+    let answer: Read;
+    try {
+      answer = await read(names());
+    } catch {
+      answer = { state: "failed" };
+    }
     if (answer.state === "read") {
       const { values } = answer;
       set({ values, readAt: (now ?? Date.now)() });
@@ -73,8 +78,9 @@ export function openReading({
   }, now);
 
   function signal(kind: Signal): Answer {
+    // "Just refreshed." lasts until the next signal, at most.
     clearTimeout(justUntil);
-    const { just: _, ...rest } = view;
+    const { just, ...rest } = view;
     const answer = refresh.signal(kind);
     if (kind === "pull" && answer.kind === "recent") {
       set({ ...rest, just: true });
@@ -83,12 +89,12 @@ export function openReading({
         set(shown);
       }, MERGE_MS);
     } else if (kind === "pull") {
-      set({ ...view, pulling: true });
+      set({ ...rest, pulling: true });
       void answer.done.then(() => {
         const { pulling: _, ...shown } = view;
         set(shown);
       });
-    } else if (view.just) {
+    } else if (just) {
       set(rest);
     }
     return answer;

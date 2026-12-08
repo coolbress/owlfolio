@@ -127,3 +127,48 @@ test("a pull shows it is reading until the read that holds it ends", async () =>
   await settle();
   expect(r.view().pulling).toBeUndefined();
 });
+
+test("'just read' never stays beside a newer read's failure", async () => {
+  vi.useFakeTimers();
+  let time = 0;
+  const answers: Read[] = [READ, { state: "busy" }];
+  const r = openReading({
+    read: async () => answers.shift() ?? READ,
+    names: () => [],
+    changed: () => {},
+    now: () => time,
+  });
+  r.signal("open");
+  await vi.advanceTimersByTimeAsync(0);
+  time += MERGE_MS - 1000;
+  expect(r.signal("pull").kind).toBe("recent");
+  // Past the 3 s from the read's start, but within the line's 3 s.
+  time += 1500;
+  expect(r.signal("pull").kind).toBe("started");
+  await vi.advanceTimersByTimeAsync(0);
+  expect(r.view()).toEqual({ values: READ.values, readAt: 0, problem: "busy" });
+});
+
+test("another signal ends 'just read'", async () => {
+  const s = reading([READ]);
+  s.r.signal("open");
+  await settle();
+  s.r.signal("pull");
+  expect(s.r.view().just).toBe(true);
+  s.r.signal("return");
+  expect(s.r.view().just).toBeUndefined();
+});
+
+test("a read that throws is a failure the screen shows", async () => {
+  const r = openReading({
+    read: async () => {
+      throw new Error("offline");
+    },
+    names: () => [],
+    changed: () => {},
+  });
+  expect(r.signal("open").kind).toBe("started");
+  await settle();
+  expect(r.view()).toEqual({ problem: "failed" });
+  expect(r.signal("open").kind).toBe("started");
+});
