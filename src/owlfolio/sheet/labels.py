@@ -435,7 +435,7 @@ INPUT_TRADE_HEADS = Heads("INPUT_TRADE_HEADS", (
 ))  # fmt: skip
 INPUT_TICKER_HEADS = Heads("INPUT_TICKER_HEADS", (
     "종목코드", "종목명\n(바꿀 때만)", "자산군\n(바꿀 때만)", "목표 비중\n(선택)",
-    "수동 현재가\n(시세 없을 때)", "확인",
+    "수동 현재가\n(시세 없을 때)", "가격 날짜\n(수동 현재가)", "확인",
 ))  # fmt: skip
 INPUT_FOUND_HEADS = Heads("INPUT_FOUND_HEADS", ("종목코드", "확인"))
 INPUT_SETTINGS_HEADS = Heads("INPUT_SETTINGS_HEADS", ("항목", "값"))

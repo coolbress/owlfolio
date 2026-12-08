@@ -178,15 +178,18 @@ def test_the_settings_sheet_keeps_its_styled_rows_through_an_import(
     assert ws[f"{settings.ANCHOR}{layout.TICKER_LAST_ROW}"].value == "."
 
 
-#: Width, in characters, by which ③'s values end inside a window about 1,090 pixels wide:
+#: Width, in characters, by which ② ends inside a window about 1,090 pixels wide:
 #: in Google Sheets (2026-12-05) 141 ended about 10 pixels past it in English.
 WINDOW = 138
+#: And ③'s values, pushed right by the price date (#154), inside one about 1,200 wide.
+WIDE = 153
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)
 def test_the_two_tables_to_type_show_first_on_the_settings_sheet(lang: str, builds: Builds) -> None:
-    """② then ③, then the codes found, with ③'s values inside the window and its labels
-    whole in their column (#47, decided 2026-12-05; the font is monospaced). Whole means with
+    """② then ③, then the codes found, with ② inside the window and ③'s labels whole in
+    their column (#47; the font is monospaced). Decided 2026-12-08: ③'s values may end past
+    that window, inside a wider one, where they had to end inside it (#154). Whole means with
     the headings' margin: in Google Sheets `Target assets (KRW)`, 19 characters, lost its
     last two at width 20 (2026-12-05)."""
     with labels.language(lang):
@@ -195,7 +198,8 @@ def test_the_two_tables_to_type_show_first_on_the_settings_sheet(lang: str, buil
     end = column_index_from_string(layout.GOAL.col)
     assert end < column_index_from_string(layout.Found.CODE)
     seen = [ws.column_dimensions[get_column_letter(i)].width for i in range(1, end + 1)]
-    assert sum(seen) <= WINDOW
+    assert sum(seen[: column_index_from_string(layout.Set.CHECK)]) <= WINDOW
+    assert sum(seen) <= WIDE
     col = layout.SETTINGS_LABEL_COL
     room = ws.column_dimensions[col].width
     for cell in (layout.GOAL, layout.CONTRIBUTION):

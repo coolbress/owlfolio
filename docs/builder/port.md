@@ -324,7 +324,8 @@ its pull request.
   `owl_goal` and `owl_contribution` move with ③ to I5:I6; the contract stays
   version 8. `리밸런싱` F23:F72, a copy of each code's target weight, is in
   the calculated cells' colour rather than the blue of a cell to type, which
-  it had in the old builder.
+  it had in the old builder. (Changed by #154 below: only ②, and ③'s labels, are
+  kept inside that window.)
 - #47, cash below zero per currency: `대시보드`'s cash line (C and D of the
   third signal row) warns when any currency's cash on `통화 계산` (C5:C16) is
   below zero, not when the sum of the cash is, and names each such currency
@@ -551,3 +552,12 @@ its pull request.
   (B23:M23) is `그 밖`: the first sums the value and the share, the second what was
   spent and received and the two FX gains, and their other cells are empty. With no
   more, the cells show what they did. `통화·환전` and its stored digests change.
+- #154, the manual price's date: `설정` gains F, `가격 날짜 (수동 현재가)` / `Price date
+  (manual price)`, 16 wide, a date or empty, named `owl_manual_price_dates` and read by no
+  calculation. ②'s check moves to G, ③ to I:J (`owl_goal`, `owl_contribution` with it) and
+  the codes found to L:M; the contract stays version 8. The check asks for a code on a row
+  with a date alone, and says nothing of a price with no date. Decided 2026-12-08: ③'s
+  values may end past a window about 1,090 pixels wide, where #47 kept them inside it,
+  rather than narrow ②'s columns; in English they need about 1,200 (estimated from the
+  2026-12-05 measurement). `설정`, and `대시보드`, `보유종목` and `리밸런싱` where they read
+  the moved cells, and their stored digests change.
