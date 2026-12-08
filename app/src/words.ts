@@ -32,7 +32,25 @@ const en = {
   notReady: "Creating the sheet isn't ready yet.",
   noList: "Couldn't load the currencies.",
   retry: "Try again",
+  // The "other version" screen (#164). Decided 2026-12-08: both numbers, and
+  // what to do.
+  versions: (sheet: number, app: number) =>
+    `This sheet is version ${sheet}; this app reads version ${app}.`,
+  newer: "Update the app to open it.",
+  older: "Make a new sheet to use this app. This sheet was not changed.",
+  noVersion:
+    "This sheet has no owlfolio version. Make a new sheet to use this app. This sheet was not changed.",
+  // Why the last read of the sheet gave nothing new (reading.ts), under the
+  // heading. Decided 2026-12-08.
+  busy: "Google Sheets is busy. Please try again in a moment.",
+  readFailed: "Couldn't read the sheet.",
+  unreachable:
+    "This sheet can't be opened. It was deleted, or this app's access was removed.",
+  just: "Just refreshed.",
 };
+
+// 을 or 를 after a number read in Korean: 을 after a final consonant.
+const object = (n: number) => (/[013678]$/.test(String(n)) ? "을" : "를");
 
 export const words = {
   en,
@@ -62,6 +80,17 @@ export const words = {
     notReady: "시트 만들기는 아직 준비 중입니다.",
     noList: "통화 목록을 불러오지 못했습니다.",
     retry: "다시 시도",
+    versions: (sheet: number, app: number) =>
+      `이 시트는 버전 ${sheet}이고, 이 앱은 버전 ${app}${object(app)} 읽습니다.`,
+    newer: "앱을 업데이트하면 열 수 있습니다.",
+    older: "이 앱에서는 새 시트를 만들어 주세요. 이 시트는 바꾸지 않았습니다.",
+    noVersion:
+      "이 시트에는 owlfolio 버전이 없습니다. 이 앱에서는 새 시트를 만들어 주세요. 이 시트는 바꾸지 않았습니다.",
+    busy: "지금 Google 시트가 바쁩니다. 잠시 뒤 다시 시도해 주세요.",
+    readFailed: "시트를 읽지 못했습니다.",
+    unreachable:
+      "이 시트를 열 수 없습니다. 지워졌거나 이 앱의 접근 권한이 없어졌습니다.",
+    just: "방금 새로 읽었습니다.",
   },
 } satisfies Record<string, typeof en>;
 

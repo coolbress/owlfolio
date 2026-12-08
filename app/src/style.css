@@ -81,6 +81,24 @@ nav button[aria-current="page"] {
   color: #0b0b0c;
 }
 
+/* Why the sheet's last read gave nothing new (#164): in Cream, not Down's red,
+   which is for data only; the last values stay below it. */
+.problem {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #16161a;
+  color: #ffe2b0;
+}
+
+.problem button {
+  display: block;
+  margin-top: 8px;
+  border: 2px solid #ffa028;
+  border-radius: 12px;
+  background: none;
+  color: #ffa028;
+}
+
 .quiet,
 .bases small {
   color: #a1a1aa;
