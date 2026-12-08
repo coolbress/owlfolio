@@ -4,8 +4,12 @@
 
 One workbook per language and supported base, each by `owlfolio build`, and `index.json`:
 per file its language, base, contract version and commit. The app picks its file from the
-index (app/src/templates.ts). Nothing is built when the contract version `owlfolio layout
---json` prints is not the one in app/contract.json, the version the app is written for.
+index (app/src/templates.ts). Nothing is built when app/contract.json, the contract the app
+is written for, is not what `owlfolio layout --json` prints: another version, or a list of
+names that is older (#164). The app takes every name it reads and writes from that file,
+written by:
+
+    uv run owlfolio layout --json > app/contract.json
 """
 
 from __future__ import annotations
@@ -49,12 +53,18 @@ def main(argv: Sequence[str] | None = None, run: Callable[[Sequence[str]], str] 
     parser.add_argument("--notes", type=Path, help="also write the release notes to this file")
     args = parser.parse_args(argv)
 
-    version = json.loads(run(["layout", "--json"]))["version"]
-    app_version = json.loads(args.app_contract.read_text(encoding="utf-8"))["version"]
+    layout = json.loads(run(["layout", "--json"]))
+    app = json.loads(args.app_contract.read_text(encoding="utf-8"))
+    version, app_version = layout["version"], app["version"]
     if version != app_version:
         raise SystemExit(
             f"The template is contract version {version}, the app is built for "
             f"version {app_version} ({args.app_contract}). Change the app with the template."
+        )
+    if app != layout:
+        raise SystemExit(
+            f"{args.app_contract} is older than `owlfolio layout --json`: write it again "
+            "with `uv run owlfolio layout --json > app/contract.json`."
         )
 
     args.out.mkdir(parents=True, exist_ok=True)
