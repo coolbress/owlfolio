@@ -36,8 +36,8 @@ BEFORE = [
 def test_a_buy_or_a_sale_with_a_wrong_quantity_changes_nothing(
     kind: Kind, quantity: float | None
 ) -> None:
-    wrong = Trade(date(2026, 1, 3), "", kind, CODE, None, quantity, 600_000, 100)
-    out = calculate([*BEFORE, wrong])
+    row = Trade(date(2026, 1, 3), "", kind, CODE, None, quantity, 600_000, 100)
+    out = calculate([*BEFORE, row])
     held = out.positions[CODE]
     assert (held.quantity, held.cost_krw) == (10, 1_000_000)
     assert out.totals.realized == 0
