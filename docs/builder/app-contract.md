@@ -45,11 +45,13 @@ file differs from the output.
 
 The app writes a typed price to `owl_ticker_settings` column 5 on the code's
 row (matched as the sheet matches it: trimmed, without regard to case), and its
-date under `owl_manual_price_dates` on that row. With no row for the code, it
-takes the first row whose code cell is empty and writes the code there as text
-(`RAW`, so `005930` keeps its zeros). It reads the table again right before
-writing. A sheet without the date's name, an older one, gets the price only.
-The first version never writes `owl_saved_prices`.
+date under `owl_manual_price_dates` on that row, as the sheet's day number (a
+number, days since 1899-12-30), so that it is stored as a day and not as text.
+With no row for the code, it takes the first row that is wholly empty (code,
+name, asset class, target weight, manual price and date) and writes the code
+there as text (`RAW`, so `005930` keeps its zeros). It reads the table again
+right before writing. A sheet without the date's name, an older one, gets the
+price only. The first version never writes `owl_saved_prices`.
 
 ## When the version goes up
 
