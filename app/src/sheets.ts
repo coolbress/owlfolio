@@ -1,0 +1,161 @@
+// Reads a spreadsheet by the contract's names (#164). No sheet title or cell
+// address is written here: each range comes from the sheet's own named ranges.
+import { type Clock, type Fetch, realClock, send } from "./request";
+
+const API = "https://sheets.googleapis.com/v4/spreadsheets/";
+
+// Read first, in every request: the version will gate the rest.
+export const GATE = [
+  "owl_contract_version",
+  "owl_language",
+  "owl_base_currency",
+] as const;
+
+// A cell's value: `null` is no value, an empty cell or an error such as `#N/A`.
+export type Value = string | number | boolean | null;
+
+export type Read =
+  // A name the sheet lacks is `missing`; the screen leaves that figure out.
+  | { state: "read"; values: Record<string, Value[][] | "missing"> }
+  | { state: "failed" };
+
+type GridRange = {
+  sheetId: number;
+  startRowIndex: number;
+  endRowIndex?: number;
+  startColumnIndex: number;
+  endColumnIndex: number;
+};
+
+type Located = { ranges: Map<string, Required<GridRange>> };
+
+// What Sheets answers for a cell, unformatted.
+const ERRORS = new Set([
+  "#N/A",
+  "#REF!",
+  "#VALUE!",
+  "#DIV/0!",
+  "#NAME?",
+  "#NUM!",
+  "#NULL!",
+  "#ERROR!",
+]);
+
+const value = (cell: unknown): Value =>
+  cell === "" || (typeof cell === "string" && ERRORS.has(cell))
+    ? null
+    : (cell as Value);
+
+// Google leaves a zero index out of its JSON.
+const grid = (range: Partial<GridRange>): GridRange => ({
+  sheetId: range.sheetId ?? 0,
+  startRowIndex: range.startRowIndex ?? 0,
+  ...(range.endRowIndex !== undefined && { endRowIndex: range.endRowIndex }),
+  startColumnIndex: range.startColumnIndex ?? 0,
+  endColumnIndex: range.endColumnIndex ?? 0,
+});
+
+const key = (range: Partial<GridRange>) => {
+  const g = grid(range);
+  return [
+    g.sheetId,
+    g.startRowIndex,
+    g.endRowIndex ?? "",
+    g.startColumnIndex,
+    g.endColumnIndex,
+  ].join(":");
+};
+
+export function openSheet(
+  id: string,
+  token: () => string | undefined,
+  fetcher: Fetch = (url, init) => fetch(url, init),
+  clock: Clock = realClock,
+) {
+  const base = API + encodeURIComponent(id);
+  let located: Located | undefined;
+
+  // Throws when Google gives no good answer.
+  async function ask(url: string, init: RequestInit = {}) {
+    const response = await send(
+      fetcher,
+      url,
+      { ...init, headers: { Authorization: `Bearer ${token()}` } },
+      clock,
+    );
+    if (!response.ok) throw new Error(`Sheets: HTTP ${response.status}`);
+    return response.json();
+  }
+
+  // Where each name is: once per run, kept only when the answer is good.
+  async function locate(): Promise<Located> {
+    if (located) return located;
+    const fields = "namedRanges(name,range)";
+    const answer = await ask(`${base}?fields=${encodeURIComponent(fields)}`);
+    const ranges = new Map<string, Required<GridRange>>();
+    for (const { name, range } of answer.namedRanges ?? []) {
+      ranges.set(name, grid(range) as Required<GridRange>);
+    }
+    located = { ranges };
+    return located;
+  }
+
+  // The names given, and the gate's, in one values request.
+  async function read(names: readonly string[]): Promise<Read> {
+    try {
+      const { ranges } = await locate();
+      const wanted = [...new Set([...GATE, ...names])];
+      // Each name's ranges: none when the sheet lacks it.
+      const asked = wanted.map((name): GridRange[] => {
+        const range = ranges.get(name);
+        return range ? [range] : [];
+      });
+      const answer = await ask(
+        `${base}/values:batchGetByDataFilter?fields=${encodeURIComponent("valueRanges(dataFilters,valueRange.values)")}`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            dataFilters: asked.flat().map((gridRange) => ({ gridRange })),
+            majorDimension: "ROWS",
+            valueRenderOption: "UNFORMATTED_VALUE",
+            dateTimeRenderOption: "SERIAL_NUMBER",
+          }),
+        },
+      );
+      // Each answer by the range it matched: Google does not promise the
+      // order asked. A range that matched nothing has no answer.
+      const returned = new Map<string, unknown[][]>();
+      for (const matched of answer.valueRanges ?? []) {
+        for (const { gridRange } of matched.dataFilters ?? []) {
+          returned.set(key(gridRange), matched.valueRange?.values ?? []);
+        }
+      }
+      const values: Record<string, Value[][] | "missing"> = {};
+      wanted.forEach((name, i) => {
+        const parts = asked[i] ?? [];
+        if (parts.length === 0) {
+          values[name] = "missing";
+          return;
+        }
+        const read: Value[][] = [];
+        for (const part of parts) {
+          const got = returned.get(key(part)) ?? [];
+          // Empty rows at a range's end are not returned: a name keeps its
+          // rows. A row keeps only the cells returned: a cell past its end is
+          // no value too.
+          const length =
+            part.endRowIndex === undefined
+              ? got.length
+              : part.endRowIndex - part.startRowIndex;
+          for (let r = 0; r < length; r++) read.push((got[r] ?? []).map(value));
+        }
+        values[name] = read;
+      });
+      return { state: "read", values };
+    } catch {
+      return { state: "failed" };
+    }
+  }
+
+  return { read };
+}
