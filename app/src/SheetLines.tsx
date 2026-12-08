@@ -1,0 +1,88 @@
+// What the app says of the open sheet (#164). Decided 2026-12-08: the words,
+// and that they sit under the heading.
+import type { SheetView } from "./reading";
+import { type Language, words } from "./words";
+
+// What is known of the sheet, with a way to read it again.
+export type SheetShown = SheetView & { retry: () => void };
+
+// The "other version" screen: both numbers, and what to do.
+export function OtherVersion({
+  language,
+  other,
+}: {
+  language: Language;
+  other: NonNullable<SheetShown["other"]>;
+}) {
+  const word = words[language];
+  if (other.sheet === undefined) return <p>{word.noVersion}</p>;
+  return (
+    <>
+      <p>{word.versions(other.sheet, other.app)}</p>
+      <p>{other.sheet > other.app ? word.newer : word.older}</p>
+    </>
+  );
+}
+
+// Why the last read gave nothing new, with what can be done about it. The
+// last values stay on the screen.
+export function SheetLines({
+  language,
+  sheet,
+  signIn,
+}: {
+  language: Language;
+  sheet: SheetShown;
+  // Absent while the app has no client ID: the button cannot be pressed.
+  signIn?: (() => void) | undefined;
+}) {
+  const word = words[language];
+  const retry = (
+    <button
+      type="button"
+      disabled={sheet.pulling}
+      aria-busy={sheet.pulling}
+      onClick={sheet.retry}
+    >
+      {word.retry}
+    </button>
+  );
+  switch (sheet.problem) {
+    case "busy":
+      return (
+        <p role="alert" class="problem">
+          {word.busy} {retry}
+        </p>
+      );
+    case "failed":
+      return (
+        <p role="alert" class="problem">
+          {word.readFailed} {retry}
+        </p>
+      );
+    // A 403 or 404: trying again does not help.
+    case "unreachable":
+      return (
+        <p role="alert" class="problem">
+          {word.unreachable}
+        </p>
+      );
+    case "signedOut":
+      return (
+        <p role="alert" class="problem">
+          {word.again}{" "}
+          <button type="button" disabled={!signIn} onClick={signIn}>
+            {word.signIn}
+          </button>
+        </p>
+      );
+  }
+  if (sheet.just) {
+    return (
+      <p role="status" class="quiet">
+        {word.just}
+      </p>
+    );
+  }
+  return null;
+}
