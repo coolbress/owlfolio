@@ -64,11 +64,21 @@ class FakeSheets {
     }
     const body = JSON.parse(String(init.body));
     this.valueRequests.push(body);
+    // A row with no cell is answered without looking at its columns: cell by
+    // cell, the tens of thousands of empty rows of the split tests run past a
+    // test's time limit on a busy machine (#248).
+    const filled = new Set(
+      [...this.cells.keys()].map((at) => at.slice(0, at.lastIndexOf(":"))),
+    );
     const valueRanges = body.dataFilters.map(
       ({ gridRange: g }: { gridRange: Range }) => {
         const values: unknown[][] = [];
         for (let r = g.startRowIndex; r < (g.endRowIndex ?? this.rows); r++) {
           const row: unknown[] = [];
+          if (!filled.has(`${g.sheetId}:${r}`)) {
+            values.push(row);
+            continue;
+          }
           for (let c = g.startColumnIndex; c < g.endColumnIndex; c++) {
             row.push(this.cells.get(`${g.sheetId}:${r}:${c}`) ?? "");
           }
