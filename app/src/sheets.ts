@@ -34,6 +34,9 @@ export type Read =
   | { state: "signedOut" }
   // Five 429s in a row (request.ts).
   | { state: "busy" }
+  // A 403 or a 404: the sheet is gone or no longer this app's to open, so
+  // trying again now does not help.
+  | { state: "unreachable" }
   | { state: "failed" };
 
 type GridRange = {
@@ -135,6 +138,9 @@ export function openSheet(
       throw new Stop({ state: error instanceof Busy ? "busy" : "failed" });
     }
     if (response.status === 401) throw new Stop({ state: "signedOut" });
+    if (response.status === 403 || response.status === 404) {
+      throw new Stop({ state: "unreachable" });
+    }
     if (!response.ok) throw new Stop({ state: "failed" });
     return response.json();
   }
