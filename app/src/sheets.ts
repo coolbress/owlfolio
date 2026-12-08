@@ -240,8 +240,13 @@ export function openSheet(
         }
         values[name] = read;
       });
-      const sheet = (values[GATE[0]] as Value[][])[0]?.[0];
+      // Decided 2026-12-08: a version typed as text of digits, such as '7,
+      // is that number; any other text is no version.
+      const cell = (values[GATE[0]] as Value[][])[0]?.[0];
+      const sheet =
+        typeof cell === "string" && /^\d+$/.test(cell) ? Number(cell) : cell;
       if (sheet !== contract.version) return refuse(sheet);
+      values[GATE[0]] = [[sheet]];
       return { state: "read", values };
     } catch (error) {
       return error instanceof Stop ? error.read : { state: "failed" };
