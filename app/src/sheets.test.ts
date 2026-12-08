@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import contract from "../contract.json" with { type: "json" };
 import type { Clock } from "./request";
-import { openSheet } from "./sheets";
+import { openSheet, SPLIT_ROWS } from "./sheets";
 
 type Range = {
   sheetId: number;
@@ -27,6 +27,9 @@ class FakeSheets {
   located = 0;
   valueRequests: { dataFilters: { gridRange: Range }[] }[] = [];
   signIns: (string | null)[] = [];
+  // Echo an open range with its last row filled in: the API reference does not
+  // say which Google does.
+  echoEnd = false;
 
   name(name: string, range: Range, rows: unknown[][] = []) {
     this.names.set(name, range);
@@ -49,7 +52,10 @@ class FakeSheets {
         range: bare(range),
       }));
       const sheets = [0, 1].map((sheetId) => ({
-        properties: { sheetId, gridProperties: { rowCount: this.rows } },
+        properties: {
+          ...(sheetId !== 0 && { sheetId }),
+          gridProperties: { rowCount: this.rows },
+        },
       }));
       return Response.json({
         ...(namedRanges.length > 0 && { namedRanges }),
@@ -73,7 +79,13 @@ class FakeSheets {
           values.pop();
         }
         return {
-          dataFilters: [{ gridRange: bare(g) }],
+          dataFilters: [
+            {
+              gridRange: bare(
+                this.echoEnd ? { endRowIndex: this.rows, ...g } : g,
+              ),
+            },
+          ],
           valueRange: values.length > 0 ? { values } : {},
         };
       },
@@ -180,12 +192,94 @@ test("a name the sheet lacks is missing, and the others are read", async () => {
 
 test("a name keeps its rows when Google leaves its empty end out", async () => {
   const fake = sheet();
-  fake.name("owl_trades", TRADES, [[46000, "", "Main"]]);
+  const holdings = {
+    ...TRADES,
+    sheetId: 0,
+    startRowIndex: 10,
+    endRowIndex: 1010,
+  };
+  fake.name("owl_holdings", holdings, [["AAPL", "", 3]]);
+  const read = await open(fake).read(["owl_holdings"]);
+  const rows = read.state === "read" ? read.values.owl_holdings : [];
+  expect(rows).toHaveLength(1000);
+  expect(rows?.[0]).toEqual(["AAPL", null, 3]);
+  expect(rows?.[999]).toEqual([]);
+});
+
+test("trades typed below the name's 1,000 rows are read; trailing empty rows are not", async () => {
+  const fake = sheet();
+  fake.rows = 2000;
+  const typed = Array.from({ length: 1500 }, (_, i) => [46000 + i, "", "Main"]);
+  fake.name("owl_trades", TRADES, typed);
   const read = await open(fake).read(["owl_trades"]);
   const trades = read.state === "read" ? read.values.owl_trades : [];
-  expect(trades).toHaveLength(1000);
-  expect(trades?.[0]).toEqual([46000, null, "Main"]);
-  expect(trades?.[999]).toEqual([]);
+  expect(trades).toHaveLength(1500);
+  expect(trades?.[1499]).toEqual([47499, null, "Main"]);
+  // To the sheet's end: no last row given.
+  const asked = fake.valueRequests[0]?.dataFilters.at(-1)?.gridRange;
+  expect(asked).toMatchObject({ sheetId: 1, startRowIndex: 4 });
+  expect(asked?.endRowIndex).toBeUndefined();
+});
+
+test("no trades at all are no rows", async () => {
+  const read = await open(sheet()).read(["owl_trades"]);
+  expect(read).toMatchObject({ values: { owl_trades: [] } });
+});
+
+test("trades on the first sheet, split, echoed with their last row filled in", async () => {
+  const fake = sheet();
+  fake.echoEnd = true;
+  const trades0 = { ...TRADES, sheetId: 0, startRowIndex: 20 };
+  fake.rows = 20 + SPLIT_ROWS * 2;
+  fake.name("owl_trades", trades0, [["first"]]);
+  fake.cells.set(`0:${20 + SPLIT_ROWS}:0`, "edge"); // the second part's first row
+  fake.cells.set(`0:${fake.rows - 1}:0`, "last");
+  const read = await open(fake).read(["owl_trades"]);
+  const trades = read.state === "read" ? read.values.owl_trades : [];
+  expect(trades).toHaveLength(SPLIT_ROWS * 2);
+  expect(trades?.[0]).toEqual(["first"]);
+  expect(trades?.[SPLIT_ROWS]).toEqual(["edge"]);
+  expect(trades?.at(-1)).toEqual(["last"]);
+  // Split by the first sheet's rows, though Google leaves its ID 0 out.
+  expect(fake.valueRequests[0]?.dataFilters).toHaveLength(3 + 2);
+});
+
+test("above the threshold the trades are two or three ranges of one request", async () => {
+  for (const [rows, parts] of [
+    [SPLIT_ROWS, 1],
+    [SPLIT_ROWS + 1, 2],
+    [SPLIT_ROWS * 3, 3],
+    [SPLIT_ROWS * 5, 3],
+  ] as const) {
+    const fake = sheet();
+    fake.rows = TRADES.startRowIndex + rows;
+    // Every row empty but the last: a part's empty end, left out by Google,
+    // keeps the later parts' rows in place.
+    fake.cells.set(`1:${fake.rows - 1}:0`, "last");
+    const read = await open(fake).read(["owl_trades"]);
+    const trades = read.state === "read" ? read.values.owl_trades : [];
+    expect(fake.valueRequests).toHaveLength(1);
+    expect(fake.valueRequests[0]?.dataFilters).toHaveLength(3 + parts);
+    expect(trades).toHaveLength(rows);
+    expect(trades?.at(-1)).toEqual(["last"]);
+  }
+});
+
+test("a 403 or a 404 fails the read", async () => {
+  for (const status of [403, 404]) {
+    const fake = sheet();
+    fake.statuses = [status];
+    expect(await open(fake).read([])).toEqual({ state: "failed" });
+  }
+});
+
+test("a version cell holding an error such as #REF! is no version", async () => {
+  const fake = sheet();
+  fake.cells.set("0:0:0", "#REF!");
+  expect(await open(fake).read([])).toEqual({
+    state: "other",
+    app: contract.version,
+  });
 });
 
 test("both requests take the 429 rule; a refusal fails the read", async () => {
