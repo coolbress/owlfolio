@@ -102,7 +102,7 @@ test("a refresh that fails still lets the next one start", async () => {
 });
 
 test("a read that failed does not count: the next signal reads at once", async () => {
-  // Opening, the read fails, a pull a second later reads (owner, 2026-12-08).
+  // Opening, the read fails, a pull a second later reads.
   const time = 0;
   let calls = 0;
   const refresh = openRefresh(

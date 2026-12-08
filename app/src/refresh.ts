@@ -1,15 +1,16 @@
-// When the sheet is read (#164, owner 2026-12-06): on opening or returning to
+// When the sheet is read (#164). Decided 2026-12-06: on opening or returning to
 // the app, after each save, on a pull or the refresh control; never on a timer.
 // One refresh is one request against Google's 60 a minute.
 
-// Opening, returning and pulling within this long of the last start are one
-// refresh (owner, 2026-12-08). A read that failed does not count: the next
-// signal reads at once (owner, 2026-12-08).
+// Decided 2026-12-08: opening, returning and pulling within this long of the
+// last start are one refresh, and a read that failed does not count, so the
+// next signal reads at once.
 export const MERGE_MS = 3000;
 
 export type Signal = "open" | "return" | "save" | "pull";
 
-// What a signal did, for a pull's screen (owner, 2026-12-08): "started" a read;
+// Decided 2026-12-08: a pull is never dropped without a word. What a signal
+// did, for a pull's screen: "started" a read;
 // "joined" one under way, and a pull's spinner stays until it ends; or nothing,
 // a read having started "recent"ly and ended well, and the screen says it has
 // just read. `done` settles, never rejecting, when the read that holds the
@@ -59,7 +60,7 @@ export function openRefresh(
   }
 
   function signal(kind: Signal): Answer {
-    // A save always reads (owner, 2026-12-08): what was saved must show.
+    // Decided 2026-12-08: a save always reads, so what was saved shows.
     if (kind === "save" && running) {
       if (!again) {
         let end = () => {};
