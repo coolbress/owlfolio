@@ -12,8 +12,13 @@ type Range = {
   endColumnIndex: number;
 };
 
+// Google leaves a zero index out of its JSON.
+const bare = (range: Range) =>
+  Object.fromEntries(Object.entries(range).filter(([, index]) => index !== 0));
+
 // A fake Sheets API: named ranges over sparse cells, answering as Google does
-// (trailing empty rows and cells left out). It counts what it is asked.
+// (zero indexes, trailing empty rows and cells left out). It counts what it is
+// asked.
 class FakeSheets {
   names = new Map<string, Range>();
   cells = new Map<string, unknown>(); // "sheet:row:col"
@@ -39,7 +44,7 @@ class FakeSheets {
       this.located++;
       const namedRanges = [...this.names].map(([name, range]) => ({
         name,
-        range,
+        range: bare(range),
       }));
       const sheets = [0, 1].map((sheetId) => ({
         properties: { sheetId, gridProperties: { rowCount: this.rows } },
@@ -62,10 +67,14 @@ class FakeSheets {
         while (values.length > 0 && values[values.length - 1]?.length === 0) {
           values.pop();
         }
-        return { valueRange: { values } };
+        return {
+          dataFilters: [{ gridRange: bare(g) }],
+          valueRange: { values },
+        };
       },
     );
-    return Response.json({ valueRanges });
+    // Not in the order asked: nothing promises it.
+    return Response.json({ valueRanges: valueRanges.reverse() });
   };
 }
 
@@ -202,6 +211,26 @@ test("a 401 is signed out; another refusal fails", async () => {
   expect(await open(fake).read([])).toEqual({ state: "signedOut" });
   fake.statuses = [500];
   expect(await open(fake).read([])).toEqual({ state: "failed" });
+});
+
+test("the values request takes the same rule as the names request", async () => {
+  const { waits, fake: c } = clock();
+  const fake = sheet();
+  const reader = open(fake, c);
+  await reader.read([]); // the names are found
+  fake.statuses = [429, 429, 429, 429, 429];
+  expect(await reader.read([])).toEqual({ state: "busy" });
+  expect(waits).toHaveLength(4);
+  fake.statuses = [401];
+  expect(await reader.read([])).toEqual({ state: "signedOut" });
+  expect(fake.located).toBe(1);
+});
+
+test("with no token nothing is asked", async () => {
+  const fake = sheet();
+  const reader = openSheet("sheet-id", () => undefined, fake.fetch);
+  expect(await reader.read([])).toEqual({ state: "signedOut" });
+  expect(fake.located + fake.valueRequests.length).toBe(0);
 });
 
 test("no sheet title or cell address in the app's own code", () => {

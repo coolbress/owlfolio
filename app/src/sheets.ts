@@ -51,6 +51,26 @@ const value = (cell: unknown): Value =>
     ? null
     : (cell as Value);
 
+// Google leaves a zero index out of its JSON.
+const grid = (range: Partial<GridRange>): GridRange => ({
+  sheetId: range.sheetId ?? 0,
+  startRowIndex: range.startRowIndex ?? 0,
+  ...(range.endRowIndex !== undefined && { endRowIndex: range.endRowIndex }),
+  startColumnIndex: range.startColumnIndex ?? 0,
+  endColumnIndex: range.endColumnIndex ?? 0,
+});
+
+const key = (range: Partial<GridRange>) => {
+  const g = grid(range);
+  return [
+    g.sheetId,
+    g.startRowIndex,
+    g.endRowIndex ?? "",
+    g.startColumnIndex,
+    g.endColumnIndex,
+  ].join(":");
+};
+
 class Stop {
   constructor(readonly read: Read) {}
 }
@@ -67,6 +87,8 @@ export function openSheet(
   let refused: Read | undefined;
 
   async function ask(url: string, init: RequestInit = {}) {
+    // No token: Google would refuse it.
+    if (!token()) throw new Stop({ state: "signedOut" });
     let response: Response;
     try {
       response = await send(
@@ -90,13 +112,7 @@ export function openSheet(
     const answer = await ask(`${base}?fields=${encodeURIComponent(fields)}`);
     const ranges = new Map<string, Required<GridRange>>();
     for (const { name, range } of answer.namedRanges ?? []) {
-      ranges.set(name, {
-        sheetId: range.sheetId ?? 0,
-        startRowIndex: range.startRowIndex ?? 0,
-        endRowIndex: range.endRowIndex,
-        startColumnIndex: range.startColumnIndex ?? 0,
-        endColumnIndex: range.endColumnIndex,
-      });
+      ranges.set(name, grid(range) as Required<GridRange>);
     }
     located = { ranges };
     return located;
@@ -114,7 +130,7 @@ export function openSheet(
         return range ? [range] : [];
       });
       const answer = await ask(
-        `${base}/values:batchGetByDataFilter?fields=valueRanges.valueRange.values`,
+        `${base}/values:batchGetByDataFilter?fields=${encodeURIComponent("valueRanges(dataFilters,valueRange.values)")}`,
         {
           method: "POST",
           body: JSON.stringify({
@@ -125,11 +141,14 @@ export function openSheet(
           }),
         },
       );
-      // One answer per range, in the order asked.
-      const returned: unknown[][][] = (answer.valueRanges ?? []).map(
-        (matched: { valueRange?: { values?: unknown[][] } }) =>
-          matched.valueRange?.values ?? [],
-      );
+      // Each answer by the range it matched: Google does not promise the
+      // order asked. A range that matched nothing has no answer.
+      const returned = new Map<string, unknown[][]>();
+      for (const matched of answer.valueRanges ?? []) {
+        for (const { gridRange } of matched.dataFilters ?? []) {
+          returned.set(key(gridRange), matched.valueRange?.values ?? []);
+        }
+      }
       const values: Record<string, Value[][] | "missing"> = {};
       wanted.forEach((name, i) => {
         const parts = asked[i] ?? [];
@@ -139,9 +158,10 @@ export function openSheet(
         }
         const read: Value[][] = [];
         for (const part of parts) {
-          const got = returned.shift() ?? [];
+          const got = returned.get(key(part)) ?? [];
           // Empty rows at a range's end are not returned: a name keeps its
-          // rows.
+          // rows. A row keeps only the cells returned: a cell past its end is
+          // no value too.
           const length =
             part.endRowIndex === undefined
               ? got.length
