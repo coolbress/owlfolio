@@ -86,6 +86,13 @@ version, or reads it knowing what changed.
     above, adding a name does not move the version. Both lie on the input
     sheet beside `owl_trades` (columns Q and S, S hidden), not mirrored on the
     contract sheet, so whatever grows `owl_trades` grows them with it.
+  - Still version 8, `owl_kinds` holds all fifteen trade types in the build's
+    language, in the type drop-down's order: Deposit, Withdrawal, Buy, Sell,
+    Dividend, Interest, Buy currency, Sell currency, Split, Fee, Transfer,
+    Return of capital, Merger, Spin-off, Demerger (#229). It stopped at the
+    first nine. It holds names alone, no old words. The version stays 8 (owner,
+    2026-12-08): no app build reads the contract yet (#164 and #176 are open),
+    so no app was built against a version 8 workbook with nine.
 - **7** (#47, no rate is typed):
   - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
     (AC8:AD13). Today's rate comes from Google, Google through the dollar,

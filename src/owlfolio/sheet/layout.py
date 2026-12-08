@@ -12,6 +12,7 @@ from typing import Final
 
 from openpyxl.utils import column_index_from_string, get_column_letter
 
+from ..trades import SHEET_KINDS
 from .labels import Sheet, sheet_name
 from .refs import down, sheet
 from .style import DOWN, UP
@@ -263,7 +264,8 @@ class Cur:
 CURRENCY_LIST: Final = Area(Sheet.LISTS, "A", 5, "A", 10)
 ACCOUNT_LIST: Final = Area(Sheet.LISTS, "F", 5, "F", 14)  # the app reads ten
 CLASS_LIST: Final = Cell(Sheet.LISTS, "J", 5)  # asset classes spill down; the dashboard reads
-KIND_LIST: Final = Area(Sheet.LISTS, "H", 5, "H", 13)  # this language's names
+#: This language's names, in drop-down order: one row for each of `SHEET_KINDS`.
+KIND_LIST: Final = Area(Sheet.LISTS, "H", 5, "H", 5 + len(SHEET_KINDS) - 1)
 #: Every word for a type (H) and its code (I), this language's names first, in
 #: `KIND_LIST`'s order; the rows left over stay empty for words added later.
 KIND_ALIASES: Final = Area(Sheet.LISTS, "H", 5, "I", 34)

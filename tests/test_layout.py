@@ -21,7 +21,7 @@ SCRIPT_POSITIONS = [
     (Sheet.LISTS, "B14", layout.TRACK_CASH),
     (Sheet.LISTS, "B16", layout.TOTAL),
     (Sheet.LISTS, "B17", layout.NET_IN),
-    (Sheet.LISTS, "H5:H13", layout.KIND_LIST),
+    (Sheet.LISTS, "H5:H19", layout.KIND_LIST),  # nine in the script; six more since #75
     (Sheet.LISTS, "F5:F14", layout.ACCOUNT_LIST),
     (Sheet.LISTS, "A5:A10", layout.CURRENCY_LIST),
     (Sheet.LISTS, "S5:V16", layout.MONTHS),
@@ -94,7 +94,7 @@ def test_every_position_is_defined_once() -> None:
 
 def test_refs_name_the_sheet_on_both_ends() -> None:
     assert layout.TOTAL.ref() == "'환율과 목록'!$B$16"
-    assert layout.KIND_LIST.ref() == "'환율과 목록'!$H$5:$H$13"
+    assert layout.KIND_LIST.ref() == "'환율과 목록'!$H$5:$H$19"
     assert layout.column(Sheet.TRADES, "D", 5) == (
         "'거래 계산'!$D$5:INDEX('거래 계산'!$D:$D,ROWS('거래 계산'!$D:$D))"
     )
