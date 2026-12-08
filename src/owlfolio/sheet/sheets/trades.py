@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from ...reference import CASH_ORDER, DUST, HOLDINGS_ORDER, SHARES_PLACE
 from ...trades import CORPORATE_KINDS, SHEET_KINDS, Kind
-from .. import layout
+from .. import layout, short
 from ..context import Build
 from ..labels import TRADES_CALC, TRADES_CALC_HEADS, Sheet
 from ..layout import Cur, Hold, In, Tx
@@ -116,7 +116,9 @@ def _pulled() -> list[Column]:
     # A corporate action (#75) reads like an exchange: its code the new stock, its Currency
     # the old one. It moves no money, so no currency leaves it out, and it writes none.
     corp = any_of("kc", *(k(x) for x in CORPORATE))
-    off = f'((1-{fx})*(1-{corp})*(cd<>"")*({known}="")+{fx}*({fx_off})>0)'
+    # And a buy or a sale with a wrong quantity, its money with it (#224).
+    off = (f'((1-{fx})*(1-{corp})*(cd<>"")*({known}="")+{fx}*({fx_off})'
+           f'+{short.wrong_quantity("kc", qty)}>0)')  # fmt: skip
     # An exchange between two foreign currencies (#49) takes its own code, and is read as
     # money given (its CUR_IN, QTY) and money received (CUR2, AMOUNT): a Buy currency
     # gives its money, the amount and the fee, and receives its code; a Sell currency
@@ -138,7 +140,9 @@ def _pulled() -> list[Column]:
              (Tx.AMOUNT, f"{let}IF({bw},IF({buy},{qty},{amount}-{fee}),{amount}))"),
              (Tx.FEE, f"{let}IF({bw},0,{fee}))"),
              (Tx.TO_ACCOUNT, to), (Tx.MEMO, src(In.MEMO)),
-             (Tx.CUR2, f'{let}IF({off},"",IF({bw},IF({buy},cd,m),"")))')]  # fmt: skip
+             (Tx.CUR2, f'{let}IF({off},"",IF({bw},IF({buy},cd,m),"")))'),
+             # The dashboard counts these: the rows left out for their quantity (#224).
+             (Tx.WRONG_QTY, f'{let}IF({short.wrong_quantity("kc", qty)}>0,1,0))')]  # fmt: skip
     out: list[Column] = [
         (col, f"IF({active},{value},)", "yyyy-mm-dd" if col == Tx.DAY else None)
         for col, value in pulls

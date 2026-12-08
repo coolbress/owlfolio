@@ -152,6 +152,13 @@ from its exchange whatever the base (below).
   same way while its code is not three letters, is the base, is the same as
   its money, or its quantity is not above zero, and while its money is
   neither blank, the base nor three letters.
+- A buy or a sale whose quantity is not a number above 0 (blank, 0, below 0
+  or text) is left out whole, its money and fee with its shares, as if the row
+  were absent, until the cell is fixed (#224, owner 2026-12-08). The check
+  column asks `수량 필요` / `Quantity needed` (an earlier message of that column
+  shows first), and the dashboard's warning line begins by counting such rows
+  that have a date, those of unknown currency included. A currency written on
+  such a row still holds for its code.
 - Target weight, manual price, name and asset class live in the ticker
   settings table, one row per code, and are looked up by code (normalised as
   above), never by row position: reordering or adding trades leaves each

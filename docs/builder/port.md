@@ -541,3 +541,7 @@ its pull request.
 - #229, `owl_kinds` holds every type: it names `환율과 목록` H5:H19, one row for each type of
   the drop-down, where it stopped at H13. `앱 계약`'s mirror follows. `앱 계약` and its stored
   digests change.
+- #224, a buy or a sale with a wrong quantity is left out: `거래 계산` C and BN give such a
+  row no type and no received currency, the new column CS flags it, and the dashboard's
+  warning line (B2) begins by counting the flags. `대시보드` and `거래 계산` and their
+  stored digests change.

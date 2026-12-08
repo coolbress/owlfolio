@@ -89,7 +89,7 @@ class Result:
     base: str = "KRW"
     #: Each row's value in the base, by its place among the trades given, as the input
     #: sheet's settled-amount column shows it: an exchange's is its amount, the money paid
-    #: or received. A split's is 0; a row of unknown currency has none.
+    #: or received. A split's is 0; a row left out (unknown currency, wrong quantity) has none.
     worth: dict[int, float] = field(default_factory=dict)
 
     def account_cost(self, account: str, code: str) -> float:
@@ -139,6 +139,13 @@ def currency_of(trade: Trade, base: str = "KRW") -> str | None:
     if trade.code:
         return guess(trade.code)
     return base
+
+
+def wrong_quantity(trade: Trade) -> bool:
+    """A buy or a sale whose quantity is not a number above 0 (blank and text included),
+    left out of the calculation whole: its shares and its money (#224)."""
+    qty: object = trade.quantity  # a cell may hold text, whatever the type says
+    return trade.kind in (Kind.BUY, Kind.SELL) and not (isinstance(qty, int | float) and qty > 0)
 
 
 def _money(trade: Trade) -> str:
@@ -518,7 +525,9 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
     out = Result(base=base)
     rows = [(row, t, cur) for row, t in enumerate(_as_the_sheet_reads(one_name_per_account(trades)))
             if (cur := "" if t.kind in CORPORATE_KINDS else currency_of(t, base))
-            is not None]  # fmt: skip  # unknown: left out; a corporate action has no currency
+            is not None
+            # unknown currency or wrong quantity: left out; a corporate action has no currency
+            and not wrong_quantity(t)]  # fmt: skip
     worth = out.worth
     for row, trade, cur in sorted(rows, key=lambda r: order_key(r[1], r[0], CASH_ORDER, base)):
         if trade.kind in CORPORATE_KINDS:  # moves no money; its shares move below
