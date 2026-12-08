@@ -101,8 +101,9 @@ test("a refresh that fails still lets the next one start", async () => {
   expect(calls).toBe(3);
 });
 
-test("a read that failed is still a recent start: signals within 3 s read nothing", async () => {
-  let time = 0;
+test("a read that failed does not count: the next signal reads at once", async () => {
+  // Opening, the read fails, a pull a second later reads (owner, 2026-12-08).
+  const time = 0;
   let calls = 0;
   const refresh = openRefresh(
     async () => {
@@ -113,11 +114,45 @@ test("a read that failed is still a recent start: signals within 3 s read nothin
   );
   refresh.signal("open");
   await settle();
-  time += MERGE_MS - 1;
   for (const kind of ["open", "return", "pull"] as const) {
-    expect(refresh.signal(kind).kind).toBe("recent");
+    expect(refresh.signal(kind).kind).toBe("started");
+    await settle();
   }
-  expect(calls).toBe(1);
+  expect(calls).toBe(4);
+});
+
+test("with no read under way a save starts one", () => {
+  const r = reader();
+  expect(r.refresh.signal("save").kind).toBe("started");
+  expect(r.started()).toBe(1);
+});
+
+test("a started signal's done settles when its read ends", async () => {
+  const r = reader();
+  let ended = false;
+  void r.refresh.signal("open").done.then(() => {
+    ended = true;
+  });
+  await settle();
+  expect(ended).toBe(false);
+  await r.end();
+  expect(ended).toBe(true);
+});
+
+test("a pull joined to a first read that fails settles without rejecting", async () => {
+  let fail = () => {};
+  const refresh = openRefresh(
+    () =>
+      new Promise<void>((_, reject) => {
+        fail = () => reject(new Error("offline"));
+      }),
+  );
+  const open = refresh.signal("open");
+  const pull = refresh.signal("pull");
+  expect(pull.kind).toBe("joined");
+  fail();
+  await expect(pull.done).resolves.toBeUndefined();
+  await expect(open.done).resolves.toBeUndefined();
 });
 
 test("each signal says what it did, and when its read ends", async () => {

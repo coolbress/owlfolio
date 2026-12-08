@@ -3,21 +3,24 @@
 // One refresh is one request against Google's 60 a minute.
 
 // Opening, returning and pulling within this long of the last start are one
-// refresh (owner, 2026-12-08).
+// refresh (owner, 2026-12-08). A read that failed does not count: the next
+// signal reads at once (owner, 2026-12-08).
 export const MERGE_MS = 3000;
 
 export type Signal = "open" | "return" | "save" | "pull";
 
 // What a signal did, for a pull's screen (owner, 2026-12-08): "started" a read;
 // "joined" one under way, and a pull's spinner stays until it ends; or nothing,
-// a read having started "recent"ly, and the screen says it has just read. `done`
-// settles when the read that holds the signal ends.
+// a read having started "recent"ly and ended well, and the screen says it has
+// just read. `done` settles, never rejecting, when the read that holds the
+// signal ends.
 export type Answer = {
   kind: "started" | "joined" | "recent";
   done: Promise<void>;
 };
 
 export function openRefresh(
+  // Reads the sheet, rejecting when the read failed.
   run: () => Promise<void>,
   // A clock a change of the time of day does not move.
   now: () => number = () => performance.now(),
@@ -42,7 +45,9 @@ export function openRefresh(
     }
     current = reading
       .catch(() => {
-        // What the read gave is `run`'s to show; the next signal tries again.
+        // What the read gave is `run`'s to show. It does not count as recent:
+        // the next signal reads at once.
+        started = undefined;
       })
       .finally(() => {
         running = false;
