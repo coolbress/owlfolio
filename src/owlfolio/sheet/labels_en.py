@@ -554,6 +554,8 @@ CURRENCY_VIEW: dict[str, str] = {
     "exchange.",
     "by_currency": "Assets by currency  ·  stocks + cash",
     "sum": "Total",
+    "other": "Other · {codes}",
+    "other_many": "Other · {n} currencies",
     "exchanges": "Exchanges  ·  what each currency was bought and sold at",
     "exchanges_note": "Realized FX gain is taken only when foreign cash is sold for ¤, "
     "against its average cost so far; a stock bought with it carries that cost. Cash gain "

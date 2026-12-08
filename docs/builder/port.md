@@ -545,3 +545,9 @@ its pull request.
   row no type and no received currency, the new column CS flags it, and the dashboard's
   warning line (B2) begins by counting the flags. `대시보드` and `거래 계산` and their
   stored digests change.
+- #150, every currency on `통화·환전`: the tables keep their rows (their count is
+  `layout.CV_ROWS`, no longer the app's currency list's). With more currencies than
+  that, the last row of the by-currency table (B14:J14) and of the exchanges table
+  (B23:M23) is `그 밖`: the first sums the value and the share, the second what was
+  spent and received and the two FX gains, and their other cells are empty. With no
+  more, the cells show what they did. `통화·환전` and its stored digests change.

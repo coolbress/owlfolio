@@ -34,8 +34,11 @@ SIGNED = '+#,##0;-#,##0;"-"'
 SIGNED_PCT = '+0.0%;-0.0%;"-"'
 CUR = Later(lambda: sheet(sheet_name(Sheet.CURRENCIES)))
 FIRST = layout.CURRENCY_FIRST_ROW  # KRW; foreign currencies follow
-LISTED = layout.CURRENCY_LIST.rows  # currencies shown: KRW and the foreign ones after it
+LISTED = layout.CV_ROWS  # rows of currencies: the base and the foreign ones after it
 FOREIGN = LISTED - 1
+LAST = FIRST + LISTED - 1  # the currency sheet's row the tables' last row shows
+#: The exchanges table's columns that hold amounts in the base, so the last row can sum them.
+SUMMED: Final = (Cur.SPENT, Cur.GOT, Cur.FX_GAIN, Cur.FX_OPEN)
 #: The exchanges table's realised FX column (K) is 14 wide in Korean, so that
 #: `실현 환차손익` shows whole on the heading's first line (#146); English keeps 12.
 WIDTHS_EN = {"K": 12}
@@ -54,6 +57,39 @@ def cur(col: str, row: int) -> str:
 def _shown(row: int, col: str) -> str:
     """The rate in `col` of the currency sheet's `row`, the way its today's rate reads."""
     return rate_way(cur(Cur.CODE, row), cur(col, row), by=cur(Cur.RATE, row)).value
+
+
+def _rest(col: str) -> str:
+    """Column `col` of the currency sheet from the last row's currency on."""
+    return down(col, LAST, str(CUR))
+
+
+def _rest_count() -> str:
+    """How many currencies the last row stands for."""
+    return f'COUNTIF({_rest(Cur.CODE)},"?*")'
+
+
+def _formula(row: int, value: str, other: str = '""') -> str:
+    """A table cell showing `value` of currency sheet `row`. The last row shows `other`
+    instead when it stands for more than one currency (#150)."""
+    if row != LAST:
+        return f"={value}"
+    return f"=IF({_rest_count()}>1,{other},{value})"
+
+
+def _total(col: str) -> str:
+    return f"SUM({_rest(col)})"
+
+
+def _code(row: int) -> str:
+    """The currency's code; on a last row for several, `그 밖 · GBP CHF SGD`, from four on
+    how many they are."""
+    if row != LAST:
+        return f"={cur(Cur.CODE, row)}"
+    many = joined(t["other_many"], n="other_n")
+    few = joined(t["other"], codes=f'TEXTJOIN(" ",TRUE,{_rest(Cur.CODE)})')
+    return (f"=LET(other_n,{_rest_count()},"
+            f"IF(other_n>1,IF(other_n>3,{many},{few}),{cur(Cur.CODE, row)}))")  # fmt: skip
 
 
 def build(ctx: Build) -> None:
@@ -130,16 +166,18 @@ def _by_currency(ui: Ui) -> None:
     ui.head(8, list(CURRENCY_VIEW_HEADS.items()))
     for i in range(LISTED):
         r, s = 9 + i, FIRST + i
-        ui.td(f"B{r}", f"={cur(Cur.CODE, s)}", bold=True, align="center")
-        ui.span(f"C{r}:D{r}", value=f"={cur(Cur.STOCK, s)}", fmt=F_LOCAL, align="right",
+        ui.td(f"B{r}", _code(s), bold=True, align="center")
+        # Stocks and cash are each in their own currency: no sum of several (#150).
+        ui.span(f"C{r}:D{r}", value=_formula(s, cur(Cur.STOCK, s)), fmt=F_LOCAL, align="right",
                 border=UNDER)  # fmt: skip
-        ui.span(f"E{r}:F{r}", value=f"={cur(Cur.CASH, s)}", fmt=F_LOCAL, align="right",
+        ui.span(f"E{r}:F{r}", value=_formula(s, cur(Cur.CASH, s)), fmt=F_LOCAL, align="right",
                 border=UNDER)  # fmt: skip
-        ui.td(f"G{r}", f"={_shown(s, Cur.RATE)}", F_RATE, align="right", color=MUTED)
-        ui.span(f"H{r}:I{r}", value=f"={cur(Cur.KRW, s)}", fmt=F_KRW, align="right",
-                border=UNDER, bold=True)  # fmt: skip
+        ui.td(f"G{r}", _formula(s, _shown(s, Cur.RATE)), F_RATE, align="right", color=MUTED)
+        ui.span(f"H{r}:I{r}", value=_formula(s, cur(Cur.KRW, s), _total(Cur.KRW)), fmt=F_KRW,
+                align="right", border=UNDER, bold=True)  # fmt: skip
         # The share sits in J, where the value in dollars was until #38, and its bar widens.
-        ui.td(f"J{r}", f"={cur(Cur.SHARE, s)}", '0.0%;-0.0%;"-"', align="right")
+        share = _formula(s, cur(Cur.SHARE, s), _total(Cur.SHARE))
+        ui.td(f"J{r}", share, '0.0%;-0.0%;"-"', align="right")
         ui.span(f"K{r}:N{r}", value=ui.spark(f"MIN(MAX(N(J{r}),0),1)", "acc"), border=UNDER)
     ui.td("B15", t["sum"], bold=True, align="center", color=ACCENT)
     for rng in ("C15:D15", "E15:F15", "K15:N15"):
@@ -165,11 +203,12 @@ def _exchanges(ui: Ui) -> None:
                (Cur.FX_OPEN, SIGNED, {}))  # fmt: skip
     for i in range(FOREIGN):
         r, s = 19 + i, FIRST + 1 + i
-        ui.td(f"B{r}", f"={cur(Cur.CODE, s)}", bold=True, align="center")
+        ui.td(f"B{r}", _code(s), bold=True, align="center")
         for k, (col, fmt, extra) in enumerate(columns):
             at = chr(ord("C") + k)
             value = _shown(s, col) if col in RATES else cur(col, s)
-            ui.td(f"{at}{r}", f"={value}", fmt, align="right", **extra)
+            other = _total(col) if col in SUMMED else '""'
+            ui.td(f"{at}{r}", _formula(s, value, other), fmt, align="right", **extra)
         ui.td(f"N{r}")
     updown(ui.ws, "J19:K23")
     updown(ui.ws, "M19:M23")
