@@ -1,0 +1,88 @@
+"""A buy or a sale whose quantity is not a number above 0 is left out whole (#224): neither
+its shares nor its money count, as if the row were absent."""
+
+from __future__ import annotations
+
+from datetime import date
+
+import pytest
+
+from owlfolio.reference import calculate
+from owlfolio.sheet import layout
+from owlfolio.sheet.labels import Sheet, language, sheet_name
+from owlfolio.sheet.layout import In, Tx
+from owlfolio.trades import Kind, Trade
+from shared_builds import Builds
+
+
+def wrong() -> str:
+    """The workbook's test, in the language being built: a Buy or a Sell, and a Quantity that
+    is no number above 0. Text compares as above any number, so ISNUMBER comes with the
+    comparison; an error counts as none."""
+    qty = layout.column(Sheet.INPUT, In.QTY, layout.TRADE_FIRST_ROW)
+    return f'((kc="buy")+(kc="sell")>0)*(1-IFERROR(ISNUMBER({qty})*({qty}>0),0))'
+
+
+CODE = "KRX:005930"
+#: The ticket's worked example: a deposit, then 10 shares bought for 1,000,000.
+BEFORE = [
+    Trade(date(2026, 1, 1), "", Kind.DEPOSIT, amount=2_000_000),
+    Trade(date(2026, 1, 2), "", Kind.BUY, CODE, None, 10, 1_000_000),
+]
+
+
+@pytest.mark.parametrize(
+    "quantity",
+    [None, 0, -5, "5주", True, False],  # a boolean is no number, as the sheet's ISNUMBER says
+    ids=["blank", "zero", "minus", "text", "true", "false"],
+)
+@pytest.mark.parametrize("kind", [Kind.BUY, Kind.SELL])
+def test_a_buy_or_a_sale_with_a_wrong_quantity_changes_nothing(
+    kind: Kind, quantity: float | None
+) -> None:
+    row = Trade(date(2026, 1, 3), "", kind, CODE, None, quantity, 600_000, 100)
+    out = calculate([*BEFORE, row])
+    held = out.positions[CODE]
+    assert (held.quantity, held.cost_krw) == (10, 1_000_000)
+    assert out.totals.realized == 0
+    assert out.cash["KRW"] == 1_000_000
+    assert len(BEFORE) not in out.worth  # no settled amount, as a row of unknown currency
+
+
+@pytest.mark.parametrize("col", [Tx.KIND, Tx.CUR2, Tx.WRONG_QTY])
+def test_the_workbook_gives_such_a_row_no_type_so_no_total_reads_it(
+    builds: Builds, col: str
+) -> None:
+    """One condition covers the blank, the zero, the minus and the text: no test computes a
+    formula, so the values themselves are checked in Google Sheets."""
+    trades = builds.read("ko")[sheet_name(Sheet.TRADES)]
+    assert wrong() in str(trades[f"{col}{layout.TRADE_FIRST_ROW}"].value)
+
+
+@pytest.mark.parametrize(
+    ("lang", "start", "end"),
+    [
+        (
+            "ko",
+            "수량이 잘못돼 합계에서 뺀 매수·매도: ",
+            "줄 (그 줄의 현금 이동도 뺐습니다). 입력 시트에서 수량 필요 줄의 수량을 고치세요.  ",
+        ),
+        (
+            "en",
+            "Left out of the totals, wrong quantity: ",
+            " Buy/Sell row(s) (their cash movements too). Fix the rows marked Quantity needed "
+            "on the input sheet.  ",
+        ),
+    ],
+)
+def test_the_dashboards_warning_begins_by_counting_the_rows_left_out(
+    builds: Builds, lang: str, start: str, end: str
+) -> None:
+    """The owner's words, first on the line, which does not wrap (#224). The count is of the
+    trade calculation's flags: one on each such row with a type and a date, a row of unknown
+    currency included."""
+    wb = builds.read(lang)
+    with language(lang):  # sheet names are in the language too
+        warning = str(wb[sheet_name(Sheet.DASHBOARD)][layout.WARNING.a1].value)
+        flags = layout.column(Sheet.TRADES, Tx.WRONG_QTY, layout.TRADE_FIRST_ROW)
+    assert warning.startswith(f'=LET(n,SUM({flags}),IF(n>0,"{start}"&n&"{end}",""))&IF(')
