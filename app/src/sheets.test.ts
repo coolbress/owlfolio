@@ -183,54 +183,27 @@ test("a name keeps its rows when Google leaves its empty end out", async () => {
   expect(trades?.[999]).toEqual([]);
 });
 
-test.each([[contract.version - 1], [contract.version + 1]])(
-  "a sheet of version %i is refused, and nothing more is asked",
-  async (version) => {
-    const fake = sheet(version);
-    const reader = open(fake);
-    const other = { state: "other", sheet: version, app: contract.version };
-    expect(await reader.read(["owl_total_assets"])).toEqual(other);
-    expect(await reader.read(["owl_total_assets"])).toEqual(other);
-    expect(fake.located + fake.valueRequests.length).toBe(2);
-  },
-);
-
-test("the reader's requests take the 429 rule; five in a row are busy", async () => {
+test("both requests take the 429 rule; a refusal fails the read", async () => {
   const { waits, fake: c } = clock();
   const fake = sheet();
-  fake.statuses = [429, 429];
-  expect((await open(fake, c).read([])).state).toBe("read");
-  expect(waits).toHaveLength(2);
-  fake.statuses = [429, 429, 429, 429, 429];
-  expect(await open(fake, c).read([])).toEqual({ state: "busy" });
-});
-
-test("a 401 is signed out; another refusal fails", async () => {
-  const fake = sheet();
-  fake.statuses = [401];
-  expect(await open(fake).read([])).toEqual({ state: "signedOut" });
-  fake.statuses = [500];
-  expect(await open(fake).read([])).toEqual({ state: "failed" });
-});
-
-test("the values request takes the same rule as the names request", async () => {
-  const { waits, fake: c } = clock();
-  const fake = sheet();
+  fake.statuses = [429]; // the names request
   const reader = open(fake, c);
-  await reader.read([]); // the names are found
-  fake.statuses = [429, 429, 429, 429, 429];
-  expect(await reader.read([])).toEqual({ state: "busy" });
-  expect(waits).toHaveLength(4);
-  fake.statuses = [401];
-  expect(await reader.read([])).toEqual({ state: "signedOut" });
+  expect((await reader.read([])).state).toBe("read");
+  fake.statuses = [429, 429]; // the values request
+  expect((await reader.read([])).state).toBe("read");
+  expect(waits).toHaveLength(3);
+  fake.statuses = [500];
+  expect(await reader.read([])).toEqual({ state: "failed" });
   expect(fake.located).toBe(1);
 });
 
-test("with no token nothing is asked", async () => {
+test("a failed names request is asked again on the next read", async () => {
   const fake = sheet();
-  const reader = openSheet("sheet-id", () => undefined, fake.fetch);
-  expect(await reader.read([])).toEqual({ state: "signedOut" });
-  expect(fake.located + fake.valueRequests.length).toBe(0);
+  fake.statuses = [500];
+  const reader = open(fake);
+  expect(await reader.read([])).toEqual({ state: "failed" });
+  expect((await reader.read([])).state).toBe("read");
+  expect(fake.located).toBe(1);
 });
 
 test("no sheet title or cell address in the app's own code", () => {

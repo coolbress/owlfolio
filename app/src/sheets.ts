@@ -1,11 +1,10 @@
 // Reads a spreadsheet by the contract's names (#164). No sheet title or cell
 // address is written here: each range comes from the sheet's own named ranges.
-import contract from "../contract.json" with { type: "json" };
-import { Busy, type Clock, type Fetch, realClock, send } from "./request";
+import { type Clock, type Fetch, realClock, send } from "./request";
 
 const API = "https://sheets.googleapis.com/v4/spreadsheets/";
 
-// Read first, in every request: the version gates the rest.
+// Read first, in every request: the version will gate the rest.
 export const GATE = [
   "owl_contract_version",
   "owl_language",
@@ -18,10 +17,6 @@ export type Value = string | number | boolean | null;
 export type Read =
   // A name the sheet lacks is `missing`; the screen leaves that figure out.
   | { state: "read"; values: Record<string, Value[][] | "missing"> }
-  // `sheet` is absent when the sheet has no version at all.
-  | { state: "other"; sheet?: number; app: number }
-  | { state: "signedOut" }
-  | { state: "busy" }
   | { state: "failed" };
 
 type GridRange = {
@@ -71,10 +66,6 @@ const key = (range: Partial<GridRange>) => {
   ].join(":");
 };
 
-class Stop {
-  constructor(readonly read: Read) {}
-}
-
 export function openSheet(
   id: string,
   token: () => string | undefined,
@@ -83,25 +74,16 @@ export function openSheet(
 ) {
   const base = API + encodeURIComponent(id);
   let located: Located | undefined;
-  // Seen once, kept for the run: no further request goes to that sheet.
-  let refused: Read | undefined;
 
+  // Throws when Google gives no good answer.
   async function ask(url: string, init: RequestInit = {}) {
-    // No token: Google would refuse it.
-    if (!token()) throw new Stop({ state: "signedOut" });
-    let response: Response;
-    try {
-      response = await send(
-        fetcher,
-        url,
-        { ...init, headers: { Authorization: `Bearer ${token()}` } },
-        clock,
-      );
-    } catch (error) {
-      throw new Stop({ state: error instanceof Busy ? "busy" : "failed" });
-    }
-    if (response.status === 401) throw new Stop({ state: "signedOut" });
-    if (!response.ok) throw new Stop({ state: "failed" });
+    const response = await send(
+      fetcher,
+      url,
+      { ...init, headers: { Authorization: `Bearer ${token()}` } },
+      clock,
+    );
+    if (!response.ok) throw new Error(`Sheets: HTTP ${response.status}`);
     return response.json();
   }
 
@@ -120,7 +102,6 @@ export function openSheet(
 
   // The names given, and the gate's, in one values request.
   async function read(names: readonly string[]): Promise<Read> {
-    if (refused) return refused;
     try {
       const { ranges } = await locate();
       const wanted = [...new Set([...GATE, ...names])];
@@ -170,19 +151,8 @@ export function openSheet(
         }
         values[name] = read;
       });
-      const version = values.owl_contract_version;
-      const sheet = version === "missing" ? undefined : version?.[0]?.[0];
-      if (sheet !== contract.version) {
-        refused = {
-          state: "other",
-          ...(typeof sheet === "number" && { sheet }),
-          app: contract.version,
-        };
-        return refused;
-      }
       return { state: "read", values };
-    } catch (error) {
-      if (error instanceof Stop) return error.read;
+    } catch {
       return { state: "failed" };
     }
   }
