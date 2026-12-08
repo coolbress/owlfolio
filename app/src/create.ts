@@ -88,10 +88,11 @@ async function download(template: Template, needs: Needs): Promise<Blob> {
     template.lang,
     template.base,
   );
+  if (!url) throw new DriveError("failed");
   const get = needs.get ?? ((u, init) => fetch(u, init));
   let response: Response;
   try {
-    response = await get(url ?? "", { cache: "no-store" });
+    response = await get(url, { cache: "no-store" });
   } catch {
     throw new DriveError("failed", true);
   }
