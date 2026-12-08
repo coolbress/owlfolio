@@ -1,0 +1,171 @@
+// Reads a spreadsheet by the contract's names (#164). No sheet title or cell
+// address is written here: each range comes from the sheet's own named ranges.
+import contract from "../contract.json" with { type: "json" };
+import { Busy, type Clock, type Fetch, realClock, send } from "./request";
+
+const API = "https://sheets.googleapis.com/v4/spreadsheets/";
+
+// Read first, in every request: the version gates the rest.
+export const GATE = [
+  "owl_contract_version",
+  "owl_language",
+  "owl_base_currency",
+] as const;
+
+// A cell's value: `null` is no value, an empty cell or an error such as `#N/A`.
+export type Value = string | number | boolean | null;
+
+export type Read =
+  // A name the sheet lacks is `missing`; the screen leaves that figure out.
+  | { state: "read"; values: Record<string, Value[][] | "missing"> }
+  // `sheet` is absent when the sheet has no version at all.
+  | { state: "other"; sheet?: number; app: number }
+  | { state: "signedOut" }
+  | { state: "busy" }
+  | { state: "failed" };
+
+type GridRange = {
+  sheetId: number;
+  startRowIndex: number;
+  endRowIndex?: number;
+  startColumnIndex: number;
+  endColumnIndex: number;
+};
+
+type Located = { ranges: Map<string, Required<GridRange>> };
+
+// What Sheets answers for a cell, unformatted.
+const ERRORS = new Set([
+  "#N/A",
+  "#REF!",
+  "#VALUE!",
+  "#DIV/0!",
+  "#NAME?",
+  "#NUM!",
+  "#NULL!",
+  "#ERROR!",
+]);
+
+const value = (cell: unknown): Value =>
+  cell === "" || (typeof cell === "string" && ERRORS.has(cell))
+    ? null
+    : (cell as Value);
+
+class Stop {
+  constructor(readonly read: Read) {}
+}
+
+export function openSheet(
+  id: string,
+  token: () => string | undefined,
+  fetcher: Fetch = (url, init) => fetch(url, init),
+  clock: Clock = realClock,
+) {
+  const base = API + encodeURIComponent(id);
+  let located: Located | undefined;
+  // Seen once, kept for the run: no further request goes to that sheet.
+  let refused: Read | undefined;
+
+  async function ask(url: string, init: RequestInit = {}) {
+    let response: Response;
+    try {
+      response = await send(
+        fetcher,
+        url,
+        { ...init, headers: { Authorization: `Bearer ${token()}` } },
+        clock,
+      );
+    } catch (error) {
+      throw new Stop({ state: error instanceof Busy ? "busy" : "failed" });
+    }
+    if (response.status === 401) throw new Stop({ state: "signedOut" });
+    if (!response.ok) throw new Stop({ state: "failed" });
+    return response.json();
+  }
+
+  // Where each name is: once per run, kept only when the answer is good.
+  async function locate(): Promise<Located> {
+    if (located) return located;
+    const fields = "namedRanges(name,range)";
+    const answer = await ask(`${base}?fields=${encodeURIComponent(fields)}`);
+    const ranges = new Map<string, Required<GridRange>>();
+    for (const { name, range } of answer.namedRanges ?? []) {
+      ranges.set(name, {
+        sheetId: range.sheetId ?? 0,
+        startRowIndex: range.startRowIndex ?? 0,
+        endRowIndex: range.endRowIndex,
+        startColumnIndex: range.startColumnIndex ?? 0,
+        endColumnIndex: range.endColumnIndex,
+      });
+    }
+    located = { ranges };
+    return located;
+  }
+
+  // The names given, and the gate's, in one values request.
+  async function read(names: readonly string[]): Promise<Read> {
+    if (refused) return refused;
+    try {
+      const { ranges } = await locate();
+      const wanted = [...new Set([...GATE, ...names])];
+      // Each name's ranges: none when the sheet lacks it.
+      const asked = wanted.map((name): GridRange[] => {
+        const range = ranges.get(name);
+        return range ? [range] : [];
+      });
+      const answer = await ask(
+        `${base}/values:batchGetByDataFilter?fields=valueRanges.valueRange.values`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            dataFilters: asked.flat().map((gridRange) => ({ gridRange })),
+            majorDimension: "ROWS",
+            valueRenderOption: "UNFORMATTED_VALUE",
+            dateTimeRenderOption: "SERIAL_NUMBER",
+          }),
+        },
+      );
+      // One answer per range, in the order asked.
+      const returned: unknown[][][] = (answer.valueRanges ?? []).map(
+        (matched: { valueRange?: { values?: unknown[][] } }) =>
+          matched.valueRange?.values ?? [],
+      );
+      const values: Record<string, Value[][] | "missing"> = {};
+      wanted.forEach((name, i) => {
+        const parts = asked[i] ?? [];
+        if (parts.length === 0) {
+          values[name] = "missing";
+          return;
+        }
+        const read: Value[][] = [];
+        for (const part of parts) {
+          const got = returned.shift() ?? [];
+          // Empty rows at a range's end are not returned: a name keeps its
+          // rows.
+          const length =
+            part.endRowIndex === undefined
+              ? got.length
+              : part.endRowIndex - part.startRowIndex;
+          for (let r = 0; r < length; r++) read.push((got[r] ?? []).map(value));
+        }
+        values[name] = read;
+      });
+      const version = values.owl_contract_version;
+      const sheet = version === "missing" ? undefined : version?.[0]?.[0];
+      if (sheet !== contract.version) {
+        refused = {
+          state: "other",
+          ...(typeof sheet === "number" && { sheet }),
+          app: contract.version,
+        };
+        return refused;
+      }
+      return { state: "read", values };
+    } catch (error) {
+      if (error instanceof Stop) return error.read;
+      return { state: "failed" };
+    }
+  }
+
+  return { read };
+}
