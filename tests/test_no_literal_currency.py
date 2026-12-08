@@ -68,7 +68,7 @@ def built(request: pytest.FixtureRequest, builds: Builds) -> Built:
 
 def guess_cell(built: Built) -> tuple[str, str]:
     with language(built.lang):
-        return sheet_name(Sheet.HOLDINGS), f"{layout.Hold.CUR}{layout.HOLDING_FIRST_ROW}"
+        return sheet_name(Sheet.HOLDINGS), f"{layout.Hold.CUR_OWN}{layout.HOLDING_FIRST_ROW}"
 
 
 def test_no_formula_names_a_currency_but_the_guess_table(built: Built) -> None:

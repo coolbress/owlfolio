@@ -145,7 +145,8 @@ HOLDINGS_CALC_HEADS: dict[str, str] = {
     "AL": "Dividends\nlast 12 months", "AM": "Dividend rank", "AN": "Total gain rank",
     "AO": "Held order", "AP": "Sold-out order", "AQ": "Google Finance\nname",
     "AR": "Google Finance\ncurrency", "AS": "Name written", "AT": "Class written",
-    "AU": "Currency written", "AV": "Settings\nrow", "AW": "Target weight", "BA": "Row number",
+    "AU": "Currency written", "AV": "Settings\nrow", "AW": "Target weight",
+    "AX": "Currency\nbefore old", "BA": "Row number",
 }  # fmt: skip
 CURRENCY_CALC: dict[str, str] = {
     "title": "Currency calc",

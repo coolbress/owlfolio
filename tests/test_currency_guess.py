@@ -9,7 +9,7 @@ give, are seen in Google Sheets only.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 
 import pytest
@@ -19,7 +19,7 @@ from owlfolio.money import GUESSES, guess
 from owlfolio.reference import calculate
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import INPUT, SHORT, Sheet, language, sheet_name
-from owlfolio.sheet.layout import Check, Found
+from owlfolio.sheet.layout import Check, Found, Hold, Tx
 from owlfolio.trades import Kind, Trade
 from shared_builds import Builds
 
@@ -55,6 +55,57 @@ def test_the_model_leaves_out_every_row_whose_currency_is_unknown() -> None:
     assert list(written.positions) == ["LON:VOD"]
 
 
+def _merged(new: str, old: str = "OWL:A", old_cur: str | None = "USD") -> list[Trade]:
+    """2,000 dollars bought for 2,600,000 won, 10 of `old` bought for 1,000 of them, merged
+    into 10 of `new` (#75)."""
+    return [
+        Trade(date(2026, 1, 5), "a", Kind.DEPOSIT, None, "KRW", None, 2600000),
+        Trade(date(2026, 1, 6), "a", Kind.FX_BUY, "USD", "KRW", 2000, 2600000),
+        Trade(date(2026, 1, 7), "a", Kind.BUY, old, old_cur, 10, 1000),
+        Trade(date(2026, 1, 8), "a", Kind.MERGER, new, old, 10, 10),
+    ]
+
+
+def _sale(code: str, currency: str | None = None) -> Trade:
+    return Trade(date(2026, 1, 9), "a", Kind.SELL, code, currency, 10, 1500)
+
+
+@pytest.mark.parametrize("kind", [Kind.MERGER, Kind.SPIN_OFF, Kind.DEMERGER])
+def test_a_new_stock_with_no_currency_takes_the_old_stocks(kind: Kind) -> None:
+    *before, merger = _merged("OWL:B")
+    action = replace(merger, kind=kind, amount=10 if kind is Kind.MERGER else 0.5)
+    out = calculate([*before, action, _sale("OWL:B")])
+    assert out.cash["USD"] == 2500
+    assert out.positions["OWL:B"].quantity == 0
+    if kind is Kind.MERGER:
+        assert out.totals.realized == 650000  # (1,500 - 1,000) at the 1,300 held
+
+
+@pytest.mark.parametrize(
+    ("rows", "cash"),
+    [
+        # a code that can be guessed keeps its guess, not the old stock's currency
+        ([*_merged("TYO:7203"), Trade(date(2026, 1, 5), "a", Kind.FX_BUY, "JPY", "KRW", 100, 900),
+          _sale("TYO:7203")], {"USD": 1000, "JPY": 1600, "KRW": -900}),
+        # a currency written on one of the new stock's rows wins
+        ([*_merged("OWL:B"), _sale("OWL:B", "KRW")], {"USD": 1000, "KRW": 1500}),
+        # an old stock with no currency gives none: the sale is left out
+        ([*_merged("OWL:B", old_cur=None), _sale("OWL:B")], {"USD": 2000}),
+        # one step only: OWL:B took its currency, so it gives OWL:C none
+        ([*_merged("OWL:B"), Trade(date(2026, 1, 8), "a", Kind.MERGER, "OWL:C", "OWL:B", 10, 10),
+          _sale("OWL:C")], {"USD": 1000}),
+        # an exchange's code is a currency, not an old stock, though it reads like a US ticker
+        ([*_merged("OWL:A")[:2], Trade(date(2026, 1, 8), "a", Kind.MERGER, "OWL:B", "USD", 10, 10),
+          _sale("OWL:B")], {"USD": 2000}),
+    ],
+)  # fmt: skip
+def test_the_old_stocks_currency_is_the_last_resort(
+    rows: list[Trade], cash: dict[str, float]
+) -> None:
+    out = calculate(rows)
+    assert {cur: units for cur, units in out.cash.items() if units} == cash
+
+
 @dataclass
 class Built:
     wb: Workbook
@@ -75,10 +126,23 @@ def built(request: pytest.FixtureRequest, builds: Builds) -> Built:
 
 
 def test_the_holding_currency_falls_back_to_the_guesses_in_order(built: Built) -> None:
-    formula = built.cell(Sheet.HOLDINGS, "C5")
+    formula = built.cell(Sheet.HOLDINGS, f"{Hold.CUR_OWN}5")
     at = [formula.index(f'"{pattern}"),"{cur}"') for pattern, cur in GUESSES]
     assert at == sorted(at)
     assert f'"{GUESSES[-1][1]}",""))' in formula  # after the last guess: no currency
+
+
+def test_the_holding_currency_ends_at_the_old_stocks_own(built: Built) -> None:
+    """The old stock is the one the code's lowest corporate row names; its own currency is
+    read, which holds no inherited one, so nothing refers to itself (#75)."""
+    formula = built.cell(Sheet.HOLDINGS, "C5")
+    own = f"${Hold.CUR_OWN}$5:INDEX("
+    with language(built.lang):
+        old = f"CHOOSEROWS(FILTER({layout.trades(Tx.CODE2)},{layout.trades(Tx.CODE)}=t,"
+    assert 'IF(o<>"",o,' in formula
+    assert f"IFERROR(INDEX({own}" in formula
+    assert old in formula
+    assert "$C$5" not in formula
 
 
 def test_a_row_whose_currency_is_unknown_has_no_type_in_the_calculation(built: Built) -> None:
