@@ -2,6 +2,7 @@ import { renderToString } from "preact-render-to-string";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 import type { Sheet } from "./bases";
+import type { Made } from "./create";
 import { openSession, type SheetFile, type View } from "./session";
 import type { Read } from "./sheets";
 import type { Template } from "./templates";
@@ -32,12 +33,13 @@ afterEach(() => vi.unstubAllGlobals());
 // The app opened at an address, as far as its screen goes.
 // Without `ready`, the session reads the repository's own client ID.
 // `length` is how many entries the tab's history has, this page the last.
-// The template index never arrives unless a test gives one.
+// The template index never arrives unless a test gives one; given with a
+// `create`, the sheet is made by it instead of in Drive.
 function open(
   hash = "",
   ready?: boolean,
   length = 1,
-  load: Sheet["load"] = () => new Promise(() => {}),
+  load: Sheet["load"] | Sheet = () => new Promise(() => {}),
   file?: SheetFile,
 ) {
   let url = hash;
@@ -87,7 +89,7 @@ function open(
       how.push(by);
     },
     ready,
-    { load },
+    typeof load === "function" ? { load } : load,
     file,
   );
   const now = () => {
@@ -472,4 +474,101 @@ test("once a base is tapped, the app does not step back under it", async () => {
   reply(Response.json({ user: { emailAddress: "one@example.com" } }));
   await settle();
   expect(app.gone).toEqual([]);
+});
+
+// Waits until `ready` holds, or fails.
+async function until(ready: () => boolean) {
+  for (let i = 0; i < 50 && !ready(); i++) await settle();
+  expect(ready()).toBe(true);
+}
+
+const confirm = (app: ReturnType<typeof open>) => {
+  const view = app.now().currency;
+  if (view?.state !== "ready") throw new Error("no base to confirm");
+  view.confirm?.();
+  return view;
+};
+
+// Signed in on the base-currency screen, the sheet made by `create`.
+async function making(create: Sheet["create"]) {
+  const app = open(answer(), undefined, 1, { load: index, create });
+  await until(() => app.now().currency?.state === "ready");
+  return app;
+}
+
+test("a tap makes the sheet once, locked till it ends; made, its ID is kept and Home opens", async () => {
+  let end: (made: Made) => void = () => {};
+  const create = vi.fn<Sheet["create"]>(
+    () =>
+      new Promise((done) => {
+        end = done;
+      }),
+  );
+  const app = await making(create);
+  const tapped = confirm(app);
+  confirm(app);
+  if (tapped.state === "ready") tapped.pick("USD");
+  expect(create).toHaveBeenCalledOnce();
+  expect(create.mock.calls[0]?.[0]).toMatchObject({ base: "KRW" });
+  expect(app.html().match(/<button[^>]*disabled/g)).toHaveLength(3);
+  end({ state: "made", id: "s1", locale: "ko_KR" });
+  await until(() => app.now().screen === "home");
+  expect(kept.get("owlfolio.sheet")).toBe("s1");
+});
+
+test("the kept sheet opens on the next start, and sign-out forgets it", () => {
+  kept.set("owlfolio.sheet", "s9");
+  const app = open(answer());
+  expect(app.now().screen).toBe("home");
+  app.now().signOut();
+  expect(kept.has("owlfolio.sheet")).toBe(false);
+  expect(app.now().screen).toBe("start");
+});
+
+test("a sheet made after sign-out is not kept", async () => {
+  let end: (made: Made) => void = () => {};
+  const app = await making(
+    () =>
+      new Promise((done) => {
+        end = done;
+      }),
+  );
+  confirm(app);
+  app.now().signOut();
+  end({ state: "made", id: "s1" });
+  await settle();
+  expect(kept.has("owlfolio.sheet")).toBe(false);
+  expect(app.now().screen).toBe("start");
+});
+
+test("a sheet made whose locale was not read opens Home, saying nothing", async () => {
+  const app = await making(async () => ({ state: "made", id: "s1" }));
+  confirm(app);
+  await until(() => app.now().screen === "home");
+  expect(kept.get("owlfolio.sheet")).toBe("s1");
+  expect(app.html()).not.toContain('role="alert"');
+});
+
+test("an ended sign-in while making asks for a sign-in, with one button and no retry", async () => {
+  const app = await making(async () => ({ state: "signedOut" }));
+  confirm(app);
+  await until(() => app.html().includes("다시 로그인해 주세요."));
+  const card = /class="problem">.*?<\/p>/.exec(app.html())?.[0] ?? "";
+  expect(card.match(/<button/g)).toHaveLength(1);
+  expect(card).toContain("Google로 로그인</button>");
+});
+
+test("a failure's retry tries again from the start, and the second try can open Home", async () => {
+  const create = vi
+    .fn<Sheet["create"]>(async () => ({ state: "made", id: "s2" }))
+    .mockResolvedValueOnce({ state: "failed", step: "upload", offline: true });
+  const app = await making(create);
+  confirm(app);
+  await until(() => app.html().includes("연결이 끊겨"));
+  const card = /class="problem">.*?<\/p>/.exec(app.html())?.[0] ?? "";
+  expect(card).toContain('<button type="button">다시 시도</button>');
+  const view = app.now().currency;
+  if (view?.state === "ready") view.retry?.();
+  await until(() => app.now().screen === "home");
+  expect(create).toHaveBeenCalledTimes(2);
 });
