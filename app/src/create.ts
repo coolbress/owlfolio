@@ -57,7 +57,8 @@ export async function makeSheet(
       const template = needs.templates.find(
         (t) => t.lang === choice.language && t.base === choice.base,
       );
-      if (!template) return { state: "failed", step };
+      // No workbook to download for this choice: said as the download's.
+      if (!template) return { state: "failed", step: "download" };
       if (template.contractVersion !== contract.version) {
         return { state: "update" };
       }

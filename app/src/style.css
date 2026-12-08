@@ -152,3 +152,38 @@ nav button[aria-current="page"] {
   background: #2c2c33;
   color: #a1a1aa;
 }
+
+/* The sheet being made (#166): the step under way, led by one amber dot that
+   breathes while Google works. The only motion on the screen. */
+.making {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #a1a1aa;
+}
+
+.making::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffa028;
+  animation: breathe 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .making::before {
+    animation: none;
+  }
+}
+
+.confirm + .problem {
+  margin-top: 16px;
+}
