@@ -132,6 +132,7 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "CL": "Kept on\nold code", "CM": "Kept\nlog", "CN": "All cost\nmoved",
     "CO": "Trade\nweighted", "CP": "Trade\nweighted (¤)",
     "CQ": "Old code\ncost change", "CR": "Old code\ncost change (¤)",
+    "CS": "Left out:\nquantity",
 }  # fmt: skip
 HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",
@@ -319,6 +320,9 @@ CHECK_HEADS: tuple[str, ...] = ("Item", "Worked out separately", "Sheet value", 
 #: `¤` names the base (`labels.BASE_MARK`).
 DASHBOARD: dict[str, str] = {
     "bar": "PORTFOLIO  My portfolio",
+    "wrong_qty": "Left out of the totals, wrong quantity: ",
+    "wrong_qty_end": " Buy/Sell row(s) (their cash movements too). Fix the rows marked "
+    "Quantity needed on the input sheet.  ",
     "no_price": "No price for ",
     "no_price_end": " code(s), so the total is too low. See the check column of ② on the "
     "Settings sheet.  ",

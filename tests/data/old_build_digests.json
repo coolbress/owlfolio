@@ -17,7 +17,7 @@
       "앱 계약 hidden"
     ],
     "digests": {
-      "대시보드": "6a5a8ad16ed2630cf5da9b3b5ba9916672ed84610ac6633d8a84c452d5da5138",
+      "대시보드": "90a2fdcbfc6e76259c6e8ab6f77f6fab9ec01f3cf4982bf56b92def2bc501f2c",
       "입력": "e1e9318ed5670f97a3c4cd616a0b7fee4520af04b37d08c3874be555910555b9",
       "설정": "157a8f09c83e5eb3f9aed9e3653b4dc7158a4c8a9491c855241a64b5be7ea005",
       "보유종목": "570b7cfd0bcfc572b62dce0bb25d6fddfcf17ae0dfd5adb7084d65fae460c460",
@@ -26,7 +26,7 @@
       "리밸런싱": "bf4e2fbc60c9785c185fff6be5fc7661dbccee9d4c542db546cf5317612b731d",
       "성과": "78c6ab6a295617f00d616017b6aadb0b82cc0e460d0d2b29a373dec9c91a69ad",
       "사용법": "5bf7a15c5de5ec9cdaccec3d312c893a5e3051fbc6917ae1b0035673baa99015",
-      "거래 계산": "63388d063e498e8b07b17de7768867e9e6f112bdc418d702ffba28f8d7a543d7",
+      "거래 계산": "87334ec7cbfa2d387f9dfaf8843240cdb76948fa9108b5d6eccb348c69d9e03f",
       "보유 계산": "dc1df9eb410cafde892a20574999f95d492f5ebd1ff7c142edf8520389260dc4",
       "통화 계산": "84b66bc6afe44dbabcef15691e69cf3624a45bb8dfab1b7554cdcfe94490f58f",
       "환율과 목록": "843a5c64558958adfb776df6aa492b5a73ed51f35dcf09fc95ef80daac78ece2",
@@ -52,7 +52,7 @@
       "앱 계약 hidden"
     ],
     "digests": {
-      "대시보드": "6a5a8ad16ed2630cf5da9b3b5ba9916672ed84610ac6633d8a84c452d5da5138",
+      "대시보드": "90a2fdcbfc6e76259c6e8ab6f77f6fab9ec01f3cf4982bf56b92def2bc501f2c",
       "입력": "88e3c711b09eac170cad74bc7c6c877331b1c00af5cd7533f16963174ce98ddc",
       "설정": "51a2cf72e8f511b9eee2d9c7ecece8ed9fcfaa04e9b42a766c30410f5b9049c6",
       "보유종목": "570b7cfd0bcfc572b62dce0bb25d6fddfcf17ae0dfd5adb7084d65fae460c460",
@@ -62,7 +62,7 @@
       "성과": "78c6ab6a295617f00d616017b6aadb0b82cc0e460d0d2b29a373dec9c91a69ad",
       "사용법": "5bf7a15c5de5ec9cdaccec3d312c893a5e3051fbc6917ae1b0035673baa99015",
       "검증": "71919d6eb5f28f8c66dafb70f7e347dac42310a093d5d173a5ee4a207c46ecc7",
-      "거래 계산": "63388d063e498e8b07b17de7768867e9e6f112bdc418d702ffba28f8d7a543d7",
+      "거래 계산": "87334ec7cbfa2d387f9dfaf8843240cdb76948fa9108b5d6eccb348c69d9e03f",
       "보유 계산": "dc1df9eb410cafde892a20574999f95d492f5ebd1ff7c142edf8520389260dc4",
       "통화 계산": "84b66bc6afe44dbabcef15691e69cf3624a45bb8dfab1b7554cdcfe94490f58f",
       "환율과 목록": "843a5c64558958adfb776df6aa492b5a73ed51f35dcf09fc95ef80daac78ece2",

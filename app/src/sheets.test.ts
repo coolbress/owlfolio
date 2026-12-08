@@ -17,8 +17,8 @@ const bare = (range: Range) =>
   Object.fromEntries(Object.entries(range).filter(([, index]) => index !== 0));
 
 // A fake Sheets API: named ranges over sparse cells, answering as Google does
-// (zero indexes, trailing empty rows and cells left out). It counts what it is
-// asked.
+// (zero indexes, empty lists, trailing empty rows and cells left out). It
+// counts what it is asked, and keeps each request's sign-in.
 class FakeSheets {
   names = new Map<string, Range>();
   cells = new Map<string, unknown>(); // "sheet:row:col"
@@ -26,6 +26,7 @@ class FakeSheets {
   statuses: number[] = []; // answers before the real one
   located = 0;
   valueRequests: { dataFilters: { gridRange: Range }[] }[] = [];
+  signIns: (string | null)[] = [];
 
   name(name: string, range: Range, rows: unknown[][] = []) {
     this.names.set(name, range);
@@ -38,6 +39,7 @@ class FakeSheets {
   }
 
   fetch = async (url: string, init: RequestInit): Promise<Response> => {
+    this.signIns.push(new Headers(init.headers).get("Authorization"));
     const status = this.statuses.shift();
     if (status) return new Response("{}", { status });
     if (!url.includes("/values:")) {
@@ -49,7 +51,10 @@ class FakeSheets {
       const sheets = [0, 1].map((sheetId) => ({
         properties: { sheetId, gridProperties: { rowCount: this.rows } },
       }));
-      return Response.json({ namedRanges, sheets });
+      return Response.json({
+        ...(namedRanges.length > 0 && { namedRanges }),
+        sheets,
+      });
     }
     const body = JSON.parse(String(init.body));
     this.valueRequests.push(body);
@@ -69,7 +74,7 @@ class FakeSheets {
         }
         return {
           dataFilters: [{ gridRange: bare(g) }],
-          valueRange: { values },
+          valueRange: values.length > 0 ? { values } : {},
         };
       },
     );
@@ -204,6 +209,84 @@ test("a failed names request is asked again on the next read", async () => {
   expect(await reader.read([])).toEqual({ state: "failed" });
   expect((await reader.read([])).state).toBe("read");
   expect(fake.located).toBe(1);
+});
+
+test("an empty range, whose answer has no values, is a name with no value", async () => {
+  const fake = sheet();
+  fake.cells.delete("0:3:0"); // owl_total_assets
+  const read = await open(fake).read(["owl_total_assets"]);
+  expect(read).toMatchObject({ values: { owl_total_assets: [[]] } });
+});
+
+test("every request carries the sign-in's token", async () => {
+  const fake = sheet();
+  await open(fake).read([]);
+  expect(fake.signIns).toEqual(["Bearer token", "Bearer token"]);
+});
+
+test.each([[contract.version - 1], [contract.version + 1]])(
+  "a sheet of version %i is refused, and nothing more is asked",
+  async (version) => {
+    const fake = sheet(version);
+    const reader = open(fake);
+    const other = { state: "other", sheet: version, app: contract.version };
+    expect(await reader.read(["owl_total_assets"])).toEqual(other);
+    expect(await reader.read(["owl_total_assets"])).toEqual(other);
+    expect(fake.signIns).toHaveLength(2);
+  },
+);
+
+test("a sheet with no version, or no named ranges, is refused at once", async () => {
+  const other = { state: "other", app: contract.version };
+  // An empty version cell, a version as text, no version name.
+  for (const unversioned of [
+    (fake: FakeSheets) => fake.cells.delete("0:0:0"),
+    (fake: FakeSheets) => fake.cells.set("0:0:0", String(contract.version)),
+    (fake: FakeSheets) => fake.names.delete("owl_contract_version"),
+  ]) {
+    const fake = sheet();
+    unversioned(fake);
+    const reader = open(fake);
+    expect(await reader.read([])).toEqual(other);
+    const asked = fake.signIns.length;
+    expect(await reader.read([])).toEqual(other);
+    expect(fake.signIns).toHaveLength(asked);
+  }
+  // No version name: not even the values request.
+  const unnamed = sheet();
+  unnamed.names.delete("owl_contract_version");
+  await open(unnamed).read([]);
+  expect(unnamed.valueRequests).toHaveLength(0);
+  // A good answer with no named ranges is kept for the run (owner, 2026-12-08).
+  const none = new FakeSheets();
+  const reader = open(none);
+  expect(await reader.read(["owl_total_assets"])).toEqual(other);
+  expect(await reader.read(["owl_total_assets"])).toEqual(other);
+  expect(none.signIns).toHaveLength(1);
+});
+
+test("a 401 on either request is signed out; with no token nothing is asked", async () => {
+  const fake = sheet();
+  fake.statuses = [401];
+  const reader = open(fake);
+  expect(await reader.read([])).toEqual({ state: "signedOut" });
+  expect((await reader.read([])).state).toBe("read");
+  fake.statuses = [401];
+  expect(await reader.read([])).toEqual({ state: "signedOut" });
+  const quiet = sheet();
+  const signedOut = openSheet("sheet-id", () => undefined, quiet.fetch);
+  expect(await signedOut.read([])).toEqual({ state: "signedOut" });
+  expect(quiet.signIns).toEqual([]);
+});
+
+test("five 429s on either request are busy", async () => {
+  const fake = sheet();
+  fake.statuses = [429, 429, 429, 429, 429]; // the names request
+  const reader = open(fake);
+  expect(await reader.read([])).toEqual({ state: "busy" });
+  await reader.read([]);
+  fake.statuses = [429, 429, 429, 429, 429]; // the values request
+  expect(await reader.read([])).toEqual({ state: "busy" });
 });
 
 test("no sheet title or cell address in the app's own code", () => {
