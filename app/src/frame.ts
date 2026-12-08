@@ -13,8 +13,9 @@ export type Screen =
 
 export type Facts = {
   signedIn: boolean;
-  // The contract version of the sheet the app knows; none while it knows none.
-  sheetVersion?: number;
+  // The contract version of the sheet the app knows; none while it knows no
+  // sheet; `null` for a sheet that has no version (#164).
+  sheetVersion?: number | null;
 };
 
 // Each screen's address is `#/` and its name: Pages cannot send an unknown path

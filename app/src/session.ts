@@ -1,9 +1,13 @@
 // What this opening of the app knows: the sign-in's token, the language shown
 // and the screen. It gives the page what to draw, again after each change.
+import contract from "../contract.json" with { type: "json" };
 import google from "../google.json" with { type: "json" };
 import { type CurrencyView, openCurrency, type Sheet } from "./bases";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
 import { chooseLanguage, showLanguage } from "./language";
+import { openReading } from "./reading";
+import type { SheetShown } from "./SheetLines";
+import { openSheet, type Read } from "./sheets";
 import {
   arrivedBack,
   type Failure,
@@ -32,24 +36,69 @@ export type View = {
   waiting?: true;
   // On the base-currency screen only.
   currency?: CurrencyView;
+  // What the app knows of the open sheet (#164), with a way to read it again.
+  sheet?: SheetShown;
 };
 
 type Shown = (type: "pageshow", listener: (e: PageShown) => void) => void;
 type PageShown = { persisted: boolean };
+// The page's document, told when the app comes back into view.
+type Shows = {
+  visibilityState: string;
+  addEventListener: (type: "visibilitychange", listener: () => void) => void;
+};
+
+// The spreadsheet the app opens, and how it is read. There is none until #166
+// makes one and keeps its ID.
+export type SheetFile = {
+  id: () => string | undefined;
+  open?: (
+    id: string,
+    token: () => string | undefined,
+  ) => {
+    read: (names: readonly string[]) => Promise<Read>;
+  };
+};
 
 export function openSession(
-  browser: Browser & { addEventListener: Shown },
+  browser: Browser & { addEventListener: Shown; document?: Shows },
   draw: (view: View) => void,
   leave: Leave,
   hasClientId = google.clientId !== "",
   sheet: Sheet = { load: () => loadTemplates(import.meta.env.BASE_URL) },
+  file: SheetFile = { id: () => undefined },
 ) {
   let language = showLanguage();
   let screen: Screen = "start";
   let failure: Failure | undefined;
   // The token and when it ends, in memory only: a reload forgets them.
   let held: { token: string; expiresAt: number } | undefined;
-  const facts = (): Facts => ({ signedIn: held !== undefined });
+
+  // The open sheet's reading, made once there are a sheet and a token.
+  let reading: ReturnType<typeof openReading> | undefined;
+  function sheetReading() {
+    const id = file.id();
+    if (!id || !held) return undefined;
+    reading ??= openReading({
+      read: (file.open ?? openSheet)(id, () => held?.token).read,
+      // Each screen's names come with that screen; the version gate is always
+      // read.
+      names: () => [],
+      // A refusal changes the screen; anything else only what it shows.
+      changed: () => (reading?.view().other ? frame.refresh() : redraw()),
+    });
+    return reading;
+  }
+
+  const facts = (): Facts => {
+    if (!held) return { signedIn: false };
+    if (!file.id()) return { signedIn: true };
+    // Until the first read says otherwise, the sheet is taken to be this
+    // app's version: Home shows, waiting for its values.
+    const other = reading?.view().other;
+    const sheetVersion = other ? (other.sheet ?? null) : contract.version;
+    return { signedIn: true, sheetVersion };
+  };
 
   // Whether this opening is Google's answer, and whether it left to renew.
   let answered = false;
@@ -95,6 +144,8 @@ export function openSession(
   function signOut() {
     held = undefined;
     failure = undefined;
+    reading = undefined;
+    opened = false;
     forgetAccount();
     frame.refresh();
   }
@@ -118,7 +169,21 @@ export function openSession(
       ...(failure && { failure }),
       ...(waiting && { waiting }),
       ...(screen === "currency" && { currency: currency.view(language) }),
+      ...(reading && {
+        sheet: { ...reading.view(), retry: () => reading?.signal("pull") },
+      }),
     });
+  }
+
+  // The sheet is read when the app opens on it and when it comes back into
+  // view (#164).
+  let opened = false;
+  function signal(kind: "open" | "return") {
+    const sheet = sheetReading();
+    if (!sheet || waiting) return;
+    if (kind === "open" && opened) return;
+    opened = true;
+    sheet.signal(kind);
   }
 
   // Renewal waits for the first screen: until then the history may be stepping
@@ -134,14 +199,20 @@ export function openSession(
     // Not while leaving to renew: this page is going.
     if (next === "currency" && !waiting) currency.open();
     redraw();
+    signal("open");
   });
 
   // A step back may bring the old page back as it was: nothing opens again.
   browser.addEventListener("pageshow", ({ persisted }) => {
-    if (!persisted || !arrivedBack()) return;
+    if (!persisted) return;
+    if (!arrivedBack()) return signal("return");
     failure = undefined;
     renew();
     redraw();
+  });
+  const page = browser.document;
+  page?.addEventListener("visibilitychange", () => {
+    if (page.visibilityState === "visible") signal("return");
   });
 
   return { held: () => held };

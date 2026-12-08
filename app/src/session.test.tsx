@@ -2,7 +2,8 @@ import { renderToString } from "preact-render-to-string";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 import type { Sheet } from "./bases";
-import { openSession, type View } from "./session";
+import { openSession, type SheetFile, type View } from "./session";
+import type { Read } from "./sheets";
 import type { Template } from "./templates";
 
 let kept: Map<string, string>;
@@ -37,8 +38,16 @@ function open(
   ready?: boolean,
   length = 1,
   load: Sheet["load"] = () => new Promise(() => {}),
+  file?: SheetFile,
 ) {
   let url = hash;
+  let visible: (() => void) | undefined;
+  const document = {
+    visibilityState: "visible",
+    addEventListener: (_: string, listener: () => void) => {
+      visible = listener;
+    },
+  };
   let view: View | undefined;
   const left: string[] = [];
   const how: string[] = [];
@@ -66,6 +75,7 @@ function open(
     addEventListener: (type: string, listener: typeof pageshow) => {
       if (type === "pageshow") pageshow = listener;
     },
+    document,
   };
   const session = openSession(
     browser,
@@ -78,6 +88,7 @@ function open(
     },
     ready,
     { load },
+    file,
   );
   const now = () => {
     if (!view) throw new Error("nothing was drawn");
@@ -90,6 +101,8 @@ function open(
     gone,
     // The browser showing this page again; `persisted` when kept as it was.
     shown: (persisted: boolean) => pageshow?.({ persisted }),
+    // The app coming back into view from another app.
+    back: () => visible?.(),
     now,
     hash: () => url,
     html: () => renderToString(<App {...now()} />),
@@ -378,6 +391,75 @@ test("signed in with no sheet, the index's bases are offered", async () => {
   await settle();
   expect(app.html()).toContain('aria-pressed="true"><b aria-hidden="true">₩');
   expect(app.html()).toContain("<small>USD</small>");
+});
+
+// A sheet the app knows, answering each read with the next of `answers`.
+// `null` for no sheet.
+function known(answers: Read[], id: string | null = "sheet-1") {
+  const tokens: (string | undefined)[] = [];
+  const file: SheetFile = {
+    id: () => id ?? undefined,
+    open: (_, token) => ({
+      read: async () => {
+        tokens.push(token());
+        return answers.shift() ?? { state: "failed" };
+      },
+    }),
+  };
+  return { file, tokens };
+}
+
+test("signed in with a sheet, opening reads it with the token", async () => {
+  const { file, tokens } = known([{ state: "read", values: {} }]);
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  expect(tokens).toEqual(["ya29.secret"]);
+  expect(app.now().screen).toBe("home");
+  expect(app.now().sheet?.readAt).toEqual(expect.any(Number));
+});
+
+test("with no sheet, or signed out, nothing is read", async () => {
+  const none = known([], null);
+  open(answer(), undefined, 1, undefined, none.file);
+  const out = known([]);
+  open("", undefined, 1, undefined, out.file);
+  await settle();
+  expect([...none.tokens, ...out.tokens]).toEqual([]);
+});
+
+test.each([
+  [9, "이 시트는 버전 9이고, 이 앱은 버전 8을 읽습니다."],
+  [undefined, "이 시트에는 owlfolio 버전이 없습니다."],
+])(
+  "a sheet of version %s shows the version screen",
+  async (sheet, sentence) => {
+    const { file } = known([
+      { state: "other", ...(sheet !== undefined && { sheet }), app: 8 },
+    ]);
+    const app = open(answer(), undefined, 1, undefined, file);
+    await settle();
+    expect(app.now().screen).toBe("version");
+    expect(app.html()).toContain(sentence);
+  },
+);
+
+test("a failed read says why on the screen; coming back reads again", async () => {
+  const { file, tokens } = known([
+    { state: "busy" },
+    { state: "read", values: {} },
+  ]);
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  expect(app.html()).toContain(
+    "지금 Google 시트가 바쁩니다. 잠시 뒤 다시 시도해 주세요.",
+  );
+  app.back();
+  await settle();
+  expect(tokens).toHaveLength(2);
+  expect(app.html()).not.toContain('class="problem"');
+  // Signing out forgets what was read.
+  app.now().signOut();
+  expect(app.now().sheet).toBeUndefined();
 });
 
 test("once a base is tapped, the app does not step back under it", async () => {
