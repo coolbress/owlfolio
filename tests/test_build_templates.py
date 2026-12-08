@@ -33,13 +33,14 @@ def _script() -> ModuleType:
 class Owlfolio:
     """Answers `layout --json` with a version, and writes an empty file for each build."""
 
-    def __init__(self, version: int = 8) -> None:
+    def __init__(self, version: int = 8, names: dict[str, object] | None = None) -> None:
         self.version = version
+        self.names = names or {}
         self.builds: list[list[str]] = []
 
     def __call__(self, args: Sequence[str]) -> str:
         if list(args) == ["layout", "--json"]:
-            return json.dumps({"version": self.version, "names": {}})
+            return json.dumps({"version": self.version, "names": self.names})
         self.builds.append(list(args))
         Path(args[args.index("--out") + 1]).write_bytes(b"")
         return ""
@@ -47,7 +48,7 @@ class Owlfolio:
 
 def _app_contract(tmp_path: Path, version: int) -> Path:
     path = tmp_path / "contract.json"
-    path.write_text(json.dumps({"version": version}), encoding="utf-8")
+    path.write_text(json.dumps({"version": version, "names": {}}), encoding="utf-8")
     return path
 
 
@@ -114,11 +115,26 @@ def test_another_contract_version_in_the_app_stops_before_any_build(tmp_path: Pa
     assert not out.exists()
 
 
+def test_an_app_contract_older_than_the_layout_stops_before_any_build(tmp_path: Path) -> None:
+    # Same version, but the template has a name the app's list lacks (#164).
+    name = {"about": "a value", "app": "read", "rows": 1, "cols": 1}
+    out, owlfolio = tmp_path / "templates", Owlfolio(names={"owl_new": name})
+    argv = ["--out", str(out), "--commit", "abc123"]
+    with pytest.raises(SystemExit) as stopped:
+        _script().main([*argv, "--app-contract", str(_app_contract(tmp_path, 8))], owlfolio)
+
+    assert "older than `owlfolio layout --json`" in str(stopped.value)
+    assert owlfolio.builds == []
+    assert not out.exists()
+
+
 def test_the_real_command_answers_the_version() -> None:
     run = _script().owlfolio
     assert json.loads(run(["layout", "--json"]))["version"] == contract.CONTRACT_VERSION
 
 
-def test_the_app_reads_the_version_the_template_has() -> None:
-    app = json.loads((ROOT / "app" / "contract.json").read_text(encoding="utf-8"))
-    assert app == {"version": contract.CONTRACT_VERSION}
+def test_the_app_contract_is_what_the_layout_prints() -> None:
+    # Every name with read or write, rows and columns, in the app (#164).
+    app = (ROOT / "app" / "contract.json").read_text(encoding="utf-8")
+    assert app == _script().owlfolio(["layout", "--json"])
+    assert json.loads(app)["version"] == contract.CONTRACT_VERSION

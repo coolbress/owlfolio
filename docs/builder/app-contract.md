@@ -9,6 +9,17 @@ the app reads or writes it, by:
 uv run owlfolio layout --json
 ```
 
+The app keeps that output, unchanged, as `app/contract.json`, and builds every
+request from it (#164). A pull request that changes the output writes the file
+again in the same commit, so the contract and the app change together:
+
+```bash
+uv run owlfolio layout --json > app/contract.json
+```
+
+`pages / build` stops, and `tests/test_build_templates.py` fails, while the
+file differs from the output.
+
 - A value or block the app reads is mirrored on the hidden contract sheet
   (`앱 계약` / `App contract`) by a plain reference to its own sheet, and the
   name points at the mirror. A range the app writes is named where it is, and
