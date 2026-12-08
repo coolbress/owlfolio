@@ -162,7 +162,8 @@ test("with no token nothing is asked", async () => {
 
 test.each([
   [401, { state: "signedOut" }],
-  [404, { state: "failed" }],
+  [403, { state: "unreachable" }],
+  [404, { state: "unreachable" }],
   [500, { state: "failed" }],
 ])("a %i on the read-back is %o", async (status, state) => {
   const fetcher = async () => new Response("{}", { status });

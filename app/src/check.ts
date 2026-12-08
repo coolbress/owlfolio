@@ -23,6 +23,8 @@ export type Checked =
   | { state: "signedOut" }
   // Five 429s in a row.
   | { state: "busy" }
+  // A 403 or a 404: the sheet is gone or not this app's to open.
+  | { state: "unreachable" }
   | { state: "failed" };
 
 export async function checkSheet(
@@ -33,11 +35,8 @@ export async function checkSheet(
   clock: Clock = realClock,
 ): Promise<Checked> {
   const read = await openSheet(id, token, fetcher, clock).read([]);
-  if (read.state === "signedOut" || read.state === "busy") {
+  if (read.state !== "read" && read.state !== "other") {
     return { state: read.state };
-  }
-  if (read.state === "unreachable" || read.state === "failed") {
-    return { state: "failed" };
   }
   if (read.state === "other") {
     // The other cells of another version mean nothing to this app.
