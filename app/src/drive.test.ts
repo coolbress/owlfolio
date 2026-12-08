@@ -16,6 +16,8 @@ type File = {
   // Made by this app: the only files `drive.file` shows it.
   ours: boolean;
   trashed?: boolean;
+  // When it was made, for `orderBy=createdTime`.
+  created?: number;
   // An uploaded workbook's bytes, as text.
   content?: string;
 };
@@ -24,13 +26,15 @@ type Asked = { method: string; url: string; auth: string | null };
 
 // Drive as `drive.file` shows it: it lists only the app's own files, matching
 // the query's kind, mark and bin. It records every request. `statuses` are
-// answered before the real ones; `drop` does a request and loses its answer.
+// answered before the real ones; `drop` does a request and loses its answer;
+// `cut` does it and answers with a body cut short.
 class FakeDrive {
   files: File[] = [];
   asked: Asked[] = [];
   statuses: number[] = [];
   offline = false;
   drop = false;
+  cut = false;
   private next = 1;
 
   fetch = async (url: string, init: RequestInit = {}): Promise<Response> => {
@@ -43,7 +47,11 @@ class FakeDrive {
     const u = new URL(url);
     let answer: Response;
     if (method === "GET") {
-      answer = Response.json({ files: this.list(u.searchParams.get("q")) });
+      const files = this.list(u.searchParams.get("q"));
+      if (u.searchParams.get("orderBy") === "createdTime") {
+        files.sort((a, b) => (a.created ?? 0) - (b.created ?? 0));
+      }
+      answer = Response.json({ files: files.map(({ id }) => ({ id })) });
     } else if (u.pathname.startsWith("/upload/")) {
       const boundary = /boundary=(.+)$/.exec(
         headers.get("Content-Type") ?? "",
@@ -59,6 +67,7 @@ class FakeDrive {
       answer = this.make(JSON.parse(String(init.body)));
     }
     if (this.drop) throw new TypeError("Failed to fetch");
+    if (this.cut) return new Response('{"id": "f', { status: 200 });
     return answer;
   };
 
@@ -74,15 +83,13 @@ class FakeDrive {
       "appProperties has { key='owlfolioData' and value='1' }",
     );
     const bin = q?.includes("trashed=false");
-    return this.files
-      .filter(
-        (f) =>
-          f.ours &&
-          f.mimeType === kind &&
-          (!mark || f.appProperties?.owlfolioData === "1") &&
-          (!bin || !f.trashed),
-      )
-      .map(({ id }) => ({ id }));
+    return this.files.filter(
+      (f) =>
+        f.ours &&
+        f.mimeType === kind &&
+        (!mark || f.appProperties?.owlfolioData === "1") &&
+        (!bin || !f.trashed),
+    );
   }
 
   kind = (mimeType: string) =>
@@ -208,6 +215,34 @@ test("a lost upload answer says no answer came, though the sheet was made", asyn
   ]);
   fake.drop = false;
   expect(await drive.sheets()).toEqual([fake.kind(SPREADSHEET)[0]?.id]);
+});
+
+test("an upload answer cut short says no answer came, the same way", async () => {
+  fake.cut = true;
+  expect(await failure(drive.upload("d1", new Blob(["x"])))).toEqual([
+    "failed",
+    true,
+  ]);
+  expect(fake.kind(SPREADSHEET)).toHaveLength(1);
+});
+
+test("an answer without the new file's ID says no answer came", async () => {
+  const empty = openDrive(
+    () => TOKEN,
+    async () => Response.json({}),
+    never,
+  );
+  expect(await failure(empty.folder())).toEqual(["failed", true]);
+});
+
+test("with several marked folders the oldest is taken, every time", async () => {
+  fake.files.push(
+    marked("newer", FOLDER, { created: 2 }),
+    marked("oldest", FOLDER, { created: 1 }),
+  );
+  expect(await drive.folder()).toBe("oldest");
+  expect(await drive.folder()).toBe("oldest");
+  expect(fake.kind(FOLDER)).toHaveLength(2);
 });
 
 test.each([
