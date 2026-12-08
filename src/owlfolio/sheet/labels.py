@@ -702,6 +702,9 @@ CURRENCY_VIEW = Words("CURRENCY_VIEW", {
     "확인하세요.",
     "by_currency": "통화별 자산  ·  주식 + 현금",
     "sum": "합계",
+    # A table's last row when it stands for several currencies (#150).
+    "other": "그 밖 · {codes}",
+    "other_many": "그 밖 · {n}개 통화",
     "exchanges": "환전 성적  ·  외화를 얼마에 사서 얼마에 팔았나",
     "exchanges_note": "실현 환차손익은 외화를 ¤화로 되팔 때만 그때까지의 평균 원가와 견주어 "
     "잡습니다. 외화로 산 주식은 그 원가를 그대로 가져갑니다. 현금 평가손익은 남은 외화 현금을 "
