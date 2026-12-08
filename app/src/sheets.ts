@@ -5,6 +5,15 @@ import { Busy, type Clock, type Fetch, realClock, send } from "./request";
 
 const API = "https://sheets.googleapis.com/v4/spreadsheets/";
 
+// Past this many trade rows the trades are asked for in two or three ranges of
+// the same request (owner, 2026-12-08): #157's default until its experiment 6
+// is measured. A wrong value costs speed, not correctness.
+export const SPLIT_ROWS = 10_000;
+
+// Read from its first row to the sheet's end, not to the name's last row: a
+// trade typed below the name is a trade (owner, 2026-12-06).
+const TRADES = "owl_trades";
+
 // Read first, in every request: the version gates the rest.
 export const GATE = [
   "owl_contract_version",
@@ -35,7 +44,27 @@ type GridRange = {
   endColumnIndex: number;
 };
 
-type Located = { ranges: Map<string, Required<GridRange>> };
+type Located = {
+  ranges: Map<string, Required<GridRange>>;
+  rows: Map<number, number>; // each sheet's rows, by its ID
+};
+
+// The trades' rows in one to three ranges, the last one open to the sheet's
+// end, so a row added since the names were found is read too.
+function tradeRanges(range: Required<GridRange>, sheetRows: number) {
+  const rows = Math.max(sheetRows - range.startRowIndex, 1);
+  const parts = Math.min(3, Math.ceil(rows / SPLIT_ROWS));
+  const size = Math.ceil(rows / parts);
+  const { endRowIndex: _, ...open } = range;
+  return Array.from({ length: parts }, (_, i): GridRange => {
+    const startRowIndex = range.startRowIndex + i * size;
+    return i + 1 === parts
+      ? { ...open, startRowIndex }
+      : { ...open, startRowIndex, endRowIndex: startRowIndex + size };
+  });
+}
+
+const empty = (row: Value[]) => row.every((cell) => cell === null);
 
 // What Sheets answers for a cell, unformatted.
 const ERRORS = new Set([
@@ -122,13 +151,19 @@ export function openSheet(
   // Where each name is: once per run, kept only when the answer is good.
   async function locate(): Promise<Located> {
     if (located) return located;
-    const fields = "namedRanges(name,range)";
+    const fields =
+      "namedRanges(name,range),sheets.properties(sheetId,gridProperties.rowCount)";
     const answer = await ask(`${base}?fields=${encodeURIComponent(fields)}`);
     const ranges = new Map<string, Required<GridRange>>();
     for (const { name, range } of answer.namedRanges ?? []) {
       ranges.set(name, grid(range) as Required<GridRange>);
     }
-    located = { ranges };
+    const rows = new Map<number, number>();
+    for (const { properties } of answer.sheets ?? []) {
+      const count = properties?.gridProperties?.rowCount;
+      if (count !== undefined) rows.set(properties.sheetId ?? 0, count);
+    }
+    located = { ranges, rows };
     return located;
   }
 
@@ -136,7 +171,7 @@ export function openSheet(
   async function read(names: readonly string[]): Promise<Read> {
     if (refused) return refused;
     try {
-      const { ranges } = await locate();
+      const { ranges, rows } = await locate();
       // No version name, as in a sheet with no named ranges: not a sheet this
       // app can read, whatever else it holds.
       if (!ranges.has(GATE[0])) return refuse(undefined);
@@ -144,7 +179,10 @@ export function openSheet(
       // Each name's ranges: none when the sheet lacks it.
       const asked = wanted.map((name): GridRange[] => {
         const range = ranges.get(name);
-        return range ? [range] : [];
+        if (!range) return [];
+        if (name !== TRADES) return [range];
+        const sheetRows = rows.get(range.sheetId) ?? range.endRowIndex;
+        return tradeRanges(range, sheetRows);
       });
       const answer = await ask(
         `${base}/values:batchGetByDataFilter?fields=${encodeURIComponent("valueRanges(dataFilters,valueRange.values)")}`,
@@ -163,7 +201,12 @@ export function openSheet(
       const returned = new Map<string, unknown[][]>();
       for (const matched of answer.valueRanges ?? []) {
         for (const { gridRange } of matched.dataFilters ?? []) {
-          returned.set(key(gridRange), matched.valueRange?.values ?? []);
+          const got = matched.valueRange?.values ?? [];
+          returned.set(key(gridRange), got);
+          // The trades' last range is asked open to the sheet's end; should
+          // Google echo it with its last row filled in, it still matches.
+          const { endRowIndex: _, ...open } = gridRange;
+          if (!returned.has(key(open))) returned.set(key(open), got);
         }
       }
       const values: Record<string, Value[][] | "missing"> = {};
@@ -177,13 +220,17 @@ export function openSheet(
         for (const part of parts) {
           const got = returned.get(key(part)) ?? [];
           // Empty rows at a range's end are not returned: a name keeps its
-          // rows. A row keeps only the cells returned: a cell past its end is
-          // no value too.
+          // rows, and a trades part keeps the next part's rows in place. A row
+          // keeps only the cells returned: a cell past its end is no value too.
           const length =
             part.endRowIndex === undefined
               ? got.length
               : part.endRowIndex - part.startRowIndex;
           for (let r = 0; r < length; r++) read.push((got[r] ?? []).map(value));
+        }
+        // The trades end at their last row that is not empty.
+        while (name === TRADES && read.length > 0 && empty(read.at(-1) ?? [])) {
+          read.pop();
         }
         values[name] = read;
       });
