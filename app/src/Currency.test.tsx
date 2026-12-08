@@ -198,6 +198,27 @@ test("in English a sheet of another base names both", () => {
   );
 });
 
+test.each([
+  [
+    "ko",
+    "Drive에 있는 owlfolio 시트는 언어가 빈 칸이고, 지금 언어는 한국어입니다. Drive에 있는 owlfolio 시트는 기준 통화가 빈 칸이고, 고른 것은 KRW입니다. 시트는 바꾸지 않았습니다.",
+  ],
+  [
+    "en",
+    "The owlfolio sheet in your Drive is in (empty); this app is in 한국어. The owlfolio sheet in your Drive is in (empty); you chose KRW. The sheet was not changed.",
+  ],
+] as const)("in %s an empty cell is named as one", (language, line) => {
+  const u: Unmade = {
+    state: "mismatch",
+    id: "s1",
+    differ: [
+      { name: "owl_language", sheet: null, app: "ko" },
+      { name: "owl_base_currency", sheet: null, app: "KRW" },
+    ],
+  };
+  expect(unmade(u, false, language)).toContain(line);
+});
+
 test("an ended sign-in asks for one, with the sign-in button", () => {
   const page = renderToString(
     <Currency

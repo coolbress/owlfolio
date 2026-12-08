@@ -55,7 +55,6 @@ export function Currency({
         type="button"
         class="confirm"
         disabled={!view.confirm}
-        aria-busy={view.making}
         onClick={view.confirm}
       >
         {word.createSheet}
@@ -91,15 +90,14 @@ export function Currency({
   );
 }
 
-// A language the sheet holds, by its own name when the app knows it.
-const languageName = (value: Value) =>
-  value === "ko" || value === "en"
-    ? words[value].languageName
-    : String(value ?? "");
-
 // What the screen says of a try that did not end on Home. Decided 2026-12-08.
 function said(unmade: Unmade, language: Language): string {
   const word = words[language];
+  // A cell's value as said: an empty cell as such, a language by its name.
+  const shown = (value: Value) =>
+    value === null || value === "" ? word.empty : String(value);
+  const languageName = (value: Value) =>
+    value === "ko" || value === "en" ? words[value].languageName : shown(value);
   switch (unmade.state) {
     case "failed":
       return unmade.offline ? word.noConnection : word.unmade[unmade.step];
@@ -117,7 +115,7 @@ function said(unmade: Unmade, language: Language): string {
           return word.otherLanguage(languageName(sheet), languageName(app));
         }
         if (name === "owl_base_currency") {
-          return word.otherBase(String(sheet ?? ""), String(app));
+          return word.otherBase(shown(sheet), shown(app));
         }
         // A sheet with no version: its sentence says it was not changed.
         if (typeof sheet !== "number") return word.noVersion;

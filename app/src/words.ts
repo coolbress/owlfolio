@@ -56,6 +56,8 @@ const en = {
   otherLanguage: (sheet: string, chosen: string) =>
     `The owlfolio sheet in your Drive is in ${sheet}; this app is in ${chosen}.`,
   unchanged: "The sheet was not changed.",
+  // A cell with no value, in the sentences above.
+  empty: "(empty)",
   // The "other version" screen (#164). Decided 2026-12-08: both numbers, and
   // what to do.
   versions: (sheet: number, app: number) =>
@@ -126,6 +128,7 @@ export const words = {
     otherLanguage: (sheet: string, chosen: string) =>
       `Drive에 있는 owlfolio 시트는 언어가 ${sheet}이고, 지금 언어는 ${chosen}입니다.`,
     unchanged: "시트는 바꾸지 않았습니다.",
+    empty: "빈 칸",
     versions: (sheet: number, app: number) =>
       `이 시트는 버전 ${sheet}이고, 이 앱은 버전 ${app}${object(app)} 읽습니다.`,
     newer: "앱을 업데이트하면 열 수 있습니다.",
