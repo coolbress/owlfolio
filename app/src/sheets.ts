@@ -1,10 +1,11 @@
 // Reads a spreadsheet by the contract's names (#164). No sheet title or cell
 // address is written here: each range comes from the sheet's own named ranges.
-import { type Clock, type Fetch, realClock, send } from "./request";
+import contract from "../contract.json" with { type: "json" };
+import { Busy, type Clock, type Fetch, realClock, send } from "./request";
 
 const API = "https://sheets.googleapis.com/v4/spreadsheets/";
 
-// Read first, in every request: the version will gate the rest.
+// Read first, in every request: the version gates the rest.
 export const GATE = [
   "owl_contract_version",
   "owl_language",
@@ -17,6 +18,13 @@ export type Value = string | number | boolean | null;
 export type Read =
   // A name the sheet lacks is `missing`; the screen leaves that figure out.
   | { state: "read"; values: Record<string, Value[][] | "missing"> }
+  // Another contract version, or none (`sheet` absent): nothing more is asked
+  // of that sheet in this run, and nothing is written to it.
+  | { state: "other"; sheet?: number; app: number }
+  // A 401, or no token: the screen keeps the last values.
+  | { state: "signedOut" }
+  // Five 429s in a row (request.ts).
+  | { state: "busy" }
   | { state: "failed" };
 
 type GridRange = {
@@ -66,6 +74,11 @@ const key = (range: Partial<GridRange>) => {
   ].join(":");
 };
 
+// Ends a read with the state it gives.
+class Stop {
+  constructor(readonly read: Read) {}
+}
+
 export function openSheet(
   id: string,
   token: () => string | undefined,
@@ -74,17 +87,36 @@ export function openSheet(
 ) {
   const base = API + encodeURIComponent(id);
   let located: Located | undefined;
+  // Seen once, kept for the run (owner, 2026-12-08).
+  let refused: Read | undefined;
 
-  // Throws when Google gives no good answer.
+  // Throws a `Stop` when Google gives no good answer.
   async function ask(url: string, init: RequestInit = {}) {
-    const response = await send(
-      fetcher,
-      url,
-      { ...init, headers: { Authorization: `Bearer ${token()}` } },
-      clock,
-    );
-    if (!response.ok) throw new Error(`Sheets: HTTP ${response.status}`);
+    const held = token();
+    if (!held) throw new Stop({ state: "signedOut" });
+    let response: Response;
+    try {
+      response = await send(
+        fetcher,
+        url,
+        { ...init, headers: { Authorization: `Bearer ${held}` } },
+        clock,
+      );
+    } catch (error) {
+      throw new Stop({ state: error instanceof Busy ? "busy" : "failed" });
+    }
+    if (response.status === 401) throw new Stop({ state: "signedOut" });
+    if (!response.ok) throw new Stop({ state: "failed" });
     return response.json();
+  }
+
+  function refuse(sheet: unknown): Read {
+    refused = {
+      state: "other",
+      ...(typeof sheet === "number" && { sheet }),
+      app: contract.version,
+    };
+    return refused;
   }
 
   // Where each name is: once per run, kept only when the answer is good.
@@ -102,8 +134,12 @@ export function openSheet(
 
   // The names given, and the gate's, in one values request.
   async function read(names: readonly string[]): Promise<Read> {
+    if (refused) return refused;
     try {
       const { ranges } = await locate();
+      // No version name, as in a sheet with no named ranges: not a sheet this
+      // app can read, whatever else it holds.
+      if (!ranges.has(GATE[0])) return refuse(undefined);
       const wanted = [...new Set([...GATE, ...names])];
       // Each name's ranges: none when the sheet lacks it.
       const asked = wanted.map((name): GridRange[] => {
@@ -151,9 +187,11 @@ export function openSheet(
         }
         values[name] = read;
       });
+      const sheet = (values[GATE[0]] as Value[][])[0]?.[0];
+      if (sheet !== contract.version) return refuse(sheet);
       return { state: "read", values };
-    } catch {
-      return { state: "failed" };
+    } catch (error) {
+      return error instanceof Stop ? error.read : { state: "failed" };
     }
   }
 
