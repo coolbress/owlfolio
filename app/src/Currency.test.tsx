@@ -185,6 +185,51 @@ test.each<[Unmade, string]>([
   expect(unmade(u)).toContain(`<p role="alert" class="problem">${line}</p>`);
 });
 
+test.each([
+  ["download", "Downloading the template…"],
+  ["check", "Checking the sheet…"],
+] as const)("in English the %s step's line", (step, line) => {
+  const page = html(ready({ chosen: "KRW", making: true, step }), "en");
+  expect(page).toContain(`<p role="status" class="making">${line}</p>`);
+});
+
+const RETRY_EN = '<button type="button">Try again</button>';
+
+test.each<[Unmade, string, boolean]>([
+  [
+    { state: "failed", step: "upload", offline: true },
+    "The connection dropped, so the sheet wasn't made. Check it and try again.",
+    true,
+  ],
+  [{ state: "failed", step: "find" }, "Couldn't search your Drive.", true],
+  [
+    { state: "failed", step: "download" },
+    "Couldn't download the template.",
+    true,
+  ],
+  [
+    { state: "failed", step: "upload" },
+    "Couldn't create the sheet in Drive.",
+    true,
+  ],
+  [{ state: "failed", step: "check" }, "Couldn't check the new sheet.", true],
+  [
+    { state: "several", count: 2 },
+    "Your Drive has 2 sheets made by this app, so none was opened. No sheet was changed.",
+    true,
+  ],
+  [
+    { state: "update" },
+    "The sheet template and this app are of different versions. Please update the app.",
+    false,
+  ],
+])("in English %o is said", (u, line, retry) => {
+  const tail = retry ? ` ${RETRY_EN}` : "";
+  expect(unmade(u, retry, "en")).toContain(
+    `<p role="alert" class="problem">${line}${tail}</p>`,
+  );
+});
+
 test("in English a sheet of another base names both", () => {
   const u: Unmade = {
     state: "mismatch",
