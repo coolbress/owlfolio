@@ -14,6 +14,7 @@ from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import CURRENCY_VIEW, DASHBOARD, Sheet, language
 from owlfolio.sheet.sheets import currency_view, dashboard
+from shared_builds import Builds
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -48,6 +49,74 @@ def test_the_trend_title_names_100_jpy_only_where_it_applies(base: str, per_100:
     title = str(ctx[Sheet.CURRENCY_VIEW]["B26"].value)
     assert title.startswith(CURRENCY_VIEW["trend"])
     assert ("100 JPY" in title) is per_100
+
+
+def _from_sixth(col: str, calc: str = "통화 계산") -> str:
+    """Column `col` of the currency sheet from the sixth currency (row 10) to the end."""
+    return f"'{calc}'!${col}$10:INDEX('{calc}'!${col}:${col},ROWS('{calc}'!${col}:${col}))"
+
+
+#: Holding more currencies than the tables show (#150): the sixth currency and those after it.
+REST = f'COUNTIF({_from_sixth("A")},"?*")>1'
+
+
+def _other(summed: str, sixth: str) -> str:
+    """A last-row cell: `summed` with more than six currencies, else the sixth's own."""
+    return f"=IF({REST},{summed},{sixth})"
+
+
+def _sum(col: str) -> str:
+    return _other(f"SUM({_from_sixth(col)})", f"'통화 계산'!{col}10")
+
+
+def test_the_by_currency_table_s_last_row_sums_the_currencies_not_shown(builds: Builds) -> None:
+    """#150: value and share are summed; stocks and cash, each in its own currency, and the
+    rate are empty. With six currencies or fewer the row is the sixth currency's, as before."""
+    ws = builds.read("ko")["통화·환전"]
+    assert ws["H14"].value == _sum("F")
+    assert ws["J14"].value == _sum("H")
+    assert ws["C14"].value == _other('""', "'통화 계산'!B10")
+    assert ws["E14"].value == _other('""', "'통화 계산'!C10")
+    assert str(ws["G14"].value).startswith(f'=IF({REST},"",')
+    assert ws["J15"].value == "=SUM(J9:J14)"
+    assert ws["B13"].value == "='통화 계산'!A9"  # the rows above are one currency each
+
+
+def test_the_exchanges_table_s_last_row_sums_only_amounts_in_the_base(builds: Builds) -> None:
+    """#150: spent, received and the two FX gains are summed; foreign amounts, rates and the
+    comparison are empty."""
+    ws = builds.read("ko")["통화·환전"]
+    for at, col in (("D23", "O"), ("G23", "R"), ("K23", "T"), ("M23", "J")):
+        assert ws[at].value == _sum(col), at
+    for at in ("C23", "E23", "F23", "H23", "I23", "J23", "L23"):
+        assert str(ws[at].value).startswith(f'=IF({REST},"",'), at
+    assert ws["B22"].value == "='통화 계산'!A9"
+
+
+@pytest.mark.parametrize(
+    ("lang", "sheet", "calc", "few", "many"),
+    [
+        ("ko", "통화·환전", "통화 계산", '"그 밖 · "&', '"그 밖 · "&other_n&"개 통화"'),
+        ("en", "Currencies", "Currency calc", '"Other · "&', '"Other · "&other_n&" currencies"'),
+    ],
+)
+def test_the_last_row_names_up_to_three_codes_else_how_many(
+    lang: str, sheet: str, calc: str, few: str, many: str, builds: Builds
+) -> None:
+    """#150: `그 밖 · GBP CHF SGD`, from four on `그 밖 · 4개 통화`; both tables alike, and
+    the codes come from the currency sheet."""
+    ws = builds.read(lang)[sheet]
+    rest = _from_sixth("A", calc)
+    expected = (
+        f'=LET(other_n,COUNTIF({rest},"?*"),IF(other_n>1,IF(other_n>3,{many},'
+        f"{few}TEXTJOIN(\" \",TRUE,{rest})),'{calc}'!A10))"
+    )
+    assert ws["B14"].value == expected
+    assert ws["B23"].value == expected
+    # The longest of each fits column B (Hangul counted twice, one off each side).
+    word = few.strip('&"')
+    for shown in (f"{word} GBP CHF SGD", many.replace("&other_n&", "11").replace('"', "")):
+        assert _width(shown) <= ws.column_dimensions["B"].width - 2, shown
 
 
 def _width(text: str) -> int:

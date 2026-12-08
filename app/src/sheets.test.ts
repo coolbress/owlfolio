@@ -334,6 +334,35 @@ test("a version cell holding an error such as #REF! is no version", async () => 
   });
 });
 
+test("a version written as text of digits is that number", async () => {
+  const same = sheet();
+  same.cells.set("0:0:0", String(contract.version));
+  const read = await open(same).read([]);
+  expect(read).toMatchObject({ state: "read" });
+  if (read.state === "read") {
+    expect(read.values.owl_contract_version).toEqual([[contract.version]]);
+  }
+  const older = sheet();
+  older.cells.set("0:0:0", String(contract.version - 1));
+  expect(await open(older).read([])).toEqual({
+    state: "other",
+    sheet: contract.version - 1,
+    app: contract.version,
+  });
+});
+
+test.each([" 8", "8.0", "v8", "8 "])(
+  "a version written as other text (%j) is no version",
+  async (text) => {
+    const fake = sheet();
+    fake.cells.set("0:0:0", text);
+    expect(await open(fake).read([])).toEqual({
+      state: "other",
+      app: contract.version,
+    });
+  },
+);
+
 test("both requests take the 429 rule; a refusal fails the read", async () => {
   const { waits, fake: c } = clock();
   const fake = sheet();
@@ -384,10 +413,10 @@ test.each([[contract.version - 1], [contract.version + 1]])(
 
 test("a sheet with no version, or no named ranges, is refused at once", async () => {
   const other = { state: "other", app: contract.version };
-  // An empty version cell, a version as text, no version name.
+  // An empty version cell, a version as text not of digits, no version name.
   for (const unversioned of [
     (fake: FakeSheets) => fake.cells.delete("0:0:0"),
-    (fake: FakeSheets) => fake.cells.set("0:0:0", String(contract.version)),
+    (fake: FakeSheets) => fake.cells.set("0:0:0", `v${contract.version}`),
     (fake: FakeSheets) => fake.names.delete("owl_contract_version"),
   ]) {
     const fake = sheet();
