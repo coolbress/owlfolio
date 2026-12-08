@@ -138,6 +138,18 @@ nav button[aria-current="page"] {
   color: #ffa028;
 }
 
+/* Locked while the sheet is made: greyed like the button under them, the
+   chosen one still told apart by its border, but not in amber. */
+.bases button:disabled,
+.bases button:disabled b,
+.bases button:disabled small {
+  color: #a1a1aa;
+}
+
+.bases button:disabled[aria-pressed="true"] {
+  border-color: #52525b;
+}
+
 .confirm {
   width: 100%;
   margin-top: 8px;

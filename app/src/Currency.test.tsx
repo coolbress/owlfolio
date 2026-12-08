@@ -14,7 +14,6 @@ const ready = (more: Partial<Ready> = {}): Ready => ({
   bases: ["KRW", "USD"],
   zone: "Asia/Seoul",
   making: false,
-  notReady: false,
   pick: vi.fn(),
   ...more,
 });
@@ -106,11 +105,10 @@ test.each([
   },
 );
 
-test("with no creation yet, the screen says it is not ready", () => {
-  expect(html(ready())).not.toContain('role="status"');
-  expect(html(ready({ notReady: true }))).toContain(
-    '<p role="status">시트 만들기는 아직 준비 중입니다.</p>',
-  );
+test("before a tap, nothing is said under the button", () => {
+  const page = html(ready({ chosen: "KRW", confirm: () => {} }));
+  expect(page).not.toContain('role="status"');
+  expect(page).not.toContain('role="alert"');
 });
 
 const RETRY = '<button type="button">다시 시도</button>';
@@ -185,6 +183,51 @@ test.each<[Unmade, string]>([
   ],
 ])("%o is said with no retry", (u, line) => {
   expect(unmade(u)).toContain(`<p role="alert" class="problem">${line}</p>`);
+});
+
+test.each([
+  ["download", "Downloading the template…"],
+  ["check", "Checking the sheet…"],
+] as const)("in English the %s step's line", (step, line) => {
+  const page = html(ready({ chosen: "KRW", making: true, step }), "en");
+  expect(page).toContain(`<p role="status" class="making">${line}</p>`);
+});
+
+const RETRY_EN = '<button type="button">Try again</button>';
+
+test.each<[Unmade, string, boolean]>([
+  [
+    { state: "failed", step: "upload", offline: true },
+    "The connection dropped, so the sheet wasn't made. Check it and try again.",
+    true,
+  ],
+  [{ state: "failed", step: "find" }, "Couldn't search your Drive.", true],
+  [
+    { state: "failed", step: "download" },
+    "Couldn't download the template.",
+    true,
+  ],
+  [
+    { state: "failed", step: "upload" },
+    "Couldn't create the sheet in Drive.",
+    true,
+  ],
+  [{ state: "failed", step: "check" }, "Couldn't check the new sheet.", true],
+  [
+    { state: "several", count: 2 },
+    "Your Drive has 2 sheets made by this app, so none was opened. No sheet was changed.",
+    true,
+  ],
+  [
+    { state: "update" },
+    "The sheet template and this app are of different versions. Please update the app.",
+    false,
+  ],
+])("in English %o is said", (u, line, retry) => {
+  const tail = retry ? ` ${RETRY_EN}` : "";
+  expect(unmade(u, retry, "en")).toContain(
+    `<p role="alert" class="problem">${line}${tail}</p>`,
+  );
 });
 
 test("in English a sheet of another base names both", () => {
