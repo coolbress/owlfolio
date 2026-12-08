@@ -27,8 +27,9 @@ RESULT = calculate(sample.EDGE_TRADES)
     [
         ("net_in", 28000000),  # 30,000,000 in, 2,000,000 withdrawn
         # 100,000 on the same-day sale, 149,900 on the sale of a code never bought, and
-        # the day sold and bought back (#72): 300,000 unnumbered, 500,000 numbered
-        ("realized", 1049900),
+        # the day sold and bought back (#72): 300,000 unnumbered, 500,000 numbered; and
+        # 100,000 of a return of capital beyond its cost (#75)
+        ("realized", 1149900),
         ("income", 0),
         ("tax", 0),
         # None on the NVDA buy, whose dollars carry their cost (#47); then 3,000 dollars
@@ -46,8 +47,9 @@ def test_cash() -> None:
     assert RESULT.cash == pytest.approx(
         {
             # less two buys of 1,000,000, and twice a day sold for 1,500,000 and bought
-            # back for 1,400,000; and 140,000 for the yen (#49)
-            "KRW": 23779900,
+            # back for 1,400,000; and 140,000 for the yen (#49); then a fee of 3,000,
+            # 1,500,000 of capital back and a buy of 8,000,000 (#75)
+            "KRW": 17276900,
             "USD": -480,  # 3,000 bought, 480 spent, 3,000 sold
             "EUR": 270,  # 1,000 bought, 400 and 220 spent, 200 into yen, 90 back (#49)
             "JPY": 0,  # 30,000 bought with euros, 15,000 back to euros, 15,000 to won
@@ -80,12 +82,21 @@ POSITIONS = [
     ("OWL:EUROFUND", 6, 620, 992000),  # in euros on both rows, written on the second
     ("KRX:035720", -3, 0, 0),  # sold, never bought
     # 4 bought at the dollars' average 1,400 (#47), 12 added by the split at no cost
-    ("NASDAQ:NVDA", 16, 480, 672000),
+    # (#75) The spin-off moves 20.26% of that cost out; its shares stay.
+    ("NASDAQ:NVDA", 16, 382.752, 535852.8),
     # Sold and bought back on one day (#72). Unnumbered, the buy is counted first: 20 at
     # 2,400,000, so the sale takes 1,200,000 and books 300,000; 10 left at 1,200,000.
-    ("KRX:000660", 10, 1200000, 1200000),
-    # Numbered, the sale comes first: it books 500,000, and the buy back is the cost left.
-    ("KRX:035420", 10, 1400000, 1400000),
+    # Then a reverse split takes 5 of the 10, at the same cost (#75).
+    ("KRX:000660", 5, 1200000, 1200000),
+    # Numbered, the sale comes first: it books 500,000, and the buy back is the cost left,
+    # until a return of capital of 1,500,000 takes all of it (#75).
+    ("KRX:035420", 10, 0, 0),
+    # A demerger at 0.088 (#75): 91.2 of 100 shares and 91.2% of 8,000,000 stay.
+    ("KRX:003550", 91.2, 7296000, 7296000),
+    ("KRX:383800", 44, 704000, 704000),
+    # The spun-off stock, then merged away whole into another.
+    ("NASDAQ:OWLSPIN", 0, 0, 0),
+    ("NASDAQ:OWLCO", 2, 97.248, 136147.2),
 ]
 
 
@@ -96,6 +107,14 @@ def test_positions() -> None:
         assert (held.quantity, held.cost, held.cost_krw) == pytest.approx(
             (quantity, cost, cost_krw), abs=1e-6
         ), code
+
+
+def test_a_fee_and_a_transfer_leave_the_money_put_in_and_the_totals_alone() -> None:
+    """#75: the transfer moves 5 of the 15 shares and their 400,000 of cost to the ISA."""
+    assert RESULT.totals.fees == 3000
+    assert RESULT.accounts["ISA"].quantity == {"KRX:005930": 5}
+    assert RESULT.accounts[sample.GENERAL].quantity["KRX:005930"] == 10
+    assert RESULT.moved_cost == pytest.approx(400000, abs=1e-6)
 
 
 def test_no_dollars_are_held_when_the_split_comes() -> None:
@@ -113,18 +132,26 @@ def built(builds: Builds) -> Workbook:
 
 #: The check sheet's rows from row 5: (label, the value it compares the sheet against).
 CHECKED = [
-    ("넣은 돈 (원)", 28000000), ("실현손익 합계 (원)", 1049900), ("배당·이자 합계 (원)", 0),
+    ("넣은 돈 (원)", 28000000), ("실현손익 합계 (원)", 1149900), ("배당·이자 합계 (원)", 0),
     ("뗀 세금 합계 (원)", 0), ("실현 환차손익 합계 (원)", 106000),
-    ("현금 EUR", 270), ("현금 JPY", 0), ("현금 KRW", 23779900), ("현금 USD", -480),
+    ("현금 EUR", 270), ("현금 JPY", 0), ("현금 KRW", 17276900), ("현금 USD", -480),
     ("외화 현금 원가 EUR (원)", 448000), ("외화 현금 원가 JPY (원)", 0),
     ("외화 현금 원가 USD (원)", -696000),
     ("KRX:005930 수량", 15), ("KRX:005930 원가", 1200000), ("KRX:005930 원가 (원)", 1200000),
     ("005930 수량", 2), ("005930 원가", 160000), ("005930 원가 (원)", 160000),
     ("OWL:EUROFUND 수량", 6), ("OWL:EUROFUND 원가", 620), ("OWL:EUROFUND 원가 (원)", 992000),
     ("KRX:035720 수량", -3), ("KRX:035720 원가", 0), ("KRX:035720 원가 (원)", 0),
-    ("NASDAQ:NVDA 수량", 16), ("NASDAQ:NVDA 원가", 480), ("NASDAQ:NVDA 원가 (원)", 672000),
-    ("KRX:000660 수량", 10), ("KRX:000660 원가", 1200000), ("KRX:000660 원가 (원)", 1200000),
-    ("KRX:035420 수량", 10), ("KRX:035420 원가", 1400000), ("KRX:035420 원가 (원)", 1400000),
+    ("NASDAQ:NVDA 수량", 16), ("NASDAQ:NVDA 원가", 382.752),
+    ("NASDAQ:NVDA 원가 (원)", 535852.8),
+    ("KRX:000660 수량", 5), ("KRX:000660 원가", 1200000), ("KRX:000660 원가 (원)", 1200000),
+    ("KRX:035420 수량", 10), ("KRX:035420 원가", 0), ("KRX:035420 원가 (원)", 0),
+    ("KRX:003550 수량", 91.2), ("KRX:003550 원가", 7296000), ("KRX:003550 원가 (원)", 7296000),
+    ("KRX:383800 수량", 44), ("KRX:383800 원가", 704000), ("KRX:383800 원가 (원)", 704000),
+    ("NASDAQ:OWLSPIN 수량", 0), ("NASDAQ:OWLSPIN 원가", 0), ("NASDAQ:OWLSPIN 원가 (원)", 0),
+    ("NASDAQ:OWLCO 수량", 2), ("NASDAQ:OWLCO 원가", 97.248),
+    ("NASDAQ:OWLCO 원가 (원)", 136147.2),
+    # The transfer's effects (#75): each account's quantity and the cost it carried.
+    ("일반계좌 KRX:005930 수량", 10), ("ISA KRX:005930 수량", 5), ("옮긴 원가 합계 (원)", 400000),
 ]  # fmt: skip
 
 
@@ -136,8 +163,8 @@ def test_the_check_sheet_compares_against_these_values(built: Workbook) -> None:
     written = [ws[f"B{r}"].value for r in range(5, last + 1)]
     assert written == pytest.approx([value for _, value in CHECKED], abs=1e-4)
     assert ws[f"A{last + 1}"].value is None
-    assert ',"모두 일치 (33개)",' in str(ws["A2"].value)
-    assert f'COUNTIF(D5:D{last},"일치")=33' in str(ws["A2"].value)
+    assert ',"모두 일치 (48개)",' in str(ws["A2"].value)
+    assert f'COUNTIF(D5:D{last},"일치")=48' in str(ws["A2"].value)
 
 
 #: The input sheet row of each case: (row, date, type, code, currency, quantity).
@@ -169,6 +196,16 @@ CASE_ROWS = {
         27, date(2026, 11, 16), "매도", "KRX:035420", None, 10),
     "a day sold and bought back, numbered: the buy": (
         28, date(2026, 11, 16), "매수", "KRX:035420", None, 10),
+    # #75: one row of each new type, and a reverse split.
+    "a fee": (29, date(2026, 11, 23), "수수료", None, "KRW", None),
+    "a transfer of shares": (30, date(2026, 11, 24), "옮기기", "KRX:005930", None, 5),
+    "a return of capital beyond the cost": (
+        31, date(2026, 11, 25), "자본 반환", "KRX:035420", None, None),
+    "a reverse split": (32, date(2026, 11, 26), "분할", "KRX:000660", None, -5),
+    "a demerger": (34, date(2026, 11, 30), "인적분할", "KRX:383800", "KRX:003550", 44),
+    "a spin-off": (35, date(2026, 12, 1), "스핀오프", "NASDAQ:OWLSPIN", "NASDAQ:NVDA", 4),
+    "a merger of the spun-off stock": (
+        36, date(2026, 12, 2), "합병·종목 변경", "NASDAQ:OWLCO", "NASDAQ:OWLSPIN", 2),
 }  # fmt: skip
 
 
@@ -185,14 +222,17 @@ def test_the_rows_around_the_cases_leave_out_what_each_case_needs(built: Workboo
     assert ws[f"{In.CODE}10"].number_format == "@"  # the bare code keeps its zeros
     # The euro code's upper row writes no currency (no row writes a rate, #47).
     assert (ws[f"{In.CODE}12"].value, ws[f"{In.CUR}12"].value) == ("OWL:EUROFUND", None)
-    assert ws["A29"].value is None  # 24 trades, rows 5 to 28
+    assert ws["A37"].value is None  # 32 trades, rows 5 to 36
+    assert ws[f"{In.TO_ACCOUNT}30"].value == "ISA"
+    assert ws[f"{In.AMOUNT}35"].value == 0.2026  # the spin-off's ratio, as `20.26%` is stored
 
 
 def test_only_the_second_day_sold_and_bought_back_is_numbered(built: Workbook) -> None:
     """#72: once without order numbers (the grey note shows on the sale) and once
     numbered, the sale first (no note; the gain of the sale first)."""
     ws = built["입력"]
-    assert [ws[f"{In.ORDER}{r}"].value for r in range(5, 29)] == [None] * 22 + [1, 2]
+    orders = [None] * 22 + [1, 2] + [None] * 8
+    assert [ws[f"{In.ORDER}{r}"].value for r in range(5, 37)] == orders
 
 
 def test_the_bare_codes_memo_says_it_is_another_holding(built: Workbook) -> None:
@@ -204,6 +244,7 @@ def test_its_settings_price_the_invented_code(built: Workbook) -> None:
     ws = built["설정"]
     cols = (Set.CODE, Set.NAME, Set.MANUAL)
     assert [ws[f"{col}5"].value for col in cols] == ["OWL:EUROFUND", "가상 유로 펀드", 105]
+    assert [ws[f"{col}6"].value for col in cols] == ["NASDAQ:OWLCO", "가상 합병 회사", 60]
 
 
 def test_only_the_input_settings_and_check_sheets_differ_from_the_first_sample(
@@ -251,6 +292,13 @@ def test_an_english_build_says_it_in_english(builds: Builds) -> None:
     assert "More was sold than bought" in str(wb["Dashboard"]["B2"].value)
     assert "Quantity below zero" in str(wb["Holdings"]["B6"].value)
     assert "입력 시트" not in str(wb["Holdings"]["B6"].value)
+
+
+def test_the_first_samples_check_sheet_names_no_account(builds: Builds) -> None:
+    """The transfer's lines come only with a transfer row (#75)."""
+    labels = [str(c.value) for c in builds.book("ko", sample=True)["검증"]["A"]]
+    assert "옮긴 원가 합계 (원)" not in labels
+    assert not [x for x in labels if x.startswith(("일반계좌 ", "ISA "))]
 
 
 def test_the_lint_finds_nothing_in_the_second_sample(built: Workbook) -> None:

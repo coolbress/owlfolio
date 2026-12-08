@@ -12,13 +12,14 @@ from __future__ import annotations
 from openpyxl.styles import Border
 
 from ... import reference
-from ...trades import Trade
+from ...trades import Kind, Trade
 from .. import layout, style
 from ..context import Build
 from ..labels import CHECK, CHECK_HEADS, Sheet, sheet_name
 from ..layout import Cur, Hold, Tx
 from ..refs import down, sheet
 from ..style import ACCENT
+from .holdings_view import account_quantity
 
 t = CHECK
 FIRST = 5
@@ -75,17 +76,37 @@ def _items(trades: tuple[Trade, ...], base: str,
             (t["cost"].format(code=code), position.cost, held(code, Hold.COST)),
             (t["cost_krw"].format(code=code), position.cost_krw, held(code, Hold.COST_KRW)),
         ]
-    return items
+    return items + _transferred(trades, out)
+
+
+def _transferred(trades: tuple[Trade, ...],
+                 out: reference.Result) -> list[tuple[str, float, str]]:  # fmt: skip
+    """What transfers of shares moved (#75): no total shows it, so each account named is
+    compared by what it holds, and the cost that went along. None without such a row."""
+    rows = reference.one_name_per_account(trades)  # as `out.accounts` is keyed
+    moves = [x for x in rows if x.kind is Kind.TRANSFER and x.code and x.to_account]
+    if not moves:
+        return []
+    named = dict.fromkeys((name, reference.normal_code(x.code) or "")
+                          for x in moves for name in (x.account, x.to_account or ""))  # fmt: skip
+    items: list[tuple[str, float, str]] = []
+    for account, code in named:
+        quantity = out.accounts.get(account, reference.Account()).quantity.get(code, 0)
+        formula = "=" + account_quantity(f'"{code}"', f'"{account}"')
+        items.append((t["account_qty"].format(account=account, code=code), quantity, formula))
+    tc = layout.trades
+    moved = f'=SUMIFS({tc(Tx.MOVED_KRW)},{tc(Tx.CODE)},"?*")'
+    return [*items, (t["moved_cost"], out.moved_cost, moved)]
 
 
 def build(ctx: Build) -> None:
     if not ctx.sample:
         return
     ws = ctx[Sheet.CHECK]
-    style.paint(ws, 40, 8)
+    items = _fixed(ctx.example.trades, ctx.base)  # in their written order, whatever the shuffle
+    style.paint(ws, max(40, FIRST + len(items)), 8)  # the ground reaches past the last item
     style.title(ws, t["title"], t["sub"])
     style.header(ws, 4, 1, CHECK_HEADS)
-    items = _fixed(ctx.example.trades, ctx.base)  # in their written order, whatever the shuffle
     match, differ = t["match"], t["differ"]
     for i, (label, expected, formula) in enumerate(items):
         r = FIRST + i

@@ -484,6 +484,12 @@ its pull request.
   table and `환율과 목록`'s word table follow. A row holds the type's word, so nothing
   typed changes. `입력`, `사용법` (with its prefix file) and `환율과 목록` and their
   stored digests change.
+- #75, the edge sample's new types (piece E, first of two): eight rows from row 29 (a fee,
+  a share transfer to an ISA, a return of capital beyond its cost, a reverse split, a buy,
+  a demerger, a spin-off and a merger of the spun-off stock) and one settings row. `검증`
+  compares 48 items (was 33): four more codes and, where a sample transfers shares, each
+  account's quantity and the cost moved; realised gain, won cash and the costs of NVDA,
+  000660's quantity and 035420 move. No blank or sample build changes.
 - #75, the corporate actions' quantities (piece D, second part): `거래 계산` gains columns
   CH to CK (the old code; the trades' own change; the old shares given up where an action
   applies; the old code's change). The actions are worked out one by one in the

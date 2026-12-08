@@ -309,6 +309,8 @@ CHECK: dict[str, str] = {
     "qty": "{code} quantity",
     "cost": "{code} cost",
     "cost_krw": "{code} cost (¤)",
+    "account_qty": "{account} {code} quantity",
+    "moved_cost": "Cost transferred, total (¤)",
 }
 CHECK_HEADS: tuple[str, ...] = ("Item", "Worked out separately", "Sheet value", "Verdict")
 
