@@ -113,6 +113,8 @@ class Check:
     NAME, UNIT, NET_KRW, REALIZED_KRW, MESSAGE = "M", "N", "O", "P", "Q"
     #: What the row's type takes in each coloured cell, one line (#47, owner 2026-12-05).
     GUIDE = "R"
+    #: The message's code for the app (#153), hidden: 1 a problem, 2 a note, empty with none.
+    CODE = "S"
 
 
 class In:
@@ -130,6 +132,16 @@ class In:
     CUR, QTY, AMOUNT, FEE, TO_ACCOUNT, MEMO = "G", "H", "I", "J", "K", "L"
     # fmt: on
     HIDDEN = (ORDER, ID)
+
+
+def _beside_trades(col: str) -> Area:
+    """`col` on the input sheet, on `TRADE_COLS`' rows, so what grows one grows the other."""
+    return Area(Sheet.INPUT, col, TRADE_COLS.first_row, col, TRADE_COLS.last_row)
+
+
+# Each trade row's check message and its code, which the app reads (#153).
+TRADE_CHECKS: Final = _beside_trades(Check.MESSAGE)
+TRADE_CHECK_LEVELS: Final = _beside_trades(Check.CODE)
 
 
 def settings(col: str) -> str:

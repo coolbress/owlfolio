@@ -34,6 +34,7 @@ WRITTEN: list[Cell | Area] = [
     layout.TRADE_COLS, layout.TICKER_SETTINGS, layout.GOAL, layout.CONTRIBUTION,
     layout.HOLDING_SAVED, layout.CURRENCY_SAVED,
     layout.RECORD, layout.HOLDING_READ, layout.CURRENCY_READ,
+    layout.TRADE_CHECKS, layout.TRADE_CHECK_LEVELS,
     Area(Sheet.CURRENCIES, layout.CURRENCY_LIVE, 5, layout.CURRENCY_LIVE, 16),
 ]  # fmt: skip
 #: The dashboard's six verdicts: 1 warn, 2 note, 3 good.
@@ -121,14 +122,19 @@ def test_the_contract_sheet_is_hidden_and_holds_only_references(
     assert {_target(wb, name)[0] for name in moved} == {on}
     cells = _cells(wb, lang)
     headings = {at: v for at, v in cells.items() if at[-1] == "1" and at[-2].isalpha()}
-    assert set(headings.values()) == set(OWN) | {e.name for e in ENTRIES if e.app == "read"}
+    # Every read is mirrored but the trade rows' checks, which lie beside the trades (#153).
+    reads = [e for e in ENTRIES if e.app == "read" and e.mirrored]
+    assert {e.name for e in ENTRIES if not e.mirrored} == {
+        "owl_trade_checks", "owl_trade_check_levels",
+    }  # fmt: skip
+    assert set(headings.values()) == set(OWN) | {e.name for e in reads}
     rest = {at: str(v) for at, v in cells.items() if at not in headings}
     assert rest.pop(version) == "8"
     assert rest.pop(_target(wb, "owl_language")[1]) == lang
     assert rest.pop(_target(wb, "owl_base_currency")[1]) == "KRW"
     pattern = rf"=(?:{ONE_REF}|ARRAYFORMULA\({ONE_REF}\))"
     assert [f"{at}: {v}" for at, v in rest.items() if not re.fullmatch(pattern, v)] == []
-    assert all(_target(wb, e.name)[0] == ws.title for e in ENTRIES if e.app == "read")
+    assert all(_target(wb, e.name)[0] == ws.title for e in reads)
 
 
 def test_layout_json_prints_the_version_and_every_name(books: dict[str, Workbook]) -> None:

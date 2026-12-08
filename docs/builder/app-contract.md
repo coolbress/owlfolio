@@ -76,6 +76,14 @@ version, or reads it knowing what changed.
     two rows or more that share an ID (a copied row), not a blank one; both
     rows still count. An app that leaves it empty still writes a valid row, so
     the version stays 8; only the name's description changed.
+  - Still version 8, two read names are added for each trade row's check
+    (#153), one column each, on `owl_trades`' rows in the same order:
+    `owl_trade_checks`, the row's message in the build's language, and
+    `owl_trade_check_levels`, 1 for a problem, 2 for a note, empty with no
+    message. The app reads the code with `UNFORMATTED_VALUE`. By the rule
+    above, adding a name does not move the version. Both lie on the input
+    sheet beside `owl_trades` (columns Q and S, S hidden), not mirrored on the
+    contract sheet, so whatever grows `owl_trades` grows them with it.
 - **7** (#47, no rate is typed):
   - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
     (AC8:AD13). Today's rate comes from Google, Google through the dollar,

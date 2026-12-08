@@ -146,7 +146,8 @@ def test_only_the_trade_calculation_and_the_app_read_the_input_sheet(
 ) -> None:
     """The input sheet holds only trades since ② and ③ left it (#119). Every other sheet
     reads the trades through the trade calculation, so no formula, conditional format or
-    name outside the input sheet names it but that sheet's and `owl_trades`. The alert on
+    name outside the input sheet names it but that sheet's, `owl_trades` and the two
+    names of the checks beside the trades (#153). The alert on
     codes whose currency is unknown read the codes found at their old place, the input
     sheet's K:L, which are To account and Note now."""
     wb = builds.read(lang, sample=True)
@@ -161,7 +162,8 @@ def test_only_the_trade_calculation_and_the_app_read_the_input_sheet(
               for f in rule.formula]  # fmt: skip
     texts += [(n, str(d.attr_text)) for n, d in wb.defined_names.items()]
     assert len(texts) > 100
-    assert {at for at, text in texts if f"'{name}'!" in text} == {trades, "owl_trades"}
+    allowed = {trades, "owl_trades", "owl_trade_checks", "owl_trade_check_levels"}
+    assert {at for at, text in texts if f"'{name}'!" in text} == allowed
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)

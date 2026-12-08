@@ -1,10 +1,10 @@
 """The input sheet ("입력"): where a person writes the trades.
 
 ① trades (A:L, B and D hidden) with an automatic check beside each row (M:Q) and a
-line on what its type takes (R), and
+line on what its type takes (R) and the message's code (S, hidden), and
 nothing else, so that a filter by value hides only trades; ② and ③ are on the
 settings sheet (#47). Picking a row's type colours the cells it needs or may take, and a
-value in a cell it does not use turns red (`ROLES`). The automatic columns (M:R) fill
+value in a cell it does not use turns red (`ROLES`). The automatic columns (M:S) fill
 from their heading cell, so a sort of the data rows leaves their formulas in place.
 """
 
@@ -14,7 +14,7 @@ from collections.abc import Iterable
 from typing import Literal
 
 from openpyxl.styles import Alignment, Border, Font
-from openpyxl.utils import column_index_from_string
+from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -41,7 +41,7 @@ FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 #: characters of the cell (seen in Google Sheets, #47): F, G, H, J and K. J's one word,
 #: 수수료·세금, broke at 13 beside the button.
 #: R, the guide column, holds its longest line with the headings' margin (owner, 2026-12-05).
-WIDTHS = (13, 8, 10, 12, 15, 19, 17, 13, 17, 16, 14, 18, 18, 12, 13, 12, 36, 51, 2)
+WIDTHS = (13, 8, 10, 12, 15, 19, 17, 13, 17, 16, 14, 18, 18, 12, 13, 12, 36, 51, 12, 2)
 #: Wider columns in English, so that a heading's words and a drop-down's choice
 #: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47), each trade
 #: heading with the filter button beside it (#47: C, G, H and K); the heading row is
@@ -55,12 +55,17 @@ FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.AMOUNT: F_AMOUN
            In.FEE: F_LOCAL, In.TO_ACCOUNT: "@"}  # fmt: skip
 CHECK_FORMATS = ((Check.NAME, None), (Check.UNIT, F_PRICE), (Check.NET_KRW, F_KRW),
                  (Check.REALIZED_KRW, '+#,##0;-#,##0;"-"'), (Check.MESSAGE, None),
-                 (Check.GUIDE, None))  # fmt: skip
+                 (Check.GUIDE, None), (Check.CODE, None))  # fmt: skip
 
 
-#: The spacer column right of the guide, the last in use. Its last-trade-row cell holds
-#: one value drawn in the ground's own colour, so an import keeps every styled row above it.
-ANCHOR = "S"
+#: The spacer column right of the message's code, the last in use. Its last-trade-row cell
+#: holds one value drawn in the ground's own colour, so an import keeps every styled row
+#: above it.
+ANCHOR = get_column_letter(column_index_from_string(Check.CODE) + 1)
+#: The messages that are notes, grey and code 2, not problems: these whole, and those that
+#: end so, after an amount or a part of a share.
+NOTES = ("at_today", "same_day", "dup_id", "new_to")
+NOTE_ENDS = ("converted_end", "fraction_end")
 
 
 def k(kind: Kind) -> str:
@@ -341,6 +346,13 @@ def _guide_line() -> str:
     return arr(f'LET(kc,{layout.kind_code(kind)},IF({kind}="",,{lines}""{close}))')
 
 
+def _check_code() -> str:
+    """The message's code (#153): empty with no message, 2 for a note, 1 for any other."""
+    notes = [f'(m="{INPUT[key]}")' for key in NOTES]
+    notes += [f'(RIGHT(m,{len(INPUT[key])})="{INPUT[key]}")' for key in NOTE_ENDS]
+    return arr(f'LET(m,{box(Check.MESSAGE)},IF(m="",,IF({"+".join(notes)}>0,2,1)))')
+
+
 def _trades(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, "A3", INPUT["trades"], INPUT_FG)
     style.note(ws, f"{Check.NAME}3", INPUT["check"])
@@ -402,14 +414,13 @@ def _trade_cells(ws: Worksheet) -> None:
     headed(ws, Check.UNIT, arr(f'IF({kind}="",,IF({trade}>0,IFERROR({gross}/{qty},""),""))'))
     headed(ws, Check.MESSAGE, _check_message())
     headed(ws, Check.GUIDE, _guide_line())
+    headed(ws, Check.CODE, _check_code())
     # A row valued at today's rate is noted, not warned of (#47): grey, not red. It stays
     # bold: openpyxl writes no "not bold" into a conditional format.
     msg = f"{Check.MESSAGE}{FIRST}"
-    ends = (INPUT["converted_end"], INPUT["fraction_end"])  # after an amount or a part
-    grey = (f'OR(${msg}="{INPUT["at_today"]}",${msg}="{INPUT["same_day"]}",'
-            f'${msg}="{INPUT["dup_id"]}",${msg}="{INPUT["new_to"]}",'
-            + ",".join(f'RIGHT(${msg},{len(end)})="{end}"' for end in ends)
-            + ")")  # fmt: skip
+    notes = [f'${msg}="{INPUT[key]}"' for key in NOTES]
+    notes += [f'RIGHT(${msg},{len(INPUT[key])})="{INPUT[key]}"' for key in NOTE_ENDS]
+    grey = f"OR({','.join(notes)})"
     ws.conditional_formatting.add(
         f"{msg}:{Check.MESSAGE}{LAST}", style.when(grey, Font(color=style.MUTED))
     )
@@ -467,7 +478,9 @@ def build(ctx: Build) -> None:
     style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
     if english():
         ws.row_dimensions[4].height = HEAD_HEIGHT_EN
-    for col in In.HIDDEN:  # the order a person may type (#72), the ID the app writes (#70)
+    # The order a person may type (#72), the ID the app writes (#70), and the check's code,
+    # which the app reads by name (#153).
+    for col in (*In.HIDDEN, Check.CODE):
         ws.column_dimensions[col].hidden = True
     ws.freeze_panes = f"{In.DAY}{FIRST}"
     # The trade headings' filter buttons: the date's sorts the rows whole, the way to read

@@ -1,11 +1,11 @@
 """The hidden contract sheet: what the phone app reads and writes, by name (#37).
 
 Each value or block the app reads is mirrored here, in a fixed place, by a plain
-reference to its sheet, and named; each range the app writes is named where it
-is. The names are English and the same in every build, so the app depends on
-neither a sheet's name, its language nor a cell address. A version number, the
-build's language and its base currency sit in named cells of their own. When the version goes up:
-docs/builder/app-contract.md.
+reference to its sheet, and named; each range the app writes, and the trade rows'
+check beside `owl_trades` (#153), is named where it is. The names are English and the
+same in every build, so the app depends on neither a sheet's name, its language nor a
+cell address. A version number, the build's language and its base currency sit in named
+cells of their own. When the version goes up: docs/builder/app-contract.md.
 """
 
 from __future__ import annotations
@@ -44,6 +44,9 @@ class Entry:
     source: Cell | Area
     app: Literal["read", "write"]
     about: str
+    #: False for a read named where it is, not on the contract sheet, so that it covers
+    #: the rows of the block beside it.
+    mirrored: bool = True
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -105,6 +108,12 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "(an exchange's: the currency bought or sold), currency (of the money), quantity, "
           "amount (a buy's or a sale's total before fees; an exchange's money paid or "
           "received), fee, to account (a transfer's receiving account), memo"),
+    Entry("owl_trade_checks", layout.TRADE_CHECKS, "read",
+          "one message per trade row, in owl_trades' order, in the build's language: the row's "
+          "first problem or note; empty for a row with no problem or an empty row", False),
+    Entry("owl_trade_check_levels", layout.TRADE_CHECK_LEVELS, "read",
+          "one code per trade row, in owl_trades' order: 1 problem, 2 note, empty with no "
+          "message", False),
     Entry("owl_ticker_settings", layout.TICKER_SETTINGS, "write",
           "one code per row: code, name, asset class, target weight, manual price"),
     Entry("owl_goal", layout.GOAL, "write", "the target assets, in the base currency"),
@@ -146,7 +155,7 @@ def places() -> dict[str, Area]:
     for name in OWN:
         out[name] = Area(Sheet.CONTRACT, get_column_letter(col), 2, get_column_letter(col), 2)
         col += 1
-    for e in (e for e in ENTRIES if e.app == "read"):
+    for e in (e for e in ENTRIES if e.app == "read" and e.mirrored):
         rows, cols = e.shape
         first, last = get_column_letter(col), get_column_letter(col + cols - 1)
         out[e.name] = Area(Sheet.CONTRACT, first, 2, last, 1 + rows)
@@ -169,7 +178,7 @@ def build(ctx: Build) -> None:
         BASE_NAME: ctx.base,
     }
     for e in ENTRIES:
-        if e.app == "read":
+        if e.app == "read" and e.mirrored:
             src = e.source.ref()
             cells[e.name] = f"={src}" if e.shape == (1, 1) else f"=ARRAYFORMULA({src})"
         else:
