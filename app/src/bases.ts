@@ -1,10 +1,14 @@
 // What the base-currency screen knows (#165). The base is chosen once, when the
 // sheet is made, and never changed (#38).
+import type { Made, Step } from "./create";
 import type { Base } from "./format";
 import type { Template } from "./templates";
 import type { Language } from "./words";
 
 export type Choice = { base: Base; language: Language; zone: string };
+
+// How the last try ended, when it did not end on Home.
+export type Unmade = Exclude<Made, { state: "made" }>;
 
 export type Sheet = {
   // The template index: its bases are the choices.
@@ -23,6 +27,12 @@ export type CurrencyView =
       zone: string;
       making: boolean;
       notReady: boolean;
+      // While the sheet is made: the step under way (#166).
+      step?: Step;
+      // Until the next pick or confirm, with a `retry` when trying again
+      // could help.
+      unmade?: Unmade;
+      retry?: () => void;
       pick: (base: Base) => void;
       // Absent while nothing is chosen or the sheet is being made.
       confirm?: () => void;
