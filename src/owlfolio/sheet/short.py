@@ -1,20 +1,39 @@
-"""Codes the totals do not show as they are, named so that none vanishes silently.
+"""Codes and rows the totals do not show as they are, named so that none vanishes silently.
 
 A code whose quantity is below zero (sold more than was bought, usually a buy row left
 out): the holdings view's table and count leave it out, its value stays in the totals.
 A code whose currency is unknown (none written, Google has none, no near-certain guess,
 #38): every one of its trade rows is left out of every total until a currency is typed.
 The dashboard and the holdings view name both kinds.
+A buy or a sale with a wrong quantity is left out too (#224): the dashboard counts such rows.
 """
 
 from __future__ import annotations
 
+from ..trades import Kind
 from . import layout
-from .labels import INPUT
-from .layout import Found, Hold
+from .labels import INPUT, Sheet
+from .layout import Found, Hold, Tx
+from .refs import any_of
 
 #: How many codes are named before "and N more".
 NAMED = 3
+
+
+def wrong_quantity(kc: str, qty: str) -> str:
+    """1 on a buy or a sale whose quantity is not a number above 0, in an array formula
+    (`reference.wrong_quantity`, #224): such a row is left out whole. Text compares as above
+    any number, so ISNUMBER comes too; an error is no number."""
+    trade = any_of(kc, Kind.BUY.value, Kind.SELL.value)
+    return f"{trade}*(1-IFERROR(ISNUMBER({qty})*({qty}>0),0))"
+
+
+def wrong_quantity_line(words: str, end: str) -> str:
+    """`words`, the number of rows left out for their quantity, then `end`; "" when there are
+    none. The trade calculation flags each such row that has a type and a date (`Tx.WRONG_QTY`);
+    one with no date is in no total anyway."""
+    flags = layout.column(Sheet.TRADES, Tx.WRONG_QTY, layout.TRADE_FIRST_ROW)
+    return f'LET(n,SUM({flags}),IF(n>0,"{words}"&n&"{end}",""))'
 
 
 def count(*, unknown: bool = False) -> str:
