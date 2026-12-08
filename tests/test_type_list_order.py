@@ -1,4 +1,4 @@
-"""The order of the type list (#75, owner 2026-12-07), and that moving a type in it changes
+"""The order of the type list (#75, decided 2026-12-07), and that moving a type in it changes
 nothing a person has typed: a row holds the type's word, and the code is looked up by that
 word, not by its place."""
 

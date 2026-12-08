@@ -235,7 +235,7 @@ def _settled() -> list[Column]:
 def _both(what: str, what2: str, op: str = "<=") -> str:
     """A running sum per currency in the cash order of `what` on its rows and `what2` on
     the rows that receive it (CUR2, #49). With no such row the second SUMIFS is not reached,
-    so a sheet without one does no more work (owner, 2026-12-06)."""
+    so a sheet without one does no more work (decided 2026-12-06)."""
     cur, c2, order = c(Tx.CUR), c(Tx.CUR2), c(Tx.ORDER)
     return (f'LET(nb,COUNTIF({c2},"?*"),MAP({cur},{order},LAMBDA(q,r,IF(q="",0,'
             f'SUMIFS({what},{cur},q,{order},"{op}"&r)'
@@ -269,7 +269,7 @@ def _received() -> list[Column]:
     the cost columns scale by, B_i the weight a cost arriving at i takes (FX2_WEIGHTED's).
     So x = (I - M)^-1 v, with v_j = c_j K_j and M[j,i] = c_j B_i; given from a currency none
     of which is held, x_j is the money at today's rate, as RATE takes it. The matrix is as
-    large as the number of such rows (owner, 2026-12-06), and with none there is none."""
+    large as the number of such rows (decided 2026-12-06), and with none there is none."""
     kind, cur, c2, order = c(Tx.KIND), c(Tx.CUR), c(Tx.CUR2), c(Tx.ORDER)
     log, gone, flip = c(Tx.FX_LOG), c(Tx.FX_GONE), c(Tx.FX_FLIP)
     logsum, epoch, sign = c(Tx.FX_LOGSUM), c(Tx.FX_EPOCH), c(Tx.FX_SIGN)
@@ -567,7 +567,7 @@ def _same_day() -> Column:
     between two foreign currencies, for the currency it gives, #49) whose currency was also
     bought that day, while none of that day's rows of the code or the currency has
     an Order number and some was held before the day: the buy was counted first, which the
-    input sheet notes in grey (#47 piece 11a, owner 2026-12-05). Held none before, the buy
+    input sheet notes in grey (#47 piece 11a, decided 2026-12-05). Held none before, the buy
     certainly came first, so there is no note.
 
     A day is read from the keys, not the date: a day's rows have keys from INT(day)*10^9,
@@ -599,7 +599,7 @@ def _same_day() -> Column:
 
 
 def _transfers() -> list[Column]:
-    """What a transfer moves between two accounts (#75, owner 2026-12-07). No total or pool
+    """What a transfer moves between two accounts (#75, decided 2026-12-07). No total or pool
     reads these: the per-account figures and the account list do, and a corporate action,
     which reads what its own account holds (so a spin-off's cost follows them)."""
     code, account, to, qty = (c(x) for x in (Tx.CODE, Tx.ACCOUNT, Tx.TO_ACCOUNT, Tx.QTY))
@@ -623,7 +623,7 @@ def _transfers() -> list[Column]:
 
 def _moved_short() -> Column:
     """1 on a share transfer or a sale that leaves its account below zero shares of the code,
-    counting the rows up to it in the holdings order (#75, owner 2026-12-07): the row still
+    counting the rows up to it in the holdings order (#75, decided 2026-12-07): the row still
     counts as written, and the check column warns of it. Against that account's shares, not
     all held."""
     kind, code, account, moved = (c(x) for x in (Tx.KIND, Tx.CODE, Tx.ACCOUNT, Tx.MOVED_QTY))
@@ -639,7 +639,7 @@ def _moved_short() -> Column:
 
 
 def _corporate() -> Column:
-    """Which corporate actions apply, and the old shares each gives up (#75, owner
+    """Which corporate actions apply, and the old shares each gives up (#75, decided
     2026-12-07, as `reference._corporate`): those shares where one applies (0 for a
     spin-off), else "". Kept as they are, so giving up all that is held leaves exactly none.
 

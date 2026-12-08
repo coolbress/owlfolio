@@ -78,7 +78,7 @@ EDGE_TRADES: tuple[Trade, ...] = (
           "통화를 안 적은 줄"),
     Trade(date(2026, 5, 4), GENERAL, Kind.BUY, "OWL:EUROFUND", "EUR", 2, 220, None, None,
           "아래 줄에만 적은 통화: 위 줄도 EUR"),
-    # #49 (owner, 2026-12-06): euros into yen and half back, each row carrying its cost
+    # #49 (decided 2026-12-06): euros into yen and half back, each row carrying its cost
     # (200 of 380 euros at 1,600: 320,000; half of it comes back into the euros); then
     # the rest of the yen to won, which books the FX gain or loss once: 140,000 - 160,000.
     Trade(date(2026, 5, 11), GENERAL, Kind.FX_BUY, "JPY", "EUR", 30000, 200, None, None,
@@ -193,7 +193,7 @@ GOAL, NEXT_CONTRIBUTION = 50000000, 1000000
 
 
 #: `--base USD --sample` (#47 piece 13b): the dollar's walkthrough, holding US stocks, won
-#: stocks and yen cash. Only quoted codes (owner, 2026-12-05): Google gives a Tokyo stock
+#: stocks and yen cash. Only quoted codes (decided 2026-12-05): Google gives a Tokyo stock
 #: no quote (#136), so the yen are held as cash. The last buy of a won stock spends more
 #: won than are held, so its shortfall is converted from the dollars at today's rate
 #: (the integrated-margin case): the dollars held and that stock's cost in dollars depend
@@ -246,7 +246,7 @@ DOLLARS = Example(DOLLAR_TRADES, (
     Setting("KRX:000660", "SK하이닉스", target=0.25),
     Setting("NYSEARCA:SCHD", "슈왑 미국 배당 ETF", target=0.25),
 ), goal=40000, contribution=1000)  # fmt: skip
-#: `--sample`'s example in each base that has one (owner, 2026-12-05: no yen example, as
+#: `--sample`'s example in each base that has one (decided 2026-12-05: no yen example, as
 #: Google gives Tokyo stocks no quote, #136; no euro example either).
 SAMPLES: dict[str, Example] = {"KRW": WALKTHROUGH, "USD": DOLLARS}
 

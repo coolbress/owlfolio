@@ -3,6 +3,9 @@
 import contract from "../contract.json" with { type: "json" };
 import google from "../google.json" with { type: "json" };
 import { type CurrencyView, openCurrency, type Sheet } from "./bases";
+import { checkSheet } from "./check";
+import { makeSheet } from "./create";
+import { openDrive } from "./drive";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
 import { chooseLanguage, showLanguage } from "./language";
 import { openReading } from "./reading";
@@ -48,8 +51,28 @@ type Shows = {
   addEventListener: (type: "visibilitychange", listener: () => void) => void;
 };
 
-// The spreadsheet the app opens, and how it is read. There is none until #166
-// makes one and keeps its ID.
+// The made sheet's ID, kept on this phone until sign-out (#166). Decided
+// 2026-12-08: forgotten then, so another account never opens it.
+const KEPT = "owlfolio.sheet";
+
+function keptSheet(): string | undefined {
+  try {
+    return localStorage.getItem(KEPT) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function keepSheet(id: string | undefined) {
+  try {
+    if (id) localStorage.setItem(KEPT, id);
+    else localStorage.removeItem(KEPT);
+  } catch {
+    // Storage is blocked: the ID lives as long as this opening.
+  }
+}
+
+// The spreadsheet the app opens, and how it is read.
 export type SheetFile = {
   id: () => string | undefined;
   open?: (
@@ -65,22 +88,55 @@ export function openSession(
   draw: (view: View) => void,
   leave: Leave,
   hasClientId = google.clientId !== "",
-  sheet: Sheet = { load: () => loadTemplates(import.meta.env.BASE_URL) },
-  file: SheetFile = { id: () => undefined },
+  // Without `create`, the sheet is made in the person's Drive.
+  sheet: Pick<Sheet, "load"> & Partial<Sheet> = {
+    load: () => loadTemplates(import.meta.env.BASE_URL),
+  },
+  file: SheetFile = { id: keptSheet },
 ) {
   let language = showLanguage();
   let screen: Screen = "start";
   let failure: Failure | undefined;
   // The token and when it ends, in memory only: a reload forgets them.
   let held: { token: string; expiresAt: number } | undefined;
+  const token = () => held?.token;
+  // The sheet made in this opening, should storage not keep it.
+  let made: string | undefined;
+  const sheetId = () => file.id() ?? made;
+  let signOuts = 0;
+
+  const create: Sheet["create"] =
+    sheet.create ??
+    ((choice, templates, step) =>
+      makeSheet(choice, {
+        templates,
+        appPath: import.meta.env.BASE_URL,
+        drive: openDrive(token),
+        check: (id) => checkSheet(id, choice, token),
+        step,
+      }));
+
+  // A sheet made or found is kept and opened: Home shows. Its locale is
+  // only read; without one nothing is said (decided 2026-12-08).
+  async function makeAndKeep(...args: Parameters<Sheet["create"]>) {
+    const asked = signOuts;
+    const result = await create(...args);
+    // Signed out meanwhile: the sheet is not this phone's to keep.
+    if (result.state === "made" && asked === signOuts) {
+      made = result.id;
+      keepSheet(result.id);
+      frame.refresh();
+    }
+    return result;
+  }
 
   // The open sheet's reading, made once there are a sheet and a token.
   let reading: ReturnType<typeof openReading> | undefined;
   function sheetReading() {
-    const id = file.id();
+    const id = sheetId();
     if (!id || !held) return undefined;
     reading ??= openReading({
-      read: (file.open ?? openSheet)(id, () => held?.token).read,
+      read: (file.open ?? openSheet)(id, token).read,
       // Each screen's names come with that screen; the version gate is always
       // read.
       names: () => [],
@@ -92,7 +148,7 @@ export function openSession(
 
   const facts = (): Facts => {
     if (!held) return { signedIn: false };
-    if (!file.id()) return { signedIn: true };
+    if (!sheetId()) return { signedIn: true };
     // Until the first read says otherwise, the sheet is taken to be this
     // app's version: Home shows, waiting for its values.
     const other = reading?.view().other;
@@ -105,9 +161,13 @@ export function openSession(
   let waiting = false;
   // The person has gone to another screen since opening.
   let moved = false;
-  const currency = openCurrency(sheet, redraw, () => {
-    moved = true;
-  });
+  const currency = openCurrency(
+    { load: sheet.load, create: makeAndKeep },
+    redraw,
+    () => {
+      moved = true;
+    },
+  );
 
   function readSignIn(fragment: string) {
     answered = true;
@@ -146,6 +206,9 @@ export function openSession(
     failure = undefined;
     reading = undefined;
     opened = false;
+    signOuts += 1;
+    made = undefined;
+    keepSheet(undefined);
     forgetAccount();
     frame.refresh();
   }

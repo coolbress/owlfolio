@@ -26,7 +26,7 @@ uv run owlfolio build --lang ko --base KRW --out edge.xlsx --edge-sample   # a s
 a language nobody chose would be a silent mistake. `--base` is the currency
 every total, cost and profit is in, `KRW`, `USD`, `JPY` or `EUR`, and has no
 default either: it cannot be changed later. Each base is supported or not
-(owner, 2026-12-05):
+(decided 2026-12-05):
 
 | Base | Status | Example build |
 | --- | --- | --- |

@@ -29,9 +29,34 @@ const en = {
   sheetLanguage: "Sheet language: English",
   timeZone: "Time zone",
   createSheet: "Create sheet",
-  notReady: "Creating the sheet isn't ready yet.",
   noList: "Couldn't load the currencies.",
   retry: "Try again",
+  // Making the sheet (#166), under the button. Decided 2026-12-08.
+  making: {
+    find: "Looking for a sheet already made…",
+    download: "Downloading the template…",
+    upload: "Creating the sheet in Drive…",
+    check: "Checking the sheet…",
+  },
+  unmade: {
+    find: "Couldn't search your Drive.",
+    download: "Couldn't download the template.",
+    upload: "Couldn't create the sheet in Drive.",
+    check: "Couldn't check the new sheet.",
+  },
+  noConnection:
+    "The connection dropped, so the sheet wasn't made. Check it and try again.",
+  updateApp:
+    "The sheet template and this app are of different versions. Please update the app.",
+  several: (count: number) =>
+    `Your Drive has ${count} sheets made by this app, so none was opened. No sheet was changed.`,
+  otherBase: (sheet: string, chosen: string) =>
+    `The owlfolio sheet in your Drive is in ${sheet}; you chose ${chosen}.`,
+  otherLanguage: (sheet: string, chosen: string) =>
+    `The owlfolio sheet in your Drive is in ${sheet}; this app is in ${chosen}.`,
+  unchanged: "The sheet was not changed.",
+  // A cell with no value, in the sentences above.
+  empty: "(empty)",
   // The "other version" screen (#164). Decided 2026-12-08: both numbers, and
   // what to do.
   versions: (sheet: number, app: number) =>
@@ -77,9 +102,31 @@ export const words = {
     sheetLanguage: "시트 언어: 한국어",
     timeZone: "시간대",
     createSheet: "시트 만들기",
-    notReady: "시트 만들기는 아직 준비 중입니다.",
     noList: "통화 목록을 불러오지 못했습니다.",
     retry: "다시 시도",
+    making: {
+      find: "이미 만든 시트를 찾는 중…",
+      download: "템플릿을 받는 중…",
+      upload: "Drive에 시트를 만드는 중…",
+      check: "시트를 확인하는 중…",
+    },
+    unmade: {
+      find: "Drive를 찾아보지 못했습니다.",
+      download: "템플릿을 받지 못했습니다.",
+      upload: "Drive에 시트를 만들지 못했습니다.",
+      check: "만든 시트를 확인하지 못했습니다.",
+    },
+    noConnection:
+      "연결이 끊겨 시트를 만들지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
+    updateApp: "시트 템플릿과 이 앱의 버전이 다릅니다. 앱을 업데이트해 주세요.",
+    several: (count: number) =>
+      `Drive에 이 앱이 만든 시트가 ${count}개 있어 어느 것도 열지 않았습니다. 시트는 바꾸지 않았습니다.`,
+    otherBase: (sheet: string, chosen: string) =>
+      `Drive에 있는 owlfolio 시트는 기준 통화가 ${sheet}이고, 고른 것은 ${chosen}입니다.`,
+    otherLanguage: (sheet: string, chosen: string) =>
+      `Drive에 있는 owlfolio 시트는 언어가 ${sheet}이고, 지금 언어는 ${chosen}입니다.`,
+    unchanged: "시트는 바꾸지 않았습니다.",
+    empty: "빈 칸",
     versions: (sheet: number, app: number) =>
       `이 시트는 버전 ${sheet}이고, 이 앱은 버전 ${app}${object(app)} 읽습니다.`,
     newer: "앱을 업데이트하면 열 수 있습니다.",

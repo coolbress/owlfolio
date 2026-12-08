@@ -46,7 +46,7 @@ WARN = "8E1B16"
 #: A rebalance buy or sell: both mark a row to act on. The word and the amount's sign
 #: tell them apart; red stays for falls and warnings.
 TRADE_CALL = ACCENT
-#: A trade cell by what its row's type does with it (#47, owner 2026-12-05): needed and
+#: A trade cell by what its row's type does with it (#47, decided 2026-12-05): needed and
 #: empty (filled, it is `INPUT_BG`), optional, and unused with a value typed in it. An
 #: unused empty cell has the ground's colour.
 NEED_BG = "4A3600"

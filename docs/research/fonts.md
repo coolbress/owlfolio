@@ -8,7 +8,7 @@ Researched 2026-12-01.
 - **App interface:** the phone's system fonts. No web font, not even one for
   numbers.
 
-The owner picked this from three previews on 2026-12-01.
+This choice was made from three previews (decided 2026-12-01).
 
 It replaces Avenir Next in the prototype's logos, which may not be
 redistributed.
@@ -101,7 +101,7 @@ fonts instead (below), so these results did not decide the wordmark.
 
 ## Wordmark
 
-| Font | Judgement | Shown to the owner |
+| Font | Judgement | Shown as a preview |
 | --- | --- | --- |
 | Outfit | Geometric, heavy; its round `o` echoes the donut eyes. | Yes (A), **picked** |
 | Nunito | Rounded ends, friendliest; may read as too light-hearted for money. | Yes (B) |

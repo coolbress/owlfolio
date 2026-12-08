@@ -99,19 +99,48 @@ def test_the_rebalance_target_is_the_holdings_rows_target() -> None:
         assert f"{hs}${Hold.TARGET}{h}" in str(ws[f"F{r}"].value)
 
 
+@pytest.mark.parametrize(
+    ("lang", "heading"),
+    [("ko", "가격 날짜\n(수동 현재가)"), ("en", "Price date\n(manual price)")],
+)
+def test_each_settings_row_has_an_empty_date_cell_for_its_manual_price(
+    builds: Builds, lang: str, heading: str
+) -> None:
+    """#154: the day a typed price was typed, stored and shown only, beside the price."""
+    wb = builds.read(lang)
+    on, a1 = str(wb.defined_names["owl_manual_price_dates"].attr_text).rsplit("!", 1)
+    ws = wb[on.strip("'")]
+    first, last = TABLE.first_row, TABLE.last_row
+    assert a1.replace("$", "") == f"F{first}:F{last}"
+    assert ws[f"F{first - 1}"].value == heading
+    cells = [cell for (cell,) in ws[f"F{first}:F{last}"]]
+    assert {(c.value, c.number_format) for c in cells} == {(None, "yyyy-mm-dd")}
+    [rule] = [d for d in ws.data_validations.dataValidation if f"F{first}" in d.sqref]
+    assert (rule.type, str(rule.sqref)) == ("date", f"F{first}:F{last}")
+
+
+def test_nothing_reads_the_manual_price_date(builds: Builds) -> None:
+    """#154: stored and shown only; valuing at cost before it is #50's."""
+    column = layout.settings(Set.PRICE_DATE)
+    formulas = _formulas(builds.book("ko", sample=True))
+    assert [where for where, f in formulas.items() if column in f] == []
+
+
 def test_a_settings_row_with_values_but_no_code_is_flagged() -> None:
     """A target typed on a row without a code is read by nothing, so the row says why."""
     ctx = new_build()
     settings.build(ctx)
     check = str(ctx[Sheet.SETTINGS][f"{Set.CHECK}{TABLE.first_row - 1}"].value)  # heading row
     rows = [f"${c}${TABLE.first_row}:${c}${TABLE.last_row}"
-            for c in (Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL)]  # fmt: skip
-    assert f"MAP(k,{','.join(rows)},LAMBDA(x,nm,cl,tg,mp," in check
-    assert 'IF(x="",IF(nm&cl&tg&mp="",,"종목코드 필요"),' in check
+            for c in (Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL, Set.PRICE_DATE)]  # fmt: skip
+    assert f"MAP(k,{','.join(rows)},LAMBDA(x,nm,cl,tg,mp,pd," in check
+    assert 'IF(x="",IF(nm&cl&tg&mp&pd="",,"종목코드 필요"),' in check
+    # A price with no date is not flagged (#154): the date counts for a missing code only.
+    assert check.count("pd") == 2
 
 
 def test_a_manual_price_cell_is_amber_while_its_code_has_no_quote() -> None:
-    """#47 (owner, 2026-12-05): a settings row's manual price, while empty, is amber when its
+    """#47 (decided 2026-12-05): a settings row's manual price, while empty, is amber when its
     code's price on the holdings calculation is 0, which with no manual price means no
     quote and no saved price. Only rows that exist; a code not held shows no colour."""
     ctx = new_build()

@@ -83,22 +83,27 @@ TRADE_COLS: Final = Area(Sheet.INPUT, "A", TRADE_FIRST_ROW, "L", TRADE_LAST_ROW)
 
 # ---- Settings sheet (#47): ②, then ③, then the codes found, so that the two tables a
 # person writes show first in a narrow window. Their rows start on the trades' first row.
-GOAL: Final = Cell(Sheet.SETTINGS, "I", 5)  # target assets (in the base)
-CONTRIBUTION: Final = Cell(Sheet.SETTINGS, "I", 6)  # next amount to put in (in the base)
-SETTINGS_LABEL_COL: Final = "H"  # beside GOAL and CONTRIBUTION
+GOAL: Final = Cell(Sheet.SETTINGS, "J", 5)  # target assets (in the base)
+CONTRIBUTION: Final = Cell(Sheet.SETTINGS, "J", 6)  # next amount to put in (in the base)
+SETTINGS_LABEL_COL: Final = "I"  # beside GOAL and CONTRIBUTION
 #: The ticker settings table: code, name, asset class, target weight, manual price. The app
 #: writes it; every reader looks a setting up by the code in its first column.
 TICKER_ROWS: Final = 200  # one per holdings slot
 TICKER_LAST_ROW: Final = TRADE_FIRST_ROW + TICKER_ROWS - 1
 TICKER_SETTINGS: Final = Area(Sheet.SETTINGS, "A", TRADE_FIRST_ROW, "E", TICKER_LAST_ROW)
+#: The day each row's manual price was typed, right of the table on the same rows (#154):
+#: a name of its own, so the table keeps five columns. Stored and shown only.
+TICKER_PRICE_DATES: Final = Area(Sheet.SETTINGS, "F", TRADE_FIRST_ROW, "F", TICKER_LAST_ROW)
 #: The codes found in the trades, read-only, right of ③.
-TICKERS_FOUND: Final = Area(Sheet.SETTINGS, "K", TRADE_FIRST_ROW, "L", TICKER_LAST_ROW)
+TICKERS_FOUND: Final = Area(Sheet.SETTINGS, "L", TRADE_FIRST_ROW, "M", TICKER_LAST_ROW)
 
 
 class Set:
-    """The ticker settings table's columns (`TICKER_SETTINGS`), then its own check column."""
+    """The ticker settings table's columns (`TICKER_SETTINGS`), the manual price's date
+    (`TICKER_PRICE_DATES`), then the table's own check column."""
 
-    CODE, NAME, CLASS, TARGET, MANUAL, CHECK = "A", "B", "C", "D", "E", "F"
+    CODE, NAME, CLASS, TARGET, MANUAL = "A", "B", "C", "D", "E"
+    PRICE_DATE, CHECK = TICKER_PRICE_DATES.first_col, "G"
 
 
 class Found:
@@ -112,7 +117,7 @@ class Check:
 
     #: UNIT: a buy's or a sale's price per unit, its gross amount over its quantity (#47).
     NAME, UNIT, NET_KRW, REALIZED_KRW, MESSAGE = "M", "N", "O", "P", "Q"
-    #: What the row's type takes in each coloured cell, one line (#47, owner 2026-12-05).
+    #: What the row's type takes in each coloured cell, one line (#47, decided 2026-12-05).
     GUIDE = "R"
     #: The message's code for the app (#153), hidden: 1 a problem, 2 a note, empty with none.
     CODE = "S"
@@ -397,6 +402,9 @@ DIV_LAST_ROW: Final = DIV_PAYERS.last_row + 2  # interest row, then the footnote
 HV_HELD: Final = Area(Sheet.HOLDINGS_VIEW, "B", 9, "N", 48)  # 40 held codes, largest first
 HV_CLOSED: Final = Area(Sheet.HOLDINGS_VIEW, "B", 53, "N", 62)  # 10 codes sold out
 HV_LAST_ROW: Final = HV_CLOSED.last_row
+#: The currency view's by-currency rows, the base and five more, apart from the app's
+#: `CURRENCY_LIST`; the last one sums what the rows above do not show (#150).
+CV_ROWS: Final = 6
 CV_TREND_FIRST: Final = 28  # the currency view's rate trends, one row per foreign currency
-CV_LAST_ROW: Final = CV_TREND_FIRST + CURRENCY_LIST.rows - 2  # less KRW, less one
+CV_LAST_ROW: Final = CV_TREND_FIRST + CV_ROWS - 2  # less the base, less one
 GD_LAST_ROW: Final = 99  # the guide's last line; its Apps Script sections are not ported

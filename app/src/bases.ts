@@ -1,5 +1,6 @@
 // What the base-currency screen knows (#165). The base is chosen once, when the
 // sheet is made, and never changed (#38).
+import type { Made, Step } from "./create";
 import type { Base } from "./format";
 import type { Template } from "./templates";
 import type { Language } from "./words";
@@ -9,9 +10,16 @@ export type Choice = { base: Base; language: Language; zone: string };
 export type Sheet = {
   // The template index: its bases are the choices.
   load: () => Promise<Template[]>;
-  // Makes the sheet (#166). Until then there is none, and the screen says so.
-  create?: (choice: Choice) => Promise<void>;
+  // Makes the sheet, or opens the one made before (#166), telling each step.
+  create: (
+    choice: Choice,
+    templates: readonly Template[],
+    step: (step: Step) => void,
+  ) => Promise<Made>;
 };
+
+// How the last try ended, when it did not end on Home.
+export type Unmade = Exclude<Made, { state: "made" }>;
 
 export type CurrencyView =
   | { state: "loading" }
@@ -22,11 +30,20 @@ export type CurrencyView =
       chosen?: Base;
       zone: string;
       making: boolean;
-      notReady: boolean;
+      // While the sheet is made: the step under way.
+      step?: Step;
+      // Until the next pick or confirm. With a `retry` when trying again
+      // could help.
+      unmade?: Unmade;
+      retry?: () => void;
       pick: (base: Base) => void;
       // Absent while nothing is chosen or the sheet is being made.
       confirm?: () => void;
     };
+
+// Trying again helps after these; not after another version, or a sheet
+// that is not what was chosen. A sign-in that ended asks for a sign-in.
+const RETRY: readonly Unmade["state"][] = ["failed", "busy", "several"];
 
 const REGIONS: Record<string, string> = { KR: "KRW", US: "USD" };
 
@@ -53,7 +70,8 @@ export function openCurrency(
   let loading = false;
   let picked: Base | undefined;
   let making = false;
-  let notReady = false;
+  let step: Step | undefined;
+  let unmade: Unmade | undefined;
 
   // Reads the index, unless it is read or being read.
   function open() {
@@ -84,24 +102,39 @@ export function openCurrency(
   function pick(base: Base) {
     if (making) return;
     picked = base;
+    // What was said of the last try was said of another choice.
+    unmade = undefined;
     touched();
     redraw();
   }
 
+  // One try at a time: a second tap while one runs does nothing.
   function confirm(choice: Choice) {
-    if (making) return;
+    if (making || !templates) return;
     touched();
-    if (!sheet.create) {
-      notReady = true;
-      return redraw();
-    }
     making = true;
+    step = undefined;
+    unmade = undefined;
     redraw();
-    // Why it failed is #166's to say; here the button comes back.
-    sheet.create(choice).catch(() => {
-      making = false;
-      redraw();
-    });
+    sheet
+      .create(choice, templates, (next) => {
+        step = next;
+        redraw();
+      })
+      .then(
+        (made) => {
+          if (made.state !== "made") unmade = made;
+        },
+        // `makeSheet` gives a state for every failure; this is in case.
+        () => {
+          unmade = { state: "failed", step: step ?? "find" };
+        },
+      )
+      .finally(() => {
+        making = false;
+        step = undefined;
+        redraw();
+      });
   }
 
   function view(language: Language): CurrencyView {
@@ -113,18 +146,18 @@ export function openCurrency(
     // A base picked in one language's list may not be in another's.
     const chosen = bases.find((base) => base === picked) ?? regional(bases);
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const again = chosen && (() => confirm({ base: chosen, language, zone }));
     return {
       state: "ready",
       bases,
       zone,
       making,
-      notReady,
       pick,
+      ...(step && { step }),
+      ...(unmade && { unmade }),
       ...(chosen && { chosen }),
-      ...(chosen &&
-        !making && {
-          confirm: () => confirm({ base: chosen, language, zone }),
-        }),
+      ...(again && !making && { confirm: again }),
+      ...(again && unmade && RETRY.includes(unmade.state) && { retry: again }),
     };
   }
 

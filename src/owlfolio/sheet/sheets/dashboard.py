@@ -92,7 +92,7 @@ def _top(ui: Ui) -> None:
                    for c in (Cur.CODE, Cur.TRADE_DAY))  # fmt: skip
     traded = (f'IFERROR(TEXTJOIN("",TRUE,FILTER("{t["trade_rate"]}"&{codes}&"{t["trade_rate_mid"]}"'
               f'&TEXT({days},"yyyy-mm-dd")&"{t["trade_rate_end"]}",{days}<>"")),"")')  # fmt: skip
-    # The rows left out come first (#224, owner): the line does not wrap, so its end is cut.
+    # The rows left out come first (#224, decided): the line does not wrap, so its end is cut.
     left_out = short.wrong_quantity_line(t["wrong_qty"], t["wrong_qty_end"])
     warning = (f'={left_out}&IF({no_px}>0,"{t["no_price"]}"&{no_px}&"{t["no_price_end"]}","")'
                f'&IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")&{traded}'

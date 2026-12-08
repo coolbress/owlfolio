@@ -25,7 +25,7 @@ SCRIPT_POSITIONS = [
     (Sheet.LISTS, "F5:F14", layout.ACCOUNT_LIST),
     (Sheet.LISTS, "A5:A10", layout.CURRENCY_LIST),
     (Sheet.LISTS, "S5:V16", layout.MONTHS),
-    (Sheet.SETTINGS, "I5", layout.GOAL),  # input sheet AD5, then settings L5, in #47
+    (Sheet.SETTINGS, "J5", layout.GOAL),  # input AD5, settings L5 then I5 (#47), J5 (#154)
     (Sheet.DIVIDENDS, "B4", layout.DIV_YTD),
     (Sheet.DIVIDENDS, "C4", layout.DIV_TTM),
     (Sheet.DASHBOARD, "B2", layout.WARNING),

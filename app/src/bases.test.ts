@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { openCurrency, type Sheet } from "./bases";
+import type { Made, Step } from "./create";
 import type { Base } from "./format";
 import type { Template } from "./templates";
 import type { Language } from "./words";
@@ -32,7 +33,11 @@ async function open(
   vi.stubEnv("TZ", "Asia/Seoul");
   const touched = vi.fn();
   const screen = openCurrency(
-    { load: async () => index("KRW", "USD"), ...sheet },
+    {
+      load: async () => index("KRW", "USD"),
+      create: () => new Promise(() => {}),
+      ...sheet,
+    },
     () => {},
     touched,
   );
@@ -99,37 +104,103 @@ test("a base the shown language does not offer is not kept", async () => {
   expect(screen.viewIn("en")).not.toHaveProperty("confirm");
 });
 
-test("confirming makes the sheet once, with what the screen shows", async () => {
-  const create = vi.fn(() => new Promise<void>(() => {}));
+test("confirming makes the sheet once, with what the screen shows and the index", async () => {
+  const create = vi.fn<Sheet["create"]>(() => new Promise(() => {}));
   const screen = await open("ko-KR", "en", { create });
   const { confirm } = screen.ready();
   confirm?.();
   confirm?.();
   expect(create.mock.calls).toEqual([
-    [{ base: "KRW", language: "en", zone: "Asia/Seoul" }],
+    [
+      { base: "KRW", language: "en", zone: "Asia/Seoul" },
+      index("KRW", "USD"),
+      expect.any(Function),
+    ],
   ]);
   expect(screen.ready()).toMatchObject({ making: true });
+  // Locked: no confirm, no retry, and a pick is not taken.
   expect(screen.ready().confirm).toBeUndefined();
+  expect(screen.ready().retry).toBeUndefined();
   screen.ready().pick("USD" as Base);
   expect(screen.ready().chosen).toBe("KRW");
 });
 
-test("a creation that failed can be asked again", async () => {
-  const create = vi.fn(async () => {
-    throw new Error("no network");
+test("each step is shown while it runs, and none once the try ends", async () => {
+  let tell: (step: Step) => void = () => {};
+  let end: (made: Made) => void = () => {};
+  const screen = await open("ko-KR", "ko", {
+    create: (_, __, step) => {
+      tell = step;
+      return new Promise((done) => {
+        end = done;
+      });
+    },
   });
+  screen.ready().confirm?.();
+  expect(screen.ready().step).toBeUndefined();
+  tell("download");
+  expect(screen.ready().step).toBe("download");
+  end({ state: "failed", step: "download" });
+  await settle();
+  expect(screen.ready()).toMatchObject({ making: false });
+  expect(screen.ready()).not.toHaveProperty("step");
+});
+
+test.each<[string, Made, boolean]>([
+  ["a failure", { state: "failed", step: "upload", offline: true }, true],
+  ["a busy Google", { state: "busy" }, true],
+  ["several sheets", { state: "several", count: 3 }, true],
+  ["an ended sign-in", { state: "signedOut" }, false],
+  ["another version", { state: "update" }, false],
+  [
+    "a sheet not as chosen",
+    {
+      state: "mismatch",
+      id: "s1",
+      differ: [{ name: "owl_base_currency", sheet: "USD", app: "KRW" }],
+    },
+    false,
+  ],
+])(
+  "after %s the screen says so, with a retry only where it helps",
+  async (_, made, retries) => {
+    const create = vi.fn(async () => made);
+    const screen = await open("ko-KR", "ko", { create });
+    screen.ready().confirm?.();
+    await settle();
+    expect(screen.ready().unmade).toEqual(made);
+    expect(screen.ready().retry !== undefined).toBe(retries);
+    // The button comes back; a retry tries the same choice from the start.
+    expect(screen.ready().confirm).toBeDefined();
+    screen.ready().retry?.();
+    expect(create).toHaveBeenCalledTimes(retries ? 2 : 1);
+  },
+);
+
+test("a try that throws is said as a failure of its step", async () => {
+  const screen = await open("ko-KR", "ko", {
+    create: async (_, __, step) => {
+      step("check");
+      throw new Error("raw");
+    },
+  });
+  screen.ready().confirm?.();
+  await settle();
+  expect(screen.ready().unmade).toEqual({ state: "failed", step: "check" });
+});
+
+test("what was said goes with the next pick, and with a sheet made", async () => {
+  const create = vi
+    .fn<Sheet["create"]>(async () => ({ state: "made", id: "s1" }))
+    .mockResolvedValueOnce({ state: "busy" });
   const screen = await open("ko-KR", "ko", { create });
   screen.ready().confirm?.();
   await settle();
+  screen.ready().pick("USD" as Base);
+  expect(screen.ready()).not.toHaveProperty("unmade");
   screen.ready().confirm?.();
-  expect(create).toHaveBeenCalledTimes(2);
-});
-
-test("with no creation yet, confirming says it is not ready", async () => {
-  const screen = await open();
-  expect(screen.ready().notReady).toBe(false);
-  screen.ready().confirm?.();
-  expect(screen.ready().notReady).toBe(true);
+  await settle();
+  expect(screen.ready()).not.toHaveProperty("unmade");
 });
 
 test("the index is read once", async () => {

@@ -41,6 +41,18 @@ file differs from the output.
   `UNFORMATTED_VALUE`, and turns a trade type
   word into its code with its own table of every language's words.
 
+## A typed price
+
+The app writes a typed price to `owl_ticker_settings` column 5 on the code's
+row (matched as the sheet matches it: trimmed, without regard to case), and its
+date under `owl_manual_price_dates` on that row. It sends `RAW`: the price as a
+number, the date as its day number with no time of day, and a code as text (so
+`005930` keeps its zeros). With no row for the code, it takes the topmost blank
+row: the first row from the top whose cells are all empty (code, name, asset
+class, target weight, manual price and date). It reads the table again right
+before writing. A sheet without the date's name, an older one, gets the price
+only. The first version never writes `owl_saved_prices`.
+
 ## When the version goes up
 
 The version is a whole number, `CONTRACT_VERSION`. It goes up by one in the
@@ -72,12 +84,12 @@ version, or reads it knowing what changed.
     `owl_trades` stays on the input sheet, which now holds the trades alone,
     so that a filter by value there hides nothing else.
   - The rule above keeps the version for a move that carries its name; this
-    one raises it all the same, by the owner's decision on #47 (2026-12-04),
+    one raises it all the same (#47, decided 2026-12-04),
     while the template is not yet released.
   - Still version 8, `owl_trades` column B, the hidden order, takes a whole
     number from 1 to 99 or nothing, and orders one day's rows (#47 piece
     11a): version 3 had it empty, read by nothing. An app that leaves it
-    empty, as before, still writes a valid row, so the version stays 8 (owner,
+    empty, as before, still writes a valid row, so the version stays 8 (decided
     2026-12-06); only the name's description changed.
   - Still version 8, `owl_trades` column D, the hidden ID (#70), holds text: empty
     (a row the app has not seen yet, or a blank build) or `t` (lower case) and 8
@@ -101,9 +113,13 @@ version, or reads it knowing what changed.
     language, in the type drop-down's order: Deposit, Withdrawal, Buy, Sell,
     Dividend, Interest, Buy currency, Sell currency, Split, Fee, Transfer,
     Return of capital, Merger, Spin-off, Demerger (#229). It stopped at the
-    first nine. It holds names alone, no old words. The version stays 8 (owner,
+    first nine. It holds names alone, no old words. The version stays 8 (decided
     2026-12-08): no app build reads the contract yet (#164 and #176 are open),
     so no app was built against a version 8 workbook with nine.
+  - Still version 8, `owl_manual_price_dates` is added (#154), one day or
+    nothing per `owl_ticker_settings` row. Its column goes in after the table,
+    so `owl_goal` and `owl_contribution` move one right with their cells (J5,
+    J6). `owl_ticker_settings` keeps its five columns.
 - **7** (#47, no rate is typed):
   - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
     (AC8:AD13). Today's rate comes from Google, Google through the dollar,

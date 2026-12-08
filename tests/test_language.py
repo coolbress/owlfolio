@@ -137,16 +137,16 @@ def test_both_languages_check_the_same_quantities_against_the_same_values(
 #: A bold heading's word fits a column three characters wider than it: seen in Google
 #: Sheets, `Account` showed whole at width 10 and `Quantity` broke there (#36).
 WORD_MARGIN = 3
-#: A plain Latin line in the input sheets' font, measured in Google Sheets (tower,
-#: 2026-12-05; the report sheets' smaller text fits tighter, `SPARE`): a character takes
+#: A plain Latin line in the input sheets' font, measured in Google Sheets
+#: (2026-12-05; the report sheets' smaller text fits tighter, `SPARE`): a character takes
 #: about 8.0 pixels, one unit of column width about 7.0, and the cell's padding about 6.
 #: `WORD_MARGIN` matches this up to 15 characters and falls short beyond: the guide's
 #: 59-character line ran past its column at width 62.
 CHAR_PX, WIDTH_PX, PAD_PX = 8.0, 7.0, 6.0
-#: A Hangul syllable in the same font, measured in Google Sheets at 100% (tower,
-#: 2026-12-05, #47 piece 12a): about 11.5 to 12 pixels (`사용법` row 42, 21 syllables and
+#: A Hangul syllable in the same font, measured in Google Sheets at 100%
+#: (2026-12-05, #47 piece 12a): about 11.5 to 12 pixels (`사용법` row 42, 21 syllables and
 #: 9 other characters, about 314 pixels). Taken as 13 to keep room; never less, since a
-#: wrapped line cut short is worse than a row a line too tall (owner, 2026-12-05).
+#: wrapped line cut short is worse than a row a line too tall (decided 2026-12-05).
 HANGUL_PX = 13.0
 
 
