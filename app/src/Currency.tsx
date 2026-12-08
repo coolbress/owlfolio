@@ -1,13 +1,17 @@
-import type { CurrencyView } from "./bases";
+import type { CurrencyView, Unmade } from "./bases";
 import { currencyName, currencySign } from "./format";
+import type { Value } from "./sheets";
 import { type Language, words } from "./words";
 
 export function Currency({
   language,
   view,
+  signIn,
 }: {
   language: Language;
   view: CurrencyView;
+  // Absent while the app has no client ID: the button cannot be pressed.
+  signIn?: (() => void) | undefined;
 }) {
   const word = words[language];
   if (view.state === "loading") return null;
@@ -51,11 +55,76 @@ export function Currency({
         type="button"
         class="confirm"
         disabled={!view.confirm}
+        aria-busy={view.making}
         onClick={view.confirm}
       >
         {word.createSheet}
       </button>
       {view.notReady && <p role="status">{word.notReady}</p>}
+      {view.step && (
+        <p role="status" class="making">
+          {word.making[view.step]}
+        </p>
+      )}
+      {view.unmade && (
+        <p role="alert" class="problem">
+          {said(view.unmade, language)}
+          {view.retry && (
+            <>
+              {" "}
+              <button type="button" onClick={view.retry}>
+                {word.retry}
+              </button>
+            </>
+          )}
+          {view.unmade.state === "signedOut" && (
+            <>
+              {" "}
+              <button type="button" disabled={!signIn} onClick={signIn}>
+                {word.signIn}
+              </button>
+            </>
+          )}
+        </p>
+      )}
     </>
   );
+}
+
+// A language the sheet holds, by its own name when the app knows it.
+const languageName = (value: Value) =>
+  value === "ko" || value === "en"
+    ? words[value].languageName
+    : String(value ?? "");
+
+// What the screen says of a try that did not end on Home. Decided 2026-12-08.
+function said(unmade: Unmade, language: Language): string {
+  const word = words[language];
+  switch (unmade.state) {
+    case "failed":
+      return unmade.offline ? word.noConnection : word.unmade[unmade.step];
+    case "busy":
+      return word.busy;
+    case "signedOut":
+      return word.again;
+    case "update":
+      return word.updateApp;
+    case "several":
+      return word.several(unmade.count);
+    case "mismatch": {
+      const lines = unmade.differ.map(({ name, sheet, app }) => {
+        if (name === "owl_language") {
+          return word.otherLanguage(languageName(sheet), languageName(app));
+        }
+        if (name === "owl_base_currency") {
+          return word.otherBase(String(sheet ?? ""), String(app));
+        }
+        // A sheet with no version: its sentence says it was not changed.
+        if (typeof sheet !== "number") return word.noVersion;
+        return word.versions(sheet, Number(app));
+      });
+      if (!lines.includes(word.noVersion)) lines.push(word.unchanged);
+      return lines.join(" ");
+    }
+  }
 }

@@ -93,7 +93,7 @@ export function App({
           <SheetLines language={language} sheet={sheet} signIn={signIn} />
         )}
         {screen === "currency" && currency && (
-          <Currency language={language} view={currency} />
+          <Currency language={language} view={currency} signIn={signIn} />
         )}
         {screen === "settings" && (
           <button type="button" onClick={signOut}>

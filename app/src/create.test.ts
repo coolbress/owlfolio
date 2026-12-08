@@ -148,6 +148,16 @@ test("an index of another contract version: nothing is fetched or uploaded, and 
   expect(drive.folders).toEqual([]);
 });
 
+test("no workbook in the index for the choice: the download failed, nothing else was done", async () => {
+  const onlyKrw = templates().filter((t) => t.base === "KRW");
+  expect(await make({ language: "ko", base: "USD" }, onlyKrw)).toEqual({
+    state: "failed",
+    step: "download",
+  });
+  expect(fetched).toEqual([]);
+  expect(drive.calls).toEqual(["sheets"]);
+});
+
 test("a check that differs is passed on, and the file is kept", async () => {
   const differ = [
     { name: "owl_base_currency" as const, sheet: "USD", app: "KRW" },
