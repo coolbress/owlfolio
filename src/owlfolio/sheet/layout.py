@@ -383,4 +383,4 @@ HV_CLOSED: Final = Area(Sheet.HOLDINGS_VIEW, "B", 53, "N", 62)  # 10 codes sold 
 HV_LAST_ROW: Final = HV_CLOSED.last_row
 CV_TREND_FIRST: Final = 28  # the currency view's rate trends, one row per foreign currency
 CV_LAST_ROW: Final = CV_TREND_FIRST + CURRENCY_LIST.rows - 2  # less KRW, less one
-GD_LAST_ROW: Final = 95  # the guide's last line; its Apps Script sections are not ported
+GD_LAST_ROW: Final = 99  # the guide's last line; its Apps Script sections are not ported

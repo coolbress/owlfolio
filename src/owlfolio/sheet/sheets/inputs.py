@@ -165,8 +165,8 @@ def _check_message() -> str:
     need_code = any_of(kc, k(Kind.BUY), k(Kind.SELL), k(Kind.DIVIDEND), k(Kind.SPLIT),
                        k(Kind.RETURN_OF_CAPITAL), k(Kind.MERGER), k(Kind.SPIN_OFF),
                        k(Kind.DEMERGER))  # fmt: skip
-    need_qty = any_of(kc, *(k(x) for x in (Kind.BUY, Kind.SELL, Kind.FX_BUY, Kind.FX_SELL,
-                                           Kind.SPLIT)))  # fmt: skip
+    # A Quantity that must be above zero; a split's may be below (a reverse split), not 0.
+    above_zero = any_of(kc, k(Kind.BUY), k(Kind.SELL), k(Kind.FX_BUY), k(Kind.FX_SELL))
     fx = any_of(kc, k(Kind.FX_BUY), k(Kind.FX_SELL))
     # A value in a cell the type does not use (#47), the leftmost one named.
     not_here = "".join(
@@ -298,7 +298,8 @@ def _check_message() -> str:
         f'IF({fx}*{between}*(1-REGEXMATCH({money},"^[A-Z]{{3}}$"))>0,"{t["need_currency"]}",'
         f"{transfer}"
         f"{old_stock}"
-        f'IF({need_qty}*({qty}="")+{fx}*({qty}<=0)+({shares}+{corp})*{not_above_zero(qty)}>0,'
+        f"IF(({above_zero}+{shares}+{corp})*{not_above_zero(qty)}"
+        f'+({kc}="{k(Kind.SPLIT)}")*(1-ISNUMBER({qty})*({qty}<>0))>0,'
         f'"{t["need_qty"]}",'
         f"{corporate_amount}"
         f'IF(({kc}<>"{k(Kind.SPLIT)}")*(1-{move})*({amount}="")'
@@ -352,7 +353,9 @@ def _trades(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, f"{In.CODE}3", INPUT["rows_note"].format(last=f"{LAST:,}"), bold=False)
     _type_hints(ws)
     checked(ws, rows(In.DAY), "date", "36526", INPUT["date_error"])
-    checked(ws, rows(In.QTY, In.FEE), "decimal", "0", INPUT["number_error"])
+    # No rule on Quantity (#75, 2026-12-08): a reverse split is below zero, and the check
+    # column names a wrong one, which a paste or the app's write would carry past a rule.
+    checked(ws, rows(In.AMOUNT, In.FEE), "decimal", "0", INPUT["number_error"])
     # The hidden Order column takes a whole number from 1 to 99 (#72), or nothing.
     order = DataValidation(type="whole", operator="between", formula1="1", formula2="99",
                            allow_blank=True)  # fmt: skip

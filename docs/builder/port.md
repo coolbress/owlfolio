@@ -524,3 +524,9 @@ its pull request.
   base. `입력`, `사용법` (with its prefix file), `거래 계산`
   (the corporate actions' place in a day) and `환율과 목록` (the type words) and their stored
   digests change.
+- #75, the guide's example rows and a reverse split's minus (piece E, second of two): the
+  example table gains a transfer, a merger, a spin-off and a demerger in every base, so the
+  guide ends at 99 and its cut is at 100. `입력`'s rule of 0 or more covers Amount and Fees
+  only: a Quantity below zero can be typed, and the check column says `수량 필요` for a buy,
+  a sale or an exchange not above zero, a split of 0, or a Quantity there that is no number.
+  `입력`, `사용법` (with its prefix file) and their stored digests change.

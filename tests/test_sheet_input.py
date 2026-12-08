@@ -381,8 +381,25 @@ def test_the_choices_and_highlights_still_end_at_the_last_styled_row() -> None:
     last = layout.TRADE_LAST_ROW
     ranges = {str(dv.sqref) for dv in ws.data_validations.dataValidation}
     expected = {f"{In.DAY}5:{In.DAY}{last}", f"{In.KIND}5:{In.KIND}{last}",
-                f"{In.QTY}5:{In.FEE}{last}"}  # fmt: skip
+                f"{In.AMOUNT}5:{In.FEE}{last}"}  # fmt: skip
     assert expected <= ranges
+
+
+def test_quantity_takes_a_reverse_splits_minus_and_the_check_column_speaks_instead() -> None:
+    """#75 (decided on the owner's delegation, 2026-12-08): no rule on Quantity, as a rule
+    stops neither a paste nor the app's writes. A split takes any number but 0; a buy, a
+    sale, an exchange, a share transfer and a corporate action take one above 0."""
+    ctx = new_build()
+    inputs.build(ctx)
+    ws = ctx[Sheet.INPUT]
+    columns = {c for dv in ws.data_validations.dataValidation
+               for r in dv.sqref.ranges for c in range(r.min_col, r.max_col + 1)}  # fmt: skip
+    assert column_index_from_string(In.QTY) not in columns
+    check = inputs._check_message()
+    above = '((kc="buy")+(kc="sell")+(kc="fx_buy")+(kc="fx_sell")'
+    assert above in check
+    assert '(kc="split")*(1-ISNUMBER(' in check
+    assert '<>0))>0,"수량 필요",' in check
 
 
 #: What each type does with each cell after the type (#47, owner 2026-12-05): the cells the
