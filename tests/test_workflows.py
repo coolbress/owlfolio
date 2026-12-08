@@ -20,6 +20,13 @@ ADVICE = (
     "(워크플로를 나눈다: 건너뛴 검사는 초록으로 셈하지 않는다)"
 )
 LOCAL = "./.github/workflows/"
+# The one job-level `if:` allowed, compared as the whole value: it skips a job when a merged
+# or closed pull request's title or description is edited, an event no check is waiting on.
+# Temporary: remove this exception and its tests once the template brings the same line
+# (coolbress/plinth#1500).
+CLOSED_EDIT = (
+    "${{ !(github.event.action == 'edited' && github.event.pull_request.state == 'closed') }}"
+)
 
 
 def _on_a_pull_request(workflow: dict[Any, Any]) -> bool:
@@ -43,7 +50,7 @@ def _skippable(folder: Path) -> list[str]:
             continue
         seen.add(file)
         for name, job in workflows[file]["jobs"].items():
-            if "if" in job:
+            if "if" in job and job["if"] != CLOSED_EDIT:
                 found.append(f"{file}, job {name}: {ADVICE}")
             if job.get("uses", "").startswith(LOCAL):
                 waiting.append(job["uses"].removeprefix(LOCAL))
@@ -81,6 +88,26 @@ def test_an_if_in_a_workflow_no_pull_request_runs_passes(tmp_path: Path) -> None
     _write(tmp_path, "push.yml", "{push: {branches: [main]}}", GUARDED)
     _write(tmp_path, "timer.yml", "{schedule: [{cron: '0 0 * * *'}]}", GUARDED)
     assert _skippable(tmp_path) == []
+
+
+def test_only_the_exact_closed_edit_expression_passes(tmp_path: Path) -> None:
+    def job(name: str, condition: str) -> str:
+        return f'  {name}:\n    if: "{condition}"\n    runs-on: x\n'
+
+    _write(tmp_path, "exact.yml", "pull_request", job("allowed", CLOSED_EDIT))
+    _write(
+        tmp_path,
+        "open.yml",
+        "pull_request",
+        job("state", "github.event.pull_request.state == 'open'"),
+    )
+    _write(tmp_path, "spaced.yml", "pull_request", job("spaced", CLOSED_EDIT.replace("&&", " && ")))
+    _write(tmp_path, "bare.yml", "pull_request", job("bare", CLOSED_EDIT[4:-3]))
+    assert _skippable(tmp_path) == [
+        f"bare.yml, job bare: {ADVICE}",
+        f"open.yml, job state: {ADVICE}",
+        f"spaced.yml, job spaced: {ADVICE}",
+    ]
 
 
 def test_a_workflow_a_pull_request_workflow_calls_is_looked_at(tmp_path: Path) -> None:
