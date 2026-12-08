@@ -731,6 +731,30 @@ test("a kept sheet opens Home with no search of Drive", () => {
   expect(google.asked.filter((a) => a.url.includes("/files"))).toEqual([]);
 });
 
+test("a later open with the kept sheet downloads no workbook", async () => {
+  const google = new FakeGoogle();
+  google.files.push({ id: "s9", mimeType: SPREADSHEET, gate: "ko:KRW" });
+  vi.stubGlobal("fetch", google.fetch);
+  kept.set("owlfolio.sheet", "s9");
+  const app = open(answer(), undefined, 1, index);
+  await until(() => app.now().sheet?.readAt !== undefined);
+  expect(app.now().screen).toBe("home");
+  expect(google.asked.filter((a) => a.url.endsWith(".xlsx"))).toEqual([]);
+});
+
+test("after the upload no workbook is kept in the browser's storage", async () => {
+  const session = new Map<string, string>();
+  vi.stubGlobal("sessionStorage", storage(session));
+  const google = new FakeGoogle();
+  const app = await withGoogle("Made, nothing kept", google);
+  confirm(app);
+  await until(() => app.now().screen === "home");
+  // The fake's workbook for Korean and won is the text "ko:KRW".
+  expect(google.asked.filter((a) => a.url.endsWith(".xlsx"))).toHaveLength(1);
+  const stored = [...kept.values(), ...session.values()];
+  expect(stored.some((value) => value.includes("ko:KRW"))).toBe(false);
+});
+
 // With OWLFOLIO_PREVIEW set to a file's path, the runs above are written
 // there as one page, screen after screen, in the app's own CSS.
 afterAll(() => {
