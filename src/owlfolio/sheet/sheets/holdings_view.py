@@ -123,7 +123,7 @@ def account_quantity(code: str, account: str) -> str:
 
 def _by_account(code: str) -> str:
     """Where a code's shares are, as `General 30 · ISA 10`, in the account list's order and
-    without the accounts that hold none (#75, owner 2026-12-07): the position stays one per
+    without the accounts that hold none (#75, decided 2026-12-07): the position stays one per
     code. An account that sold more than it bought shows below zero, as the rows say. Empty
     while the file names only one account, whether the names are words or numbers."""
     accounts = layout.column_area(layout.ACCOUNT_LIST, layout.ACCOUNT_LIST.first_col)

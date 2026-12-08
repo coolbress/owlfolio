@@ -7,7 +7,7 @@ its Apps Script (automatic recording, the phone app, the code itself), are not
 ported: the app creates the sheet and reads and writes it itself.
 
 The guide ends inside a window about 1,090 pixels wide, and a line longer than
-that room wraps onto a taller row (#47 piece 12, owner 2026-12-05): in such a
+that room wraps onto a taller row (#47 piece 12, decided 2026-12-05): in such a
 window the stuck table's long answers had been cut at the right edge.
 """
 
@@ -45,9 +45,9 @@ LAST = "J"  # the guide's last column
 #: The example table uses B to J and the field table B to H; a table's cells wrap, and
 #: each column holds its longest word with the margin of a wrapped heading.
 WIDTHS = [2, 30, 12, 14, 15, 15, 14, 10, 12, 13, 2]
-#: Measured in Google Sheets at 100% (tower, 2026-12-05, `tests/test_language.py`): at
+#: Measured in Google Sheets at 100% (2026-12-05, `tests/test_language.py`): at
 #: 10 points a Latin character takes about 8.0 pixels and a Hangul syllable about 11.5
-#: to 12, taken as 13 and never less (owner); a unit of column width about 7.0 pixels,
+#: to 12, taken as 13 and never less (decided 2026-12-05); a unit of column width about 7.0 pixels,
 #: and a cell's padding about 6.
 CHAR_PX, HANGUL_PX, WIDTH_PX, PAD_PX = 8.0, 13.0, 7.0, 6.0
 #: Points a line takes at 10 points, and the height of a one-line row.

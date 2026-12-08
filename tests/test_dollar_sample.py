@@ -2,7 +2,7 @@
 
 Base USD, holding won stocks, yen cash and US stocks, with one buy of a won stock made
 with too few won (the integrated-margin case): its shortfall is converted from the
-dollars at today's rate. Only quoted codes (owner, 2026-12-05): no Tokyo stock, as
+dollars at today's rate. Only quoted codes (decided 2026-12-05): no Tokyo stock, as
 Google gives none a quote (#136), so the yen is held as cash. Each expected value is
 worked out by hand from the rows, with the sum beside it.
 """
@@ -113,7 +113,7 @@ CHECKED = [
 
 def test_the_check_sheet_leaves_out_only_what_today_s_rate_decides(built: Workbook) -> None:
     """What should happen: once imported, the check sheet says every item matches; the
-    two values today's rate moves are not compared (#47, owner 2026-12-03)."""
+    two values today's rate moves are not compared (#47, decided 2026-12-03)."""
     ws = built["검증"]
     last = 4 + len(CHECKED)
     assert [ws[f"A{r}"].value for r in range(5, last + 1)] == [label for label, _ in CHECKED]

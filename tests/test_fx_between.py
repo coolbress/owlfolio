@@ -1,4 +1,4 @@
-"""A conversion between two foreign currencies in one row (#49, owner 2026-12-02).
+"""A conversion between two foreign currencies in one row (#49, decided 2026-12-02).
 
 The currency received or given is the row's Code and the other its Currency, as on any
 exchange row. The money given leaves its pool at the pool's average cost in the base, and
@@ -102,7 +102,7 @@ def _same_day(*rows: Trade) -> list[Trade]:
 @pytest.mark.parametrize("euros", [EUROS, EUROS_OTHER_SIDE])
 def test_on_one_day_the_base_buys_first_then_conversions_then_the_base_sells(
         euros: Trade) -> None:  # fmt: skip
-    """The cash order (owner, 2026-12-06 on #49): buy currency from the base, then a
+    """The cash order (decided 2026-12-06 on #49): buy currency from the base, then a
     conversion between foreign currencies (either word), then sell currency to the base.
     Typed in the opposite order on one day, the rows still give #49's example."""
     rows = _same_day(BACK_TO_WON, euros, DOLLARS)

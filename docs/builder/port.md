@@ -44,7 +44,7 @@ section) and `사용법`, which also leaves out sections (the exception below).
 The prototype's guide sheet ("사용법") ended with three sections that only
 worked with its Apps Script: turning on automatic recording, opening the phone
 app, and the script itself, pasted into the sheet one line per row (514 lines).
-The port leaves these three sections out, by the maintainer's decision on #5:
+The port leaves these three sections out (#5, decided 2026-12-01):
 copying an Apps Script into the sheet is leaving the product, because the app
 creates the sheet and reads and writes it itself.
 

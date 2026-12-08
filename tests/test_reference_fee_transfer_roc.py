@@ -1,7 +1,7 @@
 """The reference model's Fee, Transfer and Return of capital (#75).
 
 A position stays one per code across accounts; an account keeps only its own quantity
-and cash, and its cost is that quantity at the code's average cost (owner, 2026-12-07).
+and cash, and its cost is that quantity at the code's average cost (decided 2026-12-07).
 """
 
 from __future__ import annotations

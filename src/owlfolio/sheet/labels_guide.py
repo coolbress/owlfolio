@@ -22,7 +22,7 @@ GUIDE: dict[str, str] = {
     "example_note": "종목코드: 미국은 티커만 (AAPL), 다른 시장은 거래소를 붙입니다 (KRX:005930, "
     "코스닥은 KOSDAQ:). 종목명은 구글 금융에서 가져오며, 바꾸려면 설정 시트 ② 종목 설정에 "
     "적습니다.",
-    # Under the examples (#49, owner 2026-12-06; 환차손익 since #146).
+    # Under the examples (#49, decided 2026-12-06; 환차손익 since #146).
     "between_note": "외화끼리 바꾼 것도 한 줄입니다: 받은 외화를 종목 칸에, 낸 외화를 통화 칸에 "
     "적습니다. 환차손익은 그 외화를 다시 ¤화로 바꿀 때 한 번에 잡힙니다.",
     "field_note": "구분을 고르면 적을 칸에만 색이 칠해집니다. 빠진 것이 있으면 확인 칸에 빨간 "
@@ -35,7 +35,7 @@ GUIDE: dict[str, str] = {
     "맞습니다.",
     "roc_note": "자본 반환은 받은 돈만큼 종목의 원가를 줄입니다. 원가가 0이 되면 남은 금액은 "
     "실현 이익이 됩니다. 배당이 아닙니다.",
-    # The corporate actions (#75, owner 2026-12-07).
+    # The corporate actions (#75, decided 2026-12-07).
     "corp_numbers_note": "받은 주식 수는 증권사 내역에서, 비율은 회사 문서에서 옮겨 적습니다. "
     "스핀오프는 회사 투자자 페이지의 Form 8937 15번, 인적분할은 DART '회사분할결정'(정정이 "
     "있으면 마지막 것)입니다. 받은 주식 수는 비율로 계산한 수와 다를 수 있습니다(액면분할이 "
@@ -62,7 +62,7 @@ GUIDE_START: tuple[tuple[str, str, bool], ...] = (
     ("3", "", False),  # the base's own line, `GUIDE_FX_STEP` (`guide_start`)
     ("4", "대시보드 시트를 엽니다. 숫자가 나오면 끝입니다. 주가와 환율은 구글 금융 값이라 최대 "
      "20분쯤 늦습니다.", False),
-    # The person's own time zone in every build, Seoul only as Korea's (#132, owner 2026-12-05).
+    # The person's own time zone in every build, Seoul only as Korea's (#132, decided 2026-12-05).
     ("", "처음 한 번: 파일 > 설정 > 시간대를 사는 곳의 시간대로 바꿉니다 (한국이면 (GMT+09:00) "
      "서울). 안 바꾸면 오늘 날짜가 하루 어긋날 수 있습니다.", True),
     ("5", "원하면 설정 시트 ② 종목 설정에 종목코드와 목표 비중을, ③ 에 목표 자산과 넣을 금액을 "
@@ -72,8 +72,8 @@ GUIDE_EXAMPLE_HEADS: tuple[str, ...] = (
     "무엇을 했나", "날짜", "계좌", "구분", "종목·외화", "통화", "수량", "금액", "수수료·세금",
 )  # fmt: skip
 #: The start step's exchange line and the example rows follow the base (#47 piece 12b,
-#: owner 2026-12-05): each base explains with its own money and a foreign one, the dollar,
-#: or the euro in a dollar build (Google gives no quote for `TYO:7203`, owner 2026-12-05),
+#: decided 2026-12-05): each base explains with its own money and a foreign one, the dollar,
+#: or the euro in a dollar build (decided 2026-12-05: Google gives no quote for `TYO:7203`),
 #: so that only the won's build names the won.
 GUIDE_FX_STEP: dict[str, str] = {
     "KRW": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
@@ -85,7 +85,7 @@ GUIDE_FX_STEP: dict[str, str] = {
     "EUR": "달러로 바꿨다면 구분을 외화 사기로 고르고, 종목 칸에 USD, 수량 칸에 달러 금액, "
     "금액 칸에 낸 유로를 적습니다.",
 }  # fmt: skip
-#: Said after the line under the examples, in the bases named only (#136, owner
+#: Said after the line under the examples, in the bases named only (#136, decided
 #: 2026-12-05): the yen build's examples buy a Tokyo stock, which Google gives no quote.
 GUIDE_EXAMPLE_EXTRA: dict[str, str] = {
     "JPY": "도쿄 종목(TYO:)은 구글 시세가 오지 않습니다. 설정 시트 ② 종목 설정의 수동 현재가 "
@@ -216,14 +216,14 @@ GUIDE_STUCK_HEADS: tuple[str, ...] = ("이런 일이 생기면", "이렇게 합�
 GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("확인: 빨간 글씨", "글씨가 빠진 것을 알려 줍니다. 예: 수량 필요, 금액 필요, "
      "보유수량 부족."),
-    # A sale or a transfer beyond its account's shares (#75, owner 2026-12-07).
+    # A sale or a transfer beyond its account's shares (#75, decided 2026-12-07).
     ("확인: 계좌에 수량 부족", "그 계좌가 가진 것보다 많이 팔았거나 옮겼습니다. 적은 대로 계산은 "
      "합니다. 합병에서 더 내줬다고 적으면 가진 만큼만 내준 것으로 계산합니다. 계좌 이름이 "
      "맞는지, 계좌 칸을 비운 예전 줄이 있는지, 빠진 매수가 있는지, 분할을 계좌마다 적었는지 "
      "확인합니다. "
      "같은 날 여러 번 팔거나 옮겼다면 A~C 열 머리를 오른쪽 클릭 → 열 표시로 순서 열을 열고, "
      "그날 줄 모두에 실제 순서대로 1, 2, 3 … 을 적습니다."),
-    # The markets Google gives no quote for, named (#136, owner 2026-12-05).
+    # The markets Google gives no quote for, named (#136, decided 2026-12-05).
     ("종목의 현재가가 0 이다", "먼저 거래소를 확인합니다 (KRX:, 코스닥은 KOSDAQ:). 도쿄(TYO:), "
      "상하이(SHA:), 싱가포르(SGX:) 종목은 구글 시세가 오지 않습니다. 이런 종목이나 구글 금융에 "
      "없는 종목은 설정 시트 ② 종목 설정에 종목코드와 수동 현재가를 적습니다."),
@@ -238,21 +238,21 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("확인: … 오늘 환율로 환전", "가진 외화보다 더 산 만큼을 기준 통화에서 오늘 "
      "환율로 바꾼 것으로 칩니다 (통합증거금). 원가가 날마다 바뀌니, 실제로 환전했다면 그 외화 "
      "사기 줄을 넣습니다."),
-    # The hidden Order column (#47 piece 11a, owner 2026-12-05).
+    # The hidden Order column (#47 piece 11a, decided 2026-12-05).
     ("확인: 같은 날 사고팖", "그날 산 것을 먼저 계산했습니다. 판 것이 먼저였다면 "
      "A~C 열 머리를 오른쪽 클릭 → 열 표시로 순서 열을 열고, 그날 줄에 실제 순서대로 "
      "1, 2, 3 … 을 적습니다."),
-    # The hidden ID column and its duplicate note (#70, owner delegated 2026-12-06).
+    # The hidden ID column and its duplicate note (#70, decided 2026-12-06).
     ("확인: ID 중복", "입력 시트의 숨은 ID 열(D)은 앱이 거래를 찾는 데 쓰니 지우지 말고, "
      "정렬은 줄 전체로 합니다. 줄을 복사하면 ID도 복사되어 확인 칸에 회색 'ID 중복'이 뜨고 두 줄 "
      "모두 합계에 들어갑니다. 앱이 다음에 열릴 때 복사한 줄에 새 ID를 줍니다."),
-    # The check column's short message, and what to do (#110, owner 2026-12-05).
+    # The check column's short message, and what to do (#110, decided 2026-12-05).
     ("확인: 통화 모름", "구글 금융이 이 종목의 통화를 모릅니다. 그 종목의 거래 한 줄의 통화 "
      "칸에 적습니다 (예: USD). 그때까지 합계에서 뺍니다."),
-    # The exchange rows' short messages, and what to do (#110, owner 2026-12-05).
+    # The exchange rows' short messages, and what to do (#110, decided 2026-12-05).
     ("확인: 외화 코드, … 외화 아님", "외화 사기·팔기 줄의 종목 칸에는 산 외화나 판 외화를 세 "
      "글자로 적습니다. 기준 통화는 외화가 아니니 적지 않습니다. 그때까지 합계에서 뺍니다."),
-    # #49 (owner, 2026-12-06): the row whose code is its money, in place of `외화끼리 환전`.
+    # #49 (decided 2026-12-06): the row whose code is its money, in place of `외화끼리 환전`.
     ("확인: 종목과 통화가 같음", "외화 사기·팔기 줄의 종목 칸과 통화 칸에 같은 외화를 "
      "적었습니다. 받은 외화를 종목 칸에, 낸 외화를 통화 칸에 적습니다. 그때까지 합계에서 "
      "뺍니다."),

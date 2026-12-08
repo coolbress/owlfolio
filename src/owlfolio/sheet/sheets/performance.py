@@ -160,7 +160,7 @@ def _flow_cells(ui: Ui, r: int, key_range: str | None, key: str | None) -> None:
     net_in = f"{by(Kind.DEPOSIT)}-{by(Kind.WITHDRAWAL)}"
     if key_range == tc(Tx.ACCOUNT):
         # An account also puts in what a transfer brings it and takes out what one sends
-        # away (#75, owner 2026-12-07); over all accounts the two cancel.
+        # away (#75, decided 2026-12-07); over all accounts the two cancel.
         moved = tc(Tx.MOVED_KRW)
         net_in += f"+SUMIFS({moved},{tc(Tx.MOVED_TO)},{key})-SUMIFS({moved}{k})"
     items = (net_in, by(Kind.BUY), by(Kind.SELL),

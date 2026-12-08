@@ -1,6 +1,6 @@
 """The input sheet's filter buttons, the way to read the trades by date (#47).
 
-The trade history sheet goes (owner, 2026-12-04): its rows are the input rows again,
+The trade history sheet goes (decided 2026-12-04): its rows are the input rows again,
 sorted by date. The input sheet's heading row carries a filter over the trade columns
 instead, and the date heading's button sorts the rows whole (seen in Google Sheets on
 2026-12-04: the button survives the import, and a sort keeps every check). The button
@@ -130,7 +130,7 @@ def test_the_input_sheet_teaches_the_sort_and_the_filter_where_they_show(lang: s
 
 @pytest.mark.parametrize("lang", labels.LANGS)
 def test_the_rows_a_filter_hides_hold_only_trades(lang: str, builds: Builds) -> None:
-    """#47 (owner, 2026-12-04, 3): from the first trade row down, nothing on the input sheet
+    """#47 (decided 2026-12-04, 3): from the first trade row down, nothing on the input sheet
     sits beside the trade columns and their checks but the import anchor, so a filter by
     value hides trades alone; ② and ③ are on the settings sheet."""
     ws = builds.read(lang, sample=True)[input_sheet(builds, lang).title]
@@ -179,16 +179,16 @@ def test_the_settings_sheet_keeps_its_styled_rows_through_an_import(
 
 
 #: Width, in characters, by which ③'s values end inside a window about 1,090 pixels wide:
-#: in Google Sheets (owner, 2026-12-05) 141 ended about 10 pixels past it in English.
+#: in Google Sheets (2026-12-05) 141 ended about 10 pixels past it in English.
 WINDOW = 138
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)
 def test_the_two_tables_to_type_show_first_on_the_settings_sheet(lang: str, builds: Builds) -> None:
     """② then ③, then the codes found, with ③'s values inside the window and its labels
-    whole in their column (#47, owner 2026-12-05; the font is monospaced). Whole means with
+    whole in their column (#47, decided 2026-12-05; the font is monospaced). Whole means with
     the headings' margin: in Google Sheets `Target assets (KRW)`, 19 characters, lost its
-    last two at width 20 (owner, 2026-12-05)."""
+    last two at width 20 (2026-12-05)."""
     with labels.language(lang):
         name = labels.sheet_name(Sheet.SETTINGS)
     ws = builds.read(lang)[name]
@@ -200,7 +200,7 @@ def test_the_two_tables_to_type_show_first_on_the_settings_sheet(lang: str, buil
     room = ws.column_dimensions[col].width
     for cell in (layout.GOAL, layout.CONTRIBUTION):
         assert shown(str(ws[f"{col}{cell.row}"].value)) + WORD_MARGIN <= room
-    # ③'s title, `③ 목표 자산과 넣을 금액 (원할 때만)` (#47 piece 12, owner 2026-12-05),
+    # ③'s title, `③ 목표 자산과 넣을 금액 (원할 때만)` (#47 piece 12, decided 2026-12-05),
     # runs over the columns beside it up to the codes found, and ends before them.
     title = ws[f"{col}3"]
     scale = (title.font.sz or 10) / 10

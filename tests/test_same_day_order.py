@@ -1,12 +1,12 @@
-"""One day's trades in two orders, one for cash and one for holdings (#47 piece 11a, owner
+"""One day's trades in two orders, one for cash and one for holdings (#47 piece 11a, decided
 2026-12-05; close to #71's rule 2 and #72's two keys).
 
 Cash (each currency's balance, average rate and shortfall conversion) counts money coming
 in first: deposit, dividend, interest, split, sell, buy currency, sell currency, buy,
-withdrawal (a currency bought before one sold, owner 2026-12-05). Holdings (each code's
+withdrawal (a currency bought before one sold, decided 2026-12-05). Holdings (each code's
 quantity, cost and realised gain) count a split, then buys, then sells. A row with an
 Order number comes first, by its number; rows with the same number or none go by that
-order, then by row. The five cases are the ones worked through before the owner chose
+order, then by row. The five cases are the ones worked through before the choice
 (#47's section of 2026-12-05), with their numbers; cases A to D are the currency cases
 worked through for the second decision.
 """
@@ -144,7 +144,7 @@ def test_a_currency_bought_comes_before_one_sold_and_other_currencies_do_not_mat
     base: str, before: list[Trade], day: list[Trade],
     expected: tuple[dict[str, tuple[float, float]], float],
 ) -> None:  # fmt: skip
-    """The owner's second decision of 2026-12-05: in the cash order a Buy currency comes
+    """Decided 2026-12-05 (the second decision): in the cash order a Buy currency comes
     before a Sell currency. Exchanges of different currencies give the same result in any
     order, the base keeping no average (A, B); a currency bought and sold on one day books
     its gain that day (C)."""

@@ -2,7 +2,7 @@
 
 A row reads like a currency exchange: Code is the new stock received, Quantity the shares
 received, Currency the old stock given up, Amount as the type says. A row acts on the old
-stock in its own Account only (owner, 2026-12-07); a position stays one per code.
+stock in its own Account only (decided 2026-12-07); a position stays one per code.
 """
 
 from __future__ import annotations
