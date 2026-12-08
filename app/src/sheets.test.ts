@@ -265,12 +265,19 @@ test("above the threshold the trades are two or three ranges of one request", as
   }
 });
 
-test("a 403 or a 404 fails the read", async () => {
+test("a 403 or a 404 on either request is unreachable; a 500 fails", async () => {
   for (const status of [403, 404]) {
     const fake = sheet();
-    fake.statuses = [status];
-    expect(await open(fake).read([])).toEqual({ state: "failed" });
+    fake.statuses = [status]; // the names request
+    const reader = open(fake);
+    expect(await reader.read([])).toEqual({ state: "unreachable" });
+    await reader.read([]);
+    fake.statuses = [status]; // the values request
+    expect(await reader.read([])).toEqual({ state: "unreachable" });
   }
+  const fake = sheet();
+  fake.statuses = [500];
+  expect(await open(fake).read([])).toEqual({ state: "failed" });
 });
 
 test("a version cell holding an error such as #REF! is no version", async () => {
