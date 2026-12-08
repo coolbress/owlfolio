@@ -13,7 +13,8 @@ const XLSX =
 // Decided 2026-12-08: the folder and the sheet both carry this mark. Only this
 // app sees `appProperties`; under `drive.file` a search without it lists every
 // file the app ever touched.
-const MARK = { owlfolioData: "1" };
+const [MARK_KEY, MARK_VALUE] = ["owlfolioData", "1"] as const;
+const MARK = { [MARK_KEY]: MARK_VALUE };
 const NAME = "owlfolio";
 
 // Why Drive gave no good answer. `offline`: no answer came at all, so there was
@@ -49,19 +50,17 @@ export function openDrive(
     return response.json();
   }
 
-  // The marked files of one kind the app can see, not in the bin.
-  async function marked(mimeType: string): Promise<string[]> {
-    const q = `mimeType='${mimeType}' and appProperties has { key='owlfolioData' and value='1' } and trashed=false`;
+  // The IDs of the marked files of one kind the app can see, not in the bin.
+  async function markedIds(mimeType: string): Promise<string[]> {
+    const q = `mimeType='${mimeType}' and appProperties has { key='${MARK_KEY}' and value='${MARK_VALUE}' } and trashed=false`;
     const fields = "files(id)";
-    const found = await ask(
-      `${FILES}?${new URLSearchParams({ q, spaces: "drive", fields })}`,
-    );
+    const found = await ask(`${FILES}?${new URLSearchParams({ q, fields })}`);
     return (found.files ?? []).map((file: { id: string }) => file.id);
   }
 
   // The app's folder: the first marked one, or one made now.
   async function folder(): Promise<string> {
-    const [found] = await marked(FOLDER);
+    const [found] = await markedIds(FOLDER);
     if (found) return found;
     const made = await ask(`${FILES}?fields=id`, {
       method: "POST",
@@ -76,7 +75,7 @@ export function openDrive(
   }
 
   // The sheets the app made, by their mark: none, one, or several.
-  const sheets = () => marked(SPREADSHEET);
+  const sheets = () => markedIds(SPREADSHEET);
 
   // The workbook as a marked sheet in the folder, in one request that asks
   // Drive to convert it. Gives the new sheet's ID.
