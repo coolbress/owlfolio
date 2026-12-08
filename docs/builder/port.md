@@ -530,3 +530,7 @@ its pull request.
   only: a Quantity below zero can be typed, and the check column says `수량 필요` for a buy,
   a sale or an exchange not above zero, a split of 0, or a Quantity there that is no number.
   `입력`, `사용법` (with its prefix file) and their stored digests change.
+- #75, a new stock's currency (piece F): a code with no currency written, none from Google and
+  none guessed takes the old stock's, named by its lowest corporate-action row. `보유 계산`
+  gains column AX (the currency from the first three), and C reads the old stock's AX where
+  its own is empty. `보유 계산` and its stored digests change.

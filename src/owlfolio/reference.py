@@ -405,7 +405,8 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
 
     A currency written on a code's rows holds for every row of that code; written
     on several, the bottom row on the sheet wins (the ticker table's rule), whatever
-    the dates.
+    the dates. A code with none written and none guessed takes the currency of the old
+    stock its bottom corporate action names, if that one's is written or guessed (#75).
     """
     rows = [replace(t, code=normal_code(t.code),
                     currency=normal_code(t.currency) if t.kind in CORPORATE_KINDS else t.currency)
@@ -414,7 +415,14 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
     # A corporate action's currency is the old stock, so it writes no currency for its code.
     stock = [t.code is not None and t.kind not in FX_KINDS | CORPORATE_KINDS for t in rows]
     written = {t.code: t.currency for t, s in zip(rows, stock, strict=True) if s and t.currency}
-    return [replace(t, currency=written.get(t.code, t.currency)) if s else t
+    # The sheet looks the old stock up among the codes of the rows, so one with no row gives none.
+    own = {t.code: written.get(t.code) or guess(t.code)
+           for t in rows if t.code and t.kind not in FX_KINDS}  # fmt: skip
+    old = {t.code: t.currency for t in rows
+           if t.kind in CORPORATE_KINDS and t.code and t.currency}  # fmt: skip
+    inherited = {new: own[gave] for new, gave in old.items() if not own[new] and own.get(gave)}
+    given = inherited | written
+    return [replace(t, currency=given.get(t.code, t.currency)) if s else t
             for t, s in zip(rows, stock, strict=True)]  # fmt: skip
 
 

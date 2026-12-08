@@ -211,6 +211,7 @@ class Hold:
     NAME_SET, CLASS_SET, CUR_SET, ROW = "AS", "AT", "AU", "BA"
     # The code's row in the ticker settings table, and the target weight set there.
     SET_ROW, TARGET = "AV", "AW"
+    CUR_OWN = "AX"  # the code's currency before an old stock's is taken (#75)
     # fmt: on
 
 

@@ -135,7 +135,16 @@ from its exchange whatever the base (below).
   and `KOSDAQ:` the won, `TYO:` the yen, `NYSE:`, `NASDAQ:`, `NYSEARCA:`,
   `NYSEAMERICAN:` and a plain US ticker (one to five letters, no prefix, a
   share class such as `.B` allowed) the dollar.
-  The ticker table says "currency guessed". Any other code, a bare six-digit
+  The ticker table says "currency guessed".
+- A code with none of the three that a corporate action brought in takes the
+  old stock's currency (#75), and the ticker table says "currency guessed"
+  for it too. The old stock is the one its lowest corporate-action row names,
+  and only that stock's written, Google or guessed currency counts: one step,
+  so a stock that took its currency gives none to a later one, and an old
+  stock with no row of its own in the code column gives none. A merger into a
+  stock of another currency needs that currency written on a row of the new
+  stock.
+- Any other code, a bare six-digit
   code included, has no currency until one is written on one of its rows;
   until then every row of it, cash movements, dividends and realised gains
   included, is left out of every total, its rows ask for a currency, and the
@@ -189,8 +198,9 @@ from its exchange whatever the base (below).
   the same as the new one, or not held in that account, or with no shares received or
   nothing above zero in Amount, changes nothing. One day's corporate actions run in the
   order of their rows. The cost moves as
-  it is, the two stocks being taken to be in one currency. After the day's transfers,
-  before its sales.
+  it is, the two stocks being taken to be in one currency; for the same reason a new
+  stock whose currency nothing else gives takes the old stock's. After the day's
+  transfers, before its sales.
   - Merger or ticker change: Amount is the old shares given up (at most what the account
     holds); that share of the position's quantity and cost moves to the new stock.
   - Spin-off: Amount is the share of cost that moves, typed as printed (`20.26%` is stored

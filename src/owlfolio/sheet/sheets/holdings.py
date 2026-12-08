@@ -77,16 +77,22 @@ def _columns() -> list[tuple[str, str, str | None]]:
     rate_at = layout.nth(Cur.CODE, Cur.RATE)
     row, pl = h(Hold.ROW), h(Hold.PL_KRW)
     dividend = Kind.DIVIDEND.value
-    # Written, else Google's, else a near-certain guess, else none: left out (#38).
+    # Written, else Google's, else a near-certain guess (#38); else the old stock's, if the
+    # code came from a corporate action (#75); else none: left out. The old stock's is read
+    # from the first three, so it is one step and nothing refers to itself.
     guessed = '""'
     for pattern, code in reversed(GUESSES):
         guessed = f'IF(REGEXMATCH({a},"{pattern}"),"{code}",{guessed})'
+    own, new, gave = h(Hold.CUR_OWN), tc(Tx.CODE), tc(Tx.CODE2)
+    old = f'CHOOSEROWS(FILTER({gave},{new}=t,{gave}<>""),-1)'
     return [
         (Hold.ROW, f"ROW({a})", "0"),
         (Hold.NAME, _each(f'IF({h(Hold.NAME_SET)}<>"",{h(Hold.NAME_SET)},'
                           f'IF({h(Hold.GF_NAME)}<>"",{h(Hold.GF_NAME)},{a}))'), None),
-        (Hold.CUR, _each(f'IF({h(Hold.CUR_SET)}<>"",{h(Hold.CUR_SET)},'
-                         f'IF({h(Hold.GF_CUR)}<>"",{h(Hold.GF_CUR)},{guessed}))'), None),
+        (Hold.CUR_OWN, _each(f'IF({h(Hold.CUR_SET)}<>"",{h(Hold.CUR_SET)},'
+                             f'IF({h(Hold.GF_CUR)}<>"",{h(Hold.GF_CUR)},{guessed}))'), None),
+        (Hold.CUR, f'MAP({a},{own},LAMBDA(t,o,IF(t="",,IF(o<>"",o,'
+                   f'IFERROR(INDEX({own},MATCH({old},{a},0)),"")))))', None),
         (Hold.CLASS, _each(f'IF({h(Hold.CLASS_SET)}<>"",{h(Hold.CLASS_SET)},'
                            f'IF(REGEXMATCH(UPPER({h(Hold.NAME)}),"{ETF_WORDS}"),"{etf}",'
                            f'IF({cur}={layout.BASE.ref()},"{domestic}","{foreign}")))'),
