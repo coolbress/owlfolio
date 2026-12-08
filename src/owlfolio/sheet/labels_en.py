@@ -285,7 +285,7 @@ INPUT_TRADE_HEADS: tuple[str, ...] = (
 )  # fmt: skip
 INPUT_TICKER_HEADS: tuple[str, ...] = (
     "Code", "Name\n(to change it)", "Asset class\n(to change it)", "Target weight\n(optional)",
-    "Manual price\n(when no quote)", "Check",
+    "Manual price\n(when no quote)", "Price date\n(manual price)", "Check",
 )  # fmt: skip
 INPUT_FOUND_HEADS: tuple[str, ...] = ("Code", "Check")
 INPUT_SETTINGS_HEADS: tuple[str, ...] = ("Item", "Value")

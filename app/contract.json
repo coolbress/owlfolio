@@ -211,6 +211,12 @@
       "rows": 200,
       "cols": 5
     },
+    "owl_manual_price_dates": {
+      "about": "one day per owl_ticker_settings row, in its order: the day the row's manual price was typed, or empty; no calculation reads it",
+      "app": "write",
+      "rows": 200,
+      "cols": 1
+    },
     "owl_goal": {
       "about": "the target assets, in the base currency",
       "app": "write",
