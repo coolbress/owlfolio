@@ -29,7 +29,6 @@ const en = {
   sheetLanguage: "Sheet language: English",
   timeZone: "Time zone",
   createSheet: "Create sheet",
-  notReady: "Creating the sheet isn't ready yet.",
   noList: "Couldn't load the currencies.",
   retry: "Try again",
   // Making the sheet (#166), under the button. Decided 2026-12-08.
@@ -103,7 +102,6 @@ export const words = {
     sheetLanguage: "시트 언어: 한국어",
     timeZone: "시간대",
     createSheet: "시트 만들기",
-    notReady: "시트 만들기는 아직 준비 중입니다.",
     noList: "통화 목록을 불러오지 못했습니다.",
     retry: "다시 시도",
     making: {
