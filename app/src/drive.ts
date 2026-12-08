@@ -47,18 +47,34 @@ export function openDrive(
     }
     if (response.status === 401) throw new DriveError("signedOut");
     if (!response.ok) throw new DriveError("failed");
-    return response.json();
+    try {
+      return await response.json();
+    } catch {
+      // The answer was cut short: the request may have been done.
+      throw new DriveError("failed", true);
+    }
   }
 
-  // The IDs of the marked files of one kind the app can see, not in the bin.
+  // A made file's ID, from an answer that may lack one.
+  function idOf(made: { id?: unknown }): string {
+    if (typeof made?.id !== "string") throw new DriveError("failed", true);
+    return made.id;
+  }
+
+  // The IDs of the marked files of one kind the app can see, not in the bin,
+  // the oldest first.
   async function markedIds(mimeType: string): Promise<string[]> {
     const q = `mimeType='${mimeType}' and appProperties has { key='${MARK_KEY}' and value='${MARK_VALUE}' } and trashed=false`;
     const fields = "files(id)";
-    const found = await ask(`${FILES}?${new URLSearchParams({ q, fields })}`);
+    const orderBy = "createdTime";
+    const found = await ask(
+      `${FILES}?${new URLSearchParams({ q, fields, orderBy })}`,
+    );
     return (found.files ?? []).map((file: { id: string }) => file.id);
   }
 
-  // The app's folder: the first marked one, or one made now.
+  // The app's folder: the oldest marked one, or one made now. Decided
+  // 2026-12-08: with several, the oldest, every time.
   async function folder(): Promise<string> {
     const [found] = await markedIds(FOLDER);
     if (found) return found;
@@ -71,7 +87,7 @@ export function openDrive(
         appProperties: MARK,
       }),
     });
-    return made.id;
+    return idOf(made);
   }
 
   // The sheets the app made, by their mark: none, one, or several.
@@ -99,7 +115,7 @@ export function openDrive(
       headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
       body,
     });
-    return made.id;
+    return idOf(made);
   }
 
   return { folder, sheets, upload };
