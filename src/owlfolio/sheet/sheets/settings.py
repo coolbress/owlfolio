@@ -1,11 +1,12 @@
 """The settings sheet ("설정"): ② the ticker settings and ③ target assets and new money (#47).
 
-② the ticker settings table (A:E, its check in F), one row per code a person sets
-something for; ③ target assets and new money (H:I); then the codes found in the trades
-(K:L), read-only.
-The two tables a person writes come first, so that both show in a window about 1,090
-pixels wide (#47). The automatic columns (F, K:L) fill from their heading cell, so a
-sort of the data rows leaves their formulas in place.
+② the ticker settings table (A:E, the manual price's date in F, its check in G), one row
+per code a person sets something for; ③ target assets and new money (I:J); then the codes
+found in the trades (L:M), read-only.
+The two tables a person writes come first (#47). ② shows in a window about 1,090 pixels
+wide, and ③'s labels with it; its values need one about 1,200 wide in English since the
+date's column (decided 2026-12-08, #154). The automatic columns (G, L:M) fill from their
+heading cell, so a sort of the data rows leaves their formulas in place.
 
 They sat beside the trades on the input sheet until #47 moved them here, so that
 filtering the input sheet by a value hides nothing but trades.
@@ -35,7 +36,7 @@ from ..labels import (
 from ..layout import Found, Hold, Set
 from ..refs import arr, normal_code, sheet, text
 from ..style import ALERT, F_KRW, F_PRICE, INPUT_FG, put
-from .inputs import HEAD_HEIGHT_EN, dropdown, headed, written
+from .inputs import HEAD_HEIGHT_EN, checked, dropdown, headed, written
 
 FIRST = layout.TRADE_FIRST_ROW
 HEAD_HEIGHT = 56  # the heading row's, taller in English for its four lines
@@ -48,14 +49,14 @@ SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
 #: before the codes found; wider in English so that a drop-down's choice (`Domestic
 #: stocks`) with its arrow shows whole (#36). ③'s English labels are 22 wide: the font is
 #: monospaced, `Target assets (USD)` is the longest, and at 20 it lost its last two
-#: characters (the headings' margin of 3 is needed); ③'s values still end inside a window
-#: about 1,090 pixels wide (decided 2026-12-05). ③'s English title runs over its two
+#: characters (the headings' margin of 3 is needed). The date's column (F) is 16, for
+#: `(수동 현재가)` and that margin (#154). ③'s English title runs over its two
 #: columns into the spacer after them, 8 wide for it: at 8 pixels a character it needs
 #: about 302 pixels (#47 piece 12).
-WIDTHS = (16, 18, 11, 10, 13, 18, 2, 26, 14, 2, 16, 26)
-SPACER = "J"  # between ③ and the codes found
+WIDTHS = (16, 18, 11, 10, 13, 16, 18, 2, 26, 14, 2, 16, 26)
+SPACER = "K"  # between ③ and the codes found
 WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13, layout.SETTINGS_LABEL_COL: 22, SPACER: 8}
-ANCHOR = "G"  # the spacer between the ticker settings and ③
+ANCHOR = "H"  # the spacer between the ticker settings and ③
 
 
 def rows_on(on: Sheet, col: str, first: int, last: int) -> str:
@@ -76,7 +77,10 @@ def _tickers(ws: Worksheet, ctx: Build) -> None:
         for col in SETTING_INPUTS:
             centre = "center" if col == Set.CLASS else None
             put(ws, f"{col}{r}", None, SETTING_FORMATS.get(col), kind="input", align=centre)
+        put(ws, f"{Set.PRICE_DATE}{r}", None, "yyyy-mm-dd", kind="input")
         put(ws, f"{Set.CHECK}{r}", None, color=ALERT, bold=True)
+    dates = f"{Set.PRICE_DATE}{FIRST}:{Set.PRICE_DATE}{TICKER_LAST}"
+    checked(ws, dates, "date", "36526", INPUT["date_error"])  # from 2000, as a trade's day
     classes = f"{Set.CLASS}{FIRST}:{Set.CLASS}{TICKER_LAST}"
     dropdown(ws, classes, written(map(class_name, AssetClass)), strict=False)
     headed(ws, Set.CHECK, _setting_check())
@@ -104,15 +108,17 @@ def _no_quote(ws: Worksheet) -> None:
 
 
 def _setting_check() -> str:
-    """A settings row's note: values with no code, its code typed twice, or found in no trade."""
+    """A settings row's note: values with no code, its code typed twice, or found in no trade.
+    A manual price with no date is not noted: the date is optional (#154)."""
     t = INPUT
     keys = normal_code(f"${Set.CODE}${FIRST}:${Set.CODE}${TICKER_LAST}")
     values = ",".join(f"${c}${FIRST}:${c}${TICKER_LAST}"
-                      for c in (Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL))  # fmt: skip
+                      for c in (Set.NAME, Set.CLASS, Set.TARGET, Set.MANUAL,
+                                Set.PRICE_DATE))  # fmt: skip
     held = rows_on(Sheet.HOLDINGS, Hold.CODE, FIRST, SLOT_LAST)
     return arr(
-        f"LET(k,{keys},MAP(k,{values},LAMBDA(x,nm,cl,tg,mp,"
-        f'IF(x="",IF(nm&cl&tg&mp="",,"{t["need_code"]}"),'
+        f"LET(k,{keys},MAP(k,{values},LAMBDA(x,nm,cl,tg,mp,pd,"
+        f'IF(x="",IF(nm&cl&tg&mp&pd="",,"{t["need_code"]}"),'
         f'IF(SUMPRODUCT(--(k=x))>1,"{t["twice"]}",'
         f'IF(COUNTIF({held},x)=0,"{t["not_traded"]}",""))))))'
     )
