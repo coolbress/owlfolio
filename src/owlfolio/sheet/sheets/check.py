@@ -29,7 +29,7 @@ NUMBER = "#,##0.00"
 def _fixed(trades: tuple[Trade, ...], base: str) -> list[tuple[str, float, str]]:
     """`_items` the trades alone decide: the model is run at two of today's rates far apart,
     and an item they give differently depends on today's rate (a buy's shortfall, #47), so
-    it is left out (owner, 2026-12-03). Each currency takes its own rates, so that two
+    it is left out (decided 2026-12-03). Each currency takes its own rates, so that two
     currencies' shares of one total cannot cancel."""
     foreign = sorted({reference.currency_of(t, base) or base for t in trades} - {base})
     low, high = (_items(trades, base, {cur: (i + 2) * step for i, cur in enumerate(foreign)})

@@ -31,7 +31,7 @@ def test_the_cells_the_dashboard_reads_hold_what_layout_says() -> None:
 
 
 def test_no_cell_is_in_the_blue_of_a_cell_to_type() -> None:
-    """The target weights are copies (#47, owner 2026-12-05): blue marks only what a person
+    """The target weights are copies (#47, decided 2026-12-05): blue marks only what a person
     types, on the input and settings sheets, as the guide says."""
     ctx = new_build()
     rebalance.build(ctx)

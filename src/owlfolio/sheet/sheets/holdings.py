@@ -161,7 +161,7 @@ def build(ctx: Build) -> None:
     paint(ws, 8, 60)
     title(ws, HOLDINGS_CALC["title"], HOLDINGS_CALC["sub"])
     a, d, when = h(Hold.CODE), tc(Tx.CODE), tc(Tx.HOLD_ORDER)
-    # Each code at its earliest trade in the holdings order, not its topmost row (owner,
+    # Each code at its earliest trade in the holdings order, not its topmost row (decided
     # 2026-12-04, 3; #47 piece 11a): the rebalance table, the sold-out list, the ranks'
     # tie-break and the settings sheet's codes found all follow this list.
     put(ws, f"{Hold.CODE}{FIRST}",

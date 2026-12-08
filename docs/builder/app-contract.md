@@ -72,12 +72,12 @@ version, or reads it knowing what changed.
     `owl_trades` stays on the input sheet, which now holds the trades alone,
     so that a filter by value there hides nothing else.
   - The rule above keeps the version for a move that carries its name; this
-    one raises it all the same, by the owner's decision on #47 (2026-12-04),
+    one raises it all the same (#47, decided 2026-12-04),
     while the template is not yet released.
   - Still version 8, `owl_trades` column B, the hidden order, takes a whole
     number from 1 to 99 or nothing, and orders one day's rows (#47 piece
     11a): version 3 had it empty, read by nothing. An app that leaves it
-    empty, as before, still writes a valid row, so the version stays 8 (owner,
+    empty, as before, still writes a valid row, so the version stays 8 (decided
     2026-12-06); only the name's description changed.
   - Still version 8, `owl_trades` column D, the hidden ID (#70), holds text: empty
     (a row the app has not seen yet, or a blank build) or `t` (lower case) and 8
@@ -101,7 +101,7 @@ version, or reads it knowing what changed.
     language, in the type drop-down's order: Deposit, Withdrawal, Buy, Sell,
     Dividend, Interest, Buy currency, Sell currency, Split, Fee, Transfer,
     Return of capital, Merger, Spin-off, Demerger (#229). It stopped at the
-    first nine. It holds names alone, no old words. The version stays 8 (owner,
+    first nine. It holds names alone, no old words. The version stays 8 (decided
     2026-12-08): no app build reads the contract yet (#164 and #176 are open),
     so no app was built against a version 8 workbook with nine.
 - **7** (#47, no rate is typed):

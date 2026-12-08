@@ -82,7 +82,7 @@ def test_a_verdict_cell_holds_a_code_its_number_format_shows_as_a_word(lang: str
 def test_the_cash_line_warns_per_currency_and_names_each_one_below_zero(lang: str) -> None:
     """One currency below zero is a warning even when the others make the sum positive, and
     the line names every such currency before the sentence: "KRW, USD 현금이 음수입니다."
-    (#47, owner 2026-12-05). The sum of the cash (total less stocks) is no longer read. A
+    (#47, decided 2026-12-05). The sum of the cash (total less stocks) is no longer read. A
     balance within `DUST` of zero, cents spent to the last cent, is zero as on the trades
     sheet, and the currency view's line on cash below zero asks the same."""
     ws = verdicts(lang)

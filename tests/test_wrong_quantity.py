@@ -78,7 +78,7 @@ def test_the_workbook_gives_such_a_row_no_type_so_no_total_reads_it(
 def test_the_dashboards_warning_begins_by_counting_the_rows_left_out(
     builds: Builds, lang: str, start: str, end: str
 ) -> None:
-    """The owner's words, first on the line, which does not wrap (#224). The count is of the
+    """The decided words, first on the line, which does not wrap (#224). The count is of the
     trade calculation's flags: one on each such row with a type and a date, a row of unknown
     currency included."""
     wb = builds.read(lang)

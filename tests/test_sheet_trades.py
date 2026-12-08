@@ -79,7 +79,7 @@ def test_the_two_order_keys_are_the_date_the_number_the_type_then_the_row(
 
 
 def test_a_currency_bought_comes_before_one_sold_in_the_cash_key() -> None:
-    """The owner's second decision of 2026-12-05, read from the formula itself."""
+    """Decided 2026-12-05 (the second decision), read from the formula itself."""
     key = _formulas()[f"{Tx.ORDER}{trades.FIRST}"]
     assert key.index('="fx_buy")') < key.index('="fx_sell")')
     places = {k: int(i) for i, k in re.findall(r'(\d)\*\(kc="(\w+)"\)', key)}
@@ -181,7 +181,7 @@ def test_the_same_day_note_reads_the_day_and_its_numbers_from_the_order_keys() -
         assert f'{key},">="&s,{key},"<"&s+100000000)=0' in note, key  # none numbered
         assert held in note, key
     assert f'IF(t="{trades.k(Kind.SELL)}",' in note
-    # #49 (owner, 2026-12-06): the currency given by an exchange between two foreign
+    # #49 (decided 2026-12-06): the currency given by an exchange between two foreign
     # currencies, by the same rule as a Sell currency; and money received that way before
     # the day is held too.
     assert f'IF((t="{trades.k(Kind.FX_SELL)}")+(t="{trades.BETWEEN}")>0,' in note
@@ -299,7 +299,7 @@ BETWEEN = trades.BETWEEN
 
 
 def test_the_cost_carried_is_solved_over_the_exchanges_between_foreign_currencies_alone() -> None:
-    """#49 (owner, 2026-12-06): the costs carried by every exchange between two foreign
+    """#49 (decided 2026-12-06): the costs carried by every exchange between two foreign
     currencies are solved at once, (I - M)^-1 v, with a matrix only as large as the number of
     such rows, taken out of the column by FILTER; with none, the column is 0 and builds no
     matrix (IFERROR on an empty FILTER)."""
@@ -335,7 +335,7 @@ def test_the_second_legs_state_is_read_on_its_rows_alone(col: str) -> None:
 
 
 def test_an_exchange_between_foreign_currencies_comes_between_the_two_in_the_cash_key() -> None:
-    """The owner's decision of 2026-12-06 (#49): buy currency from the base, then an exchange
+    """Decided 2026-12-06 (#49): buy currency from the base, then an exchange
     between foreign currencies whichever word, then sell currency, as `reference.BETWEEN_PLACE`
     puts it; every type after Buy currency moves one place on."""
     key = _formulas()[f"{Tx.ORDER}{trades.FIRST}"]

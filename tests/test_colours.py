@@ -96,7 +96,7 @@ def test_the_in_cell_charts_draw_a_rise_green_and_a_fall_red(wb: Workbook) -> No
 
 
 def test_buy_and_sell_share_the_accent_colour(wb: Workbook) -> None:
-    """The owner's call: both mark a row to act on; red stays for falls and warnings."""
+    """Decided: both mark a row to act on; red stays for falls and warnings."""
     assert style.TRADE_CALL == style.ACCENT == AMBER
     # A gap beyond the tolerance either way, not the verdict's word (#36); an empty
     # tolerance is 0, as the verdict reads it.
@@ -106,7 +106,7 @@ def test_buy_and_sell_share_the_accent_colour(wb: Workbook) -> None:
 
 
 def test_gaps_and_trade_amounts_are_not_coloured_as_rises_and_falls(wb: Workbook) -> None:
-    """The owner's call: a gap to a target and an amount to trade keep the text colour."""
+    """Decided: a gap to a target and an amount to trade keep the text colour."""
     ws = wb[sheet_name(Sheet.REBALANCE)]
     first, last = layout.RB_VERDICT.first_row, layout.RB_VERDICT.last_row
     cells = [f"E{r}" for r in range(9, 20)]

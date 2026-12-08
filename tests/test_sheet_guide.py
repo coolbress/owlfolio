@@ -137,12 +137,12 @@ def wrapped_lines(text: str, room: float, scale: float) -> int:
 def test_every_line_of_the_guide_shows_inside_a_narrow_window(
     lang: str, base: str, builds: Builds
 ) -> None:
-    """#47 piece 12 (owner, 2026-12-05): in a window about 1,090 pixels wide the stuck
+    """#47 piece 12 (decided 2026-12-05): in a window about 1,090 pixels wide the stuck
     table's long answers were cut at the right edge. The guide now ends inside that window,
     and each text is measured in pixels as Google Sheets showed them (`CHAR_PX`,
     `HANGUL_PX`): an unwrapped one fits its room, and a wrapped one has a row tall enough
     for its lines (review of #47 piece 12a: characters alone undercounted the width). A
-    Korean one-line row is one line tall (owner, 2026-12-05: a Hangul syllable counted
+    Korean one-line row is one line tall (decided 2026-12-05: a Hangul syllable counted
     as two characters made about ten such rows two lines tall). Every base, since each
     has its own examples (piece 12b)."""
     ws = guide_of(lang, base, builds)
@@ -180,7 +180,7 @@ def test_every_line_of_the_guide_shows_inside_a_narrow_window(
 def test_the_check_columns_currency_message_is_short_and_the_guide_says_what_to_do(
     lang: str,
 ) -> None:
-    """#110 (owner, 2026-12-05): the message fits the check column (about 18 Hangul or 31
+    """#110 (decided 2026-12-05): the message fits the check column (about 18 Hangul or 31
     Latin characters), and a row of the stuck table, named by it, says what to do."""
     with labels.language(lang):
         message, rows = labels.INPUT["need_currency"], list(labels.GUIDE_STUCK_ROWS)
@@ -189,7 +189,7 @@ def test_the_check_columns_currency_message_is_short_and_the_guide_says_what_to_
     assert [fix for title, fix in rows if topic in title] != []
 
 
-#: Each base's foreign currency in its examples (owner, 2026-12-05, #47 piece 12b): the
+#: Each base's foreign currency in its examples (decided 2026-12-05, #47 piece 12b): the
 #: dollar, or the euro in a dollar build (Google gives no quote for `TYO:7203`), so that no
 #: build but the won's names the won.
 FOREIGN = {"KRW": "USD", "USD": "EUR", "JPY": "USD", "EUR": "USD"}
@@ -209,7 +209,7 @@ def guide_of(lang: str, base: str, builds: Builds) -> Worksheet:
 def test_the_start_step_and_the_examples_are_in_the_builds_base(
     lang: str, base: str, builds: Builds
 ) -> None:
-    """#47 piece 12b (owner, 2026-12-05): the start step's exchange line and the example
+    """#47 piece 12b (decided 2026-12-05): the start step's exchange line and the example
     rows name the base and a foreign currency other than it, never the won."""
     ws = guide_of(lang, base, builds)
     with labels.language(lang):
@@ -231,7 +231,7 @@ def test_the_start_step_and_the_examples_are_in_the_builds_base(
     assert all(row[1].startswith("2026-") for row in examples)
 
 
-#: Under the yen build's examples (owner, 2026-12-05, #136): Google gives no quote for a
+#: Under the yen build's examples (decided 2026-12-05, #136): Google gives no quote for a
 #: Tokyo listing, so its price is typed by hand.
 TOKYO = {
     "ko": "도쿄 종목(TYO:)은 구글 시세가 오지 않습니다. 설정 시트 ② 종목 설정의 수동 현재가 "
@@ -261,7 +261,7 @@ def test_only_the_yen_build_says_under_its_examples_that_tokyo_takes_a_manual_pr
 
 
 #: Every build names the markets Google gives no quote for in the stuck table's row on a
-#: price of 0 (owner, 2026-12-05, #136), and points to the manual price.
+#: price of 0 (decided 2026-12-05, #136), and points to the manual price.
 NO_QUOTE = {
     "ko": ("도쿄(TYO:)", "상하이(SHA:)", "싱가포르(SGX:)", "수동 현재가"),
     "en": ("Tokyo (TYO:)", "Shanghai (SHA:)", "Singapore (SGX:)", "manual price"),
@@ -278,7 +278,7 @@ def test_the_stuck_row_on_a_price_of_0_names_the_markets_with_no_quote(lang: str
 
 @pytest.mark.parametrize("lang", labels.LANGS)
 def test_the_time_zone_is_where_the_person_lives_seoul_only_as_korea_s(lang: str) -> None:
-    """#132 (owner, 2026-12-05): every build and both languages ask for the person's own
+    """#132 (decided 2026-12-05): every build and both languages ask for the person's own
     time zone, Seoul named only as Korea's; the measured start (Los Angeles, through the
     app's upload) is in docs/builder/calculation-rules.md, not on the sheet."""
     with labels.language(lang):
@@ -331,7 +331,7 @@ def test_the_won_builds_examples_are_the_won_and_the_dollar(lang: str, builds: B
 def test_each_base_shows_an_exchange_between_two_foreign_currencies_and_says_how_it_counts(
     lang: str, base: str, builds: Builds
 ) -> None:
-    """#49 (owner, 2026-12-06): one example row per base changes one foreign currency into
+    """#49 (decided 2026-12-06): one example row per base changes one foreign currency into
     another, the currency received in Code and the one given in Currency; one sentence under
     the examples says so, and that the FX gain or loss comes when the money returns to the
     base (환차손익, as the Korean template says since #146)."""
@@ -355,7 +355,7 @@ def test_each_base_shows_an_exchange_between_two_foreign_currencies_and_says_how
 @pytest.mark.parametrize("base", BASES)
 @pytest.mark.parametrize("lang", labels.LANGS)
 def test_each_base_shows_one_example_of_each_type_of_75(lang: str, base: str) -> None:
-    """#75 (decided on the owner's delegation, 2026-12-08): the table has no To account
+    """#75 (decided 2026-12-08): the table has no To account
     column, so the transfer's description names it; the three corporate actions are the
     same real events in every base, LG's in the won's market too."""
     with labels.language(lang), base_currency(base):
@@ -386,7 +386,7 @@ MESSAGES = ("unknown_kind", "need_date", "bad_order", "need_code", "need_currenc
 
 @pytest.mark.parametrize("lang", labels.LANGS)
 def test_every_check_message_fits_the_check_column_in_pixels(lang: str) -> None:
-    """#110 (owner, 2026-12-05, #47 piece 12b): each message the check column shows stays
+    """#110 (decided 2026-12-05, #47 piece 12b): each message the check column shows stays
     inside it, measured as Google Sheets shows it; the one around a typed six-digit code,
     and the one after the base's code, included."""
     with labels.language(lang):
@@ -399,9 +399,9 @@ def test_every_check_message_fits_the_check_column_in_pixels(lang: str) -> None:
 
 @pytest.mark.parametrize("lang", labels.LANGS)
 def test_what_a_shortened_exchange_message_left_out_is_in_the_stuck_table(lang: str) -> None:
-    """#110 (owner, 2026-12-05): the exchange messages were shortened; a row of the stuck
+    """#110 (decided 2026-12-05): the exchange messages were shortened; a row of the stuck
     table, named by each, says what to type and that the row is left out of the totals.
-    #49 (owner, 2026-12-06): `확인: 외화끼리 환전` became `확인: 종목과 통화가 같음`."""
+    #49 (decided 2026-12-06): `확인: 외화끼리 환전` became `확인: 종목과 통화가 같음`."""
     with labels.language(lang):
         t, rows = labels.INPUT, list(labels.GUIDE_STUCK_ROWS)
         topics = [t["fx_currency"].split(":")[0], t["same_code"].split(":")[0]]

@@ -127,7 +127,7 @@ def main(argv: list[str] | None = None) -> None:
         build.error("--shuffle needs --sample")
     example = args.sample or args.edge_sample
     if example:
-        # No yen example: Google gives Tokyo stocks no quote (#136, owner 2026-12-05).
+        # No yen example: Google gives Tokyo stocks no quote (#136, decided 2026-12-05).
         try:
             example_for(args.base, edge=args.edge_sample)
         except ValueError as error:

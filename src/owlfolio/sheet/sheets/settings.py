@@ -49,7 +49,7 @@ SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
 #: stocks`) with its arrow shows whole (#36). ③'s English labels are 22 wide: the font is
 #: monospaced, `Target assets (USD)` is the longest, and at 20 it lost its last two
 #: characters (the headings' margin of 3 is needed); ③'s values still end inside a window
-#: about 1,090 pixels wide (owner, 2026-12-05). ③'s English title runs over its two
+#: about 1,090 pixels wide (decided 2026-12-05). ③'s English title runs over its two
 #: columns into the spacer after them, 8 wide for it: at 8 pixels a character it needs
 #: about 302 pixels (#47 piece 12).
 WIDTHS = (16, 18, 11, 10, 13, 18, 2, 26, 14, 2, 16, 26)
@@ -90,7 +90,7 @@ def _tickers(ws: Worksheet, ctx: Build) -> None:
 
 
 def _no_quote(ws: Worksheet) -> None:
-    """A manual price to type is amber, as a needed trade cell is (#47, owner 2026-12-05):
+    """A manual price to type is amber, as a needed trade cell is (#47, decided 2026-12-05):
     while it is empty and its code's price on the holdings calculation is 0, which with no
     manual price means no quote and no saved price. A code not held shows no colour."""
     code, manual = f"${Set.CODE}{FIRST}", f"${Set.MANUAL}{FIRST}"

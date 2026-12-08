@@ -187,7 +187,7 @@ KIND_NAMES: dict[Kind, str] = {
     Kind.SPIN_OFF: "스핀오프",
     Kind.DEMERGER: "인적분할",
 }
-#: What each type's coloured cells take, field by field (#47, owner 2026-12-05): the input
+#: What each type's coloured cells take, field by field (#47, decided 2026-12-05): the input
 #: sheet's guide column joins them into one line, and the app's entry form takes each as
 #: its field's help. Only what is easy to get wrong is said.
 FIELD_NAMES: dict[str, str] = {
@@ -208,7 +208,7 @@ FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
     Kind.RETURN_OF_CAPITAL: (("code", "받은 종목"), ("amount", "받은 돈")),
     Kind.TRANSFER: (("code", "주식 옮길 때"), ("amount", "돈 옮길 때")),
     # A corporate action (#75): its Currency is the old stock. Only that and the amount fit
-    # the column (owner, 2026-12-08).
+    # the column (decided 2026-12-08).
     Kind.MERGER: (("currency", "옛 종목"), ("amount", "내준 옛 주식 수")),
     Kind.SPIN_OFF: (("currency", "옛 종목"), ("amount", "옮길 원가 비율 (20.26%)")),
     Kind.DEMERGER: (("currency", "옛 종목"), ("amount", "분할 비율 (0.088)")),
@@ -363,7 +363,7 @@ INPUT = Words("INPUT", {
     "bare_code_end": " 처럼 (코스닥 KOSDAQ:)",
     "need_code": "종목코드 필요",
     # What to do, and that the row is left out of the totals until then, is a row of the
-    # guide's "막힐 때" table (#110, owner 2026-12-05), here and for the exchange rows.
+    # guide's "막힐 때" table (#110, decided 2026-12-05), here and for the exchange rows.
     "need_currency": "통화 모름: 통화 칸에 적기",
     "fx_currency": "외화 코드: 종목 칸에 적기",
     "fx_base": "는 외화 아님: 산·판 외화 적기",  # after the base's code
@@ -379,7 +379,7 @@ INPUT = Words("INPUT", {
     "no_to": "받는 계좌 칸은 비웁니다",
     "need_amount": "금액 필요",
     "short": "보유수량 부족",
-    # A transfer (#75, owner 2026-12-07): its red messages, and a grey note.
+    # A transfer (#75, decided 2026-12-07): its red messages, and a grey note.
     "need_account": "계좌 필요",
     "need_to": "받는 계좌 필요",
     "same_to": "받는 계좌가 같음: 다른 계좌 적기",
@@ -387,7 +387,7 @@ INPUT = Words("INPUT", {
     # A sale of more than its own account holds, while enough is held in all (#75).
     "sold_short": "계좌에 수량 부족",
     "new_to": "처음 보는 계좌",
-    # A merger, a spin-off or a demerger (#75, owner 2026-12-07): red, then a grey note.
+    # A merger, a spin-off or a demerger (#75, decided 2026-12-07): red, then a grey note.
     "need_old": "옛 종목 필요 (통화 칸)",
     "same_old": "새 종목과 옛 종목이 같음",
     "need_given": "내준 주식 수 필요 (금액 칸)",
@@ -398,9 +398,9 @@ INPUT = Words("INPUT", {
     "fraction_end": "주: 돈 받으면 매도",
     "at_today": "오늘 환율로 계산 (그 외화가 없음)",
     # A sale of a code, or a Sell currency, bought the same day with no Order numbers: the
-    # buy was counted first (#47 piece 11a, owner 2026-12-05). A note, in grey.
+    # buy was counted first (#47 piece 11a, decided 2026-12-05). A note, in grey.
     "same_day": "같은 날 사고팖: 산 것 먼저 계산",
-    # Two rows share a hidden ID (#70, owner delegated 2026-12-06): a note, in grey, last.
+    # Two rows share a hidden ID (#70, decided 2026-12-06): a note, in grey, last.
     "dup_id": "ID 중복: 앱이 새 ID 줌",
     "bad_order": "순서는 1~99 정수",  # the hidden Order column (B), red
     "order_error": "같은 날 순서: 1~99 정수",
