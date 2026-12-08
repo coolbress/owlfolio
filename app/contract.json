@@ -1,1 +1,245 @@
-{ "version": 8 }
+{
+  "version": 8,
+  "names": {
+    "owl_contract_version": {
+      "about": "the contract's version; it goes up when a name is removed or changes meaning",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_language": {
+      "about": "the language the template was built in: \"ko\" or \"en\"",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_base_currency": {
+      "about": "the base currency every total, cost and profit is in, written when the template is built and never changed: KRW, USD, JPY or EUR",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_total_assets": {
+      "about": "total assets in the base currency",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_net_deposits": {
+      "about": "money put in less money taken out, in the base currency",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_track_cash": {
+      "about": "\"yes\" when the trades track cash (a deposit or an exchange out of the base), else \"no\"",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_xirr": {
+      "about": "money-weighted yearly return; empty without trades",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_sp500": {
+      "about": "the S&P 500's change since the first trade day",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_kospi": {
+      "about": "the KOSPI's change since the first trade day",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_from_peak": {
+      "about": "the last recorded total's fall from its peak; empty before a record",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_first_day": {
+      "about": "the first trade's day; empty without trades",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_twr": {
+      "about": "time-weighted return over the asset record",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_max_drawdown": {
+      "about": "the asset record's largest fall",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_div_ytd": {
+      "about": "dividends and interest this year, in the base currency",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_div_ttm": {
+      "about": "dividends and interest, last 12 months, in the base currency",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_warning": {
+      "about": "the dashboard's warning line; empty when none",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_signals": {
+      "about": "six rows: the verdict's label, its code (1 warn, 2 note, 3 good), its sentence",
+      "app": "read",
+      "rows": 6,
+      "cols": 3
+    },
+    "owl_verdict_focus": {
+      "about": "the dashboard's focus verdict: 1 warn, 2 note, 3 good; empty when there is nothing to judge",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_verdict_targets": {
+      "about": "the dashboard's targets verdict: 1 warn, 2 note, 3 good; empty when there is nothing to judge",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_verdict_cash": {
+      "about": "the dashboard's cash verdict: 1 warn, 2 note, 3 good; empty when there is nothing to judge",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_verdict_fx": {
+      "about": "the dashboard's fx verdict: 1 warn, 2 note, 3 good; empty when there is nothing to judge",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_verdict_dividends": {
+      "about": "the dashboard's dividends verdict: 1 warn, 2 note, 3 good; empty when there is nothing to judge",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_verdict_drawdown": {
+      "about": "the dashboard's drawdown verdict: 1 warn, 2 note, 3 good; empty when there is nothing to judge",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_parts": {
+      "about": "four rows: where the gain came from (label, then its amount in the base currency in the third column)",
+      "app": "read",
+      "rows": 4,
+      "cols": 3
+    },
+    "owl_holdings": {
+      "about": "the holdings calculation, one code per row, columns A to AL of that sheet; the columns whose heading names the base are in it, and T is empty",
+      "app": "read",
+      "rows": 200,
+      "cols": 38
+    },
+    "owl_currencies": {
+      "about": "one currency per row, the base first: code, stock, cash, sum, rate into the base, value in the base, (empty), share",
+      "app": "read",
+      "rows": 12,
+      "cols": 8
+    },
+    "owl_currency_live": {
+      "about": "each currency row's live rate, beside owl_currencies' rows",
+      "app": "read",
+      "rows": 12,
+      "cols": 1
+    },
+    "owl_months": {
+      "about": "the last 12 months: month, money put in, realised gain, income",
+      "app": "read",
+      "rows": 12,
+      "cols": 4
+    },
+    "owl_kinds": {
+      "about": "the trade types, in the build's language",
+      "app": "read",
+      "rows": 15,
+      "cols": 1
+    },
+    "owl_accounts": {
+      "about": "the accounts the entry form offers",
+      "app": "read",
+      "rows": 10,
+      "cols": 1
+    },
+    "owl_currency_list": {
+      "about": "the currencies the form offers",
+      "app": "read",
+      "rows": 6,
+      "cols": 1
+    },
+    "owl_trades": {
+      "about": "the trade rows: day, order (hidden; empty, or a whole number 1 to 99 that orders one day's rows), account, ID (hidden text: empty, or `t` and 8 upper-case Crockford base32 characters, read without regard to case; the app writes it and no calculation reads it), type, code (an exchange's: the currency bought or sold), currency (of the money), quantity, amount (a buy's or a sale's total before fees; an exchange's money paid or received), fee, to account (a transfer's receiving account), memo",
+      "app": "write",
+      "rows": 1000,
+      "cols": 12
+    },
+    "owl_trade_checks": {
+      "about": "one message per trade row, in owl_trades' order, in the build's language: the row's first problem or note; empty for a row with no problem or an empty row",
+      "app": "read",
+      "rows": 1000,
+      "cols": 1
+    },
+    "owl_trade_check_levels": {
+      "about": "one code per trade row, in owl_trades' order: 1 problem, 2 note, empty with no message",
+      "app": "read",
+      "rows": 1000,
+      "cols": 1
+    },
+    "owl_ticker_settings": {
+      "about": "one code per row: code, name, asset class, target weight, manual price",
+      "app": "write",
+      "rows": 200,
+      "cols": 5
+    },
+    "owl_goal": {
+      "about": "the target assets, in the base currency",
+      "app": "write",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_contribution": {
+      "about": "the next amount to put in, in the base currency",
+      "app": "write",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_saved_prices": {
+      "about": "beside each holdings row: the saved price, the day saved, the code",
+      "app": "write",
+      "rows": 200,
+      "cols": 3
+    },
+    "owl_saved_rates": {
+      "about": "beside each currency row: the saved rate into the base, the currency",
+      "app": "write",
+      "rows": 12,
+      "cols": 2
+    },
+    "owl_asset_record": {
+      "about": "one day per row: day, total assets, net deposits",
+      "app": "write",
+      "rows": 500,
+      "cols": 3
+    }
+  }
+}
