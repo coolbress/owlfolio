@@ -309,7 +309,7 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "CH": "옛 종목", "CI": "거래의\n수량 변화", "CJ": "내준 수량", "CK": "옛 종목\n수량 변화",
     "CL": "옛 종목에\n남는 비율", "CM": "남는 비율\n로그", "CN": "원가 모두\n옮김",
     "CO": "거래의\n가중 원가", "CP": "거래의\n가중 원가 (¤)",
-    "CQ": "옛 종목\n원가 변화", "CR": "옛 종목\n원가 변화 (¤)",
+    "CQ": "옛 종목\n원가 변화", "CR": "옛 종목\n원가 변화 (¤)", "CS": "수량 잘못돼\n뺀 줄",
 })  # fmt: skip
 HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",
@@ -444,6 +444,10 @@ INPUT_SETTINGS_HEADS = Heads("INPUT_SETTINGS_HEADS", ("항목", "값"))
 #: The dashboard's own words; sentence pieces are joined by its formulas.
 DASHBOARD = Words("DASHBOARD", {
     "bar": "PORTFOLIO  내 포트폴리오",
+    # "수량이 잘못돼 합계에서 뺀 매수·매도: 2줄 …" (#224)
+    "wrong_qty": "수량이 잘못돼 합계에서 뺀 매수·매도: ",
+    "wrong_qty_end": "줄 (그 줄의 현금 이동도 뺐습니다). 입력 시트에서 수량 필요 줄의 수량을 "
+    "고치세요.  ",
     "no_price": "시세를 못 가져온 종목이 ",
     "no_price_end": "개 있어 합계가 실제보다 작습니다. 설정 시트 ② 의 확인 칸을 보세요.  ",
     "no_rate": "환율을 못 가져온 통화가 있습니다. 사용법의 환율이 0 으로 나온다 를 보세요.  ",

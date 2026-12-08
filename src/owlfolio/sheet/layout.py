@@ -193,6 +193,7 @@ class Tx:
     # the trades alone weigh in both currencies, and the change of the old code's cost.
     KEEP2, KEEP2_LOG, SOLD2, WEIGHTED_T, WEIGHTED_T_KRW = "CL", "CM", "CN", "CO", "CP"
     COST2_CHANGE, COST2_KRW_CHANGE = "CQ", "CR"
+    WRONG_QTY = "CS"  # 1 on a buy or a sale left out for its quantity (#224)
     # fmt: on
 
 
