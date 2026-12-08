@@ -135,7 +135,7 @@ def _message() -> str:
 
 def test_an_exchange_row_says_what_its_code_and_currency_must_be() -> None:
     """#47: an exchange's code is the currency bought or sold, never the base (#110: the
-    message is short for the column). #49 (owner, 2026-12-06): one between two foreign
+    message is short for the column). #49 (decided 2026-12-06): one between two foreign
     currencies is counted, so `외화끼리 환전: 아직 안 됨` is gone; one whose code is its
     currency is red, `종목과 통화가 같음: 하나 고치기`, and left out."""
     formula = _message()
@@ -163,7 +163,7 @@ def test_a_sell_currency_between_foreign_currencies_receiving_nothing_asks_its_a
 
 
 def test_giving_more_than_held_between_foreign_currencies_says_how_much_more() -> None:
-    """#49 (owner, 2026-12-06) follows #47's overdraw: `보유보다 80 USD 더 바꿈` /
+    """#49 (decided 2026-12-06) follows #47's overdraw: `보유보다 80 USD 더 바꿈` /
     `Over held by 80 USD`, on either word."""
     formula = _message()
     assert f'"{INPUT["over_changed"]}","{INPUT["over_sold"]}")' in formula
@@ -386,7 +386,7 @@ def test_the_choices_and_highlights_still_end_at_the_last_styled_row() -> None:
 
 
 def test_quantity_takes_a_reverse_splits_minus_and_the_check_column_speaks_instead() -> None:
-    """#75 (decided on the owner's delegation, 2026-12-08): no rule on Quantity, as a rule
+    """#75 (decided 2026-12-08): no rule on Quantity, as a rule
     stops neither a paste nor the app's writes. A split takes any number but 0; a buy, a
     sale, an exchange, a share transfer and a corporate action take one above 0."""
     ctx = new_build()
@@ -402,7 +402,7 @@ def test_quantity_takes_a_reverse_splits_minus_and_the_check_column_speaks_inste
     assert '<>0))>0,"수량 필요",' in check
 
 
-#: What each type does with each cell after the type (#47, owner 2026-12-05): the cells the
+#: What each type does with each cell after the type (#47, decided 2026-12-05): the cells the
 #: calculation reads. Needed, optional; every other type leaves the cell unused.
 ALL = frozenset(SHEET_KINDS)
 CORPORATE = {Kind.MERGER, Kind.SPIN_OFF, Kind.DEMERGER}
@@ -445,7 +445,7 @@ def kinds_in(formula: str) -> set[Kind]:
 
 @pytest.mark.parametrize("col", list(NEEDED))
 def test_a_cells_colour_follows_what_the_rows_type_does_with_it(col: str) -> None:
-    """#47 (owner, 2026-12-05): after the type, a cell it needs is the input colour, amber
+    """#47 (decided 2026-12-05): after the type, a cell it needs is the input colour, amber
     while empty; one it may take is a lighter shade; one it does not use has no colour,
     and turns red with red text once a value is typed in it."""
     ctx = new_build()
@@ -491,7 +491,7 @@ def test_before_a_type_only_the_date_account_and_type_are_coloured() -> None:
 def test_the_check_names_a_value_in_an_unused_cell_within_its_column(lang: str) -> None:
     """The check says which cell to leave empty, for exactly the types that do not use it,
     after the date and before what a code needs; each message fits the check column (about
-    18 Hangul or 31 Latin characters, owner 2026-12-04)."""
+    18 Hangul or 31 Latin characters, 2026-12-04)."""
     with language(lang):
         ctx = new_build()
         inputs.build(ctx)
@@ -526,7 +526,7 @@ def test_every_type_has_a_guide_line_that_fits_its_column(lang: str) -> None:
     """#47's guide column: one line per type, from the word table the app's field help will
     come from, each line whole in the column. Korean takes `WORD_MARGIN`, and its longest
     line showed whole at 51 in Google Sheets; English takes the measured pixels
-    (`latin_fits`): its two longest lines ran past the column at 62 (tower, 2026-12-05)."""
+    (`latin_fits`): its two longest lines ran past the column at 62 (2026-12-05)."""
     ws, lines = guide_sheet(lang)
     width = ws.column_dimensions[Check.GUIDE].width
     if lang == "en":

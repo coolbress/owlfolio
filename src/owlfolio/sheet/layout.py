@@ -112,7 +112,7 @@ class Check:
 
     #: UNIT: a buy's or a sale's price per unit, its gross amount over its quantity (#47).
     NAME, UNIT, NET_KRW, REALIZED_KRW, MESSAGE = "M", "N", "O", "P", "Q"
-    #: What the row's type takes in each coloured cell, one line (#47, owner 2026-12-05).
+    #: What the row's type takes in each coloured cell, one line (#47, decided 2026-12-05).
     GUIDE = "R"
     #: The message's code for the app (#153), hidden: 1 a problem, 2 a note, empty with none.
     CODE = "S"

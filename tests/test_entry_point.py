@@ -315,7 +315,7 @@ def test_build_refuses_a_base_not_on_the_list(
     [
         ("USD", "--edge-sample", "--edge-sample needs --base KRW"),
         ("JPY", "--edge-sample", "--edge-sample needs --base KRW"),
-        # No yen example (owner, 2026-12-05, #136), and no euro one.
+        # No yen example (decided 2026-12-05, #136), and no euro one.
         ("JPY", "--sample", "--sample needs --base KRW or USD: no example in JPY"),
         ("EUR", "--sample", "--sample needs --base KRW or USD: no example in EUR"),
     ],

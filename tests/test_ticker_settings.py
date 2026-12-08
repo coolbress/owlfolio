@@ -111,7 +111,7 @@ def test_a_settings_row_with_values_but_no_code_is_flagged() -> None:
 
 
 def test_a_manual_price_cell_is_amber_while_its_code_has_no_quote() -> None:
-    """#47 (owner, 2026-12-05): a settings row's manual price, while empty, is amber when its
+    """#47 (decided 2026-12-05): a settings row's manual price, while empty, is amber when its
     code's price on the holdings calculation is 0, which with no manual price means no
     quote and no saved price. Only rows that exist; a code not held shows no colour."""
     ctx = new_build()

@@ -41,7 +41,7 @@ from its exchange whatever the base (below).
   currency is no exchange and is left out, as is a Sell currency whose amount
   less its fee is not above zero (it would receive nothing). The sheet and the
   reference model both follow this. The input sheet's check column marks the
-  rows left out (#49, owner 2026-12-06): a code that is its currency
+  rows left out (#49, decided 2026-12-06): a code that is its currency
   `종목과 통화가 같음: 하나 고치기` / `Code = Currency: fix one`, money that is
   no currency `통화 모름: 통화 칸에 적기`, a Sell currency receiving nothing
   `금액 필요`; and giving more than is held `보유보다 80 USD 더 바꿈` /
@@ -53,16 +53,16 @@ from its exchange whatever the base (below).
   date counts on its date. Inserting or deleting rows on the input sheet is
   fine: the calculation sheet reads the same row numbers.
 - One day's trades count in two orders, not in their row order (#47 piece
-  11a, owner 2026-12-05; #71's rule 2, #72's two keys):
+  11a, decided 2026-12-05; #71's rule 2, #72's two keys):
   - cash (each currency's balance, average rate and shortfall conversion):
     deposit, dividend, interest, split, sell, buy currency, sell currency,
     buy, withdrawal, so that a sale pays for a buy of the same day; a
-    currency bought comes before one sold, as in the holdings (owner, the
+    currency bought comes before one sold, as in the holdings (decided the
     same day). An exchange with the base moves one foreign currency and the
     base, which keeps no average, so exchanges of different currencies give
     the same result in any order. An exchange between two foreign currencies
     comes after Buy currency and before Sell currency, whichever word it is
-    written with (owner, 2026-12-06 on #49): money comes into a currency from
+    written with (decided 2026-12-06 on #49): money comes into a currency from
     the base first, is converted, and goes back to the base last. Such
     exchanges go by their row, or their Order number. On the sheet the cash
     key gives them the place after Buy currency and moves every later type
@@ -97,7 +97,7 @@ from its exchange whatever the base (below).
     below. The samples have no day where it differs from the row order.
 - A sale of more than is held only raises a warning in the row's check
   column; the calculation still includes it. So does a sale of more than its own account
-  holds while enough is held in all, with its own words (#75, owner 2026-12-07); the
+  holds while enough is held in all, with its own words (#75, decided 2026-12-07); the
   warning for all that is held comes first.
 - A code left with a quantity below zero (sold, never bought: usually a buy
   row left out) keeps that quantity and its cost in the calculation. The
@@ -115,7 +115,7 @@ from its exchange whatever the base (below).
 - Codes are not registered anywhere. Each code appears in the input sheet's
   list of codes found in the trades in the order of its earliest trade by
   the holdings key (date, Order number, type, row), not its topmost row
-  (owner, 2026-12-04; #47 piece 11a). The rebalance table's codes, the
+  (decided 2026-12-04; #47 piece 11a). The rebalance table's codes, the
   holdings view's sold-out list and the ranks' tie-break follow the same
   list. A code is trimmed and upper-cased, nothing more. A US ticker is
   written alone (`AAPL`) and another market's with its exchange
@@ -154,11 +154,11 @@ from its exchange whatever the base (below).
   neither blank, the base nor three letters.
 - A buy or a sale whose quantity is not a number above 0 (blank, 0, below 0,
   text or TRUE/FALSE) is left out whole until the cell is fixed: no total takes its
-  shares, its money or its fee (#224, owner 2026-12-08). The check column asks
+  shares, its money or its fee (#224, decided 2026-12-08). The check column asks
   `수량 필요` / `Quantity needed` (an earlier message of that column shows
   first), and the dashboard's warning line begins by counting such rows that
   have a date, those of unknown currency included.
-- Such a row is still a row of the sheet (owner, 2026-12-08), as a row of
+- Such a row is still a row of the sheet (decided 2026-12-08), as a row of
   unknown currency is: a currency written on it holds for its code, a code with
   no other row shows among those sold out, its date can be the first trade day,
   its account is listed, and its Order number can hide the same-day note of
@@ -188,23 +188,23 @@ from its exchange whatever the base (below).
   beyond the cost left is a realised gain at its base value. A code not held is all gain.
 - A position is one per code across accounts. An account keeps only its cash by currency
   and its quantity by code; its cost is that quantity at the code's average cost
-  (owner, 2026-12-07). A transfer (#75) moves cash or quantity between two accounts and
+  (decided 2026-12-07). A transfer (#75) moves cash or quantity between two accounts and
   changes no total, position or pool; one with no sending account or no other account
   moves nothing, and so does a quantity (shares) or an amount (money) that is not above
-  zero (owner, 2026-12-07). In each
+  zero (decided 2026-12-07). In each
   account's net deposits, what moves is taken from the sender and added to the receiver:
   money at its value in the base, shares at their quantity at the code's average cost
-  (owner, 2026-12-07). Account names lose their outer and doubled spaces, and names that
+  (decided 2026-12-07). Account names lose their outer and doubled spaces, and names that
   differ only in case are one account, spelled as its first row has it. A share transfer
   of more than the sending account holds still moves; the sheet marks it, to warn of it
-  (owner, 2026-12-07).
+  (decided 2026-12-07).
 - In one day, a return of capital takes interest's place in the cash order, and a fee and
   a money transfer a withdrawal's (`reference.SHARES_PLACE`: the sheet's cash key has no
   place left); rows of one place go by their row, or their Order number. In the holdings a
   return of capital and a share transfer come after the day's buys and before its sales.
 - A corporate action (#75) reads like an exchange: Code is the new stock received,
   Quantity the shares received, Currency the old stock given up. It moves no money and
-  books no gain, and it acts on the old stock in the row's own account only (owner,
+  books no gain, and it acts on the old stock in the row's own account only (decided
   2026-12-07): what is received arrives in that account. A row whose old stock is blank,
   the same as the new one, or not held in that account, or with no shares received or
   nothing above zero in Amount, changes nothing. One day's corporate actions run in the
@@ -220,7 +220,7 @@ from its exchange whatever the base (below).
   - Demerger: Amount is the ratio; the account's old quantity and its cost both shrink by
     it, and that cost moves to the new stock. A ratio below 0 or above a whole changes nothing.
   - An action gives up, and moves the cost of, at most all that is held of the old stock
-    (owner, 2026-12-07): an account's share can pass it after another account sold or sent
+    (decided 2026-12-07): an account's share can pass it after another account sold or sent
     more than it had.
   - In the sheet an action reads what its account holds of the old stock, which an earlier
     action may have given or taken, so the actions are worked out one by one in the
@@ -228,14 +228,14 @@ from its exchange whatever the base (below).
   - The part of the cost that stays on the old stock follows from the quantities alone
     (`거래 계산` CL). The cost that arrives is then worked out one action at a time, beside
     what the trades alone add, first in the stock's currency and then in the base.
-  - The input sheet's check column (owner, 2026-12-07) names in red what such a row lacks:
+  - The input sheet's check column (decided 2026-12-07) names in red what such a row lacks:
     a code, the old stock, one different from the new, a quantity, the shares given or the
     ratio, a ratio above a whole, an old stock the account does not hold, and a merger
     giving more than it holds (calculated as what it holds). In grey, a demerger notes the
     part of an old share left over, unrounded, for a Sell if it was paid in cash. A bare
     number as the old stock gets the hint a bare code gets. A row whose date no day can be
     read from is no action.
-- The Currency cell has no list (owner, 2026-12-08): Google Sheets marks every value off a
+- The Currency cell has no list (decided 2026-12-08): Google Sheets marks every value off a
   list rule, a corporate action's old stock included. The check column says in red,
   `환율 없는 통화: 통화 칸 확인`, a value `통화 계산` has no rate for, which counts as 0 in the
   totals: a typo, a stock code, or a currency neither Google, the app nor an exchange row gave
@@ -243,7 +243,7 @@ from its exchange whatever the base (below).
   row of the same code overrides is in no sum, so it is not listed there and is named too,
   even when it is a real currency.
 - The input sheet's Amount shows two decimals, and up to eight when more are typed, so a
-  spin-off's or demerger's ratio reads as typed (owner, 2026-12-08). One format for the whole
+  spin-off's or demerger's ratio reads as typed (decided 2026-12-08). One format for the whole
   column: a conditional format in Google Sheets cannot set a number format.
 - The sheet shows a fee only as less cash: no view totals the fees. With cash tracking off,
   a fee stands in for money put in, as a buy does, so that the gain still falls by it.
@@ -361,7 +361,7 @@ from its exchange whatever the base (below).
   the number of such rows, built from them alone by FILTER and solved with
   MINVERSE and MMULT; then the cost columns add them. With none, there is no
   matrix, and the received currency's extra running sums are not reached
-  (owner, 2026-12-06). A trial in Google Sheets (2026-12-06) recalculated a
+  (decided 2026-12-06). A trial in Google Sheets (2026-12-06) recalculated a
   sheet of 300 such rows in about 2 seconds and of 1,000 in about 13.
 - "Earlier" in those running sums is decided by one of two order keys per
   row (#47 piece 11a): each currency's running values follow the cash key,

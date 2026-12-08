@@ -69,7 +69,7 @@ class Totals:
 class Account:
     """What one account holds: its cash by currency and its quantity by code. Its cost is
     not kept: a position is one per code, so an account's cost is its quantity at the
-    code's average cost (`Result.account_cost`, owner 2026-12-07)."""
+    code's average cost (`Result.account_cost`, decided 2026-12-07)."""
 
     cash: dict[str, float] = field(default_factory=dict)
     quantity: dict[str, float] = field(default_factory=dict)
@@ -371,7 +371,7 @@ def share_of(value: float) -> float | None:
 
 
 def _corporate(trade: Trade, out: Result) -> None:
-    """A merger, a spin-off or a demerger (#75), in the row's own account (owner,
+    """A merger, a spin-off or a demerger (#75), in the row's own account (decided
     2026-12-07): part of the old stock's quantity and cost moves to the new stock, and what
     is received arrives in that account. No money moves and no gain is booked. A row with no
     old stock, the same stock as the new one, or none of it held in the account changes
@@ -395,7 +395,7 @@ def _corporate(trade: Trade, out: Result) -> None:
         gone = ratio * mine
         moved = gone / pos.quantity
     # An account's share can pass all that is held, after another account sold or sent more
-    # than it had: an action gives up, and moves the cost of, at most all (owner, 2026-12-07).
+    # than it had: an action gives up, and moves the cost of, at most all (decided 2026-12-07).
     gone, moved = min(gone, pos.quantity), min(moved, 1)
     cost, cost_krw = pos.cost * moved, pos.cost_krw * moved
     pos.quantity = _settled(pos.quantity - gone)
@@ -435,14 +435,14 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
             for t, s in zip(rows, stock, strict=True)]  # fmt: skip
 
 
-#: One day's trades in two orders (#47 piece 11a, owner 2026-12-05). Cash counts money
+#: One day's trades in two orders (#47 piece 11a, decided 2026-12-05). Cash counts money
 #: coming in first, so that a sale pays for a buy of the same day; a Buy currency (money
-#: into that currency) comes before a Sell currency (owner, the same day), as a buy before
+#: into that currency) comes before a Sell currency (decided the same day), as a buy before
 #: a sale in the holdings. Holdings count a split, then buys, then sells, so that a code
 #: bought and sold on one day never goes below zero. An exchange with the base moves one
 #: foreign currency and the base, which keeps no average, so the order of different
 #: currencies' exchanges changes nothing. An exchange between two foreign currencies (#49)
-#: comes between the two, whichever word it is written with (`BETWEEN_PLACE`, owner
+#: comes between the two, whichever word it is written with (`BETWEEN_PLACE`, decided
 #: 2026-12-06): money comes from the base into a currency first, is converted, and goes
 #: back to the base last. Such exchanges go by their row, or their Order number.
 CASH_ORDER: tuple[Kind, ...] = (
@@ -484,7 +484,7 @@ def order_key(trade: Trade, row: int, ranks: tuple[Kind, ...],
 
 
 def one_name_per_account(trades: Iterable[Trade]) -> list[Trade]:
-    """Account names as the sheet reads them (#75, owner 2026-12-07): outer and doubled
+    """Account names as the sheet reads them (#75, decided 2026-12-07): outer and doubled
     spaces removed, and names that differ only in case are one account, spelled as its
     first row has it, the Account column before the To column of the transfers."""
     rows = list(trades)
