@@ -538,3 +538,6 @@ its pull request.
   beside a red message, 2 beside a grey one, empty with none. The spacer and the import
   anchor move from S to T. `owl_trade_checks` and `owl_trade_check_levels` name Q and S on
   the trade rows. `입력` and its stored digests change.
+- #229, `owl_kinds` holds every type: it names `환율과 목록` H5:H19, one row for each type of
+  the drop-down, where it stopped at H13. `앱 계약`'s mirror follows. `앱 계약` and its stored
+  digests change.

@@ -20,6 +20,7 @@ from owlfolio.sheet import labels_en, layout
 from owlfolio.sheet.labels import SHEET_NAMES, Sheet
 from owlfolio.sheet.layout import Area, Cell
 from owlfolio.sheet.sheets.contract import CONTRACT_VERSION, ENTRIES, OWN
+from owlfolio.trades import SHEET_KINDS
 from shared_builds import Builds
 from test_layout import SCRIPT_POSITIONS
 
@@ -137,6 +138,22 @@ def test_the_contract_sheet_is_hidden_and_holds_only_references(
     assert all(_target(wb, e.name)[0] == ws.title for e in reads)
 
 
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_owl_kinds_holds_every_name_of_the_type_drop_down_in_order(
+    books: dict[str, Workbook], lang: str
+) -> None:
+    wb = books[lang]
+    sheet, a1 = _source(wb, "owl_kinds").rsplit("!", 1)
+    words = [cell.value for (cell,) in wb[sheet.strip("'")][a1.replace("$", "")]]
+    entry = wb["입력" if lang == "ko" else "Input"]
+    first = f"{layout.In.KIND}{layout.TRADE_FIRST_ROW}"
+    [dropdown] = [d for d in entry.data_validations.dataValidation if first in d.sqref]
+    assert words == str(dropdown.formula1).strip('"').split(",")
+    assert len(words) == len(SHEET_KINDS)
+    on, mirror = _target(wb, "owl_kinds")  # what the app reads is as long as its source
+    assert len(wb[on][mirror]) == len(SHEET_KINDS)
+
+
 def test_layout_json_prints_the_version_and_every_name(books: dict[str, Workbook]) -> None:
     done = subprocess.run(
         [sys.executable, "-m", "owlfolio", "layout", "--json"],
@@ -150,6 +167,8 @@ def test_layout_json_prints_the_version_and_every_name(books: dict[str, Workbook
     assert names["owl_total_assets"]["app"] == "read"
     assert names["owl_trades"]["app"] == "write"
     assert names["owl_holdings"]["rows"] == 200
+    kinds = names["owl_kinds"]
+    assert (kinds["app"], kinds["rows"], kinds["cols"]) == ("read", len(SHEET_KINDS), 1)
     for name, about in names.items():
         assert about["app"] in {"read", "write"}, name
         assert about["about"], name
