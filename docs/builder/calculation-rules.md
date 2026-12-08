@@ -152,8 +152,8 @@ from its exchange whatever the base (below).
   same way while its code is not three letters, is the base, is the same as
   its money, or its quantity is not above zero, and while its money is
   neither blank, the base nor three letters.
-- A buy or a sale whose quantity is not a number above 0 (blank, 0, below 0
-  or text) is left out whole until the cell is fixed: no total takes its
+- A buy or a sale whose quantity is not a number above 0 (blank, 0, below 0,
+  text or TRUE/FALSE) is left out whole until the cell is fixed: no total takes its
   shares, its money or its fee (#224, owner 2026-12-08). The check column asks
   `수량 필요` / `Quantity needed` (an earlier message of that column shows
   first), and the dashboard's warning line begins by counting such rows that

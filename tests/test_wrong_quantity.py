@@ -31,7 +31,11 @@ BEFORE = [
 ]
 
 
-@pytest.mark.parametrize("quantity", [None, 0, -5, "5주"], ids=["blank", "zero", "minus", "text"])
+@pytest.mark.parametrize(
+    "quantity",
+    [None, 0, -5, "5주", True, False],  # a boolean is no number, as the sheet's ISNUMBER says
+    ids=["blank", "zero", "minus", "text", "true", "false"],
+)
 @pytest.mark.parametrize("kind", [Kind.BUY, Kind.SELL])
 def test_a_buy_or_a_sale_with_a_wrong_quantity_changes_nothing(
     kind: Kind, quantity: float | None

@@ -142,10 +142,12 @@ def currency_of(trade: Trade, base: str = "KRW") -> str | None:
 
 
 def wrong_quantity(trade: Trade) -> bool:
-    """A buy or a sale whose quantity is not a number above 0 (blank and text included),
-    left out of the calculation whole: its shares and its money (#224)."""
+    """A buy or a sale whose quantity is not a number above 0 (blank, text and TRUE/FALSE
+    included), left out of the calculation whole: its shares and its money (#224)."""
     qty: object = trade.quantity  # a cell may hold text, whatever the type says
-    return trade.kind in (Kind.BUY, Kind.SELL) and not (isinstance(qty, int | float) and qty > 0)
+    # Python counts a boolean as an int; the sheet's ISNUMBER does not.
+    above_zero = isinstance(qty, int | float) and not isinstance(qty, bool) and qty > 0
+    return trade.kind in (Kind.BUY, Kind.SELL) and not above_zero
 
 
 def _money(trade: Trade) -> str:
