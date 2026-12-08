@@ -11,7 +11,9 @@ uv run owlfolio layout --json
 
 - A value or block the app reads is mirrored on the hidden contract sheet
   (`앱 계약` / `App contract`) by a plain reference to its own sheet, and the
-  name points at the mirror. A range the app writes is named where it is.
+  name points at the mirror. A range the app writes is named where it is, and
+  so are the two reads beside `owl_trades`, each trade row's check (version 8
+  below).
 - The names start with `owl_`, are English, and are the same in every build.
 - `owl_contract_version` holds the contract's version; `owl_language` holds
   the build's language, `ko` or `en`; `owl_base_currency` holds the base

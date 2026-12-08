@@ -347,10 +347,12 @@ def _guide_line() -> str:
 
 
 def _check_code() -> str:
-    """The message's code (#153): empty with no message, 2 for a note, 1 for any other."""
+    """The message's code (#153): empty with no message, 2 for a note, 1 for any other, an
+    error shown there included."""
     notes = [f'(m="{INPUT[key]}")' for key in NOTES]
     notes += [f'(RIGHT(m,{len(INPUT[key])})="{INPUT[key]}")' for key in NOTE_ENDS]
-    return arr(f'LET(m,{box(Check.MESSAGE)},IF(m="",,IF({"+".join(notes)}>0,2,1)))')
+    grey = "+".join(notes)
+    return arr(f'LET(m,{box(Check.MESSAGE)},IF(ISERROR(m),1,IF(m="",,IF({grey}>0,2,1))))')
 
 
 def _trades(ws: Worksheet, ctx: Build) -> None:

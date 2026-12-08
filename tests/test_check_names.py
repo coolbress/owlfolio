@@ -16,7 +16,6 @@ import pytest
 from openpyxl.utils import column_index_from_string, get_column_letter
 
 from owlfolio.sheet import layout
-from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Check
 from owlfolio.sheet.refs import down
 from owlfolio.sheet.sheets import inputs
@@ -48,7 +47,7 @@ def test_the_layout_command_lists_both_names_as_reads_of_one_column() -> None:
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
 def test_the_names_lie_on_the_input_sheet_over_the_trade_rows(builds: Builds, lang: str) -> None:
-    wb = builds.read(lang)
+    wb = builds.read(lang, sample=True)
     refs = {name: str(wb.defined_names[name].attr_text) for name in (*NAMES, "owl_trades")}
     on = refs["owl_trades"].rsplit("!", 1)[0]
     for name, col in NAMES.items():
@@ -61,7 +60,7 @@ def test_the_names_lie_on_the_input_sheet_over_the_trade_rows(builds: Builds, la
 def test_the_code_is_a_hidden_column_after_the_guide_and_the_anchor_after_it(
     builds: Builds, lang: str
 ) -> None:
-    ws = builds.read(lang)["입력" if lang == "ko" else "Input"]
+    ws = builds.read(lang, sample=True)["입력" if lang == "ko" else "Input"]
     assert (after(Check.GUIDE), after(Check.CODE)) == (Check.CODE, inputs.ANCHOR)
     assert ws.column_dimensions[Check.CODE].hidden
     assert ws[f"{inputs.ANCHOR}{LAST}"].value == "."
@@ -76,7 +75,7 @@ def test_the_code_is_a_hidden_column_after_the_guide_and_the_anchor_after_it(
 def test_the_code_is_2_exactly_where_the_message_is_coloured_grey(
     builds: Builds, lang: str
 ) -> None:
-    ws = builds.read(lang)[sheet_name(Sheet.INPUT) if lang == "ko" else "Input"]
+    ws = builds.read(lang, sample=True)["입력" if lang == "ko" else "Input"]
     first = f"{Check.MESSAGE}{FIRST}"
     (grey,) = [r.formula[0] for cf in ws.conditional_formatting
                if str(cf.sqref).startswith(first) for r in cf.rules]  # fmt: skip
@@ -88,6 +87,7 @@ def test_the_code_is_2_exactly_where_the_message_is_coloured_grey(
     assert ends
     assert re.findall(r'\(m="([^"]+)"\)', code) == words
     assert re.findall(r'RIGHT\(m,(\d+)\)="([^"]*)"', code) == ends
-    # No message, no code; a note 2; every other message 1.
-    assert 'IF(m="",,IF(' in code
-    assert ">0,2,1))" in code
+    # An error shown as the message is red, so 1; then no message, no code; a note 2; every
+    # other message 1.
+    assert 'IF(ISERROR(m),1,IF(m="",,IF(' in code
+    assert ">0,2,1)))" in code
