@@ -11,7 +11,9 @@ uv run owlfolio layout --json
 
 - A value or block the app reads is mirrored on the hidden contract sheet
   (`앱 계약` / `App contract`) by a plain reference to its own sheet, and the
-  name points at the mirror. A range the app writes is named where it is.
+  name points at the mirror. A range the app writes is named where it is, and
+  so are the two reads beside `owl_trades`, each trade row's check (version 8
+  below).
 - The names start with `owl_`, are English, and are the same in every build.
 - `owl_contract_version` holds the contract's version; `owl_language` holds
   the build's language, `ko` or `en`; `owl_base_currency` holds the base
@@ -76,6 +78,14 @@ version, or reads it knowing what changed.
     two rows or more that share an ID (a copied row), not a blank one; both
     rows still count. An app that leaves it empty still writes a valid row, so
     the version stays 8; only the name's description changed.
+  - Still version 8, two read names are added for each trade row's check
+    (#153), one column each, on `owl_trades`' rows in the same order:
+    `owl_trade_checks`, the row's message in the build's language, and
+    `owl_trade_check_levels`, 1 for a problem, 2 for a note, empty with no
+    message. The app reads the code with `UNFORMATTED_VALUE`. By the rule
+    above, adding a name does not move the version. Both lie on the input
+    sheet beside `owl_trades` (columns Q and S, S hidden), not mirrored on the
+    contract sheet, so whatever grows `owl_trades` grows them with it.
 - **7** (#47, no rate is typed):
   - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
     (AC8:AD13). Today's rate comes from Google, Google through the dollar,

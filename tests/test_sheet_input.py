@@ -541,15 +541,17 @@ def test_every_type_has_a_guide_line_that_fits_its_column(lang: str) -> None:
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
 def test_the_guide_column_shows_the_line_of_the_rows_type_in_grey(lang: str) -> None:
-    """Beside the check (R, the spacer and the import anchor one column right): empty until
+    """Beside the check (R, then the hidden code, the spacer and the import anchor): empty until
     a type is chosen, then that type's line; a word not on the list shows nothing."""
     ws, lines = guide_sheet(lang)
     with language(lang):
-        heading = labels.INPUT_TRADE_HEADS[-1]
+        heading = labels.INPUT_TRADE_HEADS[-2]  # the last is the hidden code's (#153)
     formula = str(ws[f"{Check.GUIDE}{inputs.FIRST - 1}"].value)
     assert formula.startswith(f'=VSTACK("{heading}",ARRAYFORMULA(')
     for x, line in lines.items():
         assert f'"{x.value}","{line}"' in formula or f'kc="{x.value}","{line}"' in formula
     assert ws[f"{Check.GUIDE}{inputs.FIRST}"].font.color.rgb[-6:] == style.MUTED
-    assert inputs.ANCHOR == "S"
+    after_code = column_index_from_string(Check.CODE) + 1
+    assert column_index_from_string(inputs.ANCHOR) == after_code
+    assert column_index_from_string(Check.CODE) == column_index_from_string(Check.GUIDE) + 1
     assert column_index_from_string(Check.GUIDE) == column_index_from_string(Check.MESSAGE) + 1

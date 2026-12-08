@@ -534,3 +534,7 @@ its pull request.
   none guessed takes the old stock's, named by its lowest corporate-action row. `보유 계산`
   gains column AX (the currency from the first three), and C reads the old stock's AX where
   its own is empty. `보유 계산` and its stored digests change.
+- #153, the check's code for the app: `입력` gains S, `확인 코드` / `Check code`, hidden: 1
+  beside a red message, 2 beside a grey one, empty with none. The spacer and the import
+  anchor move from S to T. `owl_trade_checks` and `owl_trade_check_levels` name Q and S on
+  the trade rows. `입력` and its stored digests change.
