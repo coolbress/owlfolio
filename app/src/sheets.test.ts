@@ -265,6 +265,41 @@ test("above the threshold the trades are two or three ranges of one request", as
   }
 });
 
+test.each([
+  // Rows, then each range's first row and last row + 1 (the last one open).
+  [20_000, [[4, 10_004], [10_004]]],
+  [20_001, [[4, 6_671], [6_671, 13_338], [13_338]]],
+  [25_000, [[4, 8_338], [8_338, 16_672], [16_672]]],
+] as const)(
+  "%i trade rows: ranges meet with no row skipped or read twice",
+  async (rows, edges) => {
+    const fake = sheet();
+    fake.rows = TRADES.startRowIndex + rows;
+    // Each range's first and last row holds its own row number.
+    for (const [start, end] of edges) {
+      fake.cells.set(`1:${start}:0`, start);
+      const last = (end ?? fake.rows) - 1;
+      fake.cells.set(`1:${last}:0`, last);
+    }
+    const read = await open(fake).read(["owl_trades"]);
+    const asked = fake.valueRequests[0]?.dataFilters.slice(3);
+    expect(asked?.map((f) => f.gridRange.startRowIndex)).toEqual(
+      edges.map(([start]) => start),
+    );
+    expect(asked?.map((f) => f.gridRange.endRowIndex)).toEqual(
+      edges.map(([, end]) => end),
+    );
+    const trades = read.state === "read" ? read.values.owl_trades : [];
+    expect(trades).toHaveLength(rows);
+    // A sheet row r is trade r - 4, wherever its range starts.
+    for (const [start, end] of edges) {
+      const last = (end ?? fake.rows) - 1;
+      expect(trades?.[start - TRADES.startRowIndex]).toEqual([start]);
+      expect(trades?.[last - TRADES.startRowIndex]).toEqual([last]);
+    }
+  },
+);
+
 test("a 403 or a 404 fails the read", async () => {
   for (const status of [403, 404]) {
     const fake = sheet();
@@ -351,7 +386,7 @@ test("a sheet with no version, or no named ranges, is refused at once", async ()
   unnamed.names.delete("owl_contract_version");
   await open(unnamed).read([]);
   expect(unnamed.valueRequests).toHaveLength(0);
-  // A good answer with no named ranges is kept for the run (owner, 2026-12-08).
+  // A good answer with no named ranges is kept for the run.
   const none = new FakeSheets();
   const reader = open(none);
   expect(await reader.read(["owl_total_assets"])).toEqual(other);
