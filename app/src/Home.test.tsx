@@ -1,12 +1,9 @@
 import { readFileSync } from "node:fs";
 import { renderToString } from "preact-render-to-string";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { Home } from "./Home";
-import { HOME_NAMES, homeRead, readHome } from "./homeFigures";
-import type { Value } from "./sheets";
+import { HOME_NAMES, homeRead, readHome, type Values } from "./homeFigures";
 import { type Language, words } from "./words";
-
-type Values = Record<string, Value[][] | "missing">;
 
 // A sheet with trades, as the batched read returns it.
 const trades = (): Values => ({
@@ -37,32 +34,24 @@ test("with no first trade day: 0, one sentence and the button, nothing else", ()
 });
 
 test("the empty state's button opens add-a-trade", () => {
-  let opened = 0;
-  const home = Home({
-    language: "ko",
-    figures: readHome({ ...trades(), owl_first_day: [[null]] }),
-    add: () => {
-      opened += 1;
-    },
-  });
-  const button = JSON.stringify(home);
-  expect(button).toContain("첫 거래 추가");
-  const children = (home as { props: { children: unknown[] } }).props.children;
-  const onClick = (children[2] as { props: { onClick: () => void } }).props
-    .onClick;
-  onClick();
-  expect(opened).toBe(1);
+  const add = vi.fn();
+  const figures = readHome({ ...trades(), owl_first_day: [[null]] });
+  const home = Home({ language: "ko", figures, add }) as unknown as {
+    props: { children: { props: { onClick?: () => void } }[] };
+  };
+  home.props.children[2]?.props.onClick?.();
+  expect(add).toHaveBeenCalledOnce();
 });
 
 // Each figure is one value read by name: changing one value changes that figure
 // and no other.
 test.each([
-  ["owl_total_assets", 12_345_678, 99_000_000, "₩12,345,678", "₩99,000,000"],
-  ["owl_net_deposits", 10_000_000, 7_000_000, "₩10,000,000", "₩7,000,000"],
-  ["owl_total_gain", 2_345_678, 3_456_789, "+₩2,345,678", "+₩3,456,789"],
-  ["owl_div_ytd", 45_678, 11_111, "₩45,678", "₩11,111"],
-  ["owl_div_ttm", 52_000, 22_222, "₩52,000", "₩22,222"],
-])("%s changes its own figure only", (name, before, after, was, now) => {
+  ["owl_total_assets", 99_000_000, "₩12,345,678", "₩99,000,000"],
+  ["owl_net_deposits", 7_000_000, "₩10,000,000", "₩7,000,000"],
+  ["owl_total_gain", 3_456_789, "+₩2,345,678", "+₩3,456,789"],
+  ["owl_div_ytd", 11_111, "₩45,678", "₩11,111"],
+  ["owl_div_ttm", 22_222, "₩52,000", "₩22,222"],
+])("%s changes its own figure only", (name, after, was, now) => {
   const base = show(trades());
   expect(base).toContain(was);
   const values = { ...trades(), [name]: [[after]] };
@@ -74,7 +63,6 @@ test.each([
   for (const other of others.filter((text) => text !== was)) {
     expect(html).toContain(other);
   }
-  expect(before).not.toBe(after);
 });
 
 test("no return and no day change are on Home", () => {

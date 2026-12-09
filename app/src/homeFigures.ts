@@ -1,7 +1,7 @@
 // What Home shows (#172): each figure is one value read by name, as the sheet
 // worked it out. Nothing here adds or subtracts two values.
 import { formatMoney, formatNumber } from "./format";
-import type { Value } from "./sheets";
+import type { Read, Value } from "./sheets";
 import type { Language } from "./words";
 
 export const HOME_NAMES = [
@@ -14,7 +14,7 @@ export const HOME_NAMES = [
   "owl_div_ttm",
 ] as const;
 
-type Values = Record<string, Value[][] | "missing">;
+export type Values = Extract<Read, { state: "read" }>["values"];
 
 // A figure: `null` is a cell with no value (empty, or an error value).
 export type Amount = number | null;
@@ -33,10 +33,11 @@ export type Home = {
 };
 
 // The cell of a name; `undefined` when the sheet lacks the name.
-function cell(values: Values, name: string, row = 0, col = 0) {
+function cell(values: Values, name: string) {
   const got = values[name];
-  if (got === undefined || got === "missing") return undefined;
-  return got[row]?.[col] ?? null;
+  return got === undefined || got === "missing"
+    ? undefined
+    : (got[0]?.[0] ?? null);
 }
 
 const amount = (value: Value | undefined): Amount | undefined =>
@@ -45,7 +46,7 @@ const amount = (value: Value | undefined): Amount | undefined =>
 const text = (value: Value | undefined) =>
   typeof value === "string" && value.trim() !== "" ? value : undefined;
 
-// Nothing is read for Home yet (the last read was for another screen).
+// Whether Home's names have been read: false before the first read.
 export function homeRead(values: Values): boolean {
   return HOME_NAMES.every((name) => name in values);
 }

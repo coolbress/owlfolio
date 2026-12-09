@@ -1,6 +1,5 @@
 // Home (#172): the sheet's own figures, each read by name. Decided 2026-12-10:
-// top to bottom, the warnings, total assets (largest), money in, gain with its
-// four parts, then dividends. The warnings and the four parts come after.
+// top to bottom, total assets (largest), money in, gain, then dividends.
 import {
   type Amount,
   type Home as HomeFigures,
