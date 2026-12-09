@@ -1,5 +1,6 @@
 // Home (#172): the sheet's own figures, each read by name. Decided 2026-12-10:
-// top to bottom, total assets (largest), money in, gain, then dividends.
+// top to bottom, the warnings, total assets (largest), money in, gain with its
+// four parts, then dividends.
 import {
   type Amount,
   type Home as HomeFigures,
@@ -42,6 +43,13 @@ export function Home({
   const { total, netIn, gain, track, dividends } = figures;
   return (
     <>
+      {figures.warnings.length > 0 && (
+        <ul class="problem warnings">
+          {figures.warnings.map((sentence) => (
+            <li key={sentence}>{sentence}</li>
+          ))}
+        </ul>
+      )}
       {total !== undefined && (
         <p>
           <small class="quiet">{word.homeTotal}</small>
@@ -68,6 +76,15 @@ export function Home({
           <br />
           <span class={tone(gain)}>{withSign(gain)}</span>
         </p>
+      )}
+      {figures.parts.length > 0 && (
+        <ul class="parts">
+          {figures.parts.map(({ label, amount }) => (
+            <li key={label}>
+              {label} <span class={tone(amount)}>{withSign(amount)}</span>
+            </li>
+          ))}
+        </ul>
       )}
       {dividends && (
         <p>

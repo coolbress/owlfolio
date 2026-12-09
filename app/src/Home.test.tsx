@@ -3,6 +3,7 @@ import { renderToString } from "preact-render-to-string";
 import { expect, test, vi } from "vitest";
 import { Home } from "./Home";
 import { HOME_NAMES, homeRead, readHome, type Values } from "./homeFigures";
+import type { Value } from "./sheets";
 import { type Language, words } from "./words";
 
 // A sheet with trades, as the batched read returns it.
@@ -13,6 +14,17 @@ const trades = (): Values => ({
   owl_net_deposits: [[10_000_000]],
   owl_track_cash: [["yes"]],
   owl_total_gain: [[2_345_678]],
+  owl_parts: [
+    ["실현손익", null, 1_000_000],
+    ["평가손익", null, 1_500_000],
+    ["환차손익", null, -200_000],
+    ["배당·이자", null, 44_000],
+  ],
+  owl_warning: [[null]],
+  owl_signals: [
+    ["집중", 2, "한 종목이 큽니다."],
+    ["현금", 3, "현금이 충분합니다."],
+  ],
   owl_div_ytd: [[45_678]],
   owl_div_ttm: [[52_000]],
 });
@@ -23,12 +35,19 @@ const show = (values: Values, language: Language = "ko") =>
   );
 
 test("with no first trade day: 0, one sentence and the button, nothing else", () => {
-  const values = { ...trades(), owl_first_day: [[null]] };
+  // Even a warning the sheet holds is not drawn without trades.
+  const values = {
+    ...trades(),
+    owl_first_day: [[null]],
+    owl_warning: [["시세를 못 가져왔습니다."]],
+  };
   const html = show(values);
   expect(html).toContain("₩0");
   expect(html).toContain("아직 거래가 없습니다.");
   expect(html).toContain(">첫 거래 추가</button>");
   expect(html).not.toContain("총자산");
+  expect(html).not.toContain('class="parts"');
+  expect(html).not.toContain('class="problem');
   expect(show(values, "en")).toContain("No trades yet.");
   expect(show(values, "en")).toContain(">Add the first trade</button>");
 });
@@ -80,6 +99,16 @@ test("the money-in caption follows the sheet's cash setting, in both languages",
   expect(withCash("no", "en")).toContain("Buys - sells - dividends");
 });
 
+test("the four parts show the sheet's labels, signed and in Up and Down", () => {
+  const html = show(trades());
+  expect(html).toContain('실현손익 <span class="up">+₩1,000,000</span>');
+  expect(html).toContain('환차손익 <span class="down">-₩200,000</span>');
+  expect(html).toContain("배당·이자");
+  const labels = trades();
+  labels.owl_parts = [["Made by selling", null, 5]];
+  expect(show(labels)).toContain("Made by selling");
+});
+
 test("a fall in what was made is red and a rise green, each with its sign", () => {
   expect(show({ ...trades(), owl_total_gain: [[-500]] })).toContain(
     '<span class="down">-₩500</span>',
@@ -101,6 +130,58 @@ test("the dividends line is the sheet's sentence, in both languages", () => {
   );
 });
 
+test("warnings: the warning line and each code-1 sentence, as written", () => {
+  const values = {
+    ...trades(),
+    owl_warning: [["시세를 못 가져왔습니다."]],
+    owl_signals: [
+      ["a", 1, "경고 하나."],
+      ["b", 2, "참고 하나."],
+      ["c", 3, "좋음."],
+      ["d", 1, "경고 둘."],
+    ],
+  };
+  const html = show(values);
+  expect(html).toContain("<li>시세를 못 가져왔습니다.</li>");
+  expect(html).toContain("<li>경고 하나.</li><li>경고 둘.</li>");
+  expect(html).not.toContain("참고 하나.");
+  expect(html).not.toContain("좋음.");
+});
+
+test("the choice holds by the code, not the words", () => {
+  const sentence = (code: Value, words: string) => ({
+    ...trades(),
+    owl_signals: [["x", code, words]],
+  });
+  // Other words, same code: still shown.
+  expect(show(sentence(1, "전혀 다른 글자."))).toContain("전혀 다른 글자.");
+  // The words say "warning", the code says note: not shown.
+  expect(show(sentence(2, "Warning: 경고"))).not.toContain("Warning");
+  // A code that is not 1: a code in text is not a code.
+  expect(show(sentence("1", "글자"))).not.toContain("글자");
+  // The drawdown's row, the sixth, is left out whatever its code (until #50);
+  // a sentence the warning line already says is not said twice.
+  const six = ["a", "b", "c", "d", "e"].map((x) => [x, 3, x]);
+  const rows = [...six, ["낙폭", 1, "고점보다 12% 아래입니다."]];
+  const drawn = show({ ...trades(), owl_signals: rows });
+  expect(drawn).not.toContain("고점보다");
+  const twice = {
+    owl_warning: [["같은 글"]],
+    owl_signals: [["x", 1, "같은 글"]],
+  };
+  expect(readHome({ ...trades(), ...twice }).warnings).toEqual(["같은 글"]);
+  // The code goes: the sentence goes. The code comes: it appears.
+  expect(readHome(sentence(null, "글자")).warnings).toEqual([]);
+  expect(readHome(sentence(1, "글자")).warnings).toEqual(["글자"]);
+});
+
+test("with no warning line and no code-1 sentence the area is not in the page", () => {
+  expect(show(trades())).not.toContain("warnings");
+  expect(show({ ...trades(), owl_signals: [["x", 1, null]] })).not.toContain(
+    "warnings",
+  );
+});
+
 test("a name the sheet lacks leaves that line out and the rest shows", () => {
   const values = { ...trades(), owl_total_gain: "missing" as const };
   const html = show(values);
@@ -118,6 +199,9 @@ test("an error value is said as no value, not as 0", () => {
   expect(html).not.toContain("₩0");
   expect(show({ ...trades(), owl_total_gain: [[null]] }, "en")).toContain(
     "no value",
+  );
+  expect(show({ ...trades(), owl_parts: [["라벨", null, null]] })).toContain(
+    "라벨 <span>값 없음</span>",
   );
 });
 
