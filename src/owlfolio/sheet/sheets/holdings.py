@@ -10,7 +10,7 @@ out once per ticker slot.
 
 from __future__ import annotations
 
-from ...money import GUESSES
+from ...money import GUESSES, MINOR_UNITS
 from ...trades import Kind
 from .. import layout
 from ..context import Build
@@ -26,6 +26,24 @@ ETF_WORDS = (
     "ETF|ETN|TRUST|FUND|KODEX|TIGER|RISE|ARIRANG|HANARO|KBSTAR|KOSEF|ISHARES|VANGUARD|SPDR|"
     "INVESCO|PROSHARES"
 )
+
+
+def _major(unit: str) -> str:
+    """Google's currency `unit` as a currency of the template: a minor unit becomes the
+    currency it is a part of, matched exactly, case included (#93); any other stays."""
+    text = unit
+    for minor, major, _ in reversed(MINOR_UNITS):
+        text = f'IF(EXACT({unit},"{minor}"),"{major}",{text})'
+    return text
+
+
+def _count(unit: str) -> str:
+    """How many of Google's currency `unit` make one of its major currency: 100 for a minor
+    unit, else 1."""
+    text = "1"
+    for minor, _, count in reversed(MINOR_UNITS):
+        text = f'IF(EXACT({unit},"{minor}"),{count},{text})'
+    return text
 
 
 def h(col: str) -> str:
@@ -90,7 +108,8 @@ def _columns() -> list[tuple[str, str, str | None]]:
         (Hold.NAME, _each(f'IF({h(Hold.NAME_SET)}<>"",{h(Hold.NAME_SET)},'
                           f'IF({h(Hold.GF_NAME)}<>"",{h(Hold.GF_NAME)},{a}))'), None),
         (Hold.CUR_OWN, _each(f'IF({h(Hold.CUR_SET)}<>"",{h(Hold.CUR_SET)},'
-                             f'IF({h(Hold.GF_CUR)}<>"",{h(Hold.GF_CUR)},{guessed}))'), None),
+                             f'IF({h(Hold.GF_CUR)}<>"",{_major(h(Hold.GF_CUR))},{guessed}))'),
+         None),
         (Hold.CUR, f'MAP({a},{own},LAMBDA(t,o,IF(t="",,IF(o<>"",o,'
                    f'IFERROR(INDEX({own},MATCH({old},{a},0)),"")))))', None),
         (Hold.CLASS, _each(f'IF({h(Hold.CLASS_SET)}<>"",{h(Hold.CLASS_SET)},'
@@ -142,15 +161,18 @@ def _quotes(r: int) -> list[tuple[str, str, str | None]]:
     a, quote = f"${Hold.CODE}{r}", f"${Hold.QUOTE}{r}"
     off = f'OR({a}="",${Hold.MANUAL}{r}<>"")'
 
-    def gf(attr: str) -> str:
-        return f'IFERROR(GOOGLEFINANCE({quote},"{attr}"),"")'
+    def gf(attr: str, per: str = "") -> str:
+        return f'IFERROR(GOOGLEFINANCE({quote},"{attr}"){per},"")'
 
+    # A price in a minor unit is divided into the major currency's (#93), by what Google
+    # says the code's currency is, whatever currency the row writes.
+    part = f"/{_count(f'${Hold.GF_CUR}{r}')}"
     return [
         (Hold.QUOTE, f'=IF({a}="","",{a})', None),
-        (Hold.LIVE, f'=IF({off},"",{gf("price")})', F_LOCAL),
+        (Hold.LIVE, f'=IF({off},"",{gf("price", part)})', F_LOCAL),
         (Hold.CHANGE, f'=IF({off},"",IFERROR(GOOGLEFINANCE({quote},"changepct")/100,""))', F_PCT),
-        (Hold.LOW52, f'=IF({off},"",{gf("low52")})', F_LOCAL),
-        (Hold.HIGH52, f'=IF({off},"",{gf("high52")})', F_LOCAL),
+        (Hold.LOW52, f'=IF({off},"",{gf("low52", part)})', F_LOCAL),
+        (Hold.HIGH52, f'=IF({off},"",{gf("high52", part)})', F_LOCAL),
         (Hold.GF_NAME, f'=IF({a}="","",{gf("name")})', None),
         (Hold.GF_CUR, f'=IF({a}="","",{gf("currency")})', None),
     ]

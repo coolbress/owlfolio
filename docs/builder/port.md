@@ -564,3 +564,9 @@ its pull request.
 - #156, `owl_total_gain`: one more read name, mirrored on `앱 계약` from the dashboard's
   "what was made" card (H7); the contract stays version 8. `앱 계약` and its stored digests
   change.
+- #93 (first piece), a minor unit from Google Finance: `보유 계산` takes the currency from
+  `money.MINOR_UNITS` (`GBX` to `GBP`, `ZAC` to `ZAR`, `ILA` to `ILS`; an exact, case-sensitive
+  match, any other answer unchanged; the units are the ones read in Google Sheets on
+  2026-12-09), in AX, and divides the live price (AF) and the 52-week low and high (AC, AD)
+  by the unit's count, 100, whatever currency the row writes. `보유 계산` and its stored
+  digests change.
