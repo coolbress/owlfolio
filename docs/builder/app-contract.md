@@ -124,6 +124,15 @@ version, or reads it knowing what changed.
     nothing per `owl_ticker_settings` row. Its column goes in after the table,
     so `owl_goal` and `owl_contribution` move one right with their cells (J5,
     J6). `owl_ticker_settings` keeps its five columns.
+  - Still version 8, `owl_saved_rate_dates` is added (#130), one day or nothing
+    per `owl_saved_rates` row, in its order: the day the app saved that row's
+    rate. It lies on the currency calculation sheet (통화 계산 / `Currency calc`)
+    in column AC, the same row and five columns right of the rate; the sheet is
+    hidden and the app finds the cell by name (decided 2026-12-10), so nothing
+    after the rate moves. `owl_saved_rates` keeps its two columns. The app sends
+    `RAW`, the day as its day number with no time of day, in the sheet's time zone
+    (#175). With no day, or one that is not a date above 0, the dashboard says the
+    saved rate's day is unknown.
 - **7** (#47, no rate is typed):
   - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
     (AC8:AD13). Today's rate comes from Google, Google through the dollar,

@@ -340,6 +340,8 @@ CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
     "S": "평균 판 환율", "T": "실현 환차손익", "U": "지금 환율", "V": "지금이\n산 환율보다",
     "W": "실시간 환율", "X": "저장된 환율\n(스크립트)", "Y": "저장 통화\n(스크립트)",
     "Z": "달러 거친\n환율", "AA": "마지막 환전의\n환율", "AB": "쓴 환전의\n날짜",
+    "AC": "저장된 환율의\n날짜 (스크립트)", "AD": "쓴 저장 환율의\n날짜",
+    "AE": "날짜 모르는\n저장 환율",
 })  # fmt: skip
 
 
@@ -460,6 +462,11 @@ DASHBOARD = Words("DASHBOARD", {
     "trade_rate": "",
     "trade_rate_mid": " 환율을 못 가져와 ",
     "trade_rate_end": " 환전의 환율로 계산합니다.  ",
+    # "GBP 환율을 못 가져와 2026-12-01 에 저장한 환율로 계산합니다." (#130)
+    "saved_rate": "",
+    "saved_rate_mid": " 환율을 못 가져와 ",
+    "saved_rate_end": " 에 저장한 환율로 계산합니다.  ",
+    "saved_rate_unknown": " 환율을 못 가져와 저장한 환율(날짜 모름)로 계산합니다.  ",
     "saved": "실시간 시세 대신 저장해 둔 시세를 쓰는 종목이 ",
     "saved_end": "개 있습니다.",
     "market": "시장, 최근 3개월",

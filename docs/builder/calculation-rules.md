@@ -273,6 +273,12 @@ from its exchange whatever the base (below).
   three-month chart would be. That rate is read from the typed amount and
   quantity, not the trade calculation's rate column, which reads today's
   rate.
+  The saved rate carries the day the app saved it (#130, `owl_saved_rate_dates`). When
+  it is the rate used (neither Google's pair nor the one through the dollar gives a
+  rate, and the saved code is the currency's), the dashboard names the currency and
+  that day; a day that is not a date above 0 (text, empty) is named as unknown. When
+  Google gives a rate again the saved one is not used and the line goes. With nothing
+  saved the order is as before: the exchange's rate, else 0 with the red warning.
 
 ## Foreign cash
 

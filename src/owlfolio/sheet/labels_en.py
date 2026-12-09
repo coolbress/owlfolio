@@ -165,6 +165,8 @@ CURRENCY_CALC_HEADS: dict[str, str] = {
     "V": "Now vs\nbuy rate", "W": "Live rate", "X": "Saved rate\n(script)",
     "Y": "Saved currency\n(script)", "Z": "Rate through\nthe dollar",
     "AA": "Last exchange\nrate", "AB": "Exchange date\nused",
+    "AC": "Day of saved\nrate (script)", "AD": "Day of the\nsaved rate used",
+    "AE": "Saved rate used,\nday unknown",
 }  # fmt: skip
 SHORT: dict[str, str] = {
     "dash": "More was sold than bought of some tickers: ",
@@ -335,6 +337,11 @@ DASHBOARD: dict[str, str] = {
     "trade_rate": "Could not fetch ",
     "trade_rate_mid": "; using the rate of the ",
     "trade_rate_end": " exchange.  ",
+    # "Could not fetch GBP; using the rate saved on 2026-12-01." (#130)
+    "saved_rate": "Could not fetch ",
+    "saved_rate_mid": "; using the rate saved on ",
+    "saved_rate_end": ".  ",
+    "saved_rate_unknown": "; using the saved rate (day unknown).  ",
     "saved": "Saved prices are used instead of live ones for ",
     "saved_end": " code(s).",
     "market": "Market, last 3 months",

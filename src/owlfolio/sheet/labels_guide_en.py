@@ -241,8 +241,9 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("Check: Code = Currency", "A Buy or Sell currency row has the same currency in Code and "
      "Currency. Type the currency received in Code and the one given in Currency. Until then "
      "the row is left out of totals."),
-    ("A rate shows 0", "Google has no rate for it, and no Buy or Sell currency row of it has "
-     "an amount. Add the exchange you made: its rate is used."),
+    ("A rate shows 0", "Google has no rate for it, no rate was saved, and no Buy or Sell "
+     "currency row of it has an amount. If you use the sheet alone, add the exchange you made: "
+     "its rate is used. The app keeps the last rate it saw and uses it."),
     ("I added an old trade", "It is recalculated by date. Code settings such as target weights "
      "stay with the code."),
     ("I want the trades by date", "Pick a sort on the Input sheet Date heading button. Rows "
