@@ -133,6 +133,18 @@ version, or reads it knowing what changed.
     `RAW`, the day as its day number with no time of day, in the sheet's time zone
     (#175). With no day, or one that is not a date above 0, the dashboard says the
     saved rate's day is unknown.
+  - Still version 8, `owl_holding_no_quote` is added (#155), one cell per
+    `owl_holdings` row, in its order, so the app never works out "no quote". It
+    lies on the holdings calculation sheet (보유 계산 / `Holdings calc`) in
+    column AY, outside the block, which keeps its 38 columns. It is read, and
+    mirrored on the contract sheet like `owl_holdings`. A "no quote" row is a
+    held row valued at 0 because no price could be had anywhere; a row valued
+    at a typed price is told by column E of `owl_holdings` (the typed price,
+    empty without one), with its day under `owl_manual_price_dates`. The cell
+    is 1 on a code held now (quantity above 0) whose currency is known and
+    whose price column is 0, and empty on every other row, a sold-out one and
+    an unused one included. It is the condition of the settings sheet's note
+    `시세 없음: 수동 현재가 적기` / `No price: type a manual price`, on held codes.
 - **7** (#47, no rate is typed):
   - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
     (AC8:AD13). Today's rate comes from Google, Google through the dollar,

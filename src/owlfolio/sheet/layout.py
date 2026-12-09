@@ -209,6 +209,8 @@ HOLDING_LAST_ROW: Final = HOLDING_FIRST_ROW + HOLDING_SLOTS - 1
 HOLDING_READ: Final = Area(Sheet.HOLDINGS, "A", HOLDING_FIRST_ROW, "AL", HOLDING_LAST_ROW)  # app
 HOLDING_LIVE: Final = "AF"  # live price; AG saved price, AH saved day, AI saved code
 HOLDING_SAVED: Final = Area(Sheet.HOLDINGS, "AG", HOLDING_FIRST_ROW, "AI", HOLDING_LAST_ROW)
+#: 1 on a held code valued at 0 for want of a price, beside `HOLDING_READ`, outside it (#155).
+HOLDING_NO_QUOTE: Final = Area(Sheet.HOLDINGS, "AY", HOLDING_FIRST_ROW, "AY", HOLDING_LAST_ROW)
 
 
 class Hold:
@@ -231,6 +233,7 @@ class Hold:
     # The code's row in the ticker settings table, and the target weight set there.
     SET_ROW, TARGET = "AV", "AW"
     CUR_OWN = "AX"  # the code's currency before an old stock's is taken (#75)
+    NO_QUOTE = HOLDING_NO_QUOTE.first_col  # the app reads it by name (#155)
     # fmt: on
 
 

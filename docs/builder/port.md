@@ -584,3 +584,9 @@ its pull request.
   user can do and that the app keeps the last rate; it is above row 100, so
   `tests/data/old_guide_prefix.json` is recorded again. The contract stays version 8. `통화
   계산`, `대시보드` and their stored digests change, in the three digest files.
+- #155 (first piece), the "no quote" mark: `보유 계산` gains AY, `시세 없음\n(앱이 읽음)` /
+  `No quote\n(read by the app)`, one array formula in AY5 reaching the sheet's end: 1 on a code
+  held now (quantity above 0) of known currency whose price (H) is 0, else empty. It is named
+  `owl_holding_no_quote` (200 rows, one column, read, mirrored on `앱 계약`); no existing formula
+  changes and `owl_holdings` keeps 38 columns; the contract stays version 8. `보유 계산`, `앱
+  계약` and their stored digests change, in the three digest files.

@@ -157,6 +157,12 @@
       "rows": 200,
       "cols": 38
     },
+    "owl_holding_no_quote": {
+      "about": "one cell per owl_holdings row, in its order: 1 on a code held now, of known currency, valued at 0 because no price could be had (no typed price, no quote, no saved price); empty on every other row",
+      "app": "read",
+      "rows": 200,
+      "cols": 1
+    },
     "owl_currencies": {
       "about": "one currency per row, the base first: code, stock, cash, sum, rate into the base, value in the base, (empty), share",
       "app": "read",
