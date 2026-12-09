@@ -61,13 +61,17 @@ export function readHome(values: Values): Home {
   const base = text(cell(values, "owl_base_currency")) ?? "";
   const signals = values.owl_signals;
   const warning = text(cell(values, "owl_warning"));
+  // A sentence said twice is said once.
   const warnings = [
-    ...(warning ? [warning] : []),
-    // Chosen by the code, read unformatted: 1 warns. Never by the words.
-    ...(Array.isArray(signals) ? signals : []).flatMap((row) => {
-      const sentence = text(row[2]);
-      return row[1] === 1 && sentence ? [sentence] : [];
-    }),
+    ...new Set([
+      ...(warning ? [warning] : []),
+      // Chosen by the code, read unformatted: 1 warns. Never by the words. The
+      // sixth row is the drawdown's, left out until #50 gives it a value.
+      ...(Array.isArray(signals) ? signals.slice(0, 5) : []).flatMap((row) => {
+        const sentence = text(row[2]);
+        return row[1] === 1 && sentence ? [sentence] : [];
+      }),
+    ]),
   ];
   const track = cell(values, "owl_track_cash");
   const parts = values.owl_parts;
