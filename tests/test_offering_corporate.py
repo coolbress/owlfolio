@@ -80,9 +80,15 @@ def test_a_minor_unit_in_the_currency_cell_is_told_what_to_type_before_the_no_ra
     assert [f"{u}{INPUT['minor_a']}{m}{INPUT['minor_b']}{m}{INPUT['minor_c']}"
             for u, m, _ in MINOR_UNITS] == said  # fmt: skip
     corporate = '((kc="merger")+(kc="spin_off")+(kc="demerger")>0)'
-    typed = f'IF({corporate}>0,"",UPPER(TRIM({inputs.box(In.CUR)})))'
+    typed = f'IF((1-{corporate})>0,UPPER(TRIM({inputs.box(In.CUR)})),"")'
     for (unit, _, _), text in zip(MINOR_UNITS, said, strict=True):
         assert f'IF(EXACT({typed},"{unit}"),"{text}",' in formula
+    # `corporate` is already a TRUE or FALSE: Google Sheets reads FALSE>0 as TRUE, which
+    # would blank the cell on every row, so it must not meet a 0 as it is.
+    first = formula.index("IF(EXACT(") + len("IF(EXACT(")
+    read = formula[first : formula.index(f',"{MINOR_UNITS[0][0]}"),', first)]
+    assert ">0)>0" not in read
+    assert read.startswith("IF((1-")
     # Before the no-rate message, and red: it is not one of the grey notes.
     assert formula.index(said[0]) < formula.index(f'"{INPUT["unrated"]}"')
     greys = [r.formula[0] for e in ws.conditional_formatting for r in e.rules if r.formula]

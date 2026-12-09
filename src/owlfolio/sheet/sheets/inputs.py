@@ -231,7 +231,8 @@ def _check_message() -> str:
     unrated = f'({typed_cur}<>"")*(1-{corp})*({rate}=0)'
     # A minor unit of the table in the Currency cell (#93): told what to type instead, built
     # from the table, "" for any other value. A corporate action's cell is its old stock.
-    typed_unit = f'IF({corp}>0,"",UPPER(TRIM({typed_cur})))'
+    # `corp` is already a TRUE or FALSE, so it becomes a number before it meets the 0.
+    typed_unit = f'IF((1-{corp})>0,UPPER(TRIM({typed_cur})),"")'
     minor = '""'
     for unit, major, _ in reversed(MINOR_UNITS):
         words = f'"{unit}{t["minor_a"]}{major}{t["minor_b"]}{major}{t["minor_c"]}"'
