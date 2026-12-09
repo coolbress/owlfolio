@@ -44,7 +44,7 @@ VERDICTS = [Cell(Sheet.DASHBOARD, "C", row) for row in range(15, 21)]
 REQUIRED: list[Cell | Area] = [
     pos for _, _, pos in SCRIPT_POSITIONS if isinstance(pos, Cell | Area) and pos != layout.CORE
 ]
-REQUIRED += [*CORE_CELLS, *WRITTEN, *VERDICTS, layout.MADE]
+REQUIRED += [*CORE_CELLS, *WRITTEN, *VERDICTS, layout.MADE, layout.HOLDING_NO_QUOTE]
 
 ONE_REF = r"'[^']+'!\$[A-Z]+\$\d+(?::\$[A-Z]+\$\d+)?"
 
@@ -190,6 +190,9 @@ def test_layout_json_prints_the_version_and_every_name(books: dict[str, Workbook
     assert rates["cols"] == 2  # #130: the day is its own name, so the pair keeps its width
     assert (rate_days["app"], rate_days["rows"], rate_days["cols"]) == ("write", rates["rows"], 1)
     assert names["owl_holdings"]["rows"] == 200
+    assert names["owl_holdings"]["cols"] == 38  # #155: the no-quote mark is outside the block
+    no_quote = names["owl_holding_no_quote"]
+    assert (no_quote["app"], no_quote["rows"], no_quote["cols"]) == ("read", 200, 1)
     kinds = names["owl_kinds"]
     assert (kinds["app"], kinds["rows"], kinds["cols"]) == ("read", len(SHEET_KINDS), 1)
     for name, about in names.items():
