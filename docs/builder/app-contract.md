@@ -135,7 +135,7 @@ version, or reads it knowing what changed.
     saved rate's day is unknown.
   - Still version 8, `owl_holding_no_quote` is added (#155), one cell per
     `owl_holdings` row, in its order, so the app never works out "no quote". It
-    lies on the holdings calculation sheet (보유 계산 / `Holdings calc`) in
+    lies on the holdings calculation sheet (보유 계산 / `Holding calc`) in
     column AY, outside the block, which keeps its 38 columns. It is read, and
     mirrored on the contract sheet like `owl_holdings`. A "no quote" row is a
     held row valued at 0 because no price could be had anywhere; a row valued

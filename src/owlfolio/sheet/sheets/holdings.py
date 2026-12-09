@@ -151,9 +151,9 @@ def _columns() -> list[tuple[str, str, str | None]]:
         (Hold.HELD_ORDER, f'IF({a}="",0,IF({f}>0,MAP({q},{row},LAMBDA(q,r,COUNTIFS({f},">0",'
                           f'{q},">"&q)+COUNTIFS({f},">0",{q},q,{row},"<"&r)+1)),0))', "0"),
         # 1 on a code held now, of known currency, whose price is 0: no typed price, no
-        # quote, no saved price. The settings sheet's note says the same of the same rows; a
-        # row valued at a typed price is told by column E, not by this (#155, decided
-        # 2026-12-10).
+        # quote, no saved price. The settings sheet's note has the same condition and also
+        # shows on a sold-out code; a row valued at a typed price is told by column E, not by
+        # this (#155, decided 2026-12-10).
         (Hold.NO_QUOTE, _each(f'IF(({f}>0)*({cur}<>"")*({price}=0)>0,1,"")'), "0"),
         # A code whose currency is unknown is named above the tables, not listed as closed.
         (Hold.CLOSED_ORDER, f'IF({a}="",,IF(({f}=0)*({cur}<>""),MAP({row},LAMBDA(r,'
