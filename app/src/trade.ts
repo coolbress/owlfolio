@@ -20,6 +20,9 @@ export const KINDS = [
 export type Kind = (typeof KINDS)[number];
 
 // The sheet's word for each type, in each language the template is built in.
+// Copied from `KIND_NAMES` in the template's labels.py (Korean) and
+// labels_en.py (English): a word changed there must change here, or that type
+// is no longer offered.
 const KIND_WORDS: Record<string, Record<Kind, string>> = {
   ko: {
     deposit: "입금",
@@ -81,6 +84,7 @@ const FIELDS: readonly Field[] = [
 ];
 
 type Roles = { needed: readonly Field[]; optional: readonly Field[] };
+// A deposit or a withdrawal: money alone.
 const MONEY: Roles = { needed: ["amount"], optional: ["currency"] };
 // A buy, a sale, and a currency bought or sold (its code is the currency).
 const TRADE: Roles = {
