@@ -34,6 +34,7 @@ CORE_CELLS = [
 WRITTEN: list[Cell | Area] = [
     layout.TRADE_COLS, layout.TICKER_SETTINGS, layout.TICKER_PRICE_DATES,
     layout.GOAL, layout.CONTRIBUTION, layout.HOLDING_SAVED, layout.CURRENCY_SAVED,
+    layout.CURRENCY_SAVED_DAYS,
     layout.RECORD, layout.HOLDING_READ, layout.CURRENCY_READ,
     layout.TRADE_CHECKS, layout.TRADE_CHECK_LEVELS,
     Area(Sheet.CURRENCIES, layout.CURRENCY_LIVE, 5, layout.CURRENCY_LIVE, 16),
@@ -185,6 +186,9 @@ def test_layout_json_prints_the_version_and_every_name(books: dict[str, Workbook
     table, dates = names["owl_ticker_settings"], names["owl_manual_price_dates"]
     assert table["cols"] == 5
     assert (dates["app"], dates["rows"], dates["cols"]) == ("write", table["rows"], 1)
+    rates, rate_days = names["owl_saved_rates"], names["owl_saved_rate_dates"]
+    assert rates["cols"] == 2  # #130: the day is its own name, so the pair keeps its width
+    assert (rate_days["app"], rate_days["rows"], rate_days["cols"]) == ("write", rates["rows"], 1)
     assert names["owl_holdings"]["rows"] == 200
     kinds = names["owl_kinds"]
     assert (kinds["app"], kinds["rows"], kinds["cols"]) == ("read", len(SHEET_KINDS), 1)

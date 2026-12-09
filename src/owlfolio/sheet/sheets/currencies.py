@@ -95,11 +95,23 @@ def _rates(ws: Worksheet) -> None:
         day = _last_exchange(a, _at(Tx.DAY))
         put(ws, f"{Cur.TRADE_DAY}{r}", f'=IF({used},"",IFERROR({day},""))', "yyyy-mm-dd",
             kind="help")  # fmt: skip
+        # The saved rate's day, written by the app beside the rate; empty in every build.
+        sday = f"${Cur.SAVED_DAY}{r}"
+        put(ws, f"{Cur.SAVED_DAY}{r}", None, "yyyy-mm-dd", kind="help")
+        # Named by the dashboard only when the saved rate is the rate used (#130): no rate from
+        # Google, by its pair or through the dollar, and a saved one for this very code. A day
+        # that is not a number above 0 (text, empty, 0) is an unknown day.
+        in_use = f'{a}<>"",{a}<>{base},NOT({found[0]}),NOT({found[1]}),{found[2]}'
+        dated = f"AND(ISNUMBER({sday}),N({sday})>0)"
+        put(ws, f"{Cur.SAVED_USED_DAY}{r}", f'=IF(AND({in_use},{dated}),{sday},"")', "yyyy-mm-dd",
+            kind="help")  # fmt: skip
+        put(ws, f"{Cur.SAVED_USED_UNKNOWN}{r}", f'=IF(AND({in_use},NOT({dated})),1,"")',
+            kind="help")  # fmt: skip
 
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.CURRENCIES]
-    paint(ws, 8, 30)
+    paint(ws, 8, 31)  # through AE, the last column (#130)
     title(ws, CURRENCY_CALC["title"], CURRENCY_CALC["sub"])
     code, cash, rate, krw = u(Cur.CODE), u(Cur.CASH), u(Cur.RATE), u(Cur.KRW)
     track, total = layout.TRACK_CASH.ref(), _abs(layout.TOTAL_KRW)

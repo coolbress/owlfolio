@@ -9,7 +9,14 @@ import pytest
 from old_build import KINDS, built_digest, stored_digest
 from owlfolio.sheet import labels_en, layout
 from owlfolio.sheet.context import new_build
-from owlfolio.sheet.labels import CURRENCY_VIEW, DASHBOARD, GUIDE_STUCK_ROWS, Sheet, sheet_name
+from owlfolio.sheet.labels import (
+    CURRENCY_CALC_HEADS,
+    CURRENCY_VIEW,
+    DASHBOARD,
+    GUIDE_STUCK_ROWS,
+    Sheet,
+    sheet_name,
+)
 from owlfolio.sheet.layout import Cur, Tx
 from owlfolio.sheet.refs import sheet
 from owlfolio.sheet.sheets import currencies, currency_view, dashboard, inputs, settings
@@ -97,3 +104,55 @@ def test_no_rate_is_typed_on_the_input_sheet() -> None:
         assert [title for title, _ in rows if title in table["no_rate"]] != []
     for rows in (GUIDE_STUCK_ROWS.korean, labels_en.GUIDE_STUCK_ROWS):
         assert [fix for _, fix in rows if "수동 환율" in fix or "manual rate" in fix] == []
+
+
+def test_each_currency_row_has_an_empty_date_cell_for_its_saved_rate() -> None:
+    """#130: the day the app saved the rate, five columns right of it, a date, empty."""
+    ctx = new_build(sample=False)
+    currencies.build(ctx)
+    ws, area = ctx[Sheet.CURRENCIES], layout.CURRENCY_SAVED_DAYS
+    assert (area.first_col, area.last_col) == (Cur.SAVED_DAY, Cur.SAVED_DAY) == ("AC", "AC")
+    assert (area.first_row, area.last_row) == (layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW)
+    cells = [ws[f"{Cur.SAVED_DAY}{r}"] for r in range(area.first_row, area.last_row + 1)]
+    assert [c.value for c in cells] == [None] * layout.CURRENCY_SLOTS
+    assert {c.number_format for c in cells} == {"yyyy-mm-dd"}
+    assert ws[f"{Cur.SAVED_DAY}4"].value == CURRENCY_CALC_HEADS["AC"]
+
+
+def test_the_saved_rate_is_named_only_when_it_is_the_rate_used() -> None:
+    """#130: neither Google's pair nor the one through the dollar, and the saved code is
+    the row's. A day that is not a number above 0 (text, empty, 0) is an unknown day."""
+    known, unknown = _cell(Cur.SAVED_USED_DAY), _cell(Cur.SAVED_USED_UNKNOWN)
+    live, via = f"ISNUMBER(${layout.CURRENCY_LIVE}{R})", f"ISNUMBER(${Cur.VIA_USD}{R})"
+    for formula in (known, unknown):
+        assert f"NOT({live})" in formula
+        assert f"NOT({via})" in formula
+        assert f"${Cur.SAVED_CODE}{R}=$A{R}" in formula
+        assert f"ISNUMBER(${Cur.SAVED}{R})" in formula
+        assert f"$A{R}<>{layout.BASE.ref()}" in formula  # the base needs no saved rate
+        assert f"ISNUMBER(${Cur.SAVED_DAY}{R})" in formula
+        assert f"N(${Cur.SAVED_DAY}{R})>0" in formula
+    assert known.endswith(f'${Cur.SAVED_DAY}{R},"")')
+    assert unknown.endswith(',1,"")')
+
+
+def test_the_dashboard_names_the_currency_and_the_day_of_a_saved_rate() -> None:
+    """#130: "GBP 환율을 못 가져와 2026-12-01 에 저장한 환율로 계산합니다.  ", and "(날짜 모름)"
+    with no day; each line ends with two spaces like the others."""
+    ctx = new_build(sample=False)
+    dashboard.build(ctx)
+    warning = str(ctx[Sheet.DASHBOARD][layout.WARNING.a1].value)
+    cur = sheet(sheet_name(Sheet.CURRENCIES))
+    for table in (DASHBOARD.korean, labels_en.DASHBOARD):
+        assert table["saved_rate_end"].endswith("  ")
+        assert table["saved_rate_unknown"].endswith("  ")
+    for key in ("saved_rate_mid", "saved_rate_end", "saved_rate_unknown"):
+        assert DASHBOARD[key] in warning
+    assert f"{cur}${Cur.SAVED_USED_DAY}$" in warning
+    assert f"{cur}${Cur.SAVED_USED_UNKNOWN}$" in warning
+    # It follows the exchange's line and comes before the saved prices' line.
+    traded, named = (
+        warning.index(f"{cur}${Cur.TRADE_DAY}$"),
+        warning.index(f"{cur}${Cur.SAVED_USED_DAY}$"),
+    )
+    assert traded < named < warning.index(DASHBOARD["saved"])

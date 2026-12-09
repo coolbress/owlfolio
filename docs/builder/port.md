@@ -574,3 +574,13 @@ its pull request.
   `GBX: 통화 GBP, 금액도 GBP 로 적기` / `GBX: use GBP, amount in GBP` (red; one per unit
   of `money.MINOR_UNITS`, trimmed, upper or lower case), before `환율 없는 통화`. The row's place in the totals does not change. `입력` and its
   stored digests change.
+- #130, the saved rate's day: `통화 계산` gains AC, `저장된 환율의 날짜 (스크립트)` / `Day of
+  saved rate (script)`, a date or empty, named `owl_saved_rate_dates` (decided 2026-12-10:
+  five columns right of the rate, so Z to AB stay where they are), and AD, AE, which hold the
+  day of the saved rate when it is the rate used, and 1 when it is used and its day is not a
+  date above 0. `대시보드`'s warning names the currency and the day (`GBP 환율을 못 가져와
+  2026-12-01 에 저장한 환율로 계산합니다.`; with no day, `(날짜 모름)`), after the exchange's
+  line. The guide's `환율이 0 으로 나온다` / `A rate shows 0` entry says what a sheet-only
+  user can do and that the app keeps the last rate; it is above row 100, so
+  `tests/data/old_guide_prefix.json` is recorded again. The contract stays version 8. `통화
+  계산`, `대시보드` and their stored digests change, in the three digest files.

@@ -92,10 +92,18 @@ def _top(ui: Ui) -> None:
                    for c in (Cur.CODE, Cur.TRADE_DAY))  # fmt: skip
     traded = (f'IFERROR(TEXTJOIN("",TRUE,FILTER("{t["trade_rate"]}"&{codes}&"{t["trade_rate_mid"]}"'
               f'&TEXT({days},"yyyy-mm-dd")&"{t["trade_rate_end"]}",{days}<>"")),"")')  # fmt: skip
+    # The saved rate named with its day, or "day unknown", only while it is the rate used (#130).
+    sdays, sunknown = (f"{cur}${c}${layout.CURRENCY_FIRST_ROW}:${c}${last}"
+                       for c in (Cur.SAVED_USED_DAY, Cur.SAVED_USED_UNKNOWN))  # fmt: skip
+    pre = f'"{t["saved_rate"]}"&{codes}&'
+    saved_rate = (f'IFERROR(TEXTJOIN("",TRUE,FILTER({pre}"{t["saved_rate_mid"]}"'
+                  f'&TEXT({sdays},"yyyy-mm-dd")&"{t["saved_rate_end"]}",ISNUMBER({sdays}))),"")'
+                  f'&IFERROR(TEXTJOIN("",TRUE,FILTER({pre}"{t["saved_rate_unknown"]}",'
+                  f'ISNUMBER({sunknown}))),"")')  # fmt: skip
     # The rows left out come first (#224, decided): the line does not wrap, so its end is cut.
     left_out = short.wrong_quantity_line(t["wrong_qty"], t["wrong_qty_end"])
     warning = (f'={left_out}&IF({no_px}>0,"{t["no_price"]}"&{no_px}&"{t["no_price_end"]}","")'
-               f'&IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")&{traded}'
+               f'&IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")&{traded}&{saved_rate}'
                f'&IF({saved}>0,"{t["saved"]}"&{saved}&"{t["saved_end"]}","")'
                f'&{short.line(SHORT["dash"], SHORT["dash_end"], SHORT["more"], SHORT["more_end"])}'
                f'&{short.line(SHORT["unknown"], SHORT["unknown_end"], SHORT["more"],
