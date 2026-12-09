@@ -130,6 +130,9 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_goal", layout.GOAL, "write", "the target assets, in the base currency"),
     Entry("owl_contribution", layout.CONTRIBUTION, "write",
           "the next amount to put in, in the base currency"),
+    Entry("owl_save_rates", layout.SAVE_RATES, "write",
+          "true when the app writes Google's last exchange rates into this sheet, false when "
+          "not; a sheet without it counts as true"),
     Entry("owl_saved_prices", layout.HOLDING_SAVED, "write",
           "beside each holdings row: the saved price, the day saved, the code"),
     Entry("owl_saved_rates", layout.CURRENCY_SAVED, "write",

@@ -33,7 +33,8 @@ CORE_CELLS = [
 #: manual rates they wrote are gone (#47, version 7): no rate is typed.
 WRITTEN: list[Cell | Area] = [
     layout.TRADE_COLS, layout.TICKER_SETTINGS, layout.TICKER_PRICE_DATES,
-    layout.GOAL, layout.CONTRIBUTION, layout.HOLDING_SAVED, layout.CURRENCY_SAVED,
+    layout.GOAL, layout.CONTRIBUTION, layout.SAVE_RATES, layout.HOLDING_SAVED,
+    layout.CURRENCY_SAVED,
     layout.CURRENCY_SAVED_DAYS,
     layout.RECORD, layout.HOLDING_READ, layout.CURRENCY_READ,
     layout.TRADE_CHECKS, layout.TRADE_CHECK_LEVELS,
@@ -120,7 +121,7 @@ def test_the_contract_sheet_is_hidden_and_holds_only_references(
     assert ws[version].value == CONTRACT_VERSION == 8
     # Version 8 (#47): ② and ③ are written on the settings sheet, not beside the trades.
     on = "설정" if lang == "ko" else "Settings"
-    moved = ("owl_ticker_settings", "owl_goal", "owl_contribution")
+    moved = ("owl_ticker_settings", "owl_goal", "owl_contribution", "owl_save_rates")
     assert {_target(wb, name)[0] for name in moved} == {on}
     cells = _cells(wb, lang)
     headings = {at: v for at, v in cells.items() if at[-1] == "1" and at[-2].isalpha()}
@@ -189,6 +190,8 @@ def test_layout_json_prints_the_version_and_every_name(books: dict[str, Workbook
     rates, rate_days = names["owl_saved_rates"], names["owl_saved_rate_dates"]
     assert rates["cols"] == 2  # #130: the day is its own name, so the pair keeps its width
     assert (rate_days["app"], rate_days["rows"], rate_days["cols"]) == ("write", rates["rows"], 1)
+    save = names["owl_save_rates"]  # #182: one cell the app writes, a boolean
+    assert (save["app"], save["rows"], save["cols"]) == ("write", 1, 1)
     assert names["owl_holdings"]["rows"] == 200
     assert names["owl_holdings"]["cols"] == 38  # #155: the no-quote mark is outside the block
     no_quote = names["owl_holding_no_quote"]
@@ -199,3 +202,31 @@ def test_layout_json_prints_the_version_and_every_name(books: dict[str, Workbook
         assert about["app"] in {"read", "write"}, name
         assert about["about"], name
         assert "\n" not in about["about"], name
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_the_save_rates_switch_is_true_checked_labelled_and_read_by_no_formula(
+    books: dict[str, Workbook], lang: str
+) -> None:
+    """#182: a labelled cell under `owl_contribution`, true in a blank build, true or false only."""
+    wb = books[lang]
+    on, a1 = _target(wb, "owl_save_rates")
+    ws = wb[on]
+    assert (on, a1) == (_target(wb, "owl_contribution")[0], "J7")
+    assert ws[a1].value is True
+    label = str(ws[f"{layout.SETTINGS_LABEL_COL}7"].value)
+    assert "false" in label
+    assert ("Google" if lang == "en" else "구글") in label
+    [rule] = [d for d in ws.data_validations.dataValidation if a1 in d.sqref]
+    assert (rule.type, rule.formula1, rule.showErrorMessage) == ("list", '"TRUE,FALSE"', True)
+    # No formula reads the cell: no formula anywhere points at the settings sheet's J7.
+    reading = re.compile(rf"'{re.escape(on)}'!\$?J\$?7(?!\d)")
+    pointing = [
+        f"{sheet.title}!{c.coordinate}"
+        for sheet in wb
+        for row in sheet.iter_rows()
+        for c in row
+        if isinstance(c.value, str) and c.value.startswith("=") and reading.search(c.value)
+    ]
+    # The contract sheet's own name for it is a defined name, not a mirror, so nothing points.
+    assert pointing == []

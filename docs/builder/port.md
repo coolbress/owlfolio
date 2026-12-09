@@ -596,3 +596,11 @@ its pull request.
   `sheets/holding_columns.py`, which `docs/builder/app-contract.md` tables; `owl_holdings`'s
   own description is reworded. T, V, AA and AK are listed as reserved and empty. The
   contract stays version 8.
+- #182, the saved-rates switch: `설정` gains I7, `환율 저장: 앱이 구글의 마지막 환율을 이
+  시트에 저장해 둡니다. false 면 저장하지 않습니다` / `Save rates: the app keeps the last
+  exchange rates Google gave in this sheet. false stops it` (wrapped; row 7 is 64 high), and
+  J7, `true` in every build, a list of `TRUE,FALSE` that refuses other values. It is named
+  `owl_save_rates` (write, one cell); no formula reads it. The guide's `환율이 0 으로 나온다` /
+  `A rate shows 0` entry says where the switch is and what false does; it is above row 100,
+  so `tests/data/old_guide_prefix.json` is recorded again. The contract stays version 8.
+  `설정`, `사용법` and their stored digests change, in the three digest files.

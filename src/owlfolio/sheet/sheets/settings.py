@@ -39,6 +39,7 @@ from ..style import ALERT, F_KRW, F_PRICE, INPUT_FG, put
 from .inputs import HEAD_HEIGHT_EN, checked, dropdown, headed, written
 
 FIRST = layout.TRADE_FIRST_ROW
+SAVE_RATES_HEIGHT = 64  # the switch's label wraps in the label column: four lines
 HEAD_HEIGHT = 56  # the heading row's, taller in English for its four lines
 SLOT_LAST = layout.HOLDING_LAST_ROW
 TICKER_LAST = layout.TICKER_LAST_ROW
@@ -154,6 +155,12 @@ def _settings(ws: Worksheet, ctx: Build) -> None:
     for cell, key, value in values:
         put(ws, f"{label}{cell.row}", INPUT[key])
         put(ws, cell.a1, value if ctx.sample else None, F_KRW, kind="input", align="center")
+    # The saved-rates switch (#182): a boolean, true in every build, and only true or false.
+    save = layout.SAVE_RATES
+    put(ws, f"{label}{save.row}", INPUT["save_rates"]).alignment = style.aligned("left", wrap=True)
+    ws.row_dimensions[save.row].height = SAVE_RATES_HEIGHT
+    put(ws, save.a1, True, kind="input", align="center")
+    dropdown(ws, save.a1, written(("TRUE", "FALSE")), strict=True)
 
 
 def build(ctx: Build) -> None:
