@@ -43,7 +43,7 @@ export type CurrencyView =
 
 // Trying again helps after these; not after another version, or a sheet
 // that is not what was chosen. A sign-in that ended asks for a sign-in.
-const RETRY: readonly Unmade["state"][] = ["failed", "busy", "several"];
+const RETRY: readonly Unmade["state"][] = ["failed", "busy", "several", "zone"];
 
 const REGIONS: Record<string, string> = { KR: "KRW", US: "USD" };
 

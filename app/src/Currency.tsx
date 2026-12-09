@@ -100,6 +100,8 @@ function said(unmade: Unmade, language: Language): string {
   switch (unmade.state) {
     case "failed":
       return unmade.offline ? word.noConnection : word.unmade[unmade.step];
+    case "zone":
+      return word.zoneNotSet(unmade.sheet);
     case "busy":
       return word.busy;
     case "signedOut":
