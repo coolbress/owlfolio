@@ -105,6 +105,20 @@ nav button[aria-current="page"] {
   font-size: 0.875rem;
 }
 
+/* Home (#172): Up and Down are for data only; the sign is in the text too. */
+.total {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.up {
+  color: #22c55e;
+}
+
+.down {
+  color: #ef4444;
+}
+
 /* The base: each choice is led by its sign, the thing a person knows it by. */
 .bases {
   display: grid;
