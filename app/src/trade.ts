@@ -1,6 +1,7 @@
 // One trade row, made from what a person typed (#176). No screen is here: the
 // form shows the fields, asks this file whether the row may be saved, and hands
 // the row to the save step (#177). Nothing is written to the sheet from here.
+import { dayFromDate } from "./format";
 import type { Value } from "./sheets";
 
 // The types the app works out today, by the template's internal code, in the
@@ -195,4 +196,163 @@ export function readAs(text: string, negative = false): string | undefined {
   if (value === undefined) return undefined;
   const plain = plainForm(value);
   return plain === text.trim() ? undefined : plain;
+}
+
+const NUMBERS: readonly Field[] = ["quantity", "amount", "fee"];
+
+// A reverse split takes shares away, so only a split's quantity may be below 0.
+const mayBeNegative = (kind: Kind, field: Field) =>
+  kind === "split" && field === "quantity";
+
+// What was typed or chosen, as text; the numbers stay text until `tradeRow`.
+export type Draft = {
+  kind?: Kind | undefined;
+  // The day number, as the sheet counts days (format.ts).
+  date?: number | undefined;
+  account: string;
+  code: string;
+  currency: string;
+  quantity: string;
+  amount: string;
+  fee: string;
+  note: string;
+};
+
+export const emptyDraft = (date?: number): Draft => ({
+  date,
+  account: "",
+  code: "",
+  currency: "",
+  quantity: "",
+  amount: "",
+  fee: "",
+  note: "",
+});
+
+// The day the device's clock gives in the sheet's time zone, as a day number:
+// near midnight, or abroad, it is not the phone's own day. A zone the device
+// does not know (an empty or misspelt name) gives the device's own day rather
+// than no form at all.
+export function todayIn(zone: string, now: Date): number {
+  const format = (timeZone: string | undefined) =>
+    new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+    }).formatToParts(now);
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = format(zone);
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    parts = format(undefined);
+  }
+  const part = (type: string) =>
+    Number(parts.find((one) => one.type === type)?.value);
+  return dayFromDate({
+    year: part("year"),
+    month: part("month"),
+    day: part("day"),
+  });
+}
+
+export type Problem = "empty" | "notNumber";
+export type Part = "date" | "kind" | Field;
+
+// What is wrong with one part of the draft, for the message under it when it
+// is left. Only the date, the type and what the type needs are asked for; a
+// number typed in an optional field must still be a number.
+export function problemWith(draft: Draft, part: Part): Problem | undefined {
+  // A day number is a whole number above 0, any past day (a broken date input
+  // gives NaN or a fraction, which is no date).
+  if (part === "date") {
+    const { date } = draft;
+    return date !== undefined && Number.isInteger(date) && date > 0
+      ? undefined
+      : "empty";
+  }
+  if (part === "kind") return draft.kind === undefined ? "empty" : undefined;
+  const { kind } = draft;
+  if (kind === undefined || !shownFields(kind).includes(part)) return undefined;
+  const text = draft[part].trim();
+  if (text === "") return isNeeded(kind, part) ? "empty" : undefined;
+  if (
+    NUMBERS.includes(part) &&
+    readNumber(text, mayBeNegative(kind, part)) === undefined
+  ) {
+    return "notNumber";
+  }
+  return undefined;
+}
+
+// Whether the row may be saved, and the parts that stop it. `kinds` is
+// `offeredKinds`' answer: a type the sheet does not list is no type to write,
+// so `canSave` and `tradeRow` agree.
+export function canSave(
+  draft: Draft,
+  kinds: readonly Offered[],
+): { ok: boolean; stops: Part[] } {
+  const parts: Part[] = [
+    "date",
+    "kind",
+    ...(draft.kind ? shownFields(draft.kind) : []),
+  ];
+  const stops = parts.filter(
+    (part) =>
+      problemWith(draft, part) !== undefined ||
+      (part === "kind" && !kinds.some((one) => one.kind === draft.kind)),
+  );
+  return { ok: stops.length === 0, stops };
+}
+
+// The columns of `owl_trades`, in the contract's order: day, order (hidden),
+// account, ID (hidden), type, code, currency, quantity, amount, fee, to
+// account, note. The app asks for no order and writes no ID here, so those and
+// the unused cells are empty (#176, #70, #72).
+export const ROW_COLUMNS = 12;
+
+// The row for a draft that may be saved: the day as its number, numbers as
+// numbers, the type as the sheet's word, and the cells of fields the type does
+// not show empty, whatever was typed in them before the type changed. `kinds`
+// is `offeredKinds`' answer. Nothing is worked out from quantity and price.
+export function tradeRow(draft: Draft, kinds: readonly Offered[]): Value[] {
+  const { kind, date } = draft;
+  const word = kinds.find((one) => one.kind === kind)?.word;
+  if (
+    kind === undefined ||
+    date === undefined ||
+    word === undefined ||
+    !canSave(draft, kinds).ok
+  ) {
+    throw new Error("a row needs a day, an offered type and its needed fields");
+  }
+  const shown = shownFields(kind);
+  const cell = (field: Field): Value => {
+    const typed = draft[field].trim();
+    if (!shown.includes(field) || typed === "") return null;
+    if (NUMBERS.includes(field)) {
+      return readNumber(typed, mayBeNegative(kind, field)) ?? null;
+    }
+    // A currency is a typed three-letter code, and a code of a currency row is
+    // one too; any other code keeps its leading zeros, as text.
+    const isCurrency =
+      field === "currency" || kind === "fx_buy" || kind === "fx_sell";
+    return isCurrency ? typed.toUpperCase() : typed;
+  };
+  const optional = (value: string): Value => value.trim() || null;
+  return [
+    date,
+    null,
+    optional(draft.account),
+    null,
+    word,
+    cell("code"),
+    cell("currency"),
+    cell("quantity"),
+    cell("amount"),
+    cell("fee"),
+    null,
+    optional(draft.note),
+  ];
 }
