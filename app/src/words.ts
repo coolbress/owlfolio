@@ -37,13 +37,18 @@ const en = {
     download: "Downloading the template…",
     upload: "Creating the sheet in Drive…",
     check: "Checking the sheet…",
+    zone: "Setting the sheet's time zone…",
   },
   unmade: {
     find: "Couldn't search your Drive.",
     download: "Couldn't download the template.",
     upload: "Couldn't create the sheet in Drive.",
     check: "Couldn't check the new sheet.",
+    zone: "Couldn't set the sheet's time zone. Try again to open the sheet.",
   },
+  // The time zone (#167).
+  zoneNotSet: (sheet: string) =>
+    `The sheet's time zone couldn't be set; it reads ${sheet}. Try again to open the sheet.`,
   noConnection:
     "The connection dropped, so the sheet wasn't made. Check it and try again.",
   updateApp:
@@ -109,13 +114,17 @@ export const words = {
       download: "템플릿을 받는 중…",
       upload: "Drive에 시트를 만드는 중…",
       check: "시트를 확인하는 중…",
+      zone: "시트의 시간대를 맞추는 중…",
     },
     unmade: {
       find: "Drive를 찾아보지 못했습니다.",
       download: "템플릿을 받지 못했습니다.",
       upload: "Drive에 시트를 만들지 못했습니다.",
       check: "만든 시트를 확인하지 못했습니다.",
+      zone: "시트의 시간대를 맞추지 못했습니다. 다시 시도하면 시트를 엽니다.",
     },
+    zoneNotSet: (sheet: string) =>
+      `시트의 시간대를 맞추지 못했습니다. 시트는 ${sheet}(으)로 읽힙니다. 다시 시도하면 시트를 엽니다.`,
     noConnection:
       "연결이 끊겨 시트를 만들지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
     updateApp: "시트 템플릿과 이 앱의 버전이 다릅니다. 앱을 업데이트해 주세요.",

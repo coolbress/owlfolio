@@ -24,6 +24,7 @@ import {
 } from "./signin";
 import { loadTemplates } from "./templates";
 import type { Language } from "./words";
+import { openZone } from "./zone";
 
 export type View = {
   language: Language;
@@ -113,6 +114,7 @@ export function openSession(
         appPath: import.meta.env.BASE_URL,
         drive: openDrive(token),
         check: (id) => checkSheet(id, choice, token),
+        zone: (id, device) => openZone(id, token).set(device),
         step,
       }));
 

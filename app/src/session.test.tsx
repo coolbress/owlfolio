@@ -586,6 +586,8 @@ class FakeGoogle {
   files: { id: string; mimeType: string; gate?: string }[] = [];
   asked: { url: string; auth: string | null }[] = [];
   lose: (url: string) => boolean = () => false;
+  // A converted file starts on Los Angeles (#167).
+  zone = "America/Los_Angeles";
   private next = 1;
 
   fetch = async (url: string, init: RequestInit = {}) => {
@@ -632,6 +634,15 @@ class FakeGoogle {
           valueRange: { values: [[cell]] },
         })),
       });
+    }
+    if (path.endsWith(":batchUpdate")) {
+      const body = JSON.parse(String(init.body));
+      this.zone =
+        body.requests[0].updateSpreadsheetProperties.properties.timeZone;
+      return Response.json({});
+    }
+    if (query.get("fields") === "properties.timeZone") {
+      return Response.json({ properties: { timeZone: this.zone } });
     }
     if (query.get("fields") === "properties.locale") {
       return Response.json({
@@ -729,6 +740,14 @@ test("a kept sheet opens Home with no search of Drive", () => {
   const app = open(answer());
   expect(app.now().screen).toBe("home");
   expect(google.asked.filter((a) => a.url.includes("/files"))).toEqual([]);
+});
+
+test("a made sheet is set to the phone's zone before Home", async () => {
+  const google = new FakeGoogle();
+  const app = await withGoogle("Made, time zone set", google);
+  confirm(app);
+  await until(() => app.now().screen === "home");
+  expect(google.zone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
 });
 
 test("a later open with the kept sheet downloads no workbook", async () => {
