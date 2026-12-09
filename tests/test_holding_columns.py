@@ -62,3 +62,4 @@ def test_layout_json_carries_the_same_list() -> None:
 def test_the_document_tables_the_same_list() -> None:
     text = (ROOT / "docs" / "builder" / "app-contract.md").read_text(encoding="utf-8")
     assert "\n".join(table()) in text
+    assert "\n".join(f"- `{unit}`: {means}" for unit, means in UNITS.items()) in text

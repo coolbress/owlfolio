@@ -50,11 +50,13 @@ COLUMNS: Final[tuple[Column, ...]] = (
     Column("F", "count", False, "the quantity held now; 0 for a code sold out"),
     Column("G", "code's currency", False, "the average cost of a unit held; 0 when none is held"),
     Column("H", "code's currency", False, "the price used: the manual price, else Google's, else "
-           "the saved price, else 0; 0 for a held code is what `owl_holding_no_quote` marks"),
+           "the saved price, else 0; 0 for a held code of known currency is what "
+           "`owl_holding_no_quote` marks"),
     Column("I", "fraction", True, "today's change from Google; empty while a manual price is "
            "typed and without a quote"),
-    Column("J", "fraction", True, "where the price lies between the 52-week low and high, 0 to 1; "
-           "empty while a manual price is typed and without a quote"),
+    Column("J", "fraction", True, "where the price lies between the 52-week low and high, 0 to 1 "
+           "inside the range; empty while a manual price is typed, without a quote, a low and a "
+           "high, and when they are equal"),
     Column("K", "code's currency", False, "the cost of what is held now"),
     Column("L", "code's currency", False, "the value: quantity times the price used"),
     Column("M", "code's currency", False, "the value less the cost"),
@@ -86,9 +88,9 @@ COLUMNS: Final[tuple[Column, ...]] = (
     Column("AH", "date", True, "the day the price was saved, written by the app"),
     Column("AI", "text", True, "the code the price was saved for, written by the app"),
     Column("AJ", "flag", False, "1 when the saved price is the price used: no manual price, no "
-           "live price, and AI is the code in A; else 0"),
+           "live price, AI is the code in A and AG is a number; else 0"),
     Column("AK", "none", True, _RESERVED),
-    Column("AL", "base currency", False, "dividends and interest of the last 12 months"),
+    Column("AL", "base currency", False, "dividends, not interest, dated from 12 months ago on"),
 )
 # fmt: on
 

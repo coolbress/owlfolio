@@ -193,7 +193,7 @@
           "empty": false
         },
         "H": {
-          "about": "the price used: the manual price, else Google's, else the saved price, else 0; 0 for a held code is what `owl_holding_no_quote` marks",
+          "about": "the price used: the manual price, else Google's, else the saved price, else 0; 0 for a held code of known currency is what `owl_holding_no_quote` marks",
           "unit": "code's currency",
           "empty": false
         },
@@ -203,7 +203,7 @@
           "empty": true
         },
         "J": {
-          "about": "where the price lies between the 52-week low and high, 0 to 1; empty while a manual price is typed and without a quote",
+          "about": "where the price lies between the 52-week low and high, 0 to 1 inside the range; empty while a manual price is typed, without a quote, a low and a high, and when they are equal",
           "unit": "fraction",
           "empty": true
         },
@@ -333,7 +333,7 @@
           "empty": true
         },
         "AJ": {
-          "about": "1 when the saved price is the price used: no manual price, no live price, and AI is the code in A; else 0",
+          "about": "1 when the saved price is the price used: no manual price, no live price, AI is the code in A and AG is a number; else 0",
           "unit": "flag",
           "empty": false
         },
@@ -343,7 +343,7 @@
           "empty": true
         },
         "AL": {
-          "about": "dividends and interest of the last 12 months",
+          "about": "dividends, not interest, dated from 12 months ago on",
           "unit": "base currency",
           "empty": false
         }

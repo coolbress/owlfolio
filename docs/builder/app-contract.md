@@ -61,12 +61,14 @@ version 8, while changing a column's meaning, order or number raises it.
 - **Order by value.** AB ranks the rows by their value in the base currency
   (Q), 1 the largest, ties in row order; it is 0 on a row with no value.
 - **No quote.** The price used (H) is the manual price (E), else Google's live
-  price (AF), else the saved price, else 0. A held code valued at 0 for want of
-  a price has `owl_holding_no_quote` 1, a cell for each row in this order,
-  outside the block; a code valued at a typed price is told by E, not by it.
+  price (AF), else the saved price, else 0. A held code of known currency
+  valued at 0 for want of a price has `owl_holding_no_quote` 1, a cell for each
+  row in this order, outside the block; a code valued at a typed price is told
+  by E, not by it. (A typed or saved price of 0 is a price of 0, and is marked
+  too.)
 - **Saved price.** AG (price), AH (the day) and AI (the code) are written by the
   app (`owl_saved_prices`). The price is used, in H, only when E is empty, AF
-  is not a number, and AI is the code in A; AJ is then 1.
+  is not a number, AI is the code in A and AG is a number; AJ is then 1.
 
 "Empty" is whether a row in use can leave the cell empty. The units:
 
@@ -90,9 +92,9 @@ version 8, while changing a column's meaning, order or number raises it.
 | E | code's currency | yes | the manual price typed in the settings; empty without one |
 | F | count | no | the quantity held now; 0 for a code sold out |
 | G | code's currency | no | the average cost of a unit held; 0 when none is held |
-| H | code's currency | no | the price used: the manual price, else Google's, else the saved price, else 0; 0 for a held code is what `owl_holding_no_quote` marks |
+| H | code's currency | no | the price used: the manual price, else Google's, else the saved price, else 0; 0 for a held code of known currency is what `owl_holding_no_quote` marks |
 | I | fraction | yes | today's change from Google; empty while a manual price is typed and without a quote |
-| J | fraction | yes | where the price lies between the 52-week low and high, 0 to 1; empty while a manual price is typed and without a quote |
+| J | fraction | yes | where the price lies between the 52-week low and high, 0 to 1 inside the range; empty while a manual price is typed, without a quote, a low and a high, and when they are equal |
 | K | code's currency | no | the cost of what is held now |
 | L | code's currency | no | the value: quantity times the price used |
 | M | code's currency | no | the value less the cost |
@@ -118,9 +120,9 @@ version 8, while changing a column's meaning, order or number raises it.
 | AG | code's currency | yes | the saved price, written by the app (`owl_saved_prices`) |
 | AH | date | yes | the day the price was saved, written by the app |
 | AI | text | yes | the code the price was saved for, written by the app |
-| AJ | flag | no | 1 when the saved price is the price used: no manual price, no live price, and AI is the code in A; else 0 |
+| AJ | flag | no | 1 when the saved price is the price used: no manual price, no live price, AI is the code in A and AG is a number; else 0 |
 | AK | none | yes | reserved, always empty |
-| AL | base currency | no | dividends and interest of the last 12 months |
+| AL | base currency | no | dividends, not interest, dated from 12 months ago on |
 
 ## A typed price
 
