@@ -323,7 +323,7 @@ HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "AL": "최근 12개월\n배당", "AM": "배당 순위", "AN": "총손익 순위", "AO": "보유 순번",
     "AP": "다 판 순번", "AQ": "구글 금융\n이름", "AR": "구글 금융\n통화", "AS": "적은 이름",
     "AT": "적은 자산군", "AU": "적은 통화", "AV": "종목 설정\n줄", "AW": "목표 비중",
-    "AX": "통화\n(옛 종목 전)", "BA": "줄 번호",
+    "AX": "통화\n(옛 종목 전)", "AY": "시세 없음\n(앱이 읽음)", "BA": "줄 번호",
 })  # fmt: skip
 
 #: The currency calculation sheet's own words; `heads` maps its column headings.

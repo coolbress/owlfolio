@@ -93,6 +93,10 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_holdings", layout.HOLDING_READ, "read",
           "the holdings calculation, one code per row, columns A to AL of that sheet; the "
           "columns whose heading names the base are in it, and T is empty"),
+    Entry("owl_holding_no_quote", layout.HOLDING_NO_QUOTE, "read",
+          "one cell per owl_holdings row, in its order: 1 on a code held now, of known "
+          "currency, valued at 0 because no price could be had (no typed price, no quote, no "
+          "saved price); empty on every other row"),
     Entry("owl_currencies", layout.CURRENCY_READ, "read",
           "one currency per row, the base first: code, stock, cash, sum, rate into the base, "
           "value in the base, (empty), share"),

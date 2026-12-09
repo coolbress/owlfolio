@@ -27,10 +27,10 @@
       "Performance": "ddadd3b98ce306c83c7fa51fdf23bd4350389494d634f9157e83c9283e2e64ec",
       "Guide": "8ff75294ba91764e2eb47eeeb7d936437b6da8902a3a228a5e3e243f85a7f94c",
       "Trade calc": "0793f8f580c27887331e7f0f7af3341b1e8a106b421a83f15c89005fb8df41cd",
-      "Holding calc": "29562fdab86279ae2222f04587217d8eb23618240f11f4af150dc5b4da6c4a5e",
+      "Holding calc": "503692ee59266daeab0cc829fba91e09084878bb73acbdeaefa31868f87d67ee",
       "Currency calc": "caabfa939fff0e6bebf3a91ef270021bd8ad251f40dd89563fd8df9a388382eb",
       "Rates and lists": "459a7164c9e0de33bf1b644a2abe0ab02e3e439e6897895ef819f80de45d460b",
-      "App contract": "b3628899c44cf9369f088cf329d5df9e178cb5cffcf4a34d685c25ba8a0afc62"
+      "App contract": "b6699717d55b05e6863229a356c6e4d7036c0ff9988dc3326602d709ce134279"
     }
   },
   "sample": {
@@ -63,10 +63,10 @@
       "Guide": "8ff75294ba91764e2eb47eeeb7d936437b6da8902a3a228a5e3e243f85a7f94c",
       "Check": "a18672fe599dd97ac8dbf0c03adee36367b2703a52a3e80f7085708dd230e1ba",
       "Trade calc": "0793f8f580c27887331e7f0f7af3341b1e8a106b421a83f15c89005fb8df41cd",
-      "Holding calc": "29562fdab86279ae2222f04587217d8eb23618240f11f4af150dc5b4da6c4a5e",
+      "Holding calc": "503692ee59266daeab0cc829fba91e09084878bb73acbdeaefa31868f87d67ee",
       "Currency calc": "caabfa939fff0e6bebf3a91ef270021bd8ad251f40dd89563fd8df9a388382eb",
       "Rates and lists": "459a7164c9e0de33bf1b644a2abe0ab02e3e439e6897895ef819f80de45d460b",
-      "App contract": "b3628899c44cf9369f088cf329d5df9e178cb5cffcf4a34d685c25ba8a0afc62"
+      "App contract": "b6699717d55b05e6863229a356c6e4d7036c0ff9988dc3326602d709ce134279"
     }
   }
 }
