@@ -2,7 +2,13 @@
 // form shows the fields, asks this file whether the row may be saved, and hands
 // the row to the save step (#177). Nothing is written to the sheet from here.
 
-const GROUPED = (mark: string) => new RegExp(`^\\d{1,3}(?:\\${mark}\\d{3})+$`);
+const GROUPED = (mark: string) =>
+  new RegExp(`^[1-9]\\d{0,2}(?:\\${mark}\\d{3})+$`);
+
+// A double holds 15 significant digits, and `plainForm` shows 20 decimals: a
+// text with more would be saved rounded, or shown as 0, with no word of it.
+const MAX_DIGITS = 15;
+const MAX_DECIMALS = 20;
 
 // The number a typed text means, or nothing when it is not one. Both marks
 // present: the last is the decimal mark. A mark repeated is a thousands mark.
@@ -11,7 +17,7 @@ const GROUPED = (mark: string) => new RegExp(`^\\d{1,3}(?:\\${mark}\\d{3})+$`);
 // the decimal mark (`2.345` is not 2345). A minus sign is read only when the
 // caller allows it (a reverse split's quantity).
 export function readNumber(text: string, negative = false): number | undefined {
-  let rest = text.replace(/\s/g, "");
+  let rest = text.trim();
   let sign = 1;
   if (rest.startsWith("-")) {
     if (!negative) return undefined;
@@ -19,7 +25,17 @@ export function readNumber(text: string, negative = false): number | undefined {
     rest = rest.slice(1);
   }
   if (!/^[\d.,]+$/.test(rest) || !/\d/.test(rest)) return undefined;
-  const whole = (value: string) => sign * Number(value);
+  // The number of a plain digit string, or nothing when it would not be held
+  // as typed. Never -0.
+  const whole = (value: string) => {
+    const [int = "", decimals = ""] = value.split(".");
+    const digits = (int + decimals).replace(/^0+/, "");
+    if (digits.length > MAX_DIGITS || decimals.length > MAX_DECIMALS) {
+      return undefined;
+    }
+    const number = Number(value);
+    return number === 0 ? 0 : sign * number;
+  };
   const marks = (mark: string) => rest.split(mark).length - 1;
   const comma = rest.lastIndexOf(",");
   const dot = rest.lastIndexOf(".");

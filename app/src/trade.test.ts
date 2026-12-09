@@ -28,6 +28,29 @@ test("a minus sign is read only when it is allowed", () => {
   expect(readNumber("-2")).toBeUndefined();
 });
 
+test("a text that would not be held as typed is not a number", () => {
+  // Too long for a double: no Infinity, no silent rounding, no "read as 0".
+  for (const text of [
+    "9".repeat(400),
+    "12345678901234567890123",
+    "0.1234567890123456789",
+    "0.0000000000000000000001",
+  ]) {
+    expect(readNumber(text)).toBeUndefined();
+    expect(readAs(text)).toBeUndefined();
+  }
+  expect(readNumber("123456789012345")).toBe(123456789012345);
+  expect(readNumber("0.00000000000000000001")).toBe(1e-20);
+});
+
+test("a space inside a number is not dropped, and a zero is never -0", () => {
+  expect(readNumber("1 500")).toBeUndefined();
+  expect(readNumber("- 2", true)).toBeUndefined();
+  expect(Object.is(readNumber("-0", true), 0)).toBe(true);
+  expect(readNumber("0.500.000")).toBeUndefined();
+  expect(readAs("-1,500", true)).toBe("-1500");
+});
+
 test("the plain form has no thousands mark, a point for the decimal, no exponent", () => {
   expect(plainForm(1300000.5)).toBe("1300000.5");
   expect(plainForm(0.0000001)).toBe("0.0000001");
