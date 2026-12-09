@@ -81,6 +81,10 @@ test("a pull just after a read says so; nothing to say is nothing", () => {
     '<p role="status" class="quiet">방금 새로 읽었습니다.</p>',
   );
   expect(lines()).toBe("");
+  // Home says it by its own button instead.
+  const sheet = { just: true as const, retry: () => {} };
+  const home = <SheetLines language="ko" sheet={sheet} byButton />;
+  expect(renderToString(home)).toBe("");
 });
 
 const other = (sheet: number | undefined, app: number, language: Language) =>

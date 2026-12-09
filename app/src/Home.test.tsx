@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToString } from "preact-render-to-string";
 import { expect, test, vi } from "vitest";
+import { formatTime } from "./format";
 import { Foot, Home } from "./Home";
 import { HOME_NAMES, homeRead, readHome, type Values } from "./homeFigures";
 import type { SheetShown } from "./SheetLines";
@@ -287,6 +288,20 @@ test("the read time moves with the last read; before one there is none", () => {
   expect(show(trades(), "ko", read({ readAt: later }))).toContain("09:30");
   const { readAt: _, ...unread } = read();
   expect(show(trades(), "ko", unread)).not.toContain("읽은 시각");
+  // A read from another day carries its date, so it does not look like today's.
+  const tomorrow = new Date(2026, 11, 11, 9, 0).getTime();
+  expect(formatTime(READ_AT, tomorrow)).toBe("2026-12-10 14:05");
+  expect(formatTime(READ_AT, READ_AT)).toBe("14:05");
+});
+
+test("the foot says it is reading, and just refreshed, by the button", () => {
+  const html = show(trades(), "ko", read({ pulling: true }));
+  expect(html).toContain(">읽는 중…</button>");
+  expect(show(trades(), "en", read({ pulling: true }))).toContain("Reading…");
+  expect(show(trades(), "ko", read({ just: true }))).toContain(
+    '<span role="status"> 방금 새로 읽었습니다.</span>',
+  );
+  expect(show(trades(), "ko")).not.toContain("방금");
 });
 
 test("the button reads again, and is shut while a read is under way", () => {

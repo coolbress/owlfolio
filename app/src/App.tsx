@@ -93,7 +93,12 @@ export function App({
           <OtherVersion language={language} other={sheet.other} />
         )}
         {OPEN_SHEET.includes(screen) && sheet && (
-          <SheetLines language={language} sheet={sheet} signIn={signIn} />
+          <SheetLines
+            language={language}
+            sheet={sheet}
+            signIn={signIn}
+            {...(screen === "home" && { byButton: true as const })}
+          />
         )}
         {screen === "home" && sheet?.values && homeRead(sheet.values) && (
           <Home

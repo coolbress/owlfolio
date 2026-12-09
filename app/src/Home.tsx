@@ -16,7 +16,7 @@ import { type Language, words } from "./words";
 // again, the notice, and a link that opens the spreadsheet.
 export function Foot({
   language,
-  sheet: { readAt, pulling, retry, url },
+  sheet: { readAt, pulling, just, retry, url },
 }: {
   language: Language;
   sheet: SheetShown;
@@ -32,8 +32,10 @@ export function Foot({
           aria-busy={pulling}
           onClick={retry}
         >
-          {word.homeRefresh}
+          {pulling ? word.homeReading : word.homeRefresh}
         </button>
+        {/* Here, by the button, and not at the top where SheetLines is. */}
+        {just && <span role="status"> {word.just}</span>}
       </p>
       <p class="quiet">{word.homeNotice}</p>
       {url && (

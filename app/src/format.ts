@@ -69,11 +69,14 @@ export function dayFromDate({ year, month, day }: CalendarDate): number {
   return (Date.UTC(year, month - 1, day) - DAY_ZERO) / ONE_DAY;
 }
 
-// The hour and minute on the phone's clock, 24-hour, in both languages: 14:05.
-export function formatTime(ms: number): string {
+// The hour and minute on the phone's clock, 24-hour, in both languages: 14:05;
+// from another day, with its date, so an old read does not look like today's.
+export function formatTime(ms: number, now = Date.now()): string {
   const time = new Date(ms);
   const two = (part: number) => String(part).padStart(2, "0");
-  return `${two(time.getHours())}:${two(time.getMinutes())}`;
+  const clock = `${two(time.getHours())}:${two(time.getMinutes())}`;
+  if (time.toDateString() === new Date(now).toDateString()) return clock;
+  return `${time.getFullYear()}-${two(time.getMonth() + 1)}-${two(time.getDate())} ${clock}`;
 }
 
 // 2026-01-15 in both languages, as the sheet writes it.

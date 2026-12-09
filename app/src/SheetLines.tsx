@@ -62,9 +62,12 @@ export function SheetLines({
   language,
   sheet,
   signIn,
+  byButton,
 }: {
   language: Language;
   sheet: SheetShown;
+  // The screen says "just refreshed" itself, by its own button (Home's foot).
+  byButton?: true;
   // Absent while the app has no client ID: the button cannot be pressed.
   signIn?: (() => void) | undefined;
 }) {
@@ -109,7 +112,7 @@ export function SheetLines({
         </p>
       );
   }
-  if (sheet.just) {
+  if (sheet.just && !byButton) {
     return (
       <p role="status" class="quiet">
         {word.just}
