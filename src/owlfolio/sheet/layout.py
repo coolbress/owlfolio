@@ -388,6 +388,7 @@ RB_LAST_ROW: Final = RB_VERDICT.last_row + 1  # the footnote; the finalize step 
 
 # ---- Dashboard and dividends cells the app reads
 WARNING: Final = Cell(Sheet.DASHBOARD, "B", 2)
+MADE: Final = Cell(Sheet.DASHBOARD, "H", 7)  # "what was made": total assets less money put in
 SIGNALS: Final = Area(Sheet.DASHBOARD, "B", 15, "D", 20)
 #: Each signal's verdict code (1 warn, 2 note, 3 good), one row per key below, in this order:
 #: the app reads each by its key's name, so a row moved or added changes the contract.
