@@ -8,6 +8,7 @@ from collections.abc import Iterator
 import pytest
 from openpyxl.worksheet.worksheet import Worksheet
 
+from owlfolio.money import MINOR_UNITS
 from owlfolio.sheet import labels, layout
 from owlfolio.sheet.labels import INPUT, Sheet, language, sheet_name
 from owlfolio.sheet.layout import Check, Cur, In
@@ -60,6 +61,32 @@ def test_an_amount_shows_its_decimals_so_a_ratio_reads_as_typed(base: str, build
     for row in (inputs.FIRST, layout.TRADE_LAST_ROW):
         assert ws[f"{In.AMOUNT}{row}"].number_format == '#,##0.00######;-#,##0.00######;"-"'
         assert ws[f"{In.FEE}{row}"].number_format == '#,##0.00;-#,##0.00;"-"'
+
+
+def test_a_minor_unit_in_the_currency_cell_is_told_what_to_type_before_the_no_rate_message(
+    sheet: tuple[str, Worksheet],
+) -> None:
+    """#93: one red message per unit of the table, built from it, before the no-rate one."""
+    lang, ws = sheet
+    formula = str(ws[f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
+    said = {
+        "ko": ["GBX 는 작은 단위: 통화 GBP, 금액도 GBP 로 적기",
+               "ZAC 는 작은 단위: 통화 ZAR, 금액도 ZAR 로 적기",
+               "ILA 는 작은 단위: 통화 ILS, 금액도 ILS 로 적기"],
+        "en": ["GBX is a minor unit: type GBP, and the amount in GBP",
+               "ZAC is a minor unit: type ZAR, and the amount in ZAR",
+               "ILA is a minor unit: type ILS, and the amount in ILS"],
+    }[lang]  # fmt: skip
+    assert [f"{u}{INPUT['minor_a']}{m}{INPUT['minor_b']}{m}{INPUT['minor_c']}"
+            for u, m, _ in MINOR_UNITS] == said  # fmt: skip
+    corporate = '((kc="merger")+(kc="spin_off")+(kc="demerger")>0)'
+    typed = f'IF({corporate}>0,"",UPPER(TRIM({inputs.box(In.CUR)})))'
+    for (unit, _, _), text in zip(MINOR_UNITS, said, strict=True):
+        assert f'IF(EXACT({typed},"{unit}"),"{text}",' in formula
+    # Before the no-rate message, and red: it is not one of the grey notes.
+    assert formula.index(said[0]) < formula.index(f'"{INPUT["unrated"]}"')
+    greys = [r.formula[0] for e in ws.conditional_formatting for r in e.rules if r.formula]
+    assert not any(said[0] in rule for rule in greys)
 
 
 def test_a_currency_with_no_rate_is_red_before_any_grey_note(

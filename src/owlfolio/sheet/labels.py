@@ -357,6 +357,11 @@ INPUT = Words("INPUT", {
     "kind_warning": "목록에 없는 구분입니다. 목록에서 고르세요. 모르는 낱말이면 확인 칸에 안내가 "
     "나옵니다.",
     "unrated": "환율 없는 통화: 통화 칸 확인",
+    # A minor unit in the Currency cell (#93), around the unit and its major currency:
+    # `GBX 는 작은 단위: 통화 GBP, 금액도 GBP 로 적기`.
+    "minor_a": " 는 작은 단위: 통화 ",
+    "minor_b": ", 금액도 ",
+    "minor_c": " 로 적기",
     "need_date": "날짜 필요",
     # Around "KRX:" and the six digits typed.
     "bare_code_start": "",
