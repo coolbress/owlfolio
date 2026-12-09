@@ -7,6 +7,7 @@ import { checkSheet } from "./check";
 import { makeSheet } from "./create";
 import { openDrive } from "./drive";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
+import { HOME_NAMES } from "./homeFigures";
 import { chooseLanguage, showLanguage } from "./language";
 import { openReading } from "./reading";
 import type { SheetShown } from "./SheetLines";
@@ -174,7 +175,7 @@ export function openSession(
       read: (file.open ?? openSheet)(id, token).read,
       // Each screen's names come with that screen; the version gate is always
       // read.
-      names: () => [],
+      names: () => (screen === "home" ? HOME_NAMES : []),
       // A refusal changes the screen; anything else only what it shows. A
       // sheet of another version is asked nothing.
       changed: () => {

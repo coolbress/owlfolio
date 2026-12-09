@@ -1,4 +1,6 @@
 import { Currency } from "./Currency";
+import { Home } from "./Home";
+import { homeRead, readHome } from "./homeFigures";
 import { OtherVersion, SheetLines, ZoneQuestion } from "./SheetLines";
 import type { View } from "./session";
 import { words } from "./words";
@@ -92,6 +94,13 @@ export function App({
         )}
         {OPEN_SHEET.includes(screen) && sheet && (
           <SheetLines language={language} sheet={sheet} signIn={signIn} />
+        )}
+        {screen === "home" && sheet?.values && homeRead(sheet.values) && (
+          <Home
+            language={language}
+            figures={readHome(sheet.values)}
+            add={() => go("add")}
+          />
         )}
         {OPEN_SHEET.includes(screen) && zone && (
           <ZoneQuestion language={language} ask={zone} />
