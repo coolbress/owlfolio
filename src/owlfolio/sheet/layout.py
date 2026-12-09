@@ -243,6 +243,11 @@ CURRENCY_LIVE: Final = "W"  # live rate
 LIVE_RATES: Final = Area(Sheet.CURRENCIES, CURRENCY_LIVE, CURRENCY_FIRST_ROW, CURRENCY_LIVE,
                          CURRENCY_LAST_ROW)  # fmt: skip
 CURRENCY_SAVED: Final = Area(Sheet.CURRENCIES, "X", CURRENCY_FIRST_ROW, "Y", CURRENCY_LAST_ROW)
+#: The day each saved rate was saved, one cell per row of `CURRENCY_SAVED`, five columns to its
+#: right (#130; decided 2026-12-10): the sheet is hidden and the app finds it by name, and no
+#: column after the rate moves.
+CURRENCY_SAVED_DAYS: Final = Area(Sheet.CURRENCIES, "AC", CURRENCY_FIRST_ROW, "AC",
+                                  CURRENCY_LAST_ROW)  # fmt: skip
 TOTAL_KRW: Final = Cell(Sheet.CURRENCIES, "F", 3)
 FX_GAIN_OPEN: Final = Cell(Sheet.CURRENCIES, "J", 3)  # unrealised FX gain on foreign cash
 #: The foreign currency held with the largest value in the base, "" when none is held: the
@@ -264,6 +269,10 @@ class Cur:
     # Google's rate through the dollar, the latest exchange's own rate, and that exchange's
     # date when its rate is the one used (#47).
     VIA_USD, TRADE_RATE, TRADE_DAY = "Z", "AA", "AB"
+    SAVED_DAY = CURRENCY_SAVED_DAYS.first_col  # the script writes
+    # The saved rate when it is the one used (#130): its day when that is a date, else 1 in
+    # the second, so the dashboard names the currency with the day or says it is unknown.
+    SAVED_USED_DAY, SAVED_USED_UNKNOWN = "AD", "AE"
 
 
 # ---- Lists and core values ("환율과 목록")

@@ -17,7 +17,7 @@
       "앱 계약 hidden"
     ],
     "digests": {
-      "대시보드": "510582f9f6becfb65dc72790c9b84ae0bd36d79809ca53ebe3f6ecbd16f199f5",
+      "대시보드": "524964b5b490a79191f027738a8541f891b91fbc691d6534062f36fd76a9d9b9",
       "입력": "85ab48230ec1744cb4597f29e1bc97d425c42da53b46984138ba912f2bc6cfe0",
       "설정": "073323366c9bf2446a9cc108317ac55fe05b4e4bd99985d8c3a8cc0c327e3b96",
       "보유종목": "007cf1f330689961905289ed9ed1ee6daca076a05734b664678b88a07b0e2944",
@@ -28,7 +28,7 @@
       "사용법": "5bf7a15c5de5ec9cdaccec3d312c893a5e3051fbc6917ae1b0035673baa99015",
       "거래 계산": "87334ec7cbfa2d387f9dfaf8843240cdb76948fa9108b5d6eccb348c69d9e03f",
       "보유 계산": "ef50c580223aecf2f59eb94cf9ab19d8f68ce351444863392cf7d6769a8c3971",
-      "통화 계산": "84b66bc6afe44dbabcef15691e69cf3624a45bb8dfab1b7554cdcfe94490f58f",
+      "통화 계산": "a440dc93e5a0f00208a50a5551775cc2b109fd81b5ebb270107c0c8406f99c16",
       "환율과 목록": "843a5c64558958adfb776df6aa492b5a73ed51f35dcf09fc95ef80daac78ece2",
       "앱 계약": "98d397b153b65fc3cb95ae0c339bc95f44efd109db11ce679bec94deb1da058f"
     }
@@ -52,7 +52,7 @@
       "앱 계약 hidden"
     ],
     "digests": {
-      "대시보드": "510582f9f6becfb65dc72790c9b84ae0bd36d79809ca53ebe3f6ecbd16f199f5",
+      "대시보드": "524964b5b490a79191f027738a8541f891b91fbc691d6534062f36fd76a9d9b9",
       "입력": "0013c322decec3e0a2b63b5a0b2fb69e71a6a09c6e5abf298efa3de61625ad7d",
       "설정": "43b04b4654c46915fda673d044ac24b79841e7ef14a4f7543c82626db4ae8efc",
       "보유종목": "007cf1f330689961905289ed9ed1ee6daca076a05734b664678b88a07b0e2944",
@@ -64,7 +64,7 @@
       "검증": "71919d6eb5f28f8c66dafb70f7e347dac42310a093d5d173a5ee4a207c46ecc7",
       "거래 계산": "87334ec7cbfa2d387f9dfaf8843240cdb76948fa9108b5d6eccb348c69d9e03f",
       "보유 계산": "ef50c580223aecf2f59eb94cf9ab19d8f68ce351444863392cf7d6769a8c3971",
-      "통화 계산": "84b66bc6afe44dbabcef15691e69cf3624a45bb8dfab1b7554cdcfe94490f58f",
+      "통화 계산": "a440dc93e5a0f00208a50a5551775cc2b109fd81b5ebb270107c0c8406f99c16",
       "환율과 목록": "843a5c64558958adfb776df6aa492b5a73ed51f35dcf09fc95ef80daac78ece2",
       "앱 계약": "98d397b153b65fc3cb95ae0c339bc95f44efd109db11ce679bec94deb1da058f"
     }

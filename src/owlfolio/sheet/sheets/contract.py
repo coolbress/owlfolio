@@ -129,6 +129,9 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "beside each holdings row: the saved price, the day saved, the code"),
     Entry("owl_saved_rates", layout.CURRENCY_SAVED, "write",
           "beside each currency row: the saved rate into the base, the currency"),
+    Entry("owl_saved_rate_dates", layout.CURRENCY_SAVED_DAYS, "write",
+          "one day per owl_saved_rates row, in its order: the day the row's rate was saved, "
+          "or empty"),
     Entry("owl_asset_record", layout.RECORD, "write",
           "one day per row: day, total assets, net deposits"),
 )

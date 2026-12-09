@@ -247,6 +247,12 @@
       "rows": 12,
       "cols": 2
     },
+    "owl_saved_rate_dates": {
+      "about": "one day per owl_saved_rates row, in its order: the day the row's rate was saved, or empty",
+      "app": "write",
+      "rows": 12,
+      "cols": 1
+    },
     "owl_asset_record": {
       "about": "one day per row: day, total assets, net deposits",
       "app": "write",
