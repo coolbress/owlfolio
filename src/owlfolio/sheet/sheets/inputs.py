@@ -19,6 +19,7 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 
 from ... import sample
+from ...money import MINOR_UNITS
 from ...reference import DUST
 from ...trades import SHEET_KINDS, Kind
 from .. import layout, style
@@ -228,6 +229,14 @@ def _check_message() -> str:
     rate = (f"IFERROR(VLOOKUP(IF({fx}>0,{money},{typed_cur}),{rates},"
             f"{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)")  # fmt: skip
     unrated = f'({typed_cur}<>"")*(1-{corp})*({rate}=0)'
+    # A minor unit of the table in the Currency cell (#93): told what to type instead, built
+    # from the table, "" for any other value. A corporate action's cell is its old stock.
+    # `corp` is already a TRUE or FALSE, so it becomes a number before it meets the 0.
+    typed_unit = f'IF((1-{corp})>0,UPPER(TRIM({typed_cur})),"")'
+    minor = '""'
+    for unit, major, _ in reversed(MINOR_UNITS):
+        words = f'"{unit}{t["minor_a"]}{major}{t["minor_b"]}{major}{t["minor_c"]}"'
+        minor = f'IF(EXACT({typed_unit},"{unit}"),{words},{minor})'
     # A row left out of the totals because its currency is unknown (#38).
     # The trade calculation's own test (`trades._pulled`): the same code key and range.
     curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR)
@@ -316,6 +325,7 @@ def _check_message() -> str:
         f'IF({not_held}>0,"{t["old_not_held"]}",'
         f'IF({gave_less}>0,"{t["sold_short"]}",'
         # Before the money messages: money in such a currency runs short because of it.
+        f'IF({minor}<>"",{minor},'
         f'IF({unrated}>0,"{t["unrated"]}",'
         f"IF({over_kind}*({over}>0)>0,{over_text},"
         # Not a problem, a note, in grey (`_trade_cells`): any red message comes first.
@@ -333,7 +343,7 @@ def _check_message() -> str:
         # calculation does.
         f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,"{t["dup_id"]}","")'
         + ")"
-        * (38 + len(NOT_HERE))
+        * (39 + len(NOT_HERE))
     )
 
 

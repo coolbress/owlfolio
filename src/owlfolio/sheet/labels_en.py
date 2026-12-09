@@ -217,6 +217,11 @@ INPUT: dict[str, str] = {
     "kind_warning": "Not a type on the list: pick one from it. An unknown word gets a note "
     "in the check column.",
     "unrated": "No rate: check Currency",
+    # A minor unit in the Currency cell (#93), around the unit and its major currency:
+    # `GBX: use GBP, amount in GBP`.
+    "minor_a": ": use ",
+    "minor_b": ", amount in ",
+    "minor_c": "",
     "need_date": "Date needed",
     "bare_code_start": "Type ",
     "bare_code_end": " (or KOSDAQ:)",
