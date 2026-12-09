@@ -44,11 +44,18 @@ const en = {
     download: "Couldn't download the template.",
     upload: "Couldn't create the sheet in Drive.",
     check: "Couldn't check the new sheet.",
-    zone: "Couldn't set the sheet's time zone. Try again to open the sheet.",
+    zone: "Couldn't set the sheet's time zone. Try again to open the sheet; you'll be asked about it there.",
   },
-  // The time zone (#167).
+  // The time zone (#167). Decided 2026-12-10: one paragraph, and what moves.
   zoneNotSet: (sheet: string) =>
-    `The sheet's time zone couldn't be set; it reads ${sheet}. Try again to open the sheet.`,
+    `The sheet's time zone couldn't be set; it reads ${sheet}. Try again to open the sheet; you'll be asked about it there.`,
+  zoneAsk: (sheet: string, device: string) =>
+    `The sheet's time zone is ${sheet}; this phone's is ${device}. Change the sheet's to ${device}? Past dates stay; only the sheet's "today" changes.`,
+  zoneFailed: "Couldn't change the sheet's time zone.",
+  zoneStays: (sheet: string) =>
+    `The sheet's time zone couldn't be changed; it reads ${sheet}.`,
+  zoneChange: "Change",
+  zoneKeep: "Keep",
   noConnection:
     "The connection dropped, so the sheet wasn't made. Check it and try again.",
   updateApp:
@@ -121,10 +128,17 @@ export const words = {
       download: "템플릿을 받지 못했습니다.",
       upload: "Drive에 시트를 만들지 못했습니다.",
       check: "만든 시트를 확인하지 못했습니다.",
-      zone: "시트의 시간대를 맞추지 못했습니다. 다시 시도하면 시트를 엽니다.",
+      zone: "시트의 시간대를 맞추지 못했습니다. 다시 시도하면 시트를 열고, 거기서 시간대를 물어봅니다.",
     },
     zoneNotSet: (sheet: string) =>
-      `시트의 시간대를 맞추지 못했습니다. 시트는 ${sheet}(으)로 읽힙니다. 다시 시도하면 시트를 엽니다.`,
+      `시트의 시간대를 맞추지 못했습니다. 시트는 ${sheet}(으)로 읽힙니다. 다시 시도하면 시트를 열고, 거기서 시간대를 물어봅니다.`,
+    zoneAsk: (sheet: string, device: string) =>
+      `시트의 시간대는 ${sheet}이고, 이 휴대폰은 ${device}입니다. 시트의 시간대를 ${device}로 바꿀까요? 지난 날짜는 그대로이고, 시트의 '오늘'만 바뀝니다.`,
+    zoneFailed: "시트의 시간대를 바꾸지 못했습니다.",
+    zoneStays: (sheet: string) =>
+      `시트의 시간대를 바꾸지 못했습니다. 시트는 ${sheet}(으)로 읽힙니다.`,
+    zoneChange: "바꾸기",
+    zoneKeep: "그대로 두기",
     noConnection:
       "연결이 끊겨 시트를 만들지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
     updateApp: "시트 템플릿과 이 앱의 버전이 다릅니다. 앱을 업데이트해 주세요.",

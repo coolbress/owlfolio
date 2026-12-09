@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Clock } from "./request";
-import { openZone } from "./zone";
+import { type Kept, openZone, openZoneAsk } from "./zone";
 
 const never: Clock = { sleep: async () => {}, random: () => 0 };
 
@@ -93,3 +93,92 @@ test("a refused or unsigned request is said, not passed over", async () => {
     state: "failed",
   });
 });
+
+// The question, with the phone's zone and what the phone kept.
+function question(fake: ReturnType<typeof sheet>, device: string, kept?: Kept) {
+  const keptNow: { pair?: Kept } = kept ? { pair: kept } : {};
+  const draws: number[] = [];
+  const ask = openZoneAsk({
+    api: api(fake),
+    id: "s1",
+    device: () => device,
+    kept: () => keptNow.pair,
+    keep: (pair) => {
+      keptNow.pair = pair;
+    },
+    changed: () => draws.push(1),
+  });
+  return { ask, keptNow, draws };
+}
+
+test("equal zones: nothing asked, nothing written", async () => {
+  const fake = sheet("Asia/Seoul");
+  const { ask } = question(fake, "Asia/Seoul");
+  await ask.check();
+  expect(ask.view()).toBeUndefined();
+  expect(fake.log).toEqual(["read properties.timeZone"]);
+});
+
+test("different zones are asked once, naming both; change sets it", async () => {
+  const fake = sheet("America/Los_Angeles");
+  const { ask } = question(fake, "Asia/Seoul");
+  await ask.check();
+  await ask.check();
+  expect(ask.view()).toMatchObject({
+    sheet: "America/Los_Angeles",
+    device: "Asia/Seoul",
+  });
+  expect(fake.log).toEqual(["read properties.timeZone"]);
+  ask.view()?.change();
+  await flush();
+  expect(ask.view()).toBeUndefined();
+  expect(fake.zone()).toBe("Asia/Seoul");
+  expect(fake.log).toEqual([
+    "read properties.timeZone",
+    "read properties.timeZone",
+    "set",
+    "read properties.timeZone",
+  ]);
+});
+
+test("a change Google did not keep is said on the question, which stays", async () => {
+  const fake = sheet("America/Los_Angeles", { keeps: "GMT+09:00" });
+  const { ask } = question(fake, "Asia/Seoul");
+  await ask.check();
+  ask.view()?.change();
+  await flush();
+  expect(ask.view()?.unset).toEqual({ sheet: "GMT+09:00" });
+});
+
+test("keep writes nothing; the same pair is not asked again, a third zone is", async () => {
+  const fake = sheet("America/Los_Angeles");
+  const first = question(fake, "Asia/Seoul");
+  await first.ask.check();
+  first.ask.view()?.keep();
+  expect(first.ask.view()).toBeUndefined();
+  expect(fake.log).toEqual(["read properties.timeZone"]);
+  expect(first.keptNow.pair).toEqual({
+    id: "s1",
+    sheet: "America/Los_Angeles",
+    device: "Asia/Seoul",
+  });
+  const again = question(fake, "Asia/Seoul", first.keptNow.pair);
+  await again.ask.check();
+  expect(again.ask.view()).toBeUndefined();
+  const third = question(fake, "Europe/Berlin", first.keptNow.pair);
+  await third.ask.check();
+  expect(third.ask.view()).toMatchObject({ device: "Europe/Berlin" });
+});
+
+test("a pair kept for another sheet's ID does not silence this one", async () => {
+  const fake = sheet("America/Los_Angeles");
+  const { ask } = question(fake, "Asia/Seoul", {
+    id: "other",
+    sheet: "America/Los_Angeles",
+    device: "Asia/Seoul",
+  });
+  await ask.check();
+  expect(ask.view()).toBeDefined();
+});
+
+const flush = () => new Promise((done) => setTimeout(done, 0));

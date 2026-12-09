@@ -742,12 +742,52 @@ test("a kept sheet opens Home with no search of Drive", () => {
   expect(google.asked.filter((a) => a.url.includes("/files"))).toEqual([]);
 });
 
-test("a made sheet is set to the phone's zone before Home", async () => {
+const phone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+test("a made sheet is set to the phone's zone before Home, and nothing is asked after", async () => {
   const google = new FakeGoogle();
   const app = await withGoogle("Made, time zone set", google);
   confirm(app);
   await until(() => app.now().screen === "home");
-  expect(google.zone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  expect(google.zone).toBe(phone);
+  await until(() => app.now().sheet?.readAt !== undefined);
+  expect(app.now().zone).toBeUndefined();
+});
+
+test("a kept sheet on another zone asks once; keep leaves it, and signing out forgets the pair with the ID", async () => {
+  const google = new FakeGoogle();
+  google.files.push({ id: "s9", mimeType: SPREADSHEET, gate: "ko:KRW" });
+  google.zone = "America/Los_Angeles";
+  vi.stubGlobal("fetch", google.fetch);
+  kept.set("owlfolio.sheet", "s9");
+  const app = open(answer(), undefined, 1, index);
+  await until(() => app.now().zone !== undefined);
+  expect(app.html()).toContain("America/Los_Angeles");
+  app.now().zone?.keep();
+  expect(app.now().zone).toBeUndefined();
+  expect(google.zone).toBe("America/Los_Angeles");
+  expect(JSON.parse(kept.get("owlfolio.zone") ?? "null")).toEqual({
+    id: "s9",
+    sheet: "America/Los_Angeles",
+    device: phone,
+  });
+  app.now().signOut();
+  expect(kept.has("owlfolio.zone")).toBe(false);
+  expect(kept.has("owlfolio.sheet")).toBe(false);
+});
+
+test("a kept sheet of another contract version is asked and set nothing", async () => {
+  const google = new FakeGoogle();
+  google.files.push({ id: "s9", mimeType: SPREADSHEET, gate: "ko:KRW" });
+  vi.stubGlobal("fetch", google.fetch);
+  kept.set("owlfolio.sheet", "s9");
+  const app = open(answer(), undefined, 1, index, {
+    id: () => "s9",
+    open: () => ({ read: async () => ({ state: "other", sheet: 3, app: 8 }) }),
+  });
+  await until(() => app.now().sheet?.other !== undefined);
+  expect(app.now().zone).toBeUndefined();
+  expect(google.asked.filter((a) => a.url.includes("timeZone"))).toEqual([]);
 });
 
 test("a later open with the kept sheet downloads no workbook", async () => {
