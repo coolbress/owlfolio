@@ -8,10 +8,11 @@ import { DriveError, type openDrive } from "./drive";
 import type { Base } from "./format";
 import { type Template, templateUrl } from "./templates";
 import type { Language } from "./words";
+import type { ZoneSet } from "./zone";
 
 // Each step, told as it starts, so the screen can show progress. Making the
 // folder is part of the upload.
-export type Step = "find" | "download" | "upload" | "check";
+export type Step = "find" | "download" | "upload" | "check" | "zone";
 
 export type Made =
   // The sheet to keep; a locale only when it could be read.
@@ -20,6 +21,9 @@ export type Made =
   | Extract<Checked, { state: "mismatch" }>
   // More than one sheet carries the mark: none is opened, nothing is made.
   | { state: "several"; count: number }
+  // The sheet is made and good, but Google kept `sheet` as its time zone, not
+  // the device's (#167).
+  | { state: "zone"; sheet: string }
   // The index's workbook is of another contract version: nothing was
   // downloaded or uploaded; the app needs updating.
   | { state: "update" }
@@ -34,13 +38,15 @@ export type Needs = {
   appPath: string;
   drive: ReturnType<typeof openDrive>;
   check: (id: string) => Promise<Checked>;
+  // Sets the sheet's time zone to the device's: read, set, read (#167).
+  zone: (id: string, device: string) => Promise<ZoneSet>;
   step?: (step: Step) => void;
   // How the workbook is fetched: fetch, in the app.
   get?: (url: string, init: RequestInit) => Promise<Response>;
 };
 
 export async function makeSheet(
-  choice: { language: Language; base: Base },
+  choice: { language: Language; base: Base; zone: string },
   needs: Needs,
 ): Promise<Made> {
   let step: Step = "find";
@@ -53,6 +59,9 @@ export async function makeSheet(
     const found = await needs.drive.sheets();
     if (found.length > 1) return { state: "several", count: found.length };
     let id = found[0];
+    // Only a sheet made in this call has its zone set unasked; a sheet found
+    // is asked about when it is opened.
+    const fresh = !id;
     if (!id) {
       const template = needs.templates.find(
         (t) => t.lang === choice.language && t.base === choice.base,
@@ -71,6 +80,17 @@ export async function makeSheet(
     const checked = await needs.check(id);
     if (checked.state === "unreachable" || checked.state === "failed") {
       return { state: "failed", step };
+    }
+    if (checked.state === "made" && fresh) {
+      begin("zone");
+      const zoned = await needs.zone(id, choice.zone);
+      if (zoned.state === "notSet") {
+        return { state: "zone", sheet: zoned.sheet };
+      }
+      if (zoned.state === "unreachable" || zoned.state === "failed") {
+        return { state: "failed", step };
+      }
+      if (zoned.state !== "set") return { state: zoned.state };
     }
     return checked;
   } catch (error) {
