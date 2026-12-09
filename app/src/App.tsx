@@ -99,6 +99,7 @@ export function App({
           <Home
             language={language}
             figures={readHome(sheet.values)}
+            sheet={sheet}
             add={() => go("add")}
           />
         )}

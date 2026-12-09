@@ -166,11 +166,13 @@ test("the page, its styles and the worker name no host; the code, ours and Googl
     expect(hosts(file), file).toEqual([]);
   }
   // The app's own address, Google's sign-in page and Google's APIs, the
-  // Sheets API's own host among them (#164).
+  // Sheets API's own host among them (#164), and where Home's link opens the
+  // spreadsheet (#172): a link a person taps, never a request the app makes.
   expect(new Set(code.flatMap(hosts))).toEqual(
     new Set([
       "https://coolbress.github.io",
       "https://accounts.google.com",
+      "https://docs.google.com",
       "https://www.googleapis.com",
       "https://sheets.googleapis.com",
     ]),

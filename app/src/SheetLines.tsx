@@ -34,8 +34,9 @@ export function ZoneQuestion({
   );
 }
 
-// What is known of the sheet, with a way to read it again.
-export type SheetShown = SheetView & { retry: () => void };
+// What is known of the sheet, with a way to read it again and, once there is a
+// sheet, the address that opens it.
+export type SheetShown = SheetView & { retry: () => void; url?: string };
 
 // The "other version" screen: both numbers, and what to do.
 export function OtherVersion({

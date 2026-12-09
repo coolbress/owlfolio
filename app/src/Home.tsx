@@ -1,21 +1,62 @@
 // Home (#172): the sheet's own figures, each read by name. Decided 2026-12-10:
 // top to bottom, the warnings, total assets (largest), money in, gain with its
-// four parts, then dividends.
+// four parts, then dividends, then the foot.
+
+import { formatTime } from "./format";
 import {
   type Amount,
   type Home as HomeFigures,
   money,
   signed,
 } from "./homeFigures";
+import type { SheetShown } from "./SheetLines";
 import { type Language, words } from "./words";
+
+// What is always under Home: when the sheet was last read, a button to read it
+// again, the notice, and a link that opens the spreadsheet.
+export function Foot({
+  language,
+  sheet: { readAt, pulling, retry, url },
+}: {
+  language: Language;
+  sheet: SheetShown;
+}) {
+  const word = words[language];
+  return (
+    <footer>
+      <p class="quiet">
+        {readAt !== undefined && <>{word.homeReadAt(formatTime(readAt))} </>}
+        <button
+          type="button"
+          disabled={pulling}
+          aria-busy={pulling}
+          onClick={retry}
+        >
+          {word.homeRefresh}
+        </button>
+      </p>
+      <p class="quiet">{word.homeNotice}</p>
+      {url && (
+        <p>
+          <a href={url} target="_blank" rel="noopener noreferrer">
+            {word.homeOpenSheet}
+          </a>
+        </p>
+      )}
+    </footer>
+  );
+}
 
 export function Home({
   language,
   figures,
+  sheet,
   add,
 }: {
   language: Language;
   figures: HomeFigures;
+  // What the sheet's last read gave, for the foot.
+  sheet: SheetShown;
   // Opens add-a-trade.
   add: () => void;
 }) {
@@ -37,6 +78,7 @@ export function Home({
         <button type="button" onClick={add}>
           {word.homeFirst}
         </button>
+        <Foot language={language} sheet={sheet} />
       </>
     );
   }
@@ -96,6 +138,7 @@ export function Home({
           )}
         </p>
       )}
+      <Foot language={language} sheet={sheet} />
     </>
   );
 }

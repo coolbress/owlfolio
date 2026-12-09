@@ -69,6 +69,13 @@ export function dayFromDate({ year, month, day }: CalendarDate): number {
   return (Date.UTC(year, month - 1, day) - DAY_ZERO) / ONE_DAY;
 }
 
+// The hour and minute on the phone's clock, 24-hour, in both languages: 14:05.
+export function formatTime(ms: number): string {
+  const time = new Date(ms);
+  const two = (part: number) => String(part).padStart(2, "0");
+  return `${two(time.getHours())}:${two(time.getMinutes())}`;
+}
+
 // 2026-01-15 in both languages, as the sheet writes it.
 export function formatDate(dayNumber: number): string {
   const { year, month, day } = dateFromDay(dayNumber);
