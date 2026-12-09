@@ -31,6 +31,12 @@
       "rows": 1,
       "cols": 1
     },
+    "owl_total_gain": {
+      "about": "what was made: total assets less money put in, in the base currency; 0 without trades",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
     "owl_track_cash": {
       "about": "\"yes\" when the trades track cash (a deposit or an exchange out of the base), else \"no\"",
       "app": "read",

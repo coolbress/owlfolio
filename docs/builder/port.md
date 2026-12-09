@@ -561,3 +561,6 @@ its pull request.
   rather than narrow ②'s columns; in English they need about 1,200 (estimated from the
   2026-12-05 measurement). `설정`, and `대시보드`, `보유종목` and `리밸런싱` where they read
   the moved cells, and their stored digests change.
+- #156, `owl_total_gain`: one more read name, mirrored on `앱 계약` from the dashboard's
+  "what was made" card (H7); the contract stays version 8. `앱 계약` and its stored digests
+  change.

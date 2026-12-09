@@ -66,6 +66,9 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_total_assets", layout.TOTAL, "read", "total assets in the base currency"),
     Entry("owl_net_deposits", layout.NET_IN, "read",
           "money put in less money taken out, in the base currency"),
+    Entry("owl_total_gain", layout.MADE, "read",
+          "what was made: total assets less money put in, in the base currency; 0 without "
+          "trades"),
     Entry("owl_track_cash", layout.TRACK_CASH, "read",
           '"yes" when the trades track cash (a deposit or an exchange out of the base), else "no"'),
     Entry("owl_xirr", layout.XIRR, "read", "money-weighted yearly return; empty without trades"),

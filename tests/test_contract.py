@@ -43,7 +43,7 @@ VERDICTS = [Cell(Sheet.DASHBOARD, "C", row) for row in range(15, 21)]
 REQUIRED: list[Cell | Area] = [
     pos for _, _, pos in SCRIPT_POSITIONS if isinstance(pos, Cell | Area) and pos != layout.CORE
 ]
-REQUIRED += [*CORE_CELLS, *WRITTEN, *VERDICTS]
+REQUIRED += [*CORE_CELLS, *WRITTEN, *VERDICTS, layout.MADE]
 
 ONE_REF = r"'[^']+'!\$[A-Z]+\$\d+(?::\$[A-Z]+\$\d+)?"
 
@@ -136,6 +136,22 @@ def test_the_contract_sheet_is_hidden_and_holds_only_references(
     pattern = rf"=(?:{ONE_REF}|ARRAYFORMULA\({ONE_REF}\))"
     assert [f"{at}: {v}" for at, v in rest.items() if not re.fullmatch(pattern, v)] == []
     assert all(_target(wb, e.name)[0] == ws.title for e in reads)
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_owl_total_gain_mirrors_the_dashboards_made_card_and_adds_no_formula(
+    books: dict[str, Workbook], lang: str
+) -> None:
+    wb = books[lang]
+    on, a1 = _target(wb, "owl_total_gain")
+    source = _source(wb, "owl_total_gain")
+    assert wb[on][a1].value == f"={source}"  # a reference, not a second subtraction
+    sheet, cell = source.rsplit("!", 1)
+    assert (sheet.strip("'"), cell) == (
+        SHEET_NAMES[Sheet.DASHBOARD] if lang == "ko" else labels_en.SHEET_NAMES[Sheet.DASHBOARD],
+        "$H$7",
+    )
+    assert wb[sheet.strip("'")]["H7"].value == "=B7-F7"  # the card's own figure, worked out once
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])

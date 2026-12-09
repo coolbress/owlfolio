@@ -75,6 +75,10 @@ version, or reads it knowing what changed.
 ## What each version changed
 
 - **8** (#47, ② and ③ on their own sheet):
+  - `owl_total_gain` is added (#156), so the version stays 8: one read cell, the
+    dashboard's "what was made" card (total assets less money put in, in the
+    base currency; 0 without trades). The contract sheet mirrors that card's
+    cell and works out nothing of its own.
   - `owl_ticker_settings` (A5:E204), `owl_goal` (I5) and `owl_contribution`
     (I6) move from the input sheet to the settings sheet (설정 / `Settings`),
     from column A, ③ before the codes found. What each holds is unchanged.
