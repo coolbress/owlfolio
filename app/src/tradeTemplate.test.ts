@@ -1,0 +1,139 @@
+// The app's table of the nine types' words and fields is a copy of the
+// template's (#176). These tests read the template's own Python files, so a
+// change to a word or to a type's cells there fails here until the app's table
+// follows. The way `Home.test.tsx` reads the dashboard's words (#275).
+import { readFileSync } from "node:fs";
+import { expect, test } from "vitest";
+import {
+  type Field,
+  isNeeded,
+  KINDS,
+  offeredKinds,
+  shownFields,
+} from "./trade";
+
+const sheetFile = (path: string) =>
+  readFileSync(
+    new URL(`../../src/owlfolio/sheet/${path}`, import.meta.url),
+    "utf8",
+  );
+
+// The app's code of a template type: `Kind.FX_BUY` is `fx_buy`.
+const code = (name: string) => name.toLowerCase();
+
+test.each([
+  ["Korean", "labels.py"],
+  ["English", "labels_en.py"],
+])("the nine types' %s words are the template's own", (_, file) => {
+  const block = sheetFile(file).match(/^KIND_NAMES[^\n]*\{\n([^}]*)\}/m)?.[1];
+  expect(block, `${file} has no KIND_NAMES`).toBeDefined();
+  const words = new Map<string, string>();
+  for (const [, name = "", word = ""] of (block ?? "").matchAll(
+    /Kind\.(\w+): "([^"]+)"/g,
+  )) {
+    words.set(code(name), word);
+  }
+  for (const kind of KINDS) {
+    const word = words.get(kind);
+    expect(word, `${file} names no ${kind}`).toBeDefined();
+    // The app offers the template's word for this type, and no other.
+    expect(offeredKinds([word as string])).toEqual([
+      { kind, word: word as string },
+    ]);
+  }
+});
+
+// One side of a `ROLES` entry, as text.
+type Side = string;
+
+// Top-level pieces of `(a, b)`: split at the commas outside any bracket.
+function split(text: string): Side[] {
+  const parts: Side[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i];
+    if ("([".includes(char ?? "")) depth++;
+    else if (")]".includes(char ?? "")) depth--;
+    else if (char === "," && depth === 0) {
+      parts.push(text.slice(from, i).trim());
+      from = i + 1;
+    }
+  }
+  parts.push(text.slice(from).trim());
+  return parts.filter((part) => part !== "");
+}
+
+// Whether a type is in one side of an entry. Only the forms `ROLES` uses are
+// read; anything else fails the test, so a new form is looked at here.
+function inSide(side: Side, kind: string): boolean {
+  const source = side;
+  let rest = side;
+  let found = false;
+  const take = (
+    pattern: RegExp,
+    among: (match: RegExpMatchArray) => boolean,
+  ) => {
+    rest = rest.replace(pattern, (...args) => {
+      const match = args.slice(0, -2) as unknown as RegExpMatchArray;
+      if (among(match)) found = true;
+      return "";
+    });
+  };
+  // Every type but a split, less one: `tuple(x for x in _NOT_SPLIT if x != Kind.TRANSFER)`.
+  take(
+    /tuple\(x for x in _NOT_SPLIT if x (?:!=|not in) (Kind\.\w+|CORPORATE)\)/g,
+    ([, out = ""]) => kind !== "split" && out !== `Kind.${kind.toUpperCase()}`,
+  );
+  take(/\*_STOCK/g, () => ["buy", "sell"].includes(kind));
+  take(/\*_FX/g, () => ["fx_buy", "fx_sell"].includes(kind));
+  take(/\bSHEET_KINDS\b/g, () => true);
+  take(/\*?CORPORATE\b/g, () => false);
+  take(/Kind\.(\w+)/g, ([, name = ""]) => code(name) === kind);
+  const left = rest.replace(/[\s(),*]/g, "");
+  expect(left, `ROLES has a form this test does not read: ${source}`).toBe("");
+  return found;
+}
+
+test("the fields each type shows, and which are needed, are the template's `ROLES`", () => {
+  const block = sheetFile("sheets/inputs.py").match(
+    /^ROLES[^\n]*= \{\n([\s\S]*?)\n\}/m,
+  )?.[1];
+  expect(block, "inputs.py has no ROLES").toBeDefined();
+  const lines = (block ?? "")
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("#"))
+    .join("\n");
+  const entries = new Map<string, [Side, Side]>();
+  for (const part of lines.split(/\n {4}(?=In\.)/)) {
+    const named = part.trim().match(/^In\.(\w+): ([\s\S]*?),?$/);
+    if (!named) continue;
+    const inner = (named[2] ?? "").trim().replace(/^\(([\s\S]*)\)$/, "$1");
+    const [needed = "", optional = ""] = split(inner);
+    entries.set(named[1] ?? "", [needed, optional]);
+  }
+  const FIELD_OF: Record<string, Field> = {
+    CODE: "code",
+    CUR: "currency",
+    QTY: "quantity",
+    AMOUNT: "amount",
+    FEE: "fee",
+  };
+  for (const [name, field] of Object.entries(FIELD_OF)) {
+    const sides = entries.get(name);
+    expect(sides, `ROLES has no In.${name}`).toBeDefined();
+    const [needed = "", optional = ""] = sides ?? [];
+    for (const kind of KINDS) {
+      const isNeededThere = inSide(needed, kind);
+      const isShownThere = isNeededThere || inSide(optional, kind);
+      expect(shownFields(kind).includes(field), `${kind} shows ${field}`).toBe(
+        isShownThere,
+      );
+      if (isShownThere) {
+        expect(isNeeded(kind, field), `${kind} needs ${field}`).toBe(
+          isNeededThere,
+        );
+      }
+    }
+  }
+});
