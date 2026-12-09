@@ -218,9 +218,9 @@ INPUT: dict[str, str] = {
     "in the check column.",
     "unrated": "No rate: check Currency",
     # A minor unit in the Currency cell (#93), around the unit and its major currency:
-    # `GBX is a minor unit: type GBP, and the amount in GBP`.
-    "minor_a": " is a minor unit: type ",
-    "minor_b": ", and the amount in ",
+    # `GBX: use GBP, amount in GBP`.
+    "minor_a": ": use ",
+    "minor_b": ", amount in ",
     "minor_c": "",
     "need_date": "Date needed",
     "bare_code_start": "Type ",

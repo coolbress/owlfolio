@@ -571,7 +571,6 @@ its pull request.
   by the unit's count, 100, whatever currency the row writes. `보유 계산` and its stored
   digests change.
 - #93 (second piece), a minor unit typed in the Currency cell: `입력`'s check column says
-  `GBX 는 작은 단위: 통화 GBP, 금액도 GBP 로 적기` / `GBX is a minor unit: type GBP, and
-  the amount in GBP` (red; one per unit of `money.MINOR_UNITS`, trimmed, upper or lower
-  case), before `환율 없는 통화`. The row's place in the totals does not change. `입력` and its
+  `GBX: 통화 GBP, 금액도 GBP 로 적기` / `GBX: use GBP, amount in GBP` (red; one per unit
+  of `money.MINOR_UNITS`, trimmed, upper or lower case), before `환율 없는 통화`. The row's place in the totals does not change. `입력` and its
   stored digests change.
