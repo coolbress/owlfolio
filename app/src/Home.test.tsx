@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { renderToString } from "preact-render-to-string";
-import { expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { formatTime } from "./format";
 import { Foot, Home } from "./Home";
 import { HOME_NAMES, homeRead, readHome, type Values } from "./homeFigures";
@@ -31,8 +31,14 @@ const trades = (): Values => ({
   owl_div_ttm: [[52_000]],
 });
 
-// The last read, at 14:05 by the phone's clock.
+// The last read, at 14:05 by the phone's clock. It is that day's afternoon in
+// every test, whatever day the tests run on: the date shows only for another day.
 const READ_AT = new Date(2026, 11, 10, 14, 5).getTime();
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 10, 15, 0));
+});
+afterEach(() => vi.useRealTimers());
 const LINK = "https://docs.google.com/spreadsheets/d/abc/edit";
 const read = (more: Partial<SheetShown> = {}): SheetShown => ({
   retry: () => {},
