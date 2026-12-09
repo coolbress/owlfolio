@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 import type { Sheet } from "./bases";
 import type { Made } from "./create";
+import { HOME_NAMES } from "./homeFigures";
 import { openSession, type SheetFile, type View } from "./session";
 import type { Read } from "./sheets";
 import type { Template } from "./templates";
@@ -422,6 +423,23 @@ test("signed in with a sheet, opening reads it with the token", async () => {
   expect(tokens).toEqual(["ya29.secret"]);
   expect(app.now().screen).toBe("home");
   expect(app.now().sheet?.readAt).toEqual(expect.any(Number));
+});
+
+test("a read asks for Home's names with the gate", async () => {
+  const asked: (readonly string[])[] = [];
+  const file: SheetFile = {
+    id: () => "sheet-1",
+    open: () => ({
+      read: async (names) => {
+        asked.push(names);
+        return { state: "read", values: {} };
+      },
+    }),
+  };
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  expect(app.now().screen).toBe("home");
+  expect(asked).toEqual([HOME_NAMES]);
 });
 
 test("with no sheet, or signed out, nothing is read", async () => {

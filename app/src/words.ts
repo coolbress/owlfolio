@@ -84,6 +84,19 @@ const en = {
   unreachable:
     "This sheet can't be opened. It was deleted, or this app's access was removed.",
   just: "Just refreshed.",
+  // Home (#172). Decided 2026-12-10: the labels and the two captions are the
+  // sheet's dashboard words, letter for letter (labels.py, labels_en.py).
+  homeNone: "No trades yet.",
+  homeFirst: "Add the first trade",
+  homeTotal: "Total assets",
+  homeNetIn: "Money in",
+  homeNetInCash: "Deposits - withdrawals",
+  homeNetInStock: "Buys - sells - dividends",
+  homeGain: "Gain",
+  homeDividends: "Dividends",
+  homeDividendLine: (year: string, twelve: string) =>
+    `Dividends and interest this year: ${year}; last 12 months: ${twelve}.`,
+  noValue: "no value",
 };
 
 // 을 or 를 after a number read in Korean: 을 after a final consonant.
@@ -161,6 +174,18 @@ export const words = {
     unreachable:
       "이 시트를 열 수 없습니다. 지워졌거나 이 앱의 접근 권한이 없어졌습니다.",
     just: "방금 새로 읽었습니다.",
+    homeNone: "아직 거래가 없습니다.",
+    homeFirst: "첫 거래 추가",
+    homeTotal: "총자산",
+    homeNetIn: "넣은 돈",
+    homeNetInCash: "입금 - 출금",
+    homeNetInStock: "매수 - 매도 - 배당",
+    homeGain: "번 돈",
+    homeDividends: "배당",
+    // 를 after a last digit read with a vowel (2, 4, 5, 9), 을 otherwise.
+    homeDividendLine: (year: string, twelve: string) =>
+      `올해 배당·이자로 ${year}, 최근 12개월 ${twelve}${/[2459]$/.test(twelve) ? "를" : "을"} 받았습니다.`,
+    noValue: "값 없음",
   },
 } satisfies Record<string, typeof en>;
 
