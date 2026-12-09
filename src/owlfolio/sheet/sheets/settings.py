@@ -39,7 +39,9 @@ from ..style import ALERT, F_KRW, F_PRICE, INPUT_FG, put
 from .inputs import HEAD_HEIGHT_EN, checked, dropdown, headed, written
 
 FIRST = layout.TRADE_FIRST_ROW
-SAVE_RATES_HEIGHT = 64  # the switch's label wraps in the label column: four lines
+#: The switch's label wraps in the label column, up to five lines in English. Row 7 is also a
+#: row of the ticker table, so that row is taller than its neighbours (#182).
+SAVE_RATES_HEIGHT = 80
 HEAD_HEIGHT = 56  # the heading row's, taller in English for its four lines
 SLOT_LAST = layout.HOLDING_LAST_ROW
 TICKER_LAST = layout.TICKER_LAST_ROW
