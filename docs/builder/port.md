@@ -590,3 +590,9 @@ its pull request.
   `owl_holding_no_quote` (200 rows, one column, read, mirrored on `앱 계약`); no existing formula
   changes and `owl_holdings` keeps 38 columns; the contract stays version 8. `보유 계산`, `앱
   계약` and their stored digests change, in the three digest files.
+- #155 (second piece), what each column of `owl_holdings` holds: no sheet changes, so no
+  stored digest does. `owlfolio layout --json` gains `columns` on `owl_holdings` (one entry
+  per letter A to AL: `about`, `unit`, `empty`), from the one list in
+  `sheets/holding_columns.py`, which `docs/builder/app-contract.md` tables; `owl_holdings`'s
+  own description is reworded. T, V, AA and AK are listed as reserved and empty. The
+  contract stays version 8.
