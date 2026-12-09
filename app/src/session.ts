@@ -24,6 +24,7 @@ import {
 } from "./signin";
 import { loadTemplates } from "./templates";
 import type { Language } from "./words";
+import { type Kept, openZone, openZoneAsk, type ZoneAsk } from "./zone";
 
 export type View = {
   language: Language;
@@ -41,6 +42,8 @@ export type View = {
   currency?: CurrencyView;
   // What the app knows of the open sheet (#164), with a way to read it again.
   sheet?: SheetShown;
+  // The question about the sheet's time zone, while one is open (#167).
+  zone?: ZoneAsk;
 };
 
 type Shown = (type: "pageshow", listener: (e: PageShown) => void) => void;
@@ -69,6 +72,27 @@ function keepSheet(id: string | undefined) {
     else localStorage.removeItem(KEPT);
   } catch {
     // Storage is blocked: the ID lives as long as this opening.
+  }
+}
+
+// The sheet and device zones the person kept, said of one sheet's ID (#167).
+// Forgotten with the sheet's ID at sign-out.
+const KEPT_ZONE = "owlfolio.zone";
+
+function keptZone(): Kept | undefined {
+  try {
+    return JSON.parse(localStorage.getItem(KEPT_ZONE) ?? "null") ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function keepZone(pair: Kept | undefined) {
+  try {
+    if (pair) localStorage.setItem(KEPT_ZONE, JSON.stringify(pair));
+    else localStorage.removeItem(KEPT_ZONE);
+  } catch {
+    // Storage is blocked: asked again at the next opening.
   }
 }
 
@@ -113,6 +137,7 @@ export function openSession(
         appPath: import.meta.env.BASE_URL,
         drive: openDrive(token),
         check: (id) => checkSheet(id, choice, token),
+        zone: (id, device) => openZone(id, token).set(device),
         step,
       }));
 
@@ -132,16 +157,31 @@ export function openSession(
 
   // The open sheet's reading, made once there are a sheet and a token.
   let reading: ReturnType<typeof openReading> | undefined;
+  // Asks about the sheet's time zone, once the gate has read well (#167).
+  let zoning: ReturnType<typeof openZoneAsk> | undefined;
   function sheetReading() {
     const id = sheetId();
     if (!id || !held) return undefined;
+    zoning ??= openZoneAsk({
+      api: openZone(id, token),
+      id,
+      device: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
+      kept: keptZone,
+      keep: keepZone,
+      changed: redraw,
+    });
     reading ??= openReading({
       read: (file.open ?? openSheet)(id, token).read,
       // Each screen's names come with that screen; the version gate is always
       // read.
       names: () => [],
-      // A refusal changes the screen; anything else only what it shows.
-      changed: () => (reading?.view().other ? frame.refresh() : redraw()),
+      // A refusal changes the screen; anything else only what it shows. A
+      // sheet of another version is asked nothing.
+      changed: () => {
+        if (reading?.view().other) return frame.refresh();
+        if (reading?.view().values) void zoning?.check();
+        redraw();
+      },
     });
     return reading;
   }
@@ -205,10 +245,13 @@ export function openSession(
     held = undefined;
     failure = undefined;
     reading = undefined;
+    zoning?.stop();
+    zoning = undefined;
     opened = false;
     signOuts += 1;
     made = undefined;
     keepSheet(undefined);
+    keepZone(undefined);
     forgetAccount();
     frame.refresh();
   }
@@ -235,6 +278,9 @@ export function openSession(
       ...(reading && {
         sheet: { ...reading.view(), retry: () => reading?.signal("pull") },
       }),
+      // A sheet refused after the question was shown is asked nothing.
+      ...(!reading?.view().other &&
+        zoning?.view() && { zone: zoning.view() as ZoneAsk }),
     });
   }
 

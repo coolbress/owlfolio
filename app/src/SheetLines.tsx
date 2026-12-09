@@ -2,6 +2,37 @@
 // and that they sit under the heading.
 import type { SheetView } from "./reading";
 import { type Language, words } from "./words";
+import type { ZoneAsk } from "./zone";
+
+// Asked once when the sheet's time zone is not the phone's (#167): the sheet
+// is changed only on "Change".
+export function ZoneQuestion({
+  language,
+  ask,
+}: {
+  language: Language;
+  ask: ZoneAsk;
+}) {
+  const word = words[language];
+  return (
+    <>
+      <p role="status">{word.zoneAsk(ask.sheet, ask.device)}</p>
+      {ask.unset && (
+        <p role="alert" class="problem">
+          {ask.unset.sheet === undefined
+            ? word.zoneFailed
+            : word.zoneStays(ask.unset.sheet)}
+        </p>
+      )}
+      <button type="button" disabled={ask.working} onClick={ask.change}>
+        {word.zoneChange}
+      </button>{" "}
+      <button type="button" disabled={ask.working} onClick={ask.keep}>
+        {word.zoneKeep}
+      </button>
+    </>
+  );
+}
 
 // What is known of the sheet, with a way to read it again.
 export type SheetShown = SheetView & { retry: () => void };

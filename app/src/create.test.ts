@@ -4,6 +4,7 @@ import type { Checked } from "./check";
 import { makeSheet, type Step } from "./create";
 import { DriveError } from "./drive";
 import type { Template } from "./templates";
+import type { ZoneSet } from "./zone";
 
 type Sheet = { id: string; parent: string; content: string };
 // How the next call of a Drive step ends instead of answering: after doing
@@ -63,7 +64,11 @@ let steps: Step[];
 let fetched: { url: string; cache?: RequestCache }[];
 let offline: boolean;
 let checked: (id: string) => Checked;
+let zoned: ZoneSet;
+let zoneAsked: string[];
 beforeEach(() => {
+  zoned = { state: "set" };
+  zoneAsked = [];
   drive = new FakeDrive();
   steps = [];
   fetched = [];
@@ -72,9 +77,10 @@ beforeEach(() => {
 });
 
 const make = (
-  choice: { language: "ko" | "en"; base: "KRW" | "USD" } = {
+  choice: { language: "ko" | "en"; base: "KRW" | "USD"; zone: string } = {
     language: "ko",
     base: "KRW",
+    zone: "Asia/Seoul",
   },
   list = templates(),
 ) =>
@@ -83,6 +89,10 @@ const make = (
     appPath: "/owlfolio/",
     drive: drive.api,
     check: async (id) => checked(id),
+    zone: async (id, device) => {
+      zoneAsked.push(`${id} ${device}`);
+      return zoned;
+    },
     step: (s) => steps.push(s),
     get: async (url, init) => {
       fetched.push({ url, ...(init.cache && { cache: init.cache }) });
@@ -104,11 +114,31 @@ test("with nothing in Drive, the chosen workbook is fetched once, uploaded into 
     },
   ]);
   expect(drive.calls).toEqual(["sheets", "folder", "upload"]);
-  expect(steps).toEqual(["find", "download", "upload", "check"]);
+  expect(steps).toEqual(["find", "download", "upload", "check", "zone"]);
+  expect(zoneAsked).toEqual(["s2 Asia/Seoul"]);
+});
+
+test("a zone Google did not keep ends creation, naming the sheet's; the sheet stays in Drive", async () => {
+  zoned = { state: "notSet", sheet: "GMT+09:00" };
+  expect(await make()).toEqual({ state: "zone", sheet: "GMT+09:00" });
+  expect(drive.sheets).toHaveLength(1);
+});
+
+test("a zone request that fails is said at its step; a retry opens the sheet made and sets nothing", async () => {
+  zoned = { state: "failed" };
+  expect(await make()).toEqual({ state: "failed", step: "zone" });
+  zoned = { state: "unreachable" };
+  expect(await make()).toMatchObject({ state: "made", id: "s2" });
+  expect(zoneAsked).toEqual(["s2 Asia/Seoul"]);
+});
+
+test("a sign-in that ended or a busy Google while the zone is set ends so", async () => {
+  zoned = { state: "busy" };
+  expect(await make()).toEqual({ state: "busy" });
 });
 
 test("the English dollar workbook for English and dollars", async () => {
-  await make({ language: "en", base: "USD" });
+  await make({ language: "en", base: "USD", zone: "Asia/Seoul" });
   expect(fetched.map((f) => f.url)).toEqual([
     "/owlfolio/templates/owlfolio-en-USD.xlsx",
   ]);
@@ -150,7 +180,8 @@ test("an index of another contract version: nothing is fetched or uploaded, and 
 
 test("no workbook in the index for the choice: the download failed, nothing else was done", async () => {
   const onlyKrw = templates().filter((t) => t.base === "KRW");
-  expect(await make({ language: "ko", base: "USD" }, onlyKrw)).toEqual({
+  const usd = { language: "ko", base: "USD", zone: "Asia/Seoul" } as const;
+  expect(await make(usd, onlyKrw)).toEqual({
     state: "failed",
     step: "download",
   });
