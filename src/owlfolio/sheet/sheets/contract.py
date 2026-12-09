@@ -20,6 +20,7 @@ from .. import layout
 from ..context import Build
 from ..labels import Sheet, english
 from ..layout import Area, Cell
+from .holding_columns import described
 
 #: 2: #38 removed the dollar's names; amounts are in the base. 3: #47 put two hidden columns
 #: in the trade rows (order, ID), moving every column after the date and every input-sheet
@@ -91,8 +92,8 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "four rows: where the gain came from (label, then its amount in the base currency in "
           "the third column)"),
     Entry("owl_holdings", layout.HOLDING_READ, "read",
-          "the holdings calculation, one code per row, columns A to AL of that sheet; the "
-          "columns whose heading names the base are in it, and T is empty"),
+          "the holdings calculation, one code per row, columns A to AL of that sheet; "
+          "`columns` says what each holds, in what unit, and whether it can be empty"),
     Entry("owl_holding_no_quote", layout.HOLDING_NO_QUOTE, "read",
           "one cell per owl_holdings row, in its order: 1 on a code held now, of known "
           "currency, valued at 0 because no price could be had (no typed price, no quote, no "
@@ -158,6 +159,7 @@ def describe() -> dict[str, object]:
     for e in ENTRIES:
         rows, cols = e.shape
         names[e.name] = {"about": e.about, "app": e.app, "rows": rows, "cols": cols}
+    names["owl_holdings"]["columns"] = described()
     return {"version": CONTRACT_VERSION, "names": names}
 
 

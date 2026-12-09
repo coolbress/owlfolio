@@ -41,6 +41,87 @@ file differs from the output.
   `UNFORMATTED_VALUE`, and turns a trade type
   word into its code with its own table of every language's words.
 
+## The columns of `owl_holdings`
+
+`owl_holdings` is 200 rows by 38 columns, A to AL of the holdings calculation
+sheet, and the app reads it by column position (#155). `owlfolio layout --json`
+carries the table below as `columns` of that name, by column letter, each with
+`about`, `unit` and `empty`; both come from one list in
+`owlfolio.sheet.sheets.holding_columns`, and a test fails when the document and
+the list differ, when a column of `layout.Hold` inside A to AL has no entry, or
+when an entry lies outside the block. No cell moves; rewording an `about` keeps
+version 8, while changing a column's meaning, order or number raises it.
+
+- **Rows in use.** A row is in use when column A holds a code; one row for each
+  code on the trades, in the order of its earliest trade. A row without a code
+  is empty in every column except AB and AJ, which are 0.
+- **Held now and sold out.** A code is held now when its quantity (F) is above
+  0. A code sold out has an F of 0, a value (L, Q) of 0 and a rank (AB) of 0; its
+  gain on sales (X), its income (Y) and its total gain (Z) stay.
+- **Order by value.** AB ranks the rows by their value in the base currency
+  (Q), 1 the largest, ties in row order; it is 0 on a row with no value.
+- **No quote.** The price used (H) is the manual price (E), else Google's live
+  price (AF), else the saved price, else 0. A held code valued at 0 for want of
+  a price has `owl_holding_no_quote` 1, a cell for each row in this order,
+  outside the block; a code valued at a typed price is told by E, not by it.
+- **Saved price.** AG (price), AH (the day) and AI (the code) are written by the
+  app (`owl_saved_prices`). The price is used, in H, only when E is empty, AF
+  is not a number, and AI is the code in A; AJ is then 1.
+
+"Empty" is whether a row in use can leave the cell empty. The units:
+
+- `text`: text
+- `count`: a number of units held
+- `code's currency`: money in the currency of column C
+- `base currency`: money in the base currency (`owl_base_currency`)
+- `fraction`: a share, 0.12 for 12%
+- `rate`: a rate into the base currency
+- `rank`: a whole number, 1 the first, 0 for none
+- `flag`: 1 or 0
+- `date`: a date
+- `none`: nothing: the column is reserved
+
+| Column | Unit | Empty | What it holds |
+| --- | --- | --- | --- |
+| A | text | no | the code as written on the trades; a row with a code is in use, one without is empty except AB and AJ, which are 0 |
+| B | text | no | the name: the one typed in the settings, else Google's, else the code |
+| C | text | yes | the code's currency; empty when it cannot be told |
+| D | text | no | the asset class, in the build's language |
+| E | code's currency | yes | the manual price typed in the settings; empty without one |
+| F | count | no | the quantity held now; 0 for a code sold out |
+| G | code's currency | no | the average cost of a unit held; 0 when none is held |
+| H | code's currency | no | the price used: the manual price, else Google's, else the saved price, else 0; 0 for a held code is what `owl_holding_no_quote` marks |
+| I | fraction | yes | today's change from Google; empty while a manual price is typed and without a quote |
+| J | fraction | yes | where the price lies between the 52-week low and high, 0 to 1; empty while a manual price is typed and without a quote |
+| K | code's currency | no | the cost of what is held now |
+| L | code's currency | no | the value: quantity times the price used |
+| M | code's currency | no | the value less the cost |
+| N | fraction | no | M over the cost; 0 when the cost is 0 |
+| O | rate | no | the rate of the code's currency into the base; 1 when it has none |
+| P | base currency | no | the cost of what is held now |
+| Q | base currency | no | the value: L times O |
+| R | base currency | no | the value less the cost |
+| S | fraction | no | R over P; 0 when P is 0 |
+| T | none | yes | reserved, always empty |
+| U | fraction | no | Q over the sum of Q |
+| V | none | yes | reserved, always empty |
+| W | base currency | no | today's change of the value; 0 without a change |
+| X | base currency | no | the gain made on sales |
+| Y | base currency | no | dividends and interest received |
+| Z | base currency | no | the total gain: R plus X plus Y |
+| AA | none | yes | reserved, always empty |
+| AB | rank | no | the rank by value Q, 1 the largest, ties in row order; 0 when Q is not above 0 (a code sold out included) |
+| AC | code's currency | yes | the 52-week low from Google; empty while a manual price is typed and without a quote |
+| AD | code's currency | yes | the 52-week high from Google; empty while a manual price is typed and without a quote |
+| AE | text | no | the code as asked of Google |
+| AF | code's currency | yes | Google's live price; empty while a manual price is typed and when Google has none |
+| AG | code's currency | yes | the saved price, written by the app (`owl_saved_prices`) |
+| AH | date | yes | the day the price was saved, written by the app |
+| AI | text | yes | the code the price was saved for, written by the app |
+| AJ | flag | no | 1 when the saved price is the price used: no manual price, no live price, and AI is the code in A; else 0 |
+| AK | none | yes | reserved, always empty |
+| AL | base currency | no | dividends and interest of the last 12 months |
+
 ## A typed price
 
 The app writes a typed price to `owl_ticker_settings` column 5 on the code's

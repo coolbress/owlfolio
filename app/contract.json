@@ -152,10 +152,202 @@
       "cols": 3
     },
     "owl_holdings": {
-      "about": "the holdings calculation, one code per row, columns A to AL of that sheet; the columns whose heading names the base are in it, and T is empty",
+      "about": "the holdings calculation, one code per row, columns A to AL of that sheet; `columns` says what each holds, in what unit, and whether it can be empty",
       "app": "read",
       "rows": 200,
-      "cols": 38
+      "cols": 38,
+      "columns": {
+        "A": {
+          "about": "the code as written on the trades; a row with a code is in use, one without is empty except AB and AJ, which are 0",
+          "unit": "text",
+          "empty": false
+        },
+        "B": {
+          "about": "the name: the one typed in the settings, else Google's, else the code",
+          "unit": "text",
+          "empty": false
+        },
+        "C": {
+          "about": "the code's currency; empty when it cannot be told",
+          "unit": "text",
+          "empty": true
+        },
+        "D": {
+          "about": "the asset class, in the build's language",
+          "unit": "text",
+          "empty": false
+        },
+        "E": {
+          "about": "the manual price typed in the settings; empty without one",
+          "unit": "code's currency",
+          "empty": true
+        },
+        "F": {
+          "about": "the quantity held now; 0 for a code sold out",
+          "unit": "count",
+          "empty": false
+        },
+        "G": {
+          "about": "the average cost of a unit held; 0 when none is held",
+          "unit": "code's currency",
+          "empty": false
+        },
+        "H": {
+          "about": "the price used: the manual price, else Google's, else the saved price, else 0; 0 for a held code is what `owl_holding_no_quote` marks",
+          "unit": "code's currency",
+          "empty": false
+        },
+        "I": {
+          "about": "today's change from Google; empty while a manual price is typed and without a quote",
+          "unit": "fraction",
+          "empty": true
+        },
+        "J": {
+          "about": "where the price lies between the 52-week low and high, 0 to 1; empty while a manual price is typed and without a quote",
+          "unit": "fraction",
+          "empty": true
+        },
+        "K": {
+          "about": "the cost of what is held now",
+          "unit": "code's currency",
+          "empty": false
+        },
+        "L": {
+          "about": "the value: quantity times the price used",
+          "unit": "code's currency",
+          "empty": false
+        },
+        "M": {
+          "about": "the value less the cost",
+          "unit": "code's currency",
+          "empty": false
+        },
+        "N": {
+          "about": "M over the cost; 0 when the cost is 0",
+          "unit": "fraction",
+          "empty": false
+        },
+        "O": {
+          "about": "the rate of the code's currency into the base; 1 when it has none",
+          "unit": "rate",
+          "empty": false
+        },
+        "P": {
+          "about": "the cost of what is held now",
+          "unit": "base currency",
+          "empty": false
+        },
+        "Q": {
+          "about": "the value: L times O",
+          "unit": "base currency",
+          "empty": false
+        },
+        "R": {
+          "about": "the value less the cost",
+          "unit": "base currency",
+          "empty": false
+        },
+        "S": {
+          "about": "R over P; 0 when P is 0",
+          "unit": "fraction",
+          "empty": false
+        },
+        "T": {
+          "about": "reserved, always empty",
+          "unit": "none",
+          "empty": true
+        },
+        "U": {
+          "about": "Q over the sum of Q",
+          "unit": "fraction",
+          "empty": false
+        },
+        "V": {
+          "about": "reserved, always empty",
+          "unit": "none",
+          "empty": true
+        },
+        "W": {
+          "about": "today's change of the value; 0 without a change",
+          "unit": "base currency",
+          "empty": false
+        },
+        "X": {
+          "about": "the gain made on sales",
+          "unit": "base currency",
+          "empty": false
+        },
+        "Y": {
+          "about": "dividends and interest received",
+          "unit": "base currency",
+          "empty": false
+        },
+        "Z": {
+          "about": "the total gain: R plus X plus Y",
+          "unit": "base currency",
+          "empty": false
+        },
+        "AA": {
+          "about": "reserved, always empty",
+          "unit": "none",
+          "empty": true
+        },
+        "AB": {
+          "about": "the rank by value Q, 1 the largest, ties in row order; 0 when Q is not above 0 (a code sold out included)",
+          "unit": "rank",
+          "empty": false
+        },
+        "AC": {
+          "about": "the 52-week low from Google; empty while a manual price is typed and without a quote",
+          "unit": "code's currency",
+          "empty": true
+        },
+        "AD": {
+          "about": "the 52-week high from Google; empty while a manual price is typed and without a quote",
+          "unit": "code's currency",
+          "empty": true
+        },
+        "AE": {
+          "about": "the code as asked of Google",
+          "unit": "text",
+          "empty": false
+        },
+        "AF": {
+          "about": "Google's live price; empty while a manual price is typed and when Google has none",
+          "unit": "code's currency",
+          "empty": true
+        },
+        "AG": {
+          "about": "the saved price, written by the app (`owl_saved_prices`)",
+          "unit": "code's currency",
+          "empty": true
+        },
+        "AH": {
+          "about": "the day the price was saved, written by the app",
+          "unit": "date",
+          "empty": true
+        },
+        "AI": {
+          "about": "the code the price was saved for, written by the app",
+          "unit": "text",
+          "empty": true
+        },
+        "AJ": {
+          "about": "1 when the saved price is the price used: no manual price, no live price, and AI is the code in A; else 0",
+          "unit": "flag",
+          "empty": false
+        },
+        "AK": {
+          "about": "reserved, always empty",
+          "unit": "none",
+          "empty": true
+        },
+        "AL": {
+          "about": "dividends and interest of the last 12 months",
+          "unit": "base currency",
+          "empty": false
+        }
+      }
     },
     "owl_holding_no_quote": {
       "about": "one cell per owl_holdings row, in its order: 1 on a code held now, of known currency, valued at 0 because no price could be had (no typed price, no quote, no saved price); empty on every other row",
