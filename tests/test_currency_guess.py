@@ -15,7 +15,7 @@ from datetime import date
 import pytest
 from openpyxl import Workbook
 
-from owlfolio.money import GUESSES, guess
+from owlfolio.money import GUESSES, MINOR_UNITS, guess
 from owlfolio.reference import calculate
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import INPUT, SHORT, Sheet, language, sheet_name
@@ -130,6 +130,31 @@ def test_the_holding_currency_falls_back_to_the_guesses_in_order(built: Built) -
     at = [formula.index(f'"{pattern}"),"{cur}"') for pattern, cur in GUESSES]
     assert at == sorted(at)
     assert f'"{GUESSES[-1][1]}",""))' in formula  # after the last guess: no currency
+
+
+def test_a_minor_unit_google_answers_becomes_its_major_currency_exactly(built: Built) -> None:
+    """#93: each unit read in Google Sheets (2026-12-09) maps to its currency by an exact,
+    case-sensitive match, and any other answer stays what it is."""
+    assert [m[:2] for m in MINOR_UNITS] == [("GBX", "GBP"), ("ZAC", "ZAR"), ("ILA", "ILS")]
+    formula = built.cell(Sheet.HOLDINGS, f"{Hold.CUR_OWN}5")
+    col = Hold.GF_CUR
+    google = f"${col}$5:INDEX(${col}:${col},ROWS(${col}:${col}))"
+    chain = "".join(f'IF(EXACT({google},"{minor}"),"{major}",' for minor, major, _ in MINOR_UNITS)
+    assert f'IF({google}<>"",{chain}{google}{")" * len(MINOR_UNITS)},' in formula
+
+
+def test_a_minor_units_price_and_52_week_range_are_divided_by_its_count(built: Built) -> None:
+    """#93: by what Google says the code's currency is, so a row that writes `GBP` is valued
+    in pounds too; a unit not in the table divides by 1. The day's change is a ratio of two
+    prices in one unit, so it is not divided."""
+    unit = f"${Hold.GF_CUR}5"
+    chain = "".join(f'IF(EXACT({unit},"{m}"),{count},' for m, _, count in MINOR_UNITS)
+    divisor = f"/{chain}1{')' * len(MINOR_UNITS)}"
+    for col, attr in ((Hold.LIVE, "price"), (Hold.LOW52, "low52"), (Hold.HIGH52, "high52")):
+        formula = built.cell(Sheet.HOLDINGS, f"{col}5")
+        assert f'GOOGLEFINANCE(${Hold.QUOTE}5,"{attr}"){divisor}' in formula, col
+    change = built.cell(Sheet.HOLDINGS, f"{Hold.CHANGE}5")
+    assert f'GOOGLEFINANCE(${Hold.QUOTE}5,"changepct")/100' in change
 
 
 def test_the_holding_currency_ends_at_the_old_stocks_own(built: Built) -> None:

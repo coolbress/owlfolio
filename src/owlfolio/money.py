@@ -34,6 +34,18 @@ GUESSES: Final = (
     ("^[A-Z]{1,5}([.-][A-Z])?$", "USD"),
 )
 
+#: The currencies Google Finance answers for a code in a minor unit, each with the currency
+#: it is a part of and how many of it make one: `GBX` 100 to the pound (#93). Only units
+#: read in Google Sheets are here (2026-12-09: London shares `GBX`, Johannesburg `ZAC`, Tel
+#: Aviv `ILA`; a London ETF answered `GBP` or `USD`). The sheet compares the unit exactly,
+#: case included, and takes the major currency with the price, the 52-week low and the
+#: 52-week high divided by the count. Any other answer is the currency as it is.
+MINOR_UNITS: Final = (
+    ("GBX", "GBP", 100),
+    ("ZAC", "ZAR", 100),
+    ("ILA", "ILS", 100),
+)
+
 _base: ContextVar[str] = ContextVar("base", default="KRW")
 
 
