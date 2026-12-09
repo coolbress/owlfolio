@@ -109,3 +109,85 @@ export function openZone(
 
   return { read, set };
 }
+
+// What the person is asked once the sheet's zone differs from the device's.
+export type ZoneAsk = {
+  sheet: string;
+  device: string;
+  // A change under way.
+  working?: true;
+  // The last change did not end well: the zone the sheet reads, when known.
+  unset?: { sheet?: string };
+  change: () => void;
+  keep: () => void;
+};
+
+// The pair the person kept, bound to the sheet it was said of.
+export type Kept = { id: string; sheet: string; device: string };
+
+// Asks once per opening, after a good read of the sheet's version gate, and
+// never when the pair was kept. The zone is never changed without a yes.
+export function openZoneAsk({
+  api,
+  id,
+  device,
+  kept,
+  keep,
+  changed,
+}: {
+  api: ReturnType<typeof openZone>;
+  id: string;
+  device: () => string;
+  kept: () => Kept | undefined;
+  keep: (pair: Kept) => void;
+  changed: () => void;
+}) {
+  let started = false;
+  let stopped = false;
+  let asked: Omit<ZoneAsk, "change" | "keep"> | undefined;
+
+  const set = (next: typeof asked) => {
+    asked = next;
+    if (!stopped) changed();
+  };
+
+  async function check() {
+    if (started) return;
+    started = true;
+    const now = device();
+    const read = await api.read();
+    if (read.state !== "read" || read.zone === now) return;
+    const k = kept();
+    if (k?.id === id && k.sheet === read.zone && k.device === now) return;
+    set({ sheet: read.zone, device: now });
+  }
+
+  async function change() {
+    if (!asked || asked.working) return;
+    const { sheet, device: now } = asked;
+    set({ sheet, device: now, working: true });
+    const done = await api.set(now);
+    if (done.state === "set") return set(undefined);
+    set({
+      sheet,
+      device: now,
+      unset: done.state === "notSet" ? { sheet: done.sheet } : {},
+    });
+  }
+
+  function keepIt() {
+    if (!asked || asked.working) return;
+    keep({ id, sheet: asked.sheet, device: asked.device });
+    set(undefined);
+  }
+
+  return {
+    check,
+    // The sheet is no longer this phone's: nothing more is drawn.
+    stop: () => {
+      stopped = true;
+    },
+    view: (): ZoneAsk | undefined =>
+      asked && { ...asked, change, keep: keepIt },
+  };
+}

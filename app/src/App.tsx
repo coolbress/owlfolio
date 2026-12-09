@@ -1,5 +1,5 @@
 import { Currency } from "./Currency";
-import { OtherVersion, SheetLines } from "./SheetLines";
+import { OtherVersion, SheetLines, ZoneQuestion } from "./SheetLines";
 import type { View } from "./session";
 import { words } from "./words";
 
@@ -40,6 +40,7 @@ export function App({
   waiting,
   currency,
   sheet,
+  zone,
   update,
 }: View & {
   // Given when a new version waits; calling it takes that version.
@@ -91,6 +92,9 @@ export function App({
         )}
         {OPEN_SHEET.includes(screen) && sheet && (
           <SheetLines language={language} sheet={sheet} signIn={signIn} />
+        )}
+        {OPEN_SHEET.includes(screen) && zone && (
+          <ZoneQuestion language={language} ask={zone} />
         )}
         {screen === "currency" && currency && (
           <Currency language={language} view={currency} signIn={signIn} />
