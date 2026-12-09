@@ -65,7 +65,10 @@ function split(text: string): Side[] {
 }
 
 // Whether a type is in one side of an entry. Only the forms `ROLES` uses are
-// read; anything else fails the test, so a new form is looked at here.
+// read, and the meaning of the names in it (`_STOCK`, `_FX`, `_NOT_SPLIT`,
+// `CORPORATE`, `SHEET_KINDS`) is checked against their definitions by the test
+// below; anything else fails, so a new form is looked at here. `CORPORATE` is
+// read as none of the nine types, which holds while they are not corporate.
 function inSide(side: Side, kind: string): boolean {
   const source = side;
   let rest = side;
@@ -96,9 +99,27 @@ function inSide(side: Side, kind: string): boolean {
 }
 
 test("the fields each type shows, and which are needed, are the template's `ROLES`", () => {
-  const block = sheetFile("sheets/inputs.py").match(
-    /^ROLES[^\n]*= \{\n([\s\S]*?)\n\}/m,
+  const inputs = sheetFile("sheets/inputs.py");
+  // What the names in `ROLES` mean is fixed in `inSide`, so their definitions
+  // are checked to be the ones it assumes.
+  for (const line of [
+    "_STOCK, _FX = (Kind.BUY, Kind.SELL), (Kind.FX_BUY, Kind.FX_SELL)",
+    "_NOT_SPLIT = tuple(x for x in SHEET_KINDS if x != Kind.SPLIT)",
+  ]) {
+    expect(inputs, `inputs.py no longer has: ${line}`).toContain(line);
+  }
+  expect(sheetFile("sheets/trades.py")).toContain(
+    "CORPORATE = (Kind.MERGER, Kind.SPIN_OFF, Kind.DEMERGER)",
+  );
+  const listed = sheetFile("../trades.py").match(
+    /^SHEET_KINDS[^\n]*= \(\n([\s\S]*?)\n\)/m,
   )?.[1];
+  for (const kind of KINDS) {
+    expect(listed, `SHEET_KINDS lacks ${kind}`).toContain(
+      `Kind.${kind.toUpperCase()}`,
+    );
+  }
+  const block = inputs.match(/^ROLES[^\n]*= \{\n([\s\S]*?)\n\}/m)?.[1];
   expect(block, "inputs.py has no ROLES").toBeDefined();
   const lines = (block ?? "")
     .split("\n")
