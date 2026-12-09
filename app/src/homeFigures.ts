@@ -10,6 +10,9 @@ export const HOME_NAMES = [
   "owl_net_deposits",
   "owl_track_cash",
   "owl_total_gain",
+  "owl_parts",
+  "owl_warning",
+  "owl_signals",
   "owl_div_ytd",
   "owl_div_ttm",
 ] as const;
@@ -23,12 +26,15 @@ export type Home = {
   base: string;
   // No trades: nothing else is shown.
   empty: boolean;
+  // The warning line, then each code-1 sentence, as written.
+  warnings: string[];
   // A figure absent here is a name the sheet lacks: its line is left out.
   total?: Amount;
   netIn?: Amount;
   // "yes" or "no", for the caption.
   track?: "yes" | "no";
   gain?: Amount;
+  parts: { label: string; amount: Amount }[];
   dividends?: { year: Amount; twelve: Amount };
 };
 
@@ -53,7 +59,18 @@ export function homeRead(values: Values): boolean {
 
 export function readHome(values: Values): Home {
   const base = text(cell(values, "owl_base_currency")) ?? "";
+  const signals = values.owl_signals;
+  const warning = text(cell(values, "owl_warning"));
+  const warnings = [
+    ...(warning ? [warning] : []),
+    // Chosen by the code, read unformatted: 1 warns. Never by the words.
+    ...(Array.isArray(signals) ? signals : []).flatMap((row) => {
+      const sentence = text(row[2]);
+      return row[1] === 1 && sentence ? [sentence] : [];
+    }),
+  ];
   const track = cell(values, "owl_track_cash");
+  const parts = values.owl_parts;
   const year = amount(cell(values, "owl_div_ytd"));
   const twelve = amount(cell(values, "owl_div_ttm"));
   const total = amount(cell(values, "owl_total_assets"));
@@ -62,10 +79,15 @@ export function readHome(values: Values): Home {
   return {
     base,
     empty: cell(values, "owl_first_day") === null,
+    warnings,
     ...(total !== undefined && { total }),
     ...(netIn !== undefined && { netIn }),
     ...((track === "yes" || track === "no") && { track }),
     ...(gain !== undefined && { gain }),
+    parts: (Array.isArray(parts) ? parts : []).flatMap((row) => {
+      const label = text(row[0]);
+      return label ? [{ label, amount: amount(row[2]) ?? null }] : [];
+    }),
     ...(year !== undefined &&
       twelve !== undefined && { dividends: { year, twelve } }),
   };

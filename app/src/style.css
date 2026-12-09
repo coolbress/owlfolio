@@ -105,10 +105,22 @@ nav button[aria-current="page"] {
   font-size: 0.875rem;
 }
 
-/* Home (#172): Up and Down are for data only; the sign is in the text too. */
+/* Home (#172): the warnings sit in the problem box; Up and Down are for data
+   only, and the sign is in the text too. */
+.warnings {
+  margin: 16px 0;
+  padding-inline-start: 32px;
+}
+
 .total {
   font-size: 2rem;
   font-weight: 700;
+}
+
+.parts {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
 }
 
 .up {
