@@ -106,7 +106,8 @@ nav button[aria-current="page"] {
 }
 
 .quiet,
-.bases small {
+.bases small,
+.sheets small {
   color: #a1a1aa;
   font-size: 0.875rem;
 }
@@ -214,14 +215,17 @@ nav button[aria-current="page"] {
   color: #ef4444;
 }
 
-/* The base: each choice is led by its sign, the thing a person knows it by. */
-.bases {
+/* The base: each choice is led by its sign, the thing a person knows it by.
+   The sheets to pick from (#184) are cards drawn the same way. */
+.bases,
+.sheets {
   display: grid;
   gap: 8px;
   margin: 24px 0;
 }
 
-.bases button {
+.bases button,
+.sheets button {
   display: grid;
   grid-template-columns: 3rem 1fr auto;
   align-items: center;
@@ -232,6 +236,12 @@ nav button[aria-current="page"] {
   background: #16161a;
   color: inherit;
   text-align: start;
+}
+
+/* A sheet's card: its name over its last change. */
+.sheets button {
+  grid-template-columns: 1fr;
+  gap: 4px;
 }
 
 .bases b {
