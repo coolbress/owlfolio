@@ -1,5 +1,6 @@
 // The one module that writes cells (#168): every later write goes through it.
-// The rules a write is made by, then `openWriter`, which saves a new trade.
+// The rules a write is made by, then `openWriter`, which saves a new trade
+// and finds and changes an existing one.
 //
 // Decided 2026-12-06, kept after #157's experiment 7: no Sheets write is
 // conditional and nothing locks a row, so a write can be lost; a new trade
@@ -10,9 +11,14 @@
 // moves the rows below, #3); an empty cell goes as "", never `null`; one write
 // at a time; Google's "too many requests" is request.ts' to wait out (#164),
 // never this module's.
+//
+// A change to an existing row (#169) is made only if a fresh read still shows
+// what the app showed, and is read back. Measured in #4: a gap between check
+// and write remains. Nothing on Google's side closes it: a change typed in
+// that gap is overwritten, and only the read-back after the write notices it.
 import contract from "../contract.json" with { type: "json" };
 import { Busy, type Clock, type Fetch, realClock, send } from "./request";
-import { GATE, type Value, versionOf } from "./sheets";
+import { GATE, value as shownAs, type Value, versionOf } from "./sheets";
 
 // Crockford base32: no I, L, O or U (#70).
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -155,6 +161,34 @@ export type Saved =
   // looks for this ID before writing (#168, step 6).
   | { state: Trouble; id?: string };
 
+// A trade row of a fresh read: where it is, counted from the block's first row,
+// and its cells as the screens show them.
+export type Row = { index: number; cells: Value[] };
+
+// Every row holding the ID: none when the trade is gone, two when a copied row
+// shares it.
+export type Found =
+  | { state: "found"; rows: Row[] }
+  | Other
+  | { state: Trouble };
+
+export type Edited =
+  // Written, and read back: `differs` names each cell, by its column, that
+  // read back otherwise, as when another write lands in between.
+  | { state: "edited"; index: number; row: Value[]; differs: string[] }
+  // No row holding the ID still shows what the app showed: nothing written.
+  | { state: "changed"; rows: Row[] }
+  // No row holds the ID: nothing written.
+  | { state: "gone" }
+  // These rows hold the ID and all show what the app showed: nothing written,
+  // since which one the person meant is unknown.
+  | { state: "shared"; indexes: number[] }
+  | Other
+  | { state: "saving" }
+  // `written` once the update was sent: it may have landed unseen, so a fresh
+  // read showing the new values is this edit, not someone else's.
+  | { state: Trouble; written?: true };
+
 const INDEXES = [
   "sheetId",
   "startRowIndex",
@@ -172,6 +206,18 @@ const grid = (range: Partial<Grid> = {}) =>
 // the order asked, and may echo an open range with its last row filled in.
 const start = ({ sheetId, startRowIndex, startColumnIndex }: Partial<Grid>) =>
   `${sheetId ?? 0}:${startRowIndex ?? 0}:${startColumnIndex ?? 0}`;
+
+const width = (block: Grid) => block.endColumnIndex - block.startColumnIndex;
+
+// A row's `size` cells as the screens show them.
+const shownRow = (row: RawRow, size: number) =>
+  Array.from({ length: size }, (_, c) => shownAs(row[c] ?? ""));
+
+// The rows holding this ID, case aside, with their cells.
+const holding = (rows: readonly RawRow[], id: string, size: number): Row[] =>
+  rows.flatMap((row, index) =>
+    sameId(row[ID_COLUMN], id) ? [{ index, cells: shownRow(row, size) }] : [],
+  );
 
 // Ends a save with the trouble it met.
 class Stop {
@@ -278,6 +324,42 @@ export function openWriter(
     };
   }
 
+  // One row's cells, sent `RAW` in one `values.update`.
+  async function put(address: string, row: readonly unknown[]) {
+    await ask(
+      `${base}/values/${encodeURIComponent(address)}?valueInputOption=RAW`,
+      {
+        method: "PUT",
+        body: JSON.stringify({
+          range: address,
+          majorDimension: "ROWS",
+          values: [row],
+        }),
+      },
+    );
+  }
+
+  // The block's row `index` read again, for a read-back.
+  async function rowAt(block: Grid, index: number) {
+    const at = block.startRowIndex + index;
+    const [back = []] = await cells([
+      { ...block, startRowIndex: at, endRowIndex: at + 1 },
+    ]);
+    return back[0] ?? [];
+  }
+
+  // The trades' block with its sheet's title, and every trade row read fresh;
+  // or why there are none.
+  async function readTrades() {
+    const { version, trades, title } = await locate();
+    if (!version) return { state: "other", app: contract.version } as const;
+    if (!trades || title === undefined) return { state: "failed" } as const;
+    const { endRowIndex: _, ...open } = trades;
+    const rows = await fresh(version, open);
+    if (!Array.isArray(rows)) return rows;
+    return { state: "read", block: { ...trades, title }, rows } as const;
+  }
+
   // The check after a save (#168, step 5): which of these IDs the sheet no
   // longer holds. The caller runs it a few seconds after a save; a missing
   // trade is asked about, never written again by itself.
@@ -305,7 +387,7 @@ export function openWriter(
     const { version, trades, title } = await locate();
     if (!version) return { state: "other", app: contract.version };
     if (!trades || title === undefined) return { state: "failed" };
-    if (trade.length !== trades.endColumnIndex - trades.startColumnIndex) {
+    if (trade.length !== width(trades)) {
       throw new Error("a trade fills each of the block's columns");
     }
     const size = trades.endRowIndex - trades.startRowIndex;
@@ -334,25 +416,10 @@ export function openWriter(
       const row = trade.map((value, c) =>
         c === ID_COLUMN ? made : c === ORDER_COLUMN ? "" : sent(value),
       );
-      const address = rowAddress({ ...trades, title }, index);
       sending.id = made;
-      await ask(
-        `${base}/values/${encodeURIComponent(address)}?valueInputOption=RAW`,
-        {
-          method: "PUT",
-          body: JSON.stringify({
-            range: address,
-            majorDimension: "ROWS",
-            values: [row],
-          }),
-        },
-      );
+      await put(rowAddress({ ...trades, title }, index), row);
       // Read back: this ID and the other cells as sent, or another write won.
-      const at = trades.startRowIndex + index;
-      const [back = []] = await cells([
-        { ...trades, startRowIndex: at, endRowIndex: at + 1 },
-      ]);
-      const got = back[0] ?? [];
+      const got = await rowAt(trades, index);
       if (row.every((cell, c) => (got[c] ?? "") === cell)) {
         return { state: "saved", id: made, index, retries: tries };
       }
@@ -381,5 +448,81 @@ export function openWriter(
     }
   }
 
-  return { save, check };
+  // The rows holding a trade's ID now: a sorted sheet makes a row number good
+  // for one read only, so a trade is found by its ID each time.
+  async function find(id: string): Promise<Found> {
+    try {
+      const got = await readTrades();
+      if (got.state !== "read") return got;
+      return { state: "found", rows: holding(got.rows, id, width(got.block)) };
+    } catch (error) {
+      return { state: error instanceof Stop ? error.state : "failed" };
+    }
+  }
+
+  // `edit`'s work, run under its lock: throws a `Stop` on trouble.
+  async function change(
+    id: string,
+    shown: readonly Value[],
+    next: readonly Value[],
+    sending: { written: boolean },
+  ): Promise<Edited> {
+    const got = await readTrades();
+    if (got.state !== "read") return got;
+    const { block, rows } = got;
+    const size = width(block);
+    if (shown.length > size || next.length !== size) {
+      throw new Error("an edit gives each of the block's cells");
+    }
+    const held = holding(rows, id, size);
+    if (held.length === 0) return { state: "gone" };
+    // The read module leaves out a row's empty cells at its end.
+    const same = held.filter(({ cells }) =>
+      cells.every((cell, c) => cell === (shown[c] ?? null)),
+    );
+    const [only] = same;
+    if (!only) return { state: "changed", rows: held };
+    if (same.length > 1) {
+      return { state: "shared", indexes: same.map(({ index }) => index) };
+    }
+    // The ID and the hidden Order go back as read: neither is the screen's.
+    const read = rows[only.index] ?? [];
+    const row = next.map((cell, c) =>
+      c === ID_COLUMN || c === ORDER_COLUMN ? (read[c] ?? "") : sent(cell),
+    );
+    sending.written = true;
+    await put(rowAddress(block, only.index), row);
+    const back = await rowAt(block, only.index);
+    const differs = row.flatMap((cell, c) =>
+      (back[c] ?? "") === cell ? [] : [letters(block.startColumnIndex + c)],
+    );
+    return {
+      state: "edited",
+      index: only.index,
+      row: shownRow(back, size),
+      differs,
+    };
+  }
+
+  // A trade's twelve cells changed, given what the app showed of its row: the
+  // row now holding its ID is written only if each of its cells still matches.
+  async function edit(
+    id: string,
+    shown: readonly Value[],
+    next: readonly Value[],
+  ): Promise<Edited> {
+    if (saving) return { state: "saving" };
+    saving = true;
+    const sending = { written: false };
+    try {
+      return await change(id, shown, next, sending);
+    } catch (error) {
+      const state = error instanceof Stop ? error.state : "failed";
+      return { state, ...(sending.written && { written: true as const }) };
+    } finally {
+      saving = false;
+    }
+  }
+
+  return { save, check, find, edit };
 }
