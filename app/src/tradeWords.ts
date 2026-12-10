@@ -81,6 +81,10 @@ const en = {
     // (#177), change that row to the form's values, or leave it.
     fix: "Save changes",
     keep: "Keep as is",
+    // Decided 2026-12-10: "back" off a form with unsaved input asks (#177).
+    leave: "This trade isn't saved. Leave and discard it?",
+    discard: "Discard and leave",
+    stay: "Keep editing",
   },
 };
 
@@ -147,6 +151,9 @@ export const tradeWords = {
       kept: "처음 값이 저장돼 있고, 고친 내용은 적히지 않았습니다.",
       fix: "고쳐서 저장",
       keep: "그대로 두기",
+      leave: "저장하지 않은 거래가 있습니다. 버리고 나갈까요?",
+      discard: "버리고 나가기",
+      stay: "계속 적기",
     },
   } satisfies typeof en,
 };

@@ -69,6 +69,7 @@ function open(
   let popstate: (() => void) | undefined;
   // The entries the app pushed above the first, for a step back to land on.
   const above: { state: unknown; url: string }[] = [];
+  const ahead: { state: unknown; url: string }[] = [];
   const browser = {
     location: {
       get hash() {
@@ -131,6 +132,16 @@ function open(
     stepBack: () => {
       const to = above.pop();
       if (!to) return;
+      ahead.push({ state: browser.history.state, url });
+      browser.history.state = to.state;
+      url = to.url;
+      popstate?.();
+    },
+    // The browser carrying out a step forward the app asked for.
+    stepForward: () => {
+      const to = ahead.pop();
+      if (!to) return;
+      above.push({ state: browser.history.state, url });
       browser.history.state = to.state;
       url = to.url;
       popstate?.();
@@ -626,6 +637,29 @@ test.each(["home", "trades"] as const)(
     expect(app.now().saved).toBe(true);
   },
 );
+
+test("back off a form with unsaved input asks; staying keeps it, discarding returns to Home unsaid", async () => {
+  const sheet = saving();
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  app.now().go("add");
+  app.now().sheet?.unsaved?.(true);
+  // The person's back is undone by a step forward, and then asked.
+  app.stepBack();
+  expect(app.gone).toEqual([1]);
+  expect(app.now().sheet?.asking).toBeUndefined();
+  app.stepForward();
+  expect(app.now().screen).toBe("add");
+  app.now().sheet?.asking?.stay();
+  expect(app.now().sheet?.asking).toBeUndefined();
+  app.stepBack();
+  app.stepForward();
+  app.now().sheet?.asking?.leave();
+  expect(app.gone).toEqual([1, 1, -1]);
+  app.stepBack();
+  expect(app.now().screen).toBe("home");
+  expect(app.now().saved).toBeUndefined();
+});
 
 test("a save whose form was left before its answer moves no screen", async () => {
   const sheet = saving();
