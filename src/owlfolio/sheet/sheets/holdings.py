@@ -158,7 +158,23 @@ def _columns() -> list[tuple[str, str, str | None]]:
         # A code whose currency is unknown is named above the tables, not listed as closed.
         (Hold.CLOSED_ORDER, f'IF({a}="",,IF(({f}=0)*({cur}<>""),MAP({row},LAMBDA(r,'
                             f'COUNTIFS({a},"<>",{f},0,{cur},"<>",{row},"<="&r))),))', "0"),
+        *_rebalance(),
     ]  # fmt: skip
+
+
+def _rebalance() -> list[tuple[str, str, str | None]]:
+    """What the rebalance sheet reads of every code (#299): its table takes rows by RB_ORDER
+    and its totals sum these columns, so a code past the table's rows still counts."""
+    a, f, q, w = h(Hold.CODE), h(Hold.QTY), h(Hold.VALUE_KRW), h(Hold.TARGET)
+    total, new = layout.TOTAL_KRW.ref(), f"N({layout.CONTRIBUTION.ref()})"
+    need = f"{w}*({total}+{new})-{q}"
+    keep = f'({a}<>"")*((({f}>0)+({w}<>""))>0)'
+    return [
+        (Hold.RB_ORDER, f"LET(k,{keep},IF(k,SCAN(0,k,LAMBDA(n,x,n+x)),0))", "0"),
+        (Hold.RB_GAP, _each(f'IF({w}="","",IF({total}=0,0,{q}/{total})-{w})'), F_PCT),
+        (Hold.RB_NEED, _each(f'IF({w}="",0,IF({need}>0,{need},0))'), F_KRW),
+        (Hold.RB_DIST, _each(f'IF({w}="",0,ABS({h(Hold.RB_GAP)}))'), "0.000"),
+    ]
 
 
 def _quotes(r: int) -> list[tuple[str, str, str | None]]:
