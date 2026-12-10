@@ -88,7 +88,10 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "dividends and interest this year, in the base currency"),
     Entry("owl_div_ttm", layout.DIV_TTM, "read",
           "dividends and interest, last 12 months, in the base currency"),
-    Entry("owl_warning", layout.WARNING, "read", "the dashboard's warning line; empty when none"),
+    # Every warning in full, as the line held before it showed the first and a count (#300);
+    # the words stay those `app/contract.json` copies.
+    Entry("owl_warning", layout.WARNING_FULL, "read",
+          "the dashboard's warning line; empty when none"),
     Entry("owl_signals", layout.SIGNALS, "read",
           "six rows: the verdict's label, its code (1 warn, 2 note, 3 good), its sentence"),
     *(_verdict(i, key) for i, key in enumerate(layout.SIGNAL_KEYS)),

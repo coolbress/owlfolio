@@ -260,7 +260,7 @@ def test_only_the_input_settings_and_check_sheets_differ_from_the_first_sample(
 def test_a_code_below_zero_is_named_on_the_dashboard_alert_line(built: Workbook) -> None:
     """The sale of a code never bought leaves quantity -3 (#61): the alert line counts the
     holdings below zero, names the first three, and says where to look."""
-    warning = str(built["대시보드"]["B2"].value)
+    warning = str(built["환율과 목록"]["B34"].value)  # its kind's own cell (#300)
     holdings = "'보유 계산'!$F$5:INDEX('보유 계산'!$F:$F,ROWS('보유 계산'!$F:$F))"
     assert f'COUNTIF({holdings},"<0")>0' in warning
     assert "FILTER('보유 계산'!$A$5:" in warning
@@ -289,7 +289,7 @@ def test_a_build_with_no_code_below_zero_says_nothing_either_way(builds: Builds)
 
 def test_an_english_build_says_it_in_english(builds: Builds) -> None:
     wb = builds.book("en", edge=True)
-    assert "More was sold than bought" in str(wb["Dashboard"]["B2"].value)
+    assert "More was sold than bought" in str(wb["Rates and lists"]["B34"].value)
     assert "Quantity below zero" in str(wb["Holdings"]["B6"].value)
     assert "입력 시트" not in str(wb["Holdings"]["B6"].value)
 

@@ -205,6 +205,7 @@ LISTS: dict[str, str] = {
     "first_day": "First trade",
     "twr": "Time-weighted return (records)",
     "max_drawdown": "Max drawdown (records)",
+    "warnings": "Dashboard warnings, all (below: each kind)",
 }
 
 INPUT: dict[str, str] = {
@@ -352,6 +353,11 @@ DASHBOARD: dict[str, str] = {
     "saved_rate_unknown": "; using the saved rate (day unknown).  ",
     "saved": "Saved prices are used instead of live ones for ",
     "saved_end": " code(s).",
+    # "… on the input sheet.  2 more below." (#300): the shortest words that fit after the
+    # longest first warning; the list at the bottom is headed All warnings.
+    "more_warnings": "  ",
+    "more_warnings_end": " more below.",
+    "all_warnings": "All warnings",
     "market": "Market, last 3 months",
     "total": "Total assets (¤)",
     "base_is": "Base currency ",

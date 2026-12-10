@@ -14,6 +14,7 @@ from ..context import Build
 from ..labels import LISTS, Sheet, currencies, kind_name, kind_words
 from ..layout import Hold, Month, Rec, Tx
 from ..style import F_KRW, heads, paint, put, title
+from . import dashboard
 
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 
@@ -126,6 +127,13 @@ def build(ctx: Build) -> None:
     for cell, label, formula, fmt in _core(t):
         put(ws, f"A{cell.row}", label, kind="help")
         put(ws, cell.a1, formula, fmt, bold=True)
+    # The dashboard's warnings: each kind, then all of them joined, as the app reads (#300).
+    full, kinds = layout.WARNING_FULL, layout.WARNING_KINDS
+    put(ws, f"A{full.row}", t["warnings"], kind="help")
+    cells = [f"{kinds.first_col}{kinds.first_row + i}" for i in range(kinds.rows)]
+    put(ws, full.a1, "=" + "&".join(cells), kind="help")
+    for a1, formula in zip(cells, dashboard.warning_kinds(), strict=True):
+        put(ws, a1, f"={formula}", kind="help")
 
     for name, options in layout.SPARK_OPTIONS:
         for i, (key, value) in enumerate(options):

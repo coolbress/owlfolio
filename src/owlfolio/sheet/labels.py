@@ -479,6 +479,10 @@ DASHBOARD = Words("DASHBOARD", {
     "saved_rate_unknown": " 환율을 못 가져와 저장한 환율(날짜 모름)로 계산합니다.  ",
     "saved": "실시간 시세 대신 저장해 둔 시세를 쓰는 종목이 ",
     "saved_end": "개 있습니다.",
+    # "… 고치세요.  외 2건: 맨 아래 경고 전체에 모두 있습니다." (#300)
+    "more_warnings": "  외 ",
+    "more_warnings_end": "건: 맨 아래 경고 전체에 모두 있습니다.",
+    "all_warnings": "경고 전체",
     "market": "시장, 최근 3개월",
     "total": "총자산 (¤)",
     "base_is": "기준 통화 ",
@@ -865,6 +869,7 @@ LISTS = Words("LISTS", {
     "first_day": "첫 거래일",
     "twr": "시간가중 수익률 (기록 기준)",
     "max_drawdown": "최대 낙폭 (기록 기준)",
+    "warnings": "대시보드 경고 전체 (아래: 종류별)",
 })  # fmt: skip
 
 
