@@ -4,7 +4,7 @@
 // a native date input; an account and a currency are text fields with the
 // sheet's list under them as buttons that fill the field. The form has no
 // button: saving is another ticket's (#177).
-import type { Kind, Part } from "./trade";
+import { type Kind, NUMBERS, type Part, shownFields } from "./trade";
 import {
   dayFromText,
   type FormState,
@@ -13,7 +13,7 @@ import {
   textFromDay,
 } from "./tradeForm";
 import type { FormLists } from "./tradeLists";
-import { labelOf, problemText, type TradeWords } from "./tradeWords";
+import { helpOf, labelOf, problemText, type TradeWords } from "./tradeWords";
 import { type Language, words } from "./words";
 
 // What the screen does with what the person does.
@@ -24,7 +24,8 @@ export type Handlers = {
   date: (day: number | undefined) => void;
 };
 
-// Under a field once it was left: what is wrong with it.
+// Under a field once it was left: what is wrong with it, or how a number was
+// read when that is not the text typed.
 function Under({
   id,
   say,
@@ -39,11 +40,18 @@ function Under({
   note: Note | undefined;
 }) {
   return (
-    note?.problem && (
-      <p class="problem" role="alert" id={`${id}-note`}>
-        {problemText(say, kind, part, note.problem)}
-      </p>
-    )
+    <>
+      {note?.problem && (
+        <p class="problem" role="alert" id={`${id}-note`}>
+          {problemText(say, kind, part, note.problem)}
+        </p>
+      )}
+      {note?.readAs && (
+        <p class="quiet" role="status" id={`${id}-read`}>
+          {say.readAs(note.readAs)}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -53,8 +61,8 @@ const described = (id: string, note: Note | undefined) =>
     ? { "aria-invalid": true as const, "aria-describedby": `${id}-note` }
     : {};
 
-// A text field with its label and, for an account, the sheet's list as
-// buttons under it.
+// A text field with its label, its help, what was said of it on leaving, and,
+// for an account or a currency, the sheet's list as buttons under it.
 function Entry({
   name,
   say,
@@ -72,15 +80,30 @@ function Entry({
   group?: string;
 }) {
   const id = `trade-${name}`;
+  const { kind } = state.draft;
   const text = state.draft[name];
+  // The account and the note are judged by nothing: they have no part.
+  const part = name === "account" || name === "note" ? undefined : name;
+  const note = part && state.notes[part];
+  const help = kind && part ? helpOf(say, kind, part) : undefined;
+  const says = [
+    help && `${id}-help`,
+    note?.problem && `${id}-note`,
+    note?.readAs && `${id}-read`,
+  ].filter(Boolean);
   return (
     <>
-      <label for={id}>{labelOf(say, name, state.draft.kind)}</label>
+      <label for={id}>{labelOf(say, name, kind)}</label>
       <input
         id={id}
         type="text"
         value={text}
+        {...(part &&
+          NUMBERS.includes(part) && { inputMode: "decimal" as const })}
+        aria-invalid={note?.problem ? true : undefined}
+        aria-describedby={says.join(" ") || undefined}
         onInput={(event) => on.edit(name, event.currentTarget.value)}
+        onBlur={() => part && on.leave(part)}
       />
       {picks.length > 0 && (
         <fieldset class="picks" aria-label={group}>
@@ -96,6 +119,12 @@ function Entry({
           ))}
         </fieldset>
       )}
+      {help && (
+        <small class="quiet" id={`${id}-help`}>
+          {help}
+        </small>
+      )}
+      {part && <Under id={id} say={say} kind={kind} part={part} note={note} />}
     </>
   );
 }
@@ -166,6 +195,19 @@ export function TradeFormView({
         picks={lists.accounts}
         group={say.listed.account}
       />
+      {(kind ? shownFields(kind) : []).map((field) => (
+        <Entry
+          key={field}
+          name={field}
+          say={say}
+          state={state}
+          on={on}
+          {...(field === "currency" && {
+            picks: lists.currencies,
+            group: say.listed.currency,
+          })}
+        />
+      ))}
       <Entry name="note" say={say} state={state} on={on} />
     </div>
   );
