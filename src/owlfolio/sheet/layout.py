@@ -430,7 +430,14 @@ RB_TOLERANCE: Final = Cell(Sheet.REBALANCE, "M", 4)
 RB_LAST_ROW: Final = RB_VERDICT.last_row + 1  # the footnote; the finalize step trims below it
 
 # ---- Dashboard and dividends cells the app reads
+#: The dashboard's warning line: the first warning that applies, then a count of the rest
+#: (#300). The line is one row high and does not wrap.
 WARNING: Final = Cell(Sheet.DASHBOARD, "B", 2)
+#: Each kind of warning in a cell of its own, in the line's order (#224); "" when it does not
+#: apply. B25 above stays empty (#38).
+WARNING_KINDS: Final = Area(Sheet.LISTS, "B", 27, "B", 35)
+#: Every warning in full, the kinds joined in order: what the app reads as `owl_warning`.
+WARNING_FULL: Final = Cell(Sheet.LISTS, "B", 26)
 MADE: Final = Cell(Sheet.DASHBOARD, "H", 7)  # "what was made": total assets less money put in
 SIGNALS: Final = Area(Sheet.DASHBOARD, "B", 15, "D", 20)
 #: Each signal's verdict code (1 warn, 2 note, 3 good), one row per key below, in this order:
@@ -440,7 +447,12 @@ SIGNAL_KEYS: Final = ("focus", "targets", "cash", "fx", "dividends", "drawdown")
 PARTS: Final = Area(Sheet.DASHBOARD, "B", 38, "D", 41)
 DIV_YTD: Final = Cell(Sheet.DIVIDENDS, "B", 4)
 DIV_TTM: Final = Cell(Sheet.DIVIDENDS, "C", 4)
-DASH_LAST_ROW: Final = PARTS.last_row + 1  # the parts' total; the finalize step trims below it
+PARTS_TOTAL_ROW: Final = PARTS.last_row + 1
+#: The bottom of the dashboard: every warning that applies, one a row from the top, under a
+#: heading on the row above (#300). The warning line points here.
+WARNING_LIST: Final = Area(Sheet.DASHBOARD, "B", PARTS_TOTAL_ROW + 3, "O",
+                           PARTS_TOTAL_ROW + 2 + WARNING_KINDS.rows)  # fmt: skip
+DASH_LAST_ROW: Final = WARNING_LIST.last_row  # the finalize step trims below it
 DIV_PAYERS: Final = Area(Sheet.DIVIDENDS, "B", 15, "U", 29)  # 15 codes, largest income first
 DIV_LAST_ROW: Final = DIV_PAYERS.last_row + 2  # interest row, then the footnote
 HV_HELD: Final = Area(Sheet.HOLDINGS_VIEW, "B", 9, "N", 48)  # 40 held codes, largest first

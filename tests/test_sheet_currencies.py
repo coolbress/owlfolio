@@ -75,7 +75,7 @@ def test_the_dashboard_and_the_currency_view_name_the_exchange_used() -> None:
     ctx = new_build(sample=False)
     dashboard.build(ctx)
     currency_view.build(ctx)
-    warning = str(ctx[Sheet.DASHBOARD][layout.WARNING.a1].value)
+    warning = "&".join(dashboard.warning_kinds())  # every kind of warning (#300)
     assert f'"{DASHBOARD["trade_rate_mid"]}"&TEXT(' in warning
     assert f'"yyyy-mm-dd")&"{DASHBOARD["trade_rate_end"]}",' in warning
     chart = str(ctx[Sheet.CURRENCY_VIEW][f"F{layout.CV_TREND_FIRST}"].value)  # #47 7c: F:N
@@ -142,7 +142,7 @@ def test_the_dashboard_names_the_currency_and_the_day_of_a_saved_rate() -> None:
     with no day; each line ends with two spaces like the others."""
     ctx = new_build(sample=False)
     dashboard.build(ctx)
-    warning = str(ctx[Sheet.DASHBOARD][layout.WARNING.a1].value)
+    warning = "&".join(dashboard.warning_kinds())  # every kind of warning (#300)
     cur = sheet(sheet_name(Sheet.CURRENCIES))
     for table in (DASHBOARD.korean, labels_en.DASHBOARD):
         assert table["saved_rate_end"].endswith("  ")
@@ -169,7 +169,7 @@ def test_the_currencies_past_the_twelfth_slot_are_named_on_both_sheets() -> None
     first = layout.CURRENCY_LAST_ROW + 1
     cur = sheet(sheet_name(Sheet.CURRENCIES))
     own = str(ctx[Sheet.CURRENCIES][layout.UNCOUNTED_CURRENCIES.a1].value)
-    warning = str(ctx[Sheet.DASHBOARD][layout.WARNING.a1].value)
+    warning = "&".join(dashboard.warning_kinds())  # every kind of warning (#300)
     assert layout.UNCOUNTED_CURRENCIES.on is Sheet.CURRENCIES
     assert own.startswith("=IFERROR(")  # no code past the slots: FILTER finds none, ""
     for formula, codes in ((own, down(Cur.CODE, first)), (warning, down(Cur.CODE, first, cur))):

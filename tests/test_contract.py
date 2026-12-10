@@ -42,8 +42,12 @@ WRITTEN: list[Cell | Area] = [
 ]  # fmt: skip
 #: The dashboard's six verdicts: 1 warn, 2 note, 3 good.
 VERDICTS = [Cell(Sheet.DASHBOARD, "C", row) for row in range(15, 21)]
+#: The warning line's cell (B2) the old scripts read now shows the first warning and a count;
+#: every warning in full, which the name has always carried, has a cell of its own (#300).
 REQUIRED: list[Cell | Area] = [
-    pos for _, _, pos in SCRIPT_POSITIONS if isinstance(pos, Cell | Area) and pos != layout.CORE
+    layout.WARNING_FULL if pos == layout.WARNING else pos
+    for _, _, pos in SCRIPT_POSITIONS
+    if isinstance(pos, Cell | Area) and pos != layout.CORE
 ]
 REQUIRED += [*CORE_CELLS, *WRITTEN, *VERDICTS, layout.MADE, layout.HOLDING_NO_QUOTE]
 

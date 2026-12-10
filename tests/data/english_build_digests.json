@@ -17,7 +17,7 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "12a0dd018ce94f41c61a604c9307ec350aea30c90460588a371ddc0d181d75e3",
+      "Dashboard": "4caebe58fec32e700c298a44d3f2d3ae7e55af4daaee1e50614d2cf617b1dd7e",
       "Input": "e5e36aa1ebdb007f7cf1ec0657948275ee759bc2f33bcc898546d0985f00107f",
       "Settings": "50dc66b96426b7323e92b6583697e36efb828b89d19410b69faf870a01da41da",
       "Holdings": "74b32d29db7f49e621cdb472472f0c53a8f1a8a8144cbd8d20b4bf0ccf654569",
@@ -29,8 +29,8 @@
       "Trade calc": "0793f8f580c27887331e7f0f7af3341b1e8a106b421a83f15c89005fb8df41cd",
       "Holding calc": "40d84a39ed09d306dcb3b47be5b532708707c9d641208656ea6f4d276b2ab07f",
       "Currency calc": "536d88fb8158ae6ac732ddceb70cf4dec25d0b948636fe8ce46f98e7a860f7d4",
-      "Rates and lists": "901a9326fa0dbbfc3626c4d5b7fdea3024405ee03a3da416f0dac05504259c56",
-      "App contract": "b6699717d55b05e6863229a356c6e4d7036c0ff9988dc3326602d709ce134279"
+      "Rates and lists": "82e4508a730f6d497b047c5255a5f314f9027233428697b9ee126b60471c1436",
+      "App contract": "8a6838339959893bfc5ce022aa172af5ac966d41c6f7d4a679cf78613f86b817"
     }
   },
   "sample": {
@@ -52,7 +52,7 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "12a0dd018ce94f41c61a604c9307ec350aea30c90460588a371ddc0d181d75e3",
+      "Dashboard": "4caebe58fec32e700c298a44d3f2d3ae7e55af4daaee1e50614d2cf617b1dd7e",
       "Input": "ed88e3d0f69dbf02aa7bfa4eaed0e95827887ba24b744db1de8c4ef0d774ceb6",
       "Settings": "2ae4529f85910a0b5daab64f4794b0e83ef0f73692d8a20f4ad378953c409e57",
       "Holdings": "74b32d29db7f49e621cdb472472f0c53a8f1a8a8144cbd8d20b4bf0ccf654569",
@@ -65,8 +65,8 @@
       "Trade calc": "0793f8f580c27887331e7f0f7af3341b1e8a106b421a83f15c89005fb8df41cd",
       "Holding calc": "40d84a39ed09d306dcb3b47be5b532708707c9d641208656ea6f4d276b2ab07f",
       "Currency calc": "536d88fb8158ae6ac732ddceb70cf4dec25d0b948636fe8ce46f98e7a860f7d4",
-      "Rates and lists": "901a9326fa0dbbfc3626c4d5b7fdea3024405ee03a3da416f0dac05504259c56",
-      "App contract": "b6699717d55b05e6863229a356c6e4d7036c0ff9988dc3326602d709ce134279"
+      "Rates and lists": "82e4508a730f6d497b047c5255a5f314f9027233428697b9ee126b60471c1436",
+      "App contract": "8a6838339959893bfc5ce022aa172af5ac966d41c6f7d4a679cf78613f86b817"
     }
   }
 }
