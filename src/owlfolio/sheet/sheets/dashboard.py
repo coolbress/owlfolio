@@ -203,7 +203,8 @@ def _signals(ui: Ui) -> None:
     top_share = f"IF({TOTAL}=0,0,{top(1, Hold.VALUE_KRW)}/{TOTAL})"
     # Buys and sells: every gap less those the verdict keeps, ABS(gap)<=tolerance, with
     # the tolerance read as the verdict reads it (empty is 0, negative keeps none).
-    gaps, tol = layout.RB_GAP.ref(), f"N({layout.RB_TOLERANCE.ref()})"
+    # Every code's gap, not only the rebalance table's 50 rows (#299).
+    gaps, tol = layout.holdings(Hold.RB_GAP), f"N({layout.RB_TOLERANCE.ref()})"
     off_band = f'(COUNT({gaps})-COUNTIFS({gaps},">="&-{tol},{gaps},"<="&{tol}))'
     target_sum = layout.RB_TARGET_SUM.ref()
     curs = down(

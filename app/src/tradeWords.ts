@@ -45,6 +45,8 @@ const en = {
     account: "Accounts in the sheet",
     currency: "Currencies in the sheet",
   },
+  // A split's two ways, as buttons above its quantity (#176).
+  way: { split: "Split", reverse: "Reverse split", group: "Split or reverse" },
   // Shown under a number field when the number read is not the text typed.
   readAs: (plain: string) => `Read as ${plain}`,
   notNumber: "Enter a number.",
@@ -96,6 +98,7 @@ export const tradeWords = {
       account: "시트의 계좌",
       currency: "시트의 통화",
     },
+    way: { split: "분할", reverse: "병합", group: "분할 또는 병합" },
     // 으로 after a number's last digit read with a final consonant (0, 3, 6).
     readAs: (plain: string) =>
       `${plain}${/[036]$/.test(plain) ? "으로" : "로"} 읽음`,
