@@ -6,10 +6,12 @@ import { type CurrencyView, openCurrency, type Sheet } from "./bases";
 import { checkSheet } from "./check";
 import { makeSheet } from "./create";
 import { openDrive } from "./drive";
+import { type Found, findSheet } from "./find";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
 import { HOME_NAMES } from "./homeFigures";
 import { chooseLanguage, showLanguage } from "./language";
 import { openReading } from "./reading";
+import type { FindView } from "./SheetFinder";
 import type { SheetShown } from "./SheetLines";
 import { openSheet, type Read } from "./sheets";
 import {
@@ -45,6 +47,8 @@ export type View = {
   currency?: CurrencyView;
   // What the app knows of the open sheet (#164), with a way to read it again.
   sheet?: SheetShown;
+  // On the find screen only (#184).
+  find?: FindView;
   // The question about the sheet's time zone, while one is open (#167).
   zone?: ZoneAsk;
   // The time zone the sheet reads, once read (#176): its "today" is the day the
@@ -102,9 +106,15 @@ function keepZone(pair: Kept | undefined) {
   }
 }
 
-// The spreadsheet the app opens, and how it is read.
+// The spreadsheet the app opens, and how it is read. With `find`, `id` is the
+// remembered sheet, opened only once `find` says so (#184); without it, `id`
+// is opened as it is.
 export type SheetFile = {
   id: () => string | undefined;
+  find?: (
+    kept: string | undefined,
+    token: () => string | undefined,
+  ) => Promise<Found>;
   open?: (
     id: string,
     token: () => string | undefined,
@@ -122,7 +132,10 @@ export function openSession(
   sheet: Pick<Sheet, "load"> & Partial<Sheet> = {
     load: () => loadTemplates(import.meta.env.BASE_URL),
   },
-  file: SheetFile = { id: keptSheet },
+  file: SheetFile = {
+    id: keptSheet,
+    find: (kept, token) => findSheet(kept, openDrive(token)),
+  },
 ) {
   let language = showLanguage();
   let screen: Screen = "start";
@@ -130,9 +143,15 @@ export function openSession(
   // The token and when it ends, in memory only: a reload forgets them.
   let held: { token: string; expiresAt: number } | undefined;
   const token = () => held?.token;
-  // The sheet made in this opening, should storage not keep it.
-  let made: string | undefined;
-  const sheetId = () => file.id() ?? made;
+  // The sheet found, picked or made in this opening.
+  let chosen: string | undefined;
+  const sheetId = () => chosen ?? (file.find ? undefined : file.id());
+  // Where the search for the person's sheet stands, this opening: none yet,
+  // under way, or what it found but for a sheet to open.
+  let search:
+    | Exclude<Found, { state: "open" }>
+    | { state: "finding" }
+    | undefined;
   let signOuts = 0;
 
   const create: Sheet["create"] =
@@ -153,12 +172,63 @@ export function openSession(
     const asked = signOuts;
     const result = await create(...args);
     // Signed out meanwhile: the sheet is not this phone's to keep.
-    if (result.state === "made" && asked === signOuts) {
-      made = result.id;
-      keepSheet(result.id);
+    if (asked !== signOuts) return result;
+    if (result.state === "made") keepAndOpen(result.id);
+    // Sheets turned up since the search, restored from the bin: searched
+    // again, so the person picks; making them retry would only say so again.
+    if (result.state === "several") {
+      search = undefined;
       frame.refresh();
     }
     return result;
+  }
+
+  function keepAndOpen(id: string) {
+    chosen = id;
+    keepSheet(id);
+    frame.refresh();
+  }
+
+  // Looks for the sheet once each opening, and again on a retry. Never the
+  // newest of several by itself (decided 2026-12-06).
+  function find() {
+    if (search || !file.find) return;
+    search = { state: "finding" };
+    const asked = signOuts;
+    void file.find(file.id(), token).then((found) => {
+      if (asked !== signOuts) return;
+      if (found.state === "open") return keepAndOpen(found.id);
+      search = found;
+      if (found.state !== "none") return redraw();
+      // No sheet: one remembered, now binned or gone, is forgotten, and the
+      // base is asked.
+      keepSheet(undefined);
+      frame.refresh();
+    });
+  }
+
+  function findView(): FindView | undefined {
+    if (!search || search.state === "none") return undefined;
+    if (search.state === "finding") return { state: "finding" };
+    // A second tap, quick before Home shows, picks nothing: the sheet read
+    // and the sheet remembered stay the first one.
+    if (search.state === "pick") {
+      return {
+        ...search,
+        pick: (id) => {
+          if (!chosen) keepAndOpen(id);
+        },
+      };
+    }
+    if (search.state === "signedOut") return { state: "signedOut" };
+    return {
+      ...search,
+      retry: () => {
+        search = undefined;
+        find();
+        redraw();
+      },
+    };
   }
 
   // The open sheet's reading, made once there are a sheet and a token.
@@ -195,7 +265,12 @@ export function openSession(
 
   const facts = (): Facts => {
     if (!held) return { signedIn: false };
-    if (!sheetId()) return { signedIn: true };
+    if (!sheetId()) {
+      return {
+        signedIn: true,
+        finding: !!file.find && search?.state !== "none",
+      };
+    }
     // Until the first read says otherwise, the sheet is taken to be this
     // app's version: Home shows, waiting for its values.
     const other = reading?.view().other;
@@ -256,7 +331,8 @@ export function openSession(
     zoning = undefined;
     opened = false;
     signOuts += 1;
-    made = undefined;
+    chosen = undefined;
+    search = undefined;
     keepSheet(undefined);
     keepZone(undefined);
     forgetAccount();
@@ -270,6 +346,7 @@ export function openSession(
 
   function redraw() {
     const sheetZone = zoning?.zone();
+    const findShown = screen === "find" ? findView() : undefined;
     draw({
       language,
       screen,
@@ -283,6 +360,7 @@ export function openSession(
       ...(failure && { failure }),
       ...(waiting && { waiting }),
       ...(screen === "currency" && { currency: currency.view(language) }),
+      ...(findShown && { find: findShown }),
       ...(reading && {
         sheet: {
           ...reading.view(),
@@ -323,6 +401,7 @@ export function openSession(
     shown = true;
     // Not while leaving to renew: this page is going.
     if (next === "currency" && !waiting) currency.open();
+    if (next === "find" && !waiting) find();
     redraw();
     signal("open");
   });
