@@ -124,6 +124,11 @@ test("the sheet's zone is known once read, asked or not, and the screen is told"
   expect(silenced.ask.view()).toBeUndefined();
   expect(silenced.ask.zone()).toBe("America/Los_Angeles");
   expect(silenced.draws).toHaveLength(1);
+  // A sheet no longer this phone's is not drawn for.
+  const stopped = question(sheet("Asia/Seoul"), "Asia/Seoul");
+  stopped.ask.stop();
+  await stopped.ask.check();
+  expect(stopped.draws).toHaveLength(0);
 });
 
 test("the zone known is the sheet's after a change, and what Google kept when it did not take the name", async () => {

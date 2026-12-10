@@ -268,6 +268,7 @@ export function openSession(
   }
 
   function redraw() {
+    const sheetZone = zoning?.zone();
     draw({
       language,
       screen,
@@ -294,8 +295,7 @@ export function openSession(
       // A sheet refused after the question was shown is asked nothing.
       ...(!reading?.view().other &&
         zoning?.view() && { zone: zoning.view() as ZoneAsk }),
-      ...(!reading?.view().other &&
-        zoning?.zone() && { sheetZone: zoning.zone() as string }),
+      ...(!reading?.view().other && sheetZone !== undefined && { sheetZone }),
     });
   }
 
