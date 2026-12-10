@@ -66,9 +66,11 @@ def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
             SIGNED_PCT,
         ),
         (
+            # Only the rows the totals count (#234): a row left out for its quantity or
+            # its unknown currency has no type in the calculation.
             layout.FIRST_DAY,
             t["first_day"],
-            f'=IF(COUNT({tc(Tx.DAY)})=0,"",MIN({tc(Tx.DAY)}))',
+            f'=LET(d,IFERROR(FILTER({tc(Tx.DAY)},{tc(Tx.KIND)}<>""),),IF(COUNT(d)=0,"",MIN(d)))',
             "yyyy-mm-dd",
         ),
         (

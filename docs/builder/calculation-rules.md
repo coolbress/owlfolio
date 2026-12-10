@@ -168,9 +168,11 @@ from its exchange whatever the base (below).
   have a date, those of unknown currency included.
 - Such a row is still a row of the sheet (decided 2026-12-08), as a row of
   unknown currency is: a currency written on it holds for its code, a code with
-  no other row shows among those sold out, its date can be the first trade day,
-  its account is listed, and its Order number can hide the same-day note of
-  another row.
+  no other row shows among those sold out, its account is listed, and its Order
+  number can hide the same-day note of another row. Its date is not the first
+  trade day (`owl_first_day`), which is the earliest date among the rows the
+  totals count, so the performance sheet's "since" day and the index
+  comparisons start at the first counted trade (#234, decided 2026-12-10).
 - Target weight, manual price, name and asset class live in the ticker
   settings table, one row per code, and are looked up by code (normalised as
   above), never by row position: reordering or adding trades leaves each

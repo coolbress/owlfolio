@@ -648,3 +648,9 @@ its pull request.
   by position. The last row's `그 밖` / `Other` holds those ranked sixth and after, so the
   smallest, named largest first, and its sums are SUMIFs over AF. `통화 계산`, `통화·환전` and
   `대시보드` and their stored digests change, in the three digest files.
+- #234 (decided 2026-12-10), the first trade day: `환율과 목록`'s B22 (`owl_first_day`) is the
+  earliest date among the trade rows that have a type in `거래 계산` (C), so a row left out of
+  the totals, for a wrong quantity or an unknown currency, does not set it, and the index
+  comparisons (B19:B20) and `성과`'s "since" day start at the first counted trade. The
+  contract's description of the name says so; it holds the same kind of value, so the version
+  stays 8. Only `환율과 목록` and its stored digests change, in the three digest files.
