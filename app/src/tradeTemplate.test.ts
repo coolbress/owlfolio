@@ -218,7 +218,10 @@ test.each([
           kind === "buy" && field === "amount"
             ? helped.get("sell")?.get("amount")
             : kind === "split" && field === "quantity"
-              ? theirs?.replace(/\s*\([^)]*\)$/, "")
+              ? theirs?.replace(
+                  / \((?:병합은 음수|below 0 for a reverse split)\)$/,
+                  "",
+                )
               : theirs;
         expect(ours?.toLowerCase(), `${kind} ${field}`).toBe(
           same?.toLowerCase(),
