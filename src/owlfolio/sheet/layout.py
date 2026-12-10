@@ -400,6 +400,12 @@ def short_record() -> str:
     return f'TODAY()-MINIFS({days},{flows},"<>0")<{YEAR_DAYS}'
 
 
+def xirr_caption(short: str, sub: str) -> str:
+    """The caption under the annualized return's card: `short` while `XIRR` is not
+    annualized (`short_record`), else `sub`. The dashboard and the performance sheet share it."""
+    return f'=IF({short_record()},"{short}","{sub}")'
+
+
 def holdings(col: str) -> str:
     """Column `col` of the holdings calculation sheet, from its first data row on."""
     return column(Sheet.HOLDINGS, col, HOLDING_FIRST_ROW)

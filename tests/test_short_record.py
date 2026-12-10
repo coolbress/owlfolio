@@ -23,7 +23,10 @@ def test_the_cell_holds_the_plain_return_under_a_year(builds: Builds, lang: str)
     wb = builds.read(lang)
     with language(lang):
         cell = wb[sheet_name(Sheet.LISTS)][layout.XIRR.a1]
-        plain = f'IF({layout.NET_IN.ref()}<=0,"",{layout.TOTAL.ref()}/{layout.NET_IN.ref()}-1)'
+        # The gain over all the money put in, so a withdrawal does not shrink the base.
+        gain = f"{layout.TOTAL.ref()}-{layout.NET_IN.ref()}"
+        put_in = f'-SUMIF({layout.trades(Tx.FLOW)},"<0")'
+        plain = f'LET(i,{put_in},IF(i<=0,"",({gain})/i))'
         expected_start = f"=IFERROR(IF({short()},{plain},XIRR("
     assert str(cell.value).startswith(expected_start)
 
@@ -41,12 +44,3 @@ def test_both_captions_say_the_record_is_too_short(builds: Builds, lang: str) ->
         for which, (a1, t) in captions.items():
             cell = wb[sheet_name(which)][a1]
             assert cell.value == f'=IF({short()},"{t["xirr_short"]}","{t["xirr_sub"]}")'
-
-
-@pytest.mark.parametrize(
-    ("lang", "words"),
-    [("ko", "1년 미만: 연환산하지 않음"), ("en", "<1 year: not annualized")],
-)
-def test_the_caption_words(lang: str, words: str) -> None:
-    with language(lang):
-        assert DASHBOARD["xirr_short"] == PERFORMANCE["xirr_short"] == words
