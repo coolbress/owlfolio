@@ -2,6 +2,7 @@ import { AddTrade } from "./AddTrade";
 import { Currency } from "./Currency";
 import { Home } from "./Home";
 import { homeRead, readHome } from "./homeFigures";
+import { SheetFinder } from "./SheetFinder";
 import { OtherVersion, SheetLines, ZoneQuestion } from "./SheetLines";
 import type { View } from "./session";
 import { TradeList } from "./TradeList";
@@ -43,6 +44,7 @@ export function App({
   failure,
   waiting,
   currency,
+  find,
   sheet,
   zone,
   sheetZone,
@@ -123,6 +125,9 @@ export function App({
         )}
         {OPEN_SHEET.includes(screen) && zone && (
           <ZoneQuestion language={language} ask={zone} />
+        )}
+        {screen === "find" && find && (
+          <SheetFinder language={language} view={find} signIn={signIn} />
         )}
         {screen === "currency" && currency && (
           <Currency language={language} view={currency} signIn={signIn} />

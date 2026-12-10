@@ -1,5 +1,6 @@
 """A buy or a sale whose quantity is not a number above 0 is left out whole (#224): neither
-its shares nor its money count, as if the row were absent."""
+its shares nor its money count, as if the row were absent. Nor does its date set the first
+trade day, as for a row of unknown currency (#234)."""
 
 from __future__ import annotations
 
@@ -57,6 +58,20 @@ def test_the_workbook_gives_such_a_row_no_type_so_no_total_reads_it(
     formula, so the values themselves are checked in Google Sheets."""
     trades = builds.read("ko")[sheet_name(Sheet.TRADES)]
     assert wrong() in str(trades[f"{col}{layout.TRADE_FIRST_ROW}"].value)
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_the_first_trade_day_is_the_earliest_counted_row(builds: Builds, lang: str) -> None:
+    """A row left out of the totals, for its quantity or its unknown currency, has no type
+    in the calculation, so it does not set the first trade day the index comparisons and
+    the performance sheet start from (#234). The reference calculation has no first day:
+    the value is checked in Google Sheets."""
+    wb = builds.read(lang)
+    with language(lang):
+        days, kinds = layout.trades(Tx.DAY), layout.trades(Tx.KIND)
+        cell = wb[sheet_name(Sheet.LISTS)][layout.FIRST_DAY.a1]
+    counted = f'IFERROR(FILTER({days},{kinds}<>""),)'
+    assert cell.value == f'=LET(d,{counted},IF(COUNT(d)=0,"",MIN(d)))'
 
 
 @pytest.mark.parametrize(
