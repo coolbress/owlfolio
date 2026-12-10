@@ -6,6 +6,7 @@ import {
   formatDate,
   formatMoney,
   formatNumber,
+  formatPercent,
 } from "./format";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -17,6 +18,16 @@ test.each(["ko", "en"] as const)("money in the base, shown in %s", (lang) => {
   // Rounds away to nothing: no minus sign is left on a zero.
   expect(formatMoney(-0.4, "KRW", lang)).toBe("₩0");
 });
+
+test.each(["ko", "en"] as const)(
+  "a fraction as a percentage, in %s",
+  (lang) => {
+    expect(formatPercent(0.125, lang)).toBe("12.5%");
+    expect(formatPercent(0.125, lang, true)).toBe("+12.5%");
+    expect(formatPercent(-0.02, lang, true)).toBe("-2.0%");
+    expect(formatPercent(0, lang, true)).toBe("0.0%");
+  },
+);
 
 test.each(["ko", "en"] as const)("a number, shown in %s", (lang) => {
   expect(formatNumber(1234567, lang)).toBe("1,234,567");
