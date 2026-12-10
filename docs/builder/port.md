@@ -604,3 +604,10 @@ its pull request.
   `A rate shows 0` entry says where the switch is and what false does; it is above row 100,
   so `tests/data/old_guide_prefix.json` is recorded again. The contract stays version 8.
   `설정`, `사용법` and their stored digests change, in the three digest files.
+- #269, a test that is already TRUE or FALSE is the `IF`'s condition: in `입력` Q's check
+  message, the rate lookup of the `unrated` test reads `IF(fx, money, typed)` where it read
+  `IF(fx>0, …)`, which Google Sheets takes as TRUE on every row. A Currency typed with spaces
+  around a listed code (` USD `) on a row that is not an exchange now gets `환율 없는 통화` /
+  `No rate: check Currency`, as the calculation gives it no rate. The `bool-number` lint now also
+  reports `((a)+(b)>0)>0`. Only `입력` / `Input` and its stored digests change, in the three
+  digest files.

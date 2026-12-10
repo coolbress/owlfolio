@@ -178,15 +178,15 @@ def _operand(text: str, at: int, step: int) -> str:
 
 def _is_logical(operand: str) -> bool:
     """Whether `operand` gives TRUE or FALSE: one call of a logical function, or brackets
-    around a comparison, with no arithmetic outside them."""
+    around a comparison, with no arithmetic outside them. Arithmetic inside the brackets
+    belongs to what is compared: `((a)+(b)>0)` is a TRUE or FALSE (#269)."""
     operand = operand.strip()
     flat = _top(operand)
     if _ARITHMETIC & set(flat) or not operand.endswith(")"):
         return False
     head = flat.strip()
-    if not head:  # bare brackets: a comparison inside, with no arithmetic
-        inner = _top(operand[1:-1])
-        return bool(_TOP_CMP.search(inner)) and not _ARITHMETIC & set(inner)
+    if not head:  # bare brackets: a comparison at their top level
+        return bool(_TOP_CMP.search(_top(operand[1:-1])))
     return bool(_LOGICAL.fullmatch(head))
 
 
