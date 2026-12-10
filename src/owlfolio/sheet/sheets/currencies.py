@@ -15,10 +15,10 @@ from ...money import BRIDGE
 from ...trades import Kind
 from .. import layout
 from ..context import Build
-from ..labels import CURRENCY_CALC, CURRENCY_CALC_HEADS, Sheet
+from ..labels import CURRENCY_CALC, CURRENCY_CALC_HEADS, DASHBOARD, Sheet
 from ..layout import Cur, Hold, Tx
 from ..refs import down
-from ..style import F_FX, F_KRW, F_LOCAL, F_PCT, heads, paint, put, put_arr, title
+from ..style import ALERT, F_FX, F_KRW, F_LOCAL, F_PCT, heads, note, paint, put, put_arr, title
 
 tc, hc = layout.trades, layout.holdings
 FIRST = layout.CURRENCY_FIRST_ROW
@@ -27,6 +27,15 @@ FIRST = layout.CURRENCY_FIRST_ROW
 def u(col: str) -> str:
     """One of this sheet's columns, from the first currency row on."""
     return down(col, FIRST)
+
+
+def uncounted(on: str = "") -> str:
+    """The line naming the codes listed past the last rate slot (#259), "" when there are
+    none: they have no rate, so they count as 0. `on` is this sheet's prefix when read from
+    another sheet."""
+    past = down(Cur.CODE, layout.CURRENCY_LAST_ROW + 1, on)
+    return (f'IFERROR("{DASHBOARD["uncounted"]}"&TEXTJOIN(", ",TRUE,FILTER({past},{past}<>""))'
+            f'&"{DASHBOARD["uncounted_end"]}","")')  # fmt: skip
 
 
 def _each(body: str) -> str:
@@ -113,6 +122,7 @@ def build(ctx: Build) -> None:
     ws = ctx[Sheet.CURRENCIES]
     paint(ws, 8, 31)  # through AE, the last column (#130)
     title(ws, CURRENCY_CALC["title"], CURRENCY_CALC["sub"])
+    note(ws, layout.UNCOUNTED_CURRENCIES.a1, f"={uncounted()}", ALERT)
     code, cash, rate, krw = u(Cur.CODE), u(Cur.CASH), u(Cur.RATE), u(Cur.KRW)
     track, total = layout.TRACK_CASH.ref(), _abs(layout.TOTAL_KRW)
     lc, base = tc(Tx.CUR), layout.BASE.ref()

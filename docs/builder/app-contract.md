@@ -40,6 +40,11 @@ file differs from the output.
   3 good, or nothing when there is nothing to judge: the app reads it with
   `UNFORMATTED_VALUE`, and turns a trade type
   word into its code with its own table of every language's words.
+- `owl_currencies` is twelve rows, one per currency in the trades, the base's
+  first, and stays twelve (#259, decided 2026-12-10). A thirteenth currency and
+  later ones have no row there: they get no rate, so the totals count them as
+  0, and the dashboard's warning and the currency calculation sheet's A3 name
+  them. The app sees nothing of them but the smaller totals.
 
 ## The columns of `owl_holdings`
 

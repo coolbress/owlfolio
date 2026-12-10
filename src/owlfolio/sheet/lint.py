@@ -21,6 +21,10 @@ an error in a cell somebody may never open:
 - `name`: no LET or LAMBDA name is shaped like a cell (`n2`, `AB12`, any case).
   Google Sheets reads it as the cell and refuses the formula with `#NAME?`
   (found in #148's trial build).
+- `open-range`: no range runs from a cell to a bare column (`$A$17:$A`). Google
+  Sheets reads one to the sheet's end, but an xlsx holding it does not import:
+  the cell shows `#ERROR!` (Formula parse error; found in #259's upload).
+  `refs.down()` writes the end with INDEX instead.
 """
 
 from __future__ import annotations
@@ -45,6 +49,8 @@ _REF = re.compile(
     r"(?![\w(])"
 )
 _OPEN = re.compile(rf"{_START}({_PREFIX})?\$?[A-Z]{{1,3}}\$?\d+:INDEX\(")
+#: A cell, then a colon, then a column with no row: `A5:A`, `$A$17:$A`.
+_OPEN_END = re.compile(r"(?<![\w.$])\$?[A-Z]{1,3}\$?\d+:\$?[A-Z]{1,3}(?![\w$(!])")
 _PAIRS = ("SUMIFS", "COUNTIFS", "SUMIF", "MAP")
 #: A comparison operator, not part of a longer one.
 _CMP = r"(?:<>|>=|<=|=|<|>)"
@@ -212,6 +218,8 @@ def _formula_problems(text: str, own: str, heights: dict[str, int]) -> Iterator[
     for name in _names(text):
         if _CELL_SHAPED.fullmatch(name):
             yield "name", f"a LET or LAMBDA name is shaped like a cell: {name}"
+    for match in _OPEN_END.finditer(text):
+        yield "open-range", f"a range with no last row, which does not import: {match.group(0)}"
     for found in _bool_numbers(text):
         yield "bool-number", f"compares TRUE or FALSE with a number: {found}"
     for prefix in _PREFIX_AT.findall(text):

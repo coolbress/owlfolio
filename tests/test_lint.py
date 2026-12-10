@@ -84,6 +84,31 @@ def test_one_sheet_reads_a_bare_sheet_name() -> None:
     assert lint(book("=SUM('In'!$D$5:INDEX(In!$D:$D,ROWS(In!$D:$D)))")) == []
 
 
+@pytest.mark.parametrize(
+    ("formula", "found"),
+    [
+        ('=FILTER($A$17:$A,$A$17:$A<>"")', "$A$17:$A"),
+        ("=SUM('In'!$A$17:$A)", "$A$17:$A"),
+        ("=SUM(A5:A)", "A5:A"),
+        ("=SUM(AB5:AB)", "AB5:AB"),
+    ],
+)
+def test_open_range_a_range_with_no_last_row(formula: str, found: str) -> None:
+    """#259: Google Sheets reads `A17:A` to the sheet's end, but an xlsx holding it does not
+    import: the cell shows `#ERROR!` (Formula parse error). `refs.down()` writes the end."""
+    problems = lint(book(formula))
+    assert {(p.rule, p.cell) for p in problems} == {("open-range", "A1")}
+    assert found in problems[0].detail
+
+
+@pytest.mark.parametrize(
+    "formula",
+    ["=SUM($A$5:$A$9)", "=SUM($A:$A)", "=SUM(A5:B9)", '=IF(A1="A5:A",1,2)', f"=SUM({GOOD_OPEN})"],
+)
+def test_open_range_passes_closed_ranges_and_whole_columns(formula: str) -> None:
+    assert lint(book(formula)) == []
+
+
 def test_sheet_missing_with_a_bare_name() -> None:
     assert rules(book("=SUM(Nope!$A$1)")) == ["sheet"]
 

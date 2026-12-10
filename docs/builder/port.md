@@ -631,3 +631,10 @@ its pull request.
   table when more than 50 qualify, in the alert colour (through INDIRECT). `대시보드`'s
   rebalancing line counts BB's gaps. `보유 계산`, `리밸런싱` and `대시보드` and their stored
   digests change, in the three digest files.
+- #259 (decided 2026-12-10), the currencies past the twelve rate slots: `통화 계산`'s A3 names
+  the codes listed from row 17 on, which have no rate and count as 0, in the alert colour,
+  and `대시보드`'s warning (B2) names them right after the rows with a wrong quantity
+  (`총자산에 넣지 못한 통화 (통화는 12개까지 계산합니다): SEK, DKK.` / `Not in the total
+  assets (12 currencies at most are counted): SEK, DKK.`); both are empty with twelve or
+  fewer. The slots and `owl_currencies` stay at twelve. `통화 계산` and `대시보드` and their
+  stored digests change, in the three digest files.
