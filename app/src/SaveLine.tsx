@@ -55,10 +55,13 @@ export function SaveLine({
   saving,
   press,
   keep,
+  signIn,
 }: {
   language: Language;
   saving: Saving;
   press: () => void;
+  // Signs in again, the form's input kept (#177).
+  signIn?: (() => void) | undefined;
   // Leaves the form with the trade as saved; without it, nothing offers to.
   keep?: (() => void) | undefined;
 }) {
@@ -67,20 +70,24 @@ export function SaveLine({
   // The sheet spoke of the saved trade: it is saved again with the form's
   // values, changing that row, or kept as it is.
   const fixOrKeep = spoken(done);
+  // Refused for sign-in: trying again would only be refused again.
+  const refused = done?.state === "again" && done.why === "signedOut";
   return (
     <>
       {done && <Answer language={language} done={done} />}
       <button
         type="button"
-        disabled={busy}
+        disabled={busy || (refused && !signIn)}
         aria-busy={busy || undefined}
-        onClick={press}
+        onClick={refused ? signIn : press}
       >
-        {fixOrKeep
-          ? say.fix
-          : done && done.state !== "saved"
-            ? say.retry
-            : say.save}
+        {refused
+          ? say.signIn
+          : fixOrKeep
+            ? say.fix
+            : done && done.state !== "saved"
+              ? say.retry
+              : say.save}
       </button>
       {fixOrKeep && keep && (
         <>

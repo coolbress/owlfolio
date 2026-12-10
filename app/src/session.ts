@@ -5,6 +5,13 @@ import google from "../google.json" with { type: "json" };
 import { type CurrencyView, openCurrency, type Sheet } from "./bases";
 import { checkSheet } from "./check";
 import { makeSheet } from "./create";
+import {
+  dropDraft,
+  type FormKept,
+  hasDraft,
+  keepDraft,
+  takeDraft,
+} from "./draftKept";
 import { openDrive } from "./drive";
 import { type Found, findSheet } from "./find";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
@@ -261,10 +268,15 @@ export function openSession(
   // How many times the add-a-trade screen has been shown: a save leaves only
   // the form it was pressed on.
   let forms = 0;
-  // The form holds input a leave would lose, and a "back" off it was undone
-  // to ask whether to discard it (#177).
+  // The form holds input a leave would lose, read by this, and a "back" off
+  // it was undone to ask whether to discard it (#177).
   let unsaved = false;
+  let formNow: (() => FormKept) | undefined;
   let asking = false;
+  // Input kept over a sign-in, put back in the form opened for it; a tapped
+  // sign-in's step back is under way, to a page that puts it back itself.
+  let restored: FormKept | undefined;
+  let backPending = false;
   // Saved trades watched until a read holds them (#177), and when the read
   // whose values are shown was asked.
   let missing: ReturnType<typeof openMissing> | undefined;
@@ -389,24 +401,55 @@ export function openSession(
     held = answer;
     // A silent answer is for the account already kept.
     if (answer.silent) return;
+    backPending = true;
     // Not awaited: it has no time limit, and the screen does not wait for it.
     // With the address kept, the phone's back is cleared of Google's pages.
     void rememberAccount(answer.token).then((kept) => {
-      if (kept && !moved) stepBack(frame.toFirst);
+      // The page stepped back to puts the input back.
+      if (kept && !moved) return stepBack(frame.toFirst);
+      backPending = false;
+      restore();
     });
   }
 
+  // Input kept over a sign-in goes back in the form, opened over Home (#177).
+  // After the frame has shown its first screen: it may be showing it now.
+  function restore() {
+    const id = sheetId();
+    if (!id || !held || backPending || !hasDraft(id)) return;
+    queueMicrotask(() => {
+      if (screen !== "home" || sheetId() !== id) return;
+      restored = takeDraft(id);
+      if (restored) frame.go("add");
+    });
+  }
+
+  // The form's input, kept before the app leaves to sign in. False when it
+  // could not be: leaving would lose it.
+  function keepForm(): boolean {
+    const id = sheetId();
+    return !formNow || !id || keepDraft(id, formNow());
+  }
+
+  // Asked for by the save's sign-in button (#177): silent where it can be, a
+  // silent error showing the start screen's button as at opening; tapped
+  // where it cannot.
+  function renewForm() {
+    if (keepForm() && renewSignIn(leave) !== "leaving") signIn();
+  }
+
   // With no token (#163). Offline, leaving would strand the app on the browser's
-  // error page.
+  // error page. Never while the form holds input (#177): only a sign-in the
+  // person asks for leaves then, the input kept.
   function renew() {
-    if (!hasClientId || navigator.onLine === false) return;
+    if (!hasClientId || navigator.onLine === false || unsaved) return;
     const renewal = renewSignIn(leave);
     waiting = renewal === "leaving";
     if (renewal === "tried") failure = "again";
   }
 
   function signIn() {
-    if (startSignIn(leave)) return;
+    if (keepForm() && startSignIn(leave)) return;
     failure = "failed";
     redraw();
   }
@@ -425,6 +468,8 @@ export function openSession(
     search = undefined;
     keepSheet(undefined);
     keepZone(undefined);
+    dropDraft();
+    restored = undefined;
     forgetAccount();
     frame.refresh();
   }
@@ -460,9 +505,12 @@ export function openSession(
         sheet: {
           ...reading.view(),
           retry: () => reading?.signal("pull"),
-          unsaved: (has: boolean) => {
+          unsaved: (has: boolean, form?: () => FormKept) => {
             unsaved = has;
+            formNow = has ? form : undefined;
           },
+          ...(hasClientId && { renew: renewForm }),
+          ...(screen === "add" && restored && { restored }),
           ...(asking && {
             asking: {
               leave: () => {
@@ -525,6 +573,7 @@ export function openSession(
     (next) => {
       screen = next;
       asking = false;
+      if (next !== "add") restored = undefined;
       missing?.seen();
       saidSaved = leftSaved;
       leftSaved = false;
@@ -539,6 +588,7 @@ export function openSession(
       if (next === "find" && !waiting) find();
       redraw();
       signal("open");
+      if (next === "home") restore();
     },
     hold,
   );
