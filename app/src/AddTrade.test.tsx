@@ -94,6 +94,45 @@ test("nothing is drawn before a read, or while the sheet says what failed", () =
   expect(draw(sheet({ problem: "failed" }))).toBe("");
 });
 
+test("a read refused for sign-in keeps the form, so nothing typed is lost (#177)", () => {
+  expect(draw(sheet({ problem: "signedOut" }))).toContain('id="trade-kind"');
+  expect(draw({ retry() {}, problem: "signedOut" })).toBe("");
+});
+
+test("input kept over a sign-in starts the form, every field as typed, and says so", () => {
+  const restored = {
+    draft: {
+      kind: "buy" as const,
+      date: 46000,
+      account: "Brokerage",
+      code: "005930",
+      currency: "KRW",
+      quantity: "2,5",
+      amount: "1000",
+      fee: "3",
+      note: "half typed",
+    },
+    dateTouched: true,
+  };
+  const html = draw(
+    sheet({ restored, save: async () => ({ state: "notPlaced" }) }),
+  );
+  expect(html).toContain(
+    '<p role="status">Signed in again. Press Save to save it.</p>',
+  );
+  for (const value of [
+    "005930",
+    "2,5",
+    "1000",
+    "3",
+    "half typed",
+    "2025-12-09",
+  ]) {
+    expect(html).toContain(`value="${value}"`);
+  }
+  expect(draw(sheet())).not.toContain("Signed in again.");
+});
+
 test("the date starts at the phone's own today and shows the sheet's once known", () => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));

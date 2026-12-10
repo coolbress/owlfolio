@@ -2,6 +2,7 @@
 // while the screen is open, drawn by `TradeFormView`, with the save button
 // under it (#177): the row goes to the sheet's save step.
 import { useEffect, useRef, useState } from "preact/hooks";
+import { type FormKept, isKept } from "./draftKept";
 import { SaveLine } from "./SaveLine";
 import type { Save, SheetShown } from "./SheetLines";
 import {
@@ -63,7 +64,12 @@ export function TradeForm({
   keep,
   unsaved: tell,
   asking,
+  renew,
+  restored,
 }: {
+  renew?: (() => void) | undefined;
+  // Input kept over a sign-in (#177): the form starts from it.
+  restored?: FormKept | undefined;
   unsaved?: SheetShown["unsaved"] | undefined;
   asking?: SheetShown["asking"] | undefined;
   language: Language;
@@ -75,10 +81,14 @@ export function TradeForm({
   save?: Save | undefined;
   keep?: (() => void) | undefined;
 }) {
-  const [now, setNow] = useState<Saver>(() => ({
-    form: startForm(todayIn(sheetZone ?? phoneZone(), new Date())),
-    saving: idle,
-  }));
+  const [now, setNow] = useState<Saver>(() => {
+    const today = todayIn(sheetZone ?? phoneZone(), new Date());
+    const { earlier, ...form }: FormKept = restored ?? startForm(today);
+    return {
+      form: { ...form, notes: {} },
+      saving: { ...idle, ...(earlier && { earlier }) },
+    };
+  });
   // The person's edits: none while a save runs (`typed`).
   const set = (change: (form: FormState) => FormState) =>
     setNow((was) => typed(was, change));
@@ -107,10 +117,17 @@ export function TradeForm({
   const has = unsaved(now);
   const teller = useRef(tell);
   teller.current = tell;
+  // The input as it stands, for the session to keep over a sign-in.
+  const kept: FormKept = { ...now.form, earlier: now.saving.earlier };
+  const current = useRef(kept);
+  current.current = kept;
   useEffect(() => {
-    teller.current?.(has);
+    teller.current?.(has, () => current.current);
     if (!has) return;
-    const ask = (event: Event) => event.preventDefault();
+    // Kept as it stands for a sign-in, leaving loses nothing: not asked.
+    const ask = (event: Event) => {
+      if (!isKept(current.current)) event.preventDefault();
+    };
     addEventListener("beforeunload", ask);
     return () => {
       removeEventListener("beforeunload", ask);
@@ -120,6 +137,9 @@ export function TradeForm({
   return (
     <>
       {asking && <LeaveAsk language={language} asking={asking} />}
+      {restored && !now.saving.done && !now.saving.busy && (
+        <p role="status">{words[language].trade.save.restored}</p>
+      )}
       <TradeFormView
         language={language}
         lists={lists}
@@ -138,6 +158,7 @@ export function TradeForm({
           saving={now.saving}
           press={run}
           keep={keep}
+          signIn={renew}
         />
       )}
     </>
@@ -158,8 +179,9 @@ export function AddTrade({
   sheetZone?: string | undefined;
 }) {
   // A read that failed on top of earlier values draws no form either: the
-  // sheet's own lines say what failed.
-  if (sheet.problem) return null;
+  // sheet's own lines say what failed. Not a 401 (#177): the form keeps every
+  // field, and a sign-in keeps them over the trip to Google.
+  if (sheet.problem && sheet.problem !== "signedOut") return null;
   const lists = sheet.values && readLists(sheet.values);
   if (lists) {
     return (
@@ -171,6 +193,8 @@ export function AddTrade({
         keep={sheet.keep}
         unsaved={sheet.unsaved}
         asking={sheet.asking}
+        renew={sheet.renew}
+        restored={sheet.restored}
       />
     );
   }
