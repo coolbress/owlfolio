@@ -549,6 +549,25 @@ test("trouble after an edit's update says it may have landed", async () => {
   });
 });
 
+test("an edit never writes a row below the write name", async () => {
+  const fake = new FakeSheets();
+  fake.size = 2;
+  // A row copied below the block holds the ID.
+  fake.rows = [trade("tAAAAAAA2"), [], trade("tAAAAAAA1")];
+  const save = writer(fake);
+  expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toEqual({
+    state: "outside",
+    indexes: [2],
+  });
+  expect(fake.writes).toHaveLength(0);
+  // With the same ID inside the block too, only that row is changed.
+  fake.rows[1] = trade("tAAAAAAA1");
+  expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toMatchObject(
+    { state: "edited", index: 1 },
+  );
+  expect(fake.rows[2]).toEqual(trade("tAAAAAAA1"));
+});
+
 test("an edit of an ID no row holds writes nothing: the trade is gone", async () => {
   const fake = new FakeSheets();
   fake.rows = [trade("tAAAAAAA2")];

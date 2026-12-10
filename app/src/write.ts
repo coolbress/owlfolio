@@ -183,6 +183,9 @@ export type Edited =
   // These rows hold the ID and all show what the app showed: nothing written,
   // since which one the person meant is unknown.
   | { state: "shared"; indexes: number[] }
+  // Only rows below the write name hold the ID and show what the app showed:
+  // nothing written, since a write there is outside the name.
+  | { state: "outside"; indexes: number[] }
   | Other
   | { state: "saving" }
   // `written` once the update was sent: it may have landed unseen, so a fresh
@@ -477,11 +480,17 @@ export function openWriter(
     const held = holding(rows, id, size);
     if (held.length === 0) return { state: "gone" };
     // The read module leaves out a row's empty cells at its end.
-    const same = held.filter(({ cells }) =>
+    const matching = held.filter(({ cells }) =>
       cells.every((cell, c) => cell === (shown[c] ?? null)),
     );
+    if (matching.length === 0) return { state: "changed", rows: held };
+    // The rows are read to the sheet's end; only the name's own are written.
+    const named = block.endRowIndex - block.startRowIndex;
+    const same = matching.filter(({ index }) => index < named);
     const [only] = same;
-    if (!only) return { state: "changed", rows: held };
+    if (!only) {
+      return { state: "outside", indexes: matching.map(({ index }) => index) };
+    }
     if (same.length > 1) {
       return { state: "shared", indexes: same.map(({ index }) => index) };
     }
