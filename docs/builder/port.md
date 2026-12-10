@@ -672,3 +672,12 @@ its pull request.
   actions and rows with no currency are not marked; it comes after every row-level red
   message and before the minor-unit, no-rate and money messages. Only `입력` and its
   stored digests change, in the three digest files.
+- #285 (decided 2026-12-10), a buy's amount is the total before fees and tax, as a sale's
+  is and as the app's form says: words only, nothing is worked out differently. `입력`'s
+  guide line for 매수 says "수수료·세금 빼기 전 총액" / "total before fees and tax"; the
+  amount heading (I4) says "금액\n(매매: 수수료·\n세금 전)" / "Amount\n(buy, sell:
+  before\nfees and tax)", still three lines in the 56-high heading row, its column widened
+  for the middle line beside the filter button (17 to 20; English 23 to 24); `사용법`'s start
+  step 2 and its type table's buy and sell row say the same. `입력` and `사용법` and their
+  stored digests change, in the three digest files and `old_guide_prefix.json` (its
+  `before_row` stays 100: no guide row is added).

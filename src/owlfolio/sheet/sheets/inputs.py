@@ -40,15 +40,17 @@ from .trades import CORPORATE
 FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 #: The trade headings that wrap are wider by the filter button, which takes about three
 #: characters of the cell (seen in Google Sheets, #47): F, G, H, J and K. J's one word,
-#: 수수료·세금, broke at 13 beside the button.
+#: 수수료·세금, broke at 13 beside the button. I is 20 for its middle line, "(매매: 수수료·",
+#: beside the button (#285): at 17 the heading took a fourth line.
 #: R, the guide column, holds its longest line with the headings' margin (decided 2026-12-05).
-WIDTHS = (13, 8, 10, 12, 15, 19, 17, 13, 17, 16, 14, 18, 18, 12, 13, 12, 36, 51, 12, 2)
+WIDTHS = (13, 8, 10, 12, 15, 19, 17, 13, 20, 16, 14, 18, 18, 12, 13, 12, 36, 51, 12, 2)
 #: Wider columns in English, so that a heading's words and a drop-down's choice
 #: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47), each trade
 #: heading with the filter button beside it (#47: C, G, H and K); the heading row is
 #: taller for its four lines. The guide's longest line, 59 characters, needs 69 by the
-#: pixels measured in Google Sheets: at 62 it ran past the column (2026-12-05).
-WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 23, In.QTY: 16, In.AMOUNT: 23,
+#: pixels measured in Google Sheets: at 62 it ran past the column (2026-12-05). I is 24 for
+#: "(buy, sell: before" beside the button (#285).
+WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 23, In.QTY: 16, In.AMOUNT: 24,
              In.TO_ACCOUNT: 16, Check.UNIT: 13, Check.GUIDE: 69}  # fmt: skip
 HEAD_HEIGHT_EN = 60
 #: Input formats; the code is text so 005930 keeps its zeros, and so is an account name.

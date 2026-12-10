@@ -209,20 +209,17 @@ test.each([
         ) {
           continue;
         }
-        // Decided 2026-12-10: a buy's amount says the same as a sell's.
         // Decided 2026-12-10 (#176): a split's quantity leaves out the
         // template's bracket ("병합은 음수", "below 0 for a reverse split"):
         // the app's Split and Reverse split buttons give the sign, and a
         // phone's number pad may have no minus key.
         const same =
-          kind === "buy" && field === "amount"
-            ? helped.get("sell")?.get("amount")
-            : kind === "split" && field === "quantity"
-              ? theirs?.replace(
-                  / \((?:병합은 음수|below 0 for a reverse split)\)$/,
-                  "",
-                )
-              : theirs;
+          kind === "split" && field === "quantity"
+            ? theirs?.replace(
+                / \((?:병합은 음수|below 0 for a reverse split)\)$/,
+                "",
+              )
+            : theirs;
         expect(ours?.toLowerCase(), `${kind} ${field}`).toBe(
           same?.toLowerCase(),
         );
