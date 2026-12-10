@@ -13,7 +13,7 @@ import re
 import pytest
 from openpyxl import Workbook
 
-from owlfolio.sheet import layout, style
+from owlfolio.sheet import labels, layout, style
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Hold, Set
@@ -137,6 +137,23 @@ def test_a_settings_row_with_values_but_no_code_is_flagged() -> None:
     assert 'IF(x="",IF(nm&cl&tg&mp&pd="",,"종목코드 필요"),' in check
     # A price with no date is not flagged (#154): the date counts for a missing code only.
     assert check.count("pd") == 2
+
+
+@pytest.mark.parametrize(
+    ("lang", "note"),
+    [("ko", "수동 현재가가 날짜 같음"), ("en", "Manual price looks like a date")],
+)
+def test_a_settings_row_whose_manual_price_is_a_date_says_so(lang: str, note: str) -> None:
+    """#263 (decided 2026-12-10): a date typed or pasted in the manual price is noted in the
+    row's check, with or without a code, and the cell does not refuse it."""
+    with labels.language(lang):
+        ctx = new_build()
+        settings.build(ctx)
+    ws = ctx[Sheet.SETTINGS]
+    check = str(ws[f"{Set.CHECK}{TABLE.first_row - 1}"].value)
+    assert f'IF(ISDATE(mp),"{note}",IF(x="",' in check
+    manual = f"{Set.MANUAL}{TABLE.first_row}"
+    assert not [d for d in ws.data_validations.dataValidation if manual in d.sqref]
 
 
 def test_a_manual_price_cell_is_amber_while_its_code_has_no_quote() -> None:

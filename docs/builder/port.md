@@ -611,3 +611,8 @@ its pull request.
   `No rate: check Currency`, as the calculation gives it no rate. The `bool-number` lint now also
   reports `((a)+(b)>0)>0`. Only `입력` / `Input` and its stored digests change, in the three
   digest files.
+- #263 (decided 2026-12-10), a manual price that is a date: in `설정`'s check column
+  (the ticker table), `ISDATE` on the row's manual price comes first and says
+  `수동 현재가가 날짜 같음` / `Manual price looks like a date`, on a row with a code or
+  without. The cell is not given an input rule, so a pasted date is caught as well. Only `설정` /
+  `Settings` and its stored digests change, in the three digest files.

@@ -112,7 +112,9 @@ def _no_quote(ws: Worksheet) -> None:
 
 def _setting_check() -> str:
     """A settings row's note: values with no code, its code typed twice, or found in no trade.
-    A manual price with no date is not noted: the date is optional (#154)."""
+    A manual price with no date is not noted: the date is optional (#154). A manual price
+    that is itself a date is noted first (#263, decided 2026-12-10), the cell not refusing
+    it so a pasted one is caught too."""
     t = INPUT
     keys = normal_code(f"${Set.CODE}${FIRST}:${Set.CODE}${TICKER_LAST}")
     values = ",".join(f"${c}${FIRST}:${c}${TICKER_LAST}"
@@ -121,9 +123,10 @@ def _setting_check() -> str:
     held = rows_on(Sheet.HOLDINGS, Hold.CODE, FIRST, SLOT_LAST)
     return arr(
         f"LET(k,{keys},MAP(k,{values},LAMBDA(x,nm,cl,tg,mp,pd,"
+        f'IF(ISDATE(mp),"{t["price_date_typed"]}",'
         f'IF(x="",IF(nm&cl&tg&mp&pd="",,"{t["need_code"]}"),'
         f'IF(SUMPRODUCT(--(k=x))>1,"{t["twice"]}",'
-        f'IF(COUNTIF({held},x)=0,"{t["not_traded"]}",""))))))'
+        f'IF(COUNTIF({held},x)=0,"{t["not_traded"]}","")))))))'
     )
 
 
