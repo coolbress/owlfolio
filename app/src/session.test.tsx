@@ -472,6 +472,8 @@ test("the open sheet's save writes with the token and reads the row's check", as
       writes.push([token(), row]);
       return { state: "saved", id: "tAAAAAAA1", index: 0, retries: 0 };
     },
+    find: async () => ({ state: "failed" }),
+    edit: async () => ({ state: "failed" }),
   });
   const app = open(answer(), undefined, 1, undefined, file);
   await settle();

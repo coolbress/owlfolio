@@ -36,11 +36,13 @@ function Answer({ language, done }: { language: Language; done: Done }) {
   const sentence =
     done.state === "notPlaced"
       ? say.notPlaced
-      : done.state === "again" && done.why === "signedOut"
-        ? say.signedOut
-        : done.state === "again" && done.why === "busy"
-          ? word.busy
-          : say.failed;
+      : done.state === "kept"
+        ? say.kept
+        : done.state === "again" && done.why === "signedOut"
+          ? say.signedOut
+          : done.state === "again" && done.why === "busy"
+            ? word.busy
+            : say.failed;
   return (
     <p role="alert" class="problem">
       {sentence}

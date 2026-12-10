@@ -123,11 +123,12 @@ export type SheetFile = {
   ) => {
     read: (names: readonly string[]) => Promise<Read>;
   };
-  // How a new trade is written (#177): write.ts' writer unless given.
+  // How a new trade is written (#177): write.ts' writer unless given. A retry
+  // that finds its first write finds and edits it too.
   write?: (
     id: string,
     token: () => string | undefined,
-  ) => Pick<ReturnType<typeof openWriter>, "save">;
+  ) => Pick<ReturnType<typeof openWriter>, "save" | "find" | "edit">;
 };
 
 export function openSession(

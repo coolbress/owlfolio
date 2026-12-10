@@ -46,6 +46,10 @@ test("a save that did not land says why and offers a retry", () => {
     [{ state: "again", why: "signedOut" }, "Sign in again to save."],
     [{ state: "again", why: "busy" }, "Google Sheets is busy."],
     [{ state: "notPlaced" }, "could not be extended"],
+    [
+      { state: "kept", id: "t1" },
+      "The first values are saved; your changes were not written.",
+    ],
     [{ state: "other", sheet: 1, app: 2 }, "Couldn't save."],
   ];
   for (const [done, sentence] of cases) {

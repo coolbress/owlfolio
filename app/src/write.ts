@@ -41,7 +41,7 @@ export function sent(value: Value): string | number | boolean {
 // `owl_trades`' column D, the hidden ID (#70), as an index into a row.
 export const ID_COLUMN = 3;
 // Column B, the hidden Order: the first version leaves it empty (#168).
-const ORDER_COLUMN = 1;
+export const ORDER_COLUMN = 1;
 
 // A new ID in #70's form, `t` and 8 Crockford base32 characters. `taken` holds
 // the IDs read, in upper case (`takenIds`): an ID is read without regard to

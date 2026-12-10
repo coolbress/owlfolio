@@ -75,6 +75,8 @@ const en = {
     failed: "Couldn't save. What you typed is kept.",
     signedOut: "Sign in again to save. What you typed is kept.",
     notPlaced: "The sheet could not be extended, so the trade was not saved.",
+    // A retry found the first write and could not change it (#177).
+    kept: "The first values are saved; your changes were not written.",
   },
 };
 
@@ -138,6 +140,7 @@ export const tradeWords = {
       signedOut:
         "저장하려면 다시 로그인해 주세요. 입력한 내용은 그대로 있습니다.",
       notPlaced: "시트를 늘리지 못해 거래를 저장하지 못했습니다.",
+      kept: "처음 값이 저장돼 있고, 고친 내용은 적히지 않았습니다.",
     },
   } satisfies typeof en,
 };

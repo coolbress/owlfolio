@@ -1,20 +1,41 @@
 import { expect, test } from "vitest";
 import { saveTrade } from "./saveTrade";
 import type { Read, Value } from "./sheets";
-import type { Saved } from "./write";
+import type { Edited, Found, Saved } from "./write";
 
 const ROW: Value[] = [46000, null, "Main", null, "Buy", "AAPL", "USD", 2.5];
 
-// A writer whose save answers as given, and remembers what it was asked.
-function writerOf(...answers: Saved[]) {
+// A writer whose save answers as given, and remembers what it was asked. Its
+// find and edit are a retry's (#177's Decision of 2026-12-10): unless given,
+// a call to them fails the test.
+function writerOf(...answers: Saved[]): ReturnType<typeof writerWith> {
+  return writerWith(answers);
+}
+
+function writerWith(
+  answers: Saved[],
+  found: Found = { state: "failed" },
+  edited: Edited = { state: "failed" },
+) {
   const asked: { row: readonly Value[]; earlier?: string | undefined }[] = [];
+  const edits: unknown[][] = [];
   return {
     asked,
+    edits,
     save: async (row: readonly Value[], earlier?: string) => {
       asked.push({ row, earlier });
       const answer = answers.shift();
       if (!answer) throw new Error("no answer left");
       return answer;
+    },
+    find: async (_id: string) => found,
+    edit: async (
+      id: string,
+      shown: readonly Value[],
+      next: readonly Value[],
+    ) => {
+      edits.push([id, shown, next]);
+      return edited;
     },
   };
 }
@@ -92,9 +113,13 @@ test("a sheet without the check's name saves and says nothing more", async () =>
 });
 
 test("a lost answer keeps its ID, and the retry looks for it", async () => {
-  const writer = writerOf(
-    { state: "failed", id: "tLOST0001" },
-    { state: "found", id: "tLOST0001", index: 1 },
+  // The sheet holds the first write as sent, ID and Order its own.
+  const writer = writerWith(
+    [
+      { state: "failed", id: "tLOST0001" },
+      { state: "found", id: "tLOST0001", index: 1 },
+    ],
+    holding(ROW.map((cell, c) => (c === 3 ? "tLOST0001" : cell))),
   );
   const sheet = sheetOf(checks([null, "a note"], [null, 2]));
   const first = await saveTrade(writer, sheet, ROW);
@@ -128,6 +153,81 @@ test("a saved trade whose check could not be read says so", async () => {
     ROW,
   );
   expect(done).toEqual({ state: "saved", id: "tAAAAAAA1", unchecked: true });
+});
+
+// A retry whose ID the sheet already holds on row 1 (#177's Decision of
+// 2026-12-10): the first write landed unseen.
+const FIRST: Value[] = [
+  46000,
+  null,
+  "Main",
+  "tLOST0001",
+  "Buy",
+  "AAPL",
+  "USD",
+  2,
+];
+const EDITED: Value[] = [46000, null, "Main", null, "Buy", "AAPL", "USD", 2.5];
+const found: Saved = { state: "found", id: "tLOST0001", index: 1 };
+const holding = (cells: Value[]): Found => ({
+  state: "found",
+  rows: [{ index: 1, cells }],
+});
+const note = sheetOf(checks([null, "a note"], [null, 2]));
+
+test("a retry that finds its first write as the form is saved, nothing written", async () => {
+  const writer = writerWith([found], holding(FIRST));
+  const sent = FIRST.map((cell, c) => (c === 3 ? null : cell));
+  const done = await saveTrade(writer, note, sent, "tLOST0001");
+  expect(writer.edits).toEqual([]);
+  expect(done).toEqual({
+    state: "saved",
+    id: "tLOST0001",
+    said: { text: "a note", level: "note" },
+  });
+});
+
+test("a retry after an edit changes the first write to the form's values", async () => {
+  const writer = writerWith([found], holding(FIRST), {
+    state: "edited",
+    index: 1,
+    row: [],
+    differs: [],
+  });
+  const done = await saveTrade(writer, note, EDITED, "tLOST0001");
+  expect(writer.edits).toEqual([["tLOST0001", FIRST, EDITED]]);
+  expect(done).toEqual({
+    state: "saved",
+    id: "tLOST0001",
+    said: { text: "a note", level: "note" },
+  });
+});
+
+test("a change refused, failed or overtaken says the first values are the ones saved", async () => {
+  const answers: Edited[] = [
+    { state: "changed", rows: [] },
+    { state: "shared", indexes: [1, 4] },
+    { state: "failed", written: true },
+    { state: "edited", index: 1, row: [], differs: ["H"] },
+  ];
+  for (const edited of answers) {
+    const writer = writerWith([found], holding(FIRST), edited);
+    const done = await saveTrade(writer, note, EDITED, "tLOST0001");
+    expect(done).toEqual({ state: "kept", id: "tLOST0001" });
+    expect(writer.edits).toHaveLength(1);
+  }
+});
+
+test("a first write gone before it is compared is saved again on the next retry", async () => {
+  for (const [lookup, edited] of [
+    [{ state: "found", rows: [] }, undefined],
+    [{ state: "busy" }, undefined],
+    [holding(FIRST), { state: "gone" }],
+  ] as [Found, Edited | undefined][]) {
+    const writer = writerWith([found], lookup, edited);
+    const done = await saveTrade(writer, note, EDITED, "tLOST0001");
+    expect(done).toMatchObject({ state: "again", id: "tLOST0001" });
+  }
 });
 
 test("without the code's name every message shows one way", async () => {
