@@ -20,6 +20,8 @@ from owlfolio.sheet.layout import Hold, Set
 from owlfolio.sheet.refs import down, normal_code, sheet
 from owlfolio.sheet.sheets import inputs, rebalance, settings
 from shared_builds import Builds
+from test_language import PAD_PX, WIDTH_PX
+from test_sheet_guide import pixels
 
 TABLE = layout.TICKER_SETTINGS
 
@@ -141,7 +143,7 @@ def test_a_settings_row_with_values_but_no_code_is_flagged() -> None:
 
 @pytest.mark.parametrize(
     ("lang", "note"),
-    [("ko", "수동 현재가가 날짜 같음"), ("en", "Price looks like a date")],
+    [("ko", "수동 현재가가 날짜 같음"), ("en", "Price is a date")],
 )
 def test_a_settings_row_whose_manual_price_is_a_date_says_so(lang: str, note: str) -> None:
     """#263 (decided 2026-12-10): a date typed or pasted in the manual price is noted in the
@@ -154,6 +156,25 @@ def test_a_settings_row_whose_manual_price_is_a_date_says_so(lang: str, note: st
     assert f'IF(ISDATE(mp),"{note}",IF(x="",' in check
     manual = f"{Set.MANUAL}{TABLE.first_row}"
     assert not [d for d in ws.data_validations.dataValidation if manual in d.sqref]
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_every_ticker_check_note_fits_its_column_without_running_over(
+    builds: Builds, lang: str
+) -> None:
+    """#263 (seen in Google Sheets 2026-12-10): on rows 5 to 7 the ③ labels sit two columns to
+    the right, so a note cannot run over into empty cells and was cut at the column's width.
+    Each note fits the check column's own width, measured as Google Sheets shows it. English
+    `Code not in your trades` (23 characters) is left out: it was longer than the column before
+    this and shortening it is a change of text the issue did not decide."""
+    with labels.language(lang):
+        ws = builds.read(lang)[sheet_name(Sheet.SETTINGS)]
+        t = labels.INPUT
+        notes = [t[k] for k in ("need_code", "twice", "price_date_typed")]
+        if lang == "ko":
+            notes.append(t["not_traded"])
+    room = float(ws.column_dimensions[Set.CHECK].width) * WIDTH_PX - PAD_PX
+    assert [n for n in notes if pixels(n) > room] == []
 
 
 def test_a_manual_price_cell_is_amber_while_its_code_has_no_quote() -> None:

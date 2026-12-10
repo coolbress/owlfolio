@@ -276,7 +276,7 @@ INPUT: dict[str, str] = {
     "no_quote": "No price: type a manual price",
     "not_traded": "Code not in your trades",
     "twice": "Same code twice",
-    "price_date_typed": "Price looks like a date",
+    "price_date_typed": "Price is a date",
     "settings": "③ Target assets, new money (optional)",
     "goal": "Target assets (¤)",
     "contribution": "New money (¤)",

@@ -613,6 +613,10 @@ its pull request.
   digest files.
 - #263 (decided 2026-12-10), a manual price that is a date: in `설정`'s check column
   (the ticker table), `ISDATE` on the row's manual price comes first and says
-  `수동 현재가가 날짜 같음` / `Price looks like a date`, on a row with a code or
-  without. The cell is not given an input rule, so a pasted date is caught as well. Only `설정` /
+  `수동 현재가가 날짜 같음` / `Price is a date`, on a row with a code or
+  without. The cell is not given an input rule, so a pasted date is caught as well. On rows 5 to
+  7 ③'s labels, two columns to the right, stop a note running over into empty cells, so the
+  check column (G) is 23 wide in Korean (it was 18) and every Korean note shows whole. In
+  English it stays 18, the limit of the window the two tables were fitted to (`WIDE`), and the
+  note is 15 characters; `Code not in your trades` stays longer than the column. Only `설정` /
   `Settings` and its stored digests change, in the three digest files.
