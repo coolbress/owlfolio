@@ -701,3 +701,13 @@ its pull request.
   53) list the warnings that apply, one a row, under `경고 전체` / `All warnings`, which
   shows only when there is one; the dashboard is trimmed below row 53, not 42. `대시보드`,
   `환율과 목록` and `앱 계약` change in the three digest files.
+- #301 (decided 2026-12-10), a price that is not a live quote is marked on its row:
+  `보유종목`'s G (`오늘` / `Today`) shows `수동 현재가` / `Manual price`, with the settings
+  sheet's price date as `yyyy-mm-dd` when one is a date, or `저장 시세` / `Saved price`,
+  in place of today's change, which such a row does not have. The words are grey; only a
+  number there is coloured as a rise or fall. G is 27 wide (English 30), was 9, for
+  `Manual price 2026-12-31`; the price (F) keeps its cell, format and width. `사용법` gets
+  one stuck row saying what the mark means, so `GD_LAST_ROW` is 101 and
+  `old_guide_prefix.json`'s `before_row` 102. The manual price's date is read by that mark
+  only, as words (#154's "stored and shown only" holds). `보유종목` and `사용법` change in
+  the three digest files and `old_guide_prefix.json`.

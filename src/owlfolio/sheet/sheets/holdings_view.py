@@ -6,6 +6,10 @@ written here.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
+from openpyxl.styles import Font
+
 from .. import layout, short, style
 from ..context import Build
 from ..labels import (
@@ -16,9 +20,9 @@ from ..labels import (
     Sheet,
     english,
 )
-from ..layout import Hold, Tx
+from ..layout import Hold, Set, Tx
 from ..refs import Later
-from ..style import ACCENT, ALERT, BG, F_KRW, F_PRICE, F_QTY, MUTED, UNDER, updown
+from ..style import ACCENT, ALERT, BG, DOWN, F_KRW, F_PRICE, F_QTY, MUTED, UNDER, UP, updown, when
 from ..ui import Ui
 
 t = HOLDINGS_VIEW
@@ -31,14 +35,15 @@ COST = Later(lambda: f"SUM({hc(Hold.COST_KRW)})")
 HELPER = "Q"  # each row's holdings-sheet row, black on black (not hidden)
 BY_ACCOUNT = "O"  # where a held code's shares are, one line of text (#75)
 #: In English, `Foreign stocks · KRW` (C) and the heading `Quantity` (D) need room (#36).
-WIDTHS_EN = {"C": 22, "D": 11}
+#: G holds `Manual price 2026-12-31` beside the price, in place of today's change (#301).
+WIDTHS_EN = {"C": 22, "D": 11, "G": 30}
 
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.HOLDINGS_VIEW]
     ui = Ui(ws)
     style.paint(ws, 70, 19)
-    widths = [2, 24, 13, 9, 14, 16, 9, 12, 14, 12, 14, 10, 12, 12, 28, 2, 8]
+    widths = [2, 24, 13, 9, 14, 16, 27, 12, 14, 12, 14, 10, 12, 12, 28, 2, 8]
     style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
     first = layout.HV_HELD.first_row
     ui.bar(t["bar"], t["bar_right"], c2=BY_ACCOUNT)
@@ -133,6 +138,16 @@ def _by_account(code: str) -> str:
             f'TEXTJOIN(" · ",TRUE,MAP({accounts},LAMBDA(a,{one}))))')  # fmt: skip
 
 
+def _mark(pick: Callable[[str], str]) -> str:
+    """Beside a price that is not a live quote, what it is (#301, decided 2026-12-10): "Manual
+    price" with the settings sheet's date for it when that is a date, or "Saved price", the
+    app's words (#173); else today's change. Such a row has no change from Google."""
+    date = f"INDEX({layout.settings(Set.PRICE_DATE)},{pick(Hold.SET_ROW)})"
+    day = f'LET(d,IFERROR({date},""),IF(ISNUMBER(d)," "&TEXT(d,"yyyy-mm-dd"),""))'
+    return (f'IF({pick(Hold.MANUAL)}<>"","{t["manual"]}"&{day},'
+            f'IF({pick(Hold.USING_SAVED)}=1,"{t["saved"]}",{pick(Hold.CHANGE)}))')  # fmt: skip
+
+
 def _held(ui: Ui) -> None:
     first, last = layout.HV_HELD.first_row, layout.HV_HELD.last_row
     ui.section(first - 2, t["held"], "B", BY_ACCOUNT)
@@ -156,7 +171,7 @@ def _held(ui: Ui) -> None:
         ui.td(f"D{r}", f'=IF({off},"",{pick(Hold.QTY)})', F_QTY, align="right")
         ui.td(f"E{r}", f'=IF({off},"",{pick(Hold.AVG)})', F_PRICE, align="right", color=MUTED)
         ui.td(f"F{r}", f'=IF({off},"",{pick(Hold.PRICE)})', F_PRICE, align="right")
-        ui.td(f"G{r}", f'=IF({off},"",{pick(Hold.CHANGE)})', SIGNED_PCT, align="right")
+        ui.td(f"G{r}", f'=IF({off},"",{_mark(pick)})', SIGNED_PCT, align="right")
         ui.td(
             f"H{r}", f'=IF({off},"",IFERROR(SPARKLINE(N({pick(Hold.POS52)}),{spark["muted"]}),""))'
         )
@@ -175,7 +190,11 @@ def _held(ui: Ui) -> None:
         ui.td(f"{BY_ACCOUNT}{r}", f'=IF({off},"",{_by_account(pick(Hold.CODE))})', size=9,
               color=MUTED)  # fmt: skip
         ui.ws.row_dimensions[r].height = 22
-    updown(ui.ws, f"G{first}:G{last}")
+    # The mark is muted words; only today's change, a number, is coloured as a rise or fall.
+    g = f"G{first}"
+    for rule, color in ((f"ISTEXT({g})", MUTED), (f"AND(ISNUMBER({g}),{g}>0)", UP),
+                        (f"AND(ISNUMBER({g}),{g}<0)", DOWN)):  # fmt: skip
+        ui.ws.conditional_formatting.add(f"{g}:G{last}", when(rule, Font(color=color)))
     updown(ui.ws, f"K{first}:L{last}")
     ui.span(f"B{last + 1}:N{last + 1}", size=8, color=MUTED,
             value=t["held_note"].format(n=last - first + 1))  # fmt: skip

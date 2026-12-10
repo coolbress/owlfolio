@@ -217,6 +217,10 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("A code shows a price of 0", "First check the exchange (KRX:, KOSDAQ: for KOSDAQ). Google "
      "gives no quote for Tokyo (TYO:), Shanghai (SHA:) or Singapore (SGX:) stocks. For those, or "
      "a code Google Finance does not know, give it a manual price in ② on the Settings sheet."),
+    # The mark beside a price that is not a live quote (#301, decided 2026-12-10).
+    ("Holdings: Manual price, Saved price", "The row's price is not a live quote, and its value "
+     "is worked out from it. Manual price is the one typed in ② on the Settings sheet, followed "
+     "by its Price date when one is written. Saved price is the last quote the app saved."),
     ("A name shows wrong", "Write the code in ② on the Settings sheet and the name you want in "
      "its Name cell."),
     ("An asset class is wrong", "Write the code in ② on the Settings sheet and pick its asset "

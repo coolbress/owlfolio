@@ -463,4 +463,4 @@ HV_LAST_ROW: Final = HV_CLOSED.last_row
 CV_ROWS: Final = 6
 CV_TREND_FIRST: Final = 28  # the currency view's rate trends, one row per foreign currency
 CV_LAST_ROW: Final = CV_TREND_FIRST + CV_ROWS - 2  # less the base, less one
-GD_LAST_ROW: Final = 100  # the guide's last line; its Apps Script sections are not ported
+GD_LAST_ROW: Final = 101  # the guide's last line; its Apps Script sections are not ported
