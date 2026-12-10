@@ -27,6 +27,7 @@ export function TradeForm({
   lists,
   sheetZone,
   save,
+  keep,
 }: {
   language: Language;
   lists: FormLists;
@@ -35,6 +36,7 @@ export function TradeForm({
   sheetZone?: string | undefined;
   // Without it, no save button: nothing can write yet.
   save?: Save | undefined;
+  keep?: (() => void) | undefined;
 }) {
   const [now, setNow] = useState<Saver>(() => ({
     form: startForm(todayIn(sheetZone ?? phoneZone(), new Date())),
@@ -76,7 +78,14 @@ export function TradeForm({
           reverse: (on) => set((form) => reverse(form, on)),
         }}
       />
-      {save && <SaveLine language={language} saving={now.saving} press={run} />}
+      {save && (
+        <SaveLine
+          language={language}
+          saving={now.saving}
+          press={run}
+          keep={keep}
+        />
+      )}
     </>
   );
 }
@@ -105,6 +114,7 @@ export function AddTrade({
         lists={lists}
         sheetZone={sheetZone}
         save={sheet.save}
+        keep={sheet.keep}
       />
     );
   }

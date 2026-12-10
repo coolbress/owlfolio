@@ -262,7 +262,11 @@ export function openSession(
         const asked = signOuts;
         const form = forms;
         const done = await saveTrade(writer, checks, row, earlier);
-        if (done.state !== "saved" || asked !== signOuts) return done;
+        if (asked !== signOuts) return done;
+        // The first write's row stands: it is read too, so Home and Trades
+        // show it without waiting for the next return or pull (#177).
+        if (done.state === "kept") reading?.signal("save");
+        if (done.state !== "saved") return done;
         // Decided 2026-12-06: a save always reads, so what was saved shows.
         const read = reading?.signal("save").done;
         // A sentence, or a check not read, stays on the form, said at once.
@@ -406,7 +410,14 @@ export function openSession(
         sheet: {
           ...reading.view(),
           retry: () => reading?.signal("pull"),
-          ...(saver && { save: saver }),
+          ...(saver && {
+            save: saver,
+            // A second tap before the step back lands takes no second step,
+            // which from Home would leave the app.
+            keep: () => {
+              if (!leftSaved) leftSaved = frame.leaveAdd();
+            },
+          }),
           // Opened by the file's ID, which is all the app holds of it.
           ...(sheetId() && {
             url: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId() ?? "")}/edit`,

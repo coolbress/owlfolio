@@ -511,7 +511,7 @@ test("the open sheet's save writes with the token and reads the row's check", as
 
 // A sheet whose reads after opening wait to be answered, and whose save is
 // saved at row 0 of the block.
-function saving() {
+function saving(writer?: SheetFile["write"]) {
   const waiting: ((read: Read) => void)[] = [];
   let reads = 0;
   const file: SheetFile = {
@@ -523,11 +523,13 @@ function saving() {
         return new Promise<Read>((answer) => waiting.push(answer));
       },
     }),
-    write: () => ({
-      save: async () => ({ state: "saved", id: "tA1", index: 0, retries: 0 }),
-      find: async () => ({ state: "failed" }),
-      edit: async () => ({ state: "failed" }),
-    }),
+    write:
+      writer ??
+      (() => ({
+        save: async () => ({ state: "saved", id: "tA1", index: 0, retries: 0 }),
+        find: async () => ({ state: "failed" }),
+        edit: async () => ({ state: "failed" }),
+      })),
   };
   // Answers the oldest read still waiting.
   const answer = async (read: Read) => {
@@ -584,6 +586,44 @@ test.each([
     expect(app.now().screen).toBe("add");
     expect(app.now().sheet?.values).toEqual(AFTER.values);
     expect(app.now().saved).toBeUndefined();
+  },
+);
+
+test("a retry that keeps the first values reads the sheet, and stays on the form", async () => {
+  // The retry finds its first write with other values, and the change to
+  // the form's is refused: that row still shows something else.
+  const sheet = saving(() => ({
+    save: async () => ({ state: "found", id: "tA1", index: 0 }),
+    find: async () => ({ state: "found", rows: [{ index: 0, cells: [1] }] }),
+    edit: async () => ({ state: "changed", rows: [] }),
+  }));
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  app.now().go("add");
+  const done = await app.now().sheet?.save?.([2], "tA1");
+  expect(done).toEqual({ state: "kept", id: "tA1" });
+  await sheet.answer(AFTER);
+  expect(app.now().sheet?.values).toEqual(AFTER.values);
+  expect(app.now().screen).toBe("add");
+  expect(app.gone).toEqual([]);
+});
+
+test.each(["home", "trades"] as const)(
+  "keeping a trade the sheet spoke of returns to %s, saying saved",
+  async (from) => {
+    const sheet = saving();
+    const app = open(answer(), undefined, 1, undefined, sheet.file);
+    await settle();
+    app.now().go(from);
+    app.now().go("add");
+    // A quick second tap, before the step back lands, takes no second step.
+    const keep = app.now().sheet?.keep;
+    keep?.();
+    keep?.();
+    expect(app.gone).toEqual([-1]);
+    app.stepBack();
+    expect(app.now().screen).toBe(from);
+    expect(app.now().saved).toBe(true);
   },
 );
 
