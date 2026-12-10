@@ -1,6 +1,5 @@
 // The one module that writes cells (#168): every later write goes through it.
-// This file starts with the rules a write is made by; the operation that sends
-// a new trade comes next and uses them.
+// The rules a write is made by, then `openWriter`, which saves a new trade.
 //
 // Decided 2026-12-06, kept after #157's experiment 7: no Sheets write is
 // conditional and nothing locks a row, so a write can be lost; a new trade
@@ -11,7 +10,9 @@
 // moves the rows below, #3); an empty cell goes as "", never `null`; one write
 // at a time; Google's "too many requests" is request.ts' to wait out (#164),
 // never this module's.
-import type { Value } from "./sheets";
+import contract from "../contract.json" with { type: "json" };
+import { Busy, type Clock, type Fetch, realClock, send } from "./request";
+import { GATE, type Value, versionOf } from "./sheets";
 
 // Crockford base32: no I, L, O or U (#70).
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -32,6 +33,8 @@ export function sent(value: Value): string | number | boolean {
 
 // `owl_trades`' column D, the hidden ID (#70), as an index into a row.
 export const ID_COLUMN = 3;
+// Column B, the hidden Order: the first version leaves it empty (#168).
+const ORDER_COLUMN = 1;
 
 // A new ID in #70's form, `t` and 8 Crockford base32 characters. `taken` holds
 // the IDs read, in upper case (`takenIds`): an ID is read without regard to
@@ -107,4 +110,196 @@ export function rowAddress(block: Block, index: number): string {
   const first = letters(block.startColumnIndex);
   const last = letters(block.endColumnIndex - 1);
   return `${title}!${first}${row}:${last}${row}`;
+}
+
+const API = "https://sheets.googleapis.com/v4/spreadsheets/";
+const TRADES = "owl_trades";
+// Rows tried before a save stops, the trade kept (#168, step 4).
+const TRIES = 3;
+
+type Trouble = "signedOut" | "busy" | "unreachable" | "failed";
+
+export type Saved =
+  // On the block's row `index`, after `retries` rows another write took.
+  | { state: "saved"; id: string; index: number; retries: number }
+  // Another write took each of three rows: nothing of this trade is saved.
+  | { state: "lost"; id: string }
+  // The block has no blank row: nothing written (#183 grows it).
+  | { state: "full" }
+  // Another contract version, or none (`sheet` absent): nothing written.
+  | { state: "other"; sheet?: number; app: number }
+  | { state: Trouble };
+
+const INDEXES = [
+  "sheetId",
+  "startRowIndex",
+  "endRowIndex",
+  "startColumnIndex",
+  "endColumnIndex",
+] as const;
+type Grid = Record<(typeof INDEXES)[number], number>;
+
+// Google leaves a zero index out of its JSON.
+const grid = (range: Partial<Grid> = {}) =>
+  Object.fromEntries(INDEXES.map((k) => [k, range[k] ?? 0])) as Grid;
+
+// A range's answer is matched by where it starts: Google does not promise
+// the order asked, and may echo an open range with its last row filled in.
+const start = ({ sheetId, startRowIndex, startColumnIndex }: Partial<Grid>) =>
+  `${sheetId ?? 0}:${startRowIndex ?? 0}:${startColumnIndex ?? 0}`;
+
+// Ends a save with the trouble it met.
+class Stop {
+  constructor(readonly state: Trouble) {}
+}
+
+export function openWriter(
+  id: string,
+  token: () => string | undefined,
+  fetcher: Fetch = (url, init) => fetch(url, init),
+  clock: Clock = realClock,
+) {
+  const base = API + encodeURIComponent(id);
+
+  // Every request goes through request.ts' `send`, which waits out Google's
+  // "too many requests"; throws a `Stop` when Google gives no good answer.
+  async function ask(url: string, init: RequestInit = {}) {
+    const held = token();
+    if (!held) throw new Stop("signedOut");
+    let response: Response;
+    try {
+      response = await send(
+        fetcher,
+        url,
+        {
+          ...init,
+          headers: {
+            Authorization: `Bearer ${held}`,
+            ...(init.body && { "Content-Type": "application/json" }),
+          },
+        },
+        clock,
+      );
+    } catch (error) {
+      throw new Stop(error instanceof Busy ? "busy" : "failed");
+    }
+    if (response.status === 401) throw new Stop("signedOut");
+    if (response.status === 403 || response.status === 404) {
+      throw new Stop("unreachable");
+    }
+    if (!response.ok) throw new Stop("failed");
+    return response.json();
+  }
+
+  // The cells of each range, unformatted, an error left as Google gives it.
+  async function cells(ranges: Partial<Grid>[]): Promise<unknown[][][]> {
+    const fields = "valueRanges(dataFilters,valueRange.values)";
+    const answer = await ask(
+      `${base}/values:batchGetByDataFilter?fields=${encodeURIComponent(fields)}`,
+      {
+        method: "POST",
+        body: JSON.stringify({
+          dataFilters: ranges.map((gridRange) => ({ gridRange })),
+          majorDimension: "ROWS",
+          valueRenderOption: "UNFORMATTED_VALUE",
+          dateTimeRenderOption: "SERIAL_NUMBER",
+        }),
+      },
+    );
+    const got = new Map<string, unknown[][]>();
+    for (const matched of answer.valueRanges ?? []) {
+      for (const { gridRange } of matched.dataFilters ?? []) {
+        got.set(start(gridRange), matched.valueRange?.values ?? []);
+      }
+    }
+    return ranges.map((range) => got.get(start(range)) ?? []);
+  }
+
+  // Where the trades and the version are, with the trades' sheet title.
+  async function locate() {
+    const fields = "namedRanges(name,range),sheets.properties(sheetId,title)";
+    const answer = await ask(`${base}?fields=${encodeURIComponent(fields)}`);
+    const named = new Map<string, Grid>();
+    for (const { name, range } of answer.namedRanges ?? []) {
+      named.set(name, grid(range));
+    }
+    const titles = new Map<number, string>();
+    for (const { properties } of answer.sheets ?? []) {
+      titles.set(properties?.sheetId ?? 0, properties?.title);
+    }
+    const trades = named.get(TRADES);
+    const title = trades && titles.get(trades.sheetId);
+    return { version: named.get(GATE[0]), trades, title };
+  }
+
+  // A new trade, its twelve cells as the save screen gives them: the ID and
+  // the Order are this module's (#168, steps 1 to 4).
+  async function place(trade: readonly Value[]): Promise<Saved> {
+    const { version, trades, title } = await locate();
+    if (!version) return { state: "other", app: contract.version };
+    if (!trades || title === undefined) return { state: "failed" };
+    if (trade.length !== trades.endColumnIndex - trades.startColumnIndex) {
+      throw new Error("a trade fills each of the block's columns");
+    }
+    const size = trades.endRowIndex - trades.startRowIndex;
+    const { endRowIndex: _, ...open } = trades;
+    const skip = new Set<number>();
+    let made = "";
+    for (let tries = 0; tries < TRIES; tries++) {
+      // A fresh read each time: the version, then every row to the sheet's
+      // end, so the ID differs from one typed below the block too. Unlike the
+      // read module, no refusal is kept: every save checks the version again.
+      const [gate, rows = []] = await cells([version, open]);
+      const sheet = versionOf(gate?.[0]?.[0]);
+      if (sheet !== contract.version) {
+        return {
+          state: "other",
+          ...(typeof sheet === "number" && { sheet }),
+          app: contract.version,
+        };
+      }
+      const taken = takenIds(rows);
+      if (made === "" || taken.has(made.toUpperCase())) {
+        made = newId(taken, clock.random);
+      }
+      const index = topBlank(rows, size, skip);
+      if (index === undefined) return { state: "full" };
+      const row = trade.map((value, c) =>
+        c === ID_COLUMN ? made : c === ORDER_COLUMN ? "" : sent(value),
+      );
+      const address = rowAddress({ ...trades, title }, index);
+      await ask(
+        `${base}/values/${encodeURIComponent(address)}?valueInputOption=RAW`,
+        {
+          method: "PUT",
+          body: JSON.stringify({
+            range: address,
+            majorDimension: "ROWS",
+            values: [row],
+          }),
+        },
+      );
+      // Read back: this ID and the other cells as sent, or another write won.
+      const at = trades.startRowIndex + index;
+      const [back = []] = await cells([
+        { ...trades, startRowIndex: at, endRowIndex: at + 1 },
+      ]);
+      const got = back[0] ?? [];
+      if (row.every((cell, c) => (got[c] ?? "") === cell)) {
+        return { state: "saved", id: made, index, retries: tries };
+      }
+      skip.add(index);
+    }
+    return { state: "lost", id: made };
+  }
+
+  async function save(trade: readonly Value[]): Promise<Saved> {
+    try {
+      return await place(trade);
+    } catch (error) {
+      return { state: error instanceof Stop ? error.state : "failed" };
+    }
+  }
+
+  return { save };
 }
