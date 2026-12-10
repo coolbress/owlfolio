@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { dayFromDate } from "./format";
-import { answered, idle, press } from "./saveForm";
+import { answered, idle, press, typed } from "./saveForm";
 import { offeredKinds } from "./trade";
 import { choose, edit, type FormState, startForm } from "./tradeForm";
 
@@ -50,6 +50,17 @@ test("a trouble keeps every field and the ID, and the retry sends that ID", () =
   expect(again.saving.earlier).toBe("tLOST0001");
 });
 
+test("first values kept keep every field, and the ID for the next retry", () => {
+  const form = deposit();
+  const pressed = press(
+    { form, saving: { busy: false, earlier: "t1" } },
+    kinds,
+  );
+  const after = answered(pressed, { state: "kept", id: "t1" });
+  expect(after.form).toEqual(form);
+  expect(after.saving.earlier).toBe("t1");
+});
+
 test("a trade not placed keeps every field", () => {
   const form = deposit();
   const after = answered(press({ form, saving: idle }, kinds), {
@@ -92,4 +103,12 @@ test("a date the person set stays theirs after a save", () => {
   const after = answered(pressed, { state: "saved", id: "t1" });
   expect(after.form.dateTouched).toBe(true);
   expect(after.form.draft.date).toBe(day);
+});
+
+test("the form takes no edit while a save runs, and takes them again after", () => {
+  const pressed = press({ form: deposit(), saving: idle }, kinds);
+  const amount = (form: FormState) => edit(form, "amount", "9");
+  expect(typed(pressed, amount)).toBe(pressed);
+  const failed = answered(pressed, { state: "again", why: "failed" });
+  expect(typed(failed, amount).form.draft.amount).toBe("9");
 });

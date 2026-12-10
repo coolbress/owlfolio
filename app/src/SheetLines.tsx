@@ -1,6 +1,8 @@
 // What the app says of the open sheet (#164). Decided 2026-12-08: the words,
 // and that they sit under the heading.
 import type { SheetView } from "./reading";
+import type { Done } from "./saveTrade";
+import type { Value } from "./sheets";
 import { type Language, words } from "./words";
 import type { ZoneAsk } from "./zone";
 
@@ -34,9 +36,16 @@ export function ZoneQuestion({
   );
 }
 
+// A trade's row saved to the sheet, `earlier` the ID a troubled save gave (#177).
+export type Save = (row: readonly Value[], earlier?: string) => Promise<Done>;
+
 // What is known of the sheet, with a way to read it again and, once there is a
-// sheet, the address that opens it.
-export type SheetShown = SheetView & { retry: () => void; url?: string };
+// sheet, the address that opens it and the save of a new trade.
+export type SheetShown = SheetView & {
+  retry: () => void;
+  url?: string;
+  save?: Save;
+};
 
 // The "other version" screen: both numbers, and what to do.
 export function OtherVersion({
