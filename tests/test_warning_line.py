@@ -48,7 +48,7 @@ def test_the_line_shows_the_first_warning_and_counts_the_rest(builds: Builds, la
         kinds = layout.WARNING_KINDS.ref()
         more, more_end = DASHBOARD["more_warnings"], DASHBOARD["more_warnings_end"]
     assert line == (
-        f'=IFERROR(LET(w,FILTER({kinds},{kinds}<>""),n,ROWS(w),'
+        f'=IFNA(LET(w,FILTER({kinds},IFERROR({kinds}<>"",TRUE)),n,ROWS(w),'
         f'TRIM(INDEX(w,1))&IF(n>1,"{more}"&(n-1)&"{more_end}","")),"")'
     )
     assert ws.row_dimensions[layout.WARNING.row].height == 18  # the row keeps its height
@@ -71,7 +71,9 @@ def test_the_bottom_of_the_dashboard_lists_every_warning(builds: Builds, lang: s
     assert ws[f"B{rows.first_row - 1}"].value == f'=IF({full}="","","{heading}")'
     for k in range(1, rows.rows + 1):
         cell = ws[f"B{rows.first_row + k - 1}"]
-        assert cell.value == f'=IFERROR(INDEX(FILTER({kinds},{kinds}<>""),{k}),"")'
+        # A kind that errs counts as one: the error shows, as on the joined line.
+        found = f'FILTER({kinds},IFERROR({kinds}<>"",TRUE))'
+        assert cell.value == f'=IF({k}>IFNA(ROWS({found}),0),"",INDEX({found},{k}))'
         assert cell.alignment.wrap_text
     assert heading in end
 

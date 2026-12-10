@@ -130,10 +130,11 @@ def warning_kinds() -> list[str]:
 
 
 def _applying(k: int | None = None) -> str:
-    """The kinds that apply, from the top; with `k`, the k-th of them or ""."""
+    """The kinds that apply, from the top; with `k`, the k-th of them or "". A kind that
+    errs counts as one, so the error shows as it did on the joined line."""
     kinds = layout.WARNING_KINDS.ref()
-    found = f'FILTER({kinds},{kinds}<>"")'
-    return found if k is None else f'IFERROR(INDEX({found},{k}),"")'
+    found = f'FILTER({kinds},IFERROR({kinds}<>"",TRUE))'
+    return found if k is None else f'IF({k}>IFNA(ROWS({found}),0),"",INDEX({found},{k}))'
 
 
 def _top(ui: Ui) -> None:
@@ -146,7 +147,7 @@ def _top(ui: Ui) -> None:
     ws.row_dimensions[1].height = 24
     # One row, no wrap: the first warning whole, then how many more and where (#300).
     rest = f'IF(n>1,"{t["more_warnings"]}"&(n-1)&"{t["more_warnings_end"]}","")'
-    warning = f'=IFERROR(LET(w,{_applying()},n,ROWS(w),TRIM(INDEX(w,1))&{rest}),"")'
+    warning = f'=IFNA(LET(w,{_applying()},n,ROWS(w),TRIM(INDEX(w,1))&{rest}),"")'
     w = layout.WARNING
     ui.span(f"{w.a1}:O{w.row}", size=9, color=ALERT, bold=True, value=warning)
     ws.row_dimensions[2].height = 18
