@@ -1,0 +1,96 @@
+import { renderToString } from "preact-render-to-string";
+import { afterEach, expect, test, vi } from "vitest";
+import { AddTrade } from "./AddTrade";
+import { App } from "./App";
+import type { Values } from "./homeFigures";
+import type { SheetShown } from "./SheetLines";
+
+const EN =
+  "Deposit|Withdrawal|Buy|Sell|Dividend|Interest|Buy currency|Sell currency|Split".split(
+    "|",
+  );
+const rows = (...cells: string[]) => cells.map((cell) => [cell]);
+const values = (extra: Values = {}): Values => ({
+  owl_kinds: rows(...EN),
+  owl_accounts: rows("Brokerage"),
+  owl_currency_list: rows("KRW", "USD"),
+  ...extra,
+});
+const sheet = (shown: Partial<SheetShown> = {}): SheetShown => ({
+  values: values(),
+  retry() {},
+  ...shown,
+});
+const draw = (shown: SheetShown, sheetZone?: string) =>
+  renderToString(
+    <AddTrade language="en" sheet={shown} sheetZone={sheetZone} />,
+  );
+
+afterEach(() => vi.useRealTimers());
+
+test("a sheet that lists the types gets the form, none of its own words", () => {
+  const html = draw(sheet());
+  expect(html).toContain('id="trade-kind"');
+  expect(html).toContain(">Buy currency</option>");
+  expect(html).not.toContain("read the sheet.");
+});
+
+test("a sheet with no type the app knows gets no form, and a retry", () => {
+  for (const bad of [
+    values({ owl_kinds: "missing" }),
+    values({ owl_kinds: [] }),
+    values({ owl_kinds: rows("Fee", "Transfer") }),
+  ]) {
+    const html = draw(sheet({ values: bad }));
+    expect(html).not.toContain("trade-kind");
+    expect(html).toContain('role="alert"');
+    expect(html).toContain("read the sheet.");
+    expect(html).toContain(">Try again</button>");
+  }
+});
+
+test("a missing account or currency list does not stop the form", () => {
+  const html = draw(
+    sheet({
+      values: values({ owl_accounts: "missing", owl_currency_list: [] }),
+    }),
+  );
+  expect(html).toContain('id="trade-kind"');
+});
+
+test("nothing is drawn before a read, or while the sheet says what failed", () => {
+  expect(draw({ retry() {} })).toBe("");
+  expect(
+    draw(sheet({ values: values({ owl_kinds: [] }), problem: "failed" })),
+  ).toBe("");
+  // Earlier values that were good do not bring the form back after a failure.
+  expect(draw(sheet({ problem: "failed" }))).toBe("");
+});
+
+test("the date starts at the phone's own today and shows the sheet's once known", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+  const date = (html: string) =>
+    /id="trade-date"[^>]*value="([^"]*)"/.exec(html)?.[1];
+  const phone = date(draw(sheet()));
+  expect(phone).toMatch(/^2026-12-1[01]$/);
+  expect(date(draw(sheet(), "Pacific/Kiritimati"))).toBe("2026-12-11");
+  expect(date(draw(sheet(), "Pacific/Pago_Pago"))).toBe("2026-12-10");
+});
+
+test("the add screen draws the form under its heading", () => {
+  const html = renderToString(
+    <App
+      language="en"
+      screen="add"
+      go={() => {}}
+      choose={() => {}}
+      signIn={() => {}}
+      signOut={() => {}}
+      sheet={sheet()}
+    />,
+  );
+  expect(html).toContain("<h1>Add trade</h1>");
+  expect(html).toContain('id="trade-kind"');
+  expect(html).not.toContain("<nav>");
+});

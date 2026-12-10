@@ -6,6 +6,7 @@ import {
   dayFromText,
   edit,
   type FormState,
+  followZone,
   leave,
   setDate,
   startForm,
@@ -189,4 +190,37 @@ test("the date is a calendar day, and any past day is taken", () => {
   const chosen = setDate(startForm(), dayFromText("2026-12-10"));
   expect(chosen.draft.date).toBe(day);
   expect(setDate(chosen, dayFromText("")).draft.date).toBeUndefined();
+});
+
+// 12:00 UTC on 2026-12-10 is already the 11th in Kiritimati (+14) and still the
+// 10th in Pago Pago (-11): two sheets, two todays.
+const noon = new Date("2026-12-10T12:00:00Z");
+
+test("an untouched date moves to the sheet's today, in any zone", () => {
+  const start = startForm(day);
+  expect(followZone(start, "Pacific/Kiritimati", noon).draft.date).toBe(
+    day + 1,
+  );
+  expect(followZone(start, "Pacific/Pago_Pago", noon).draft.date).toBe(day);
+});
+
+test("a date the person set stays, even a cleared one", () => {
+  const set = setDate(startForm(day), day - 3);
+  expect(followZone(set, "Pacific/Kiritimati", noon).draft.date).toBe(day - 3);
+  const cleared = setDate(startForm(day), undefined);
+  expect(followZone(cleared, "Pacific/Kiritimati", noon).draft.date).toBe(
+    undefined,
+  );
+});
+
+test("moving the date keeps what else was typed and told", () => {
+  const typed = through(
+    choose(startForm(day), "deposit"),
+    (s) => edit(s, "amount", "abc"),
+    (s) => leave(s, "amount"),
+  );
+  const moved = followZone(typed, "Pacific/Kiritimati", noon);
+  expect(moved.draft.amount).toBe("abc");
+  expect(moved.notes.amount?.problem).toBe("notNumber");
+  expect(moved.dateTouched).toBe(false);
 });
