@@ -1,0 +1,108 @@
+// The add-a-trade form's state, and what leaving a field says (#176), with no
+// screen: the screen draws a state and calls these. Decided 2026-12-06: a field
+// is judged on leaving it, never while typing, and its message goes once it is
+// fixed. Decided 2026-12-10: nothing works out the amount from quantity and
+// price, so no edit here sets a field the person did not.
+import { dateFromDay, dayFromDate } from "./format";
+import {
+  type Draft,
+  emptyDraft,
+  type Field,
+  type Kind,
+  mayBeNegative,
+  NUMBERS,
+  type Part,
+  type Problem,
+  problemWith,
+  readAs,
+  shownFields,
+} from "./trade";
+
+// What is said under a field once it was left: what is wrong with it, and for
+// a number the plain form it was read as, when that is not the text typed.
+export type Note = {
+  problem?: Problem | undefined;
+  readAs?: string | undefined;
+};
+
+export type FormState = {
+  draft: Draft;
+  // Only the parts left at least once.
+  notes: Partial<Record<Part, Note>>;
+};
+
+// The fields typed or filled by a tap on a listed account or currency.
+export type Typed = "account" | "note" | Field;
+
+export const startForm = (date?: number): FormState => ({
+  draft: emptyDraft(date),
+  notes: {},
+});
+
+function judge(draft: Draft, part: Part): Note {
+  const { kind } = draft;
+  const field = NUMBERS.find((one) => one === part);
+  const shown =
+    kind !== undefined && field && shownFields(kind).includes(field);
+  return {
+    problem: problemWith(draft, part),
+    readAs: shown
+      ? readAs(draft[field], mayBeNegative(kind, field))
+      : undefined,
+  };
+}
+
+// A new draft, and the notes already shown judged again: a message goes once
+// its field is fixed, and a kind that no longer shows a field takes its note.
+// The edited part keeps no "read as", which told of the text before.
+function change(
+  state: FormState,
+  patch: Partial<Draft>,
+  edited: string,
+): FormState {
+  const draft = { ...state.draft, ...patch };
+  const notes: FormState["notes"] = {};
+  for (const part of Object.keys(state.notes) as Part[]) {
+    const note = judge(draft, part);
+    notes[part] = part === edited ? { problem: note.problem } : note;
+  }
+  return { draft, notes };
+}
+
+export const edit = (state: FormState, field: Typed, text: string) =>
+  change(state, { [field]: text }, field);
+
+// Changing the type keeps what is shared and what was typed for the rest; the
+// row leaves the cells of unshown fields empty (`tradeRow`).
+export const choose = (state: FormState, kind: Kind | undefined) =>
+  change(state, { kind }, "kind");
+
+export const setDate = (state: FormState, date: number | undefined) =>
+  change(state, { date }, "date");
+
+// The field was left: say what is wrong, and how a number was read.
+export const leave = (state: FormState, part: Part): FormState => ({
+  ...state,
+  notes: { ...state.notes, [part]: judge(state.draft, part) },
+});
+
+const two = (n: number) => String(n).padStart(2, "0");
+
+// A date input's text, `2026-12-10`, and the day number of the sheet's count.
+export function textFromDay(day: number | undefined): string {
+  if (day === undefined || !Number.isInteger(day) || day <= 0) return "";
+  const { year, month, day: of } = dateFromDay(day);
+  return `${String(year).padStart(4, "0")}-${two(month)}-${two(of)}`;
+}
+
+// Nothing for text that is no calendar day (`2026-02-31`) or an empty input.
+export function dayFromText(text: string): number | undefined {
+  const [, year, month, day] = text.match(/^(\d{4})-(\d{2})-(\d{2})$/) ?? [];
+  if (!year || !month || !day) return undefined;
+  const found = dayFromDate({
+    year: Number(year),
+    month: Number(month),
+    day: Number(day),
+  });
+  return textFromDay(found) === text ? found : undefined;
+}
