@@ -28,12 +28,20 @@ export class DriveError extends Error {
   }
 }
 
+// A file as a search answers it, with only the fields asked for.
+type Seen = { id: string; name?: string; modifiedTime?: string };
+
+// A sheet the app made, as the person picks among several: its name and when
+// it last changed, as Drive says it (RFC 3339).
+export type Listed = { id: string; name: string; changed: string };
+
 export function openDrive(
   token: () => string | undefined,
   fetcher: Fetch = (url, init) => fetch(url, init),
   clock: Clock = realClock,
 ) {
-  async function ask(url: string, init: RequestInit = {}) {
+  // With `gone`, a file not there (404) answers null instead of failing.
+  async function ask(url: string, init: RequestInit = {}, gone = false) {
     const held = token();
     if (!held) throw new DriveError("signedOut");
     const headers = new Headers(init.headers);
@@ -46,6 +54,7 @@ export function openDrive(
       throw new DriveError("failed", true);
     }
     if (response.status === 401) throw new DriveError("signedOut");
+    if (gone && response.status === 404) return null;
     if (!response.ok) throw new DriveError("failed");
     try {
       return await response.json();
@@ -61,17 +70,20 @@ export function openDrive(
     return made.id;
   }
 
-  // The IDs of the marked files of one kind the app can see, not in the bin,
-  // the oldest first.
-  async function markedIds(mimeType: string): Promise<string[]> {
+  // The marked files of one kind the app can see, not in the bin, the oldest
+  // first, with the fields asked. The search is anywhere in Drive: a moved or
+  // renamed file keeps its mark.
+  async function marked(mimeType: string, fields: string): Promise<Seen[]> {
     const q = `mimeType='${mimeType}' and appProperties has { key='${MARK_KEY}' and value='${MARK_VALUE}' } and trashed=false`;
-    const fields = "files(id)";
     const orderBy = "createdTime";
     const found = await ask(
       `${FILES}?${new URLSearchParams({ q, fields, orderBy })}`,
     );
-    return (found.files ?? []).map((file: { id: string }) => file.id);
+    return found.files ?? [];
   }
+
+  const markedIds = async (mimeType: string) =>
+    (await marked(mimeType, "files(id)")).map((file) => file.id);
 
   // The app's folder: the oldest marked one, or one made now. Decided
   // 2026-12-08: with several, the oldest, every time.
@@ -92,6 +104,26 @@ export function openDrive(
 
   // The sheets the app made, by their mark: none, one, or several.
   const sheets = () => markedIds(SPREADSHEET);
+
+  // Whether a remembered sheet can be opened (#184). A binned file still
+  // opens through the API with no error (#157, experiment 9), so its
+  // `trashed` is read; one deleted for good, or never this app's, is gone.
+  // Only `trashed: false` opens it.
+  async function usable(id: string): Promise<boolean> {
+    const url = `${FILES}/${encodeURIComponent(id)}?fields=trashed`;
+    const file = await ask(url, {}, true);
+    return file?.trashed === false;
+  }
+
+  // The same sheets, with what the person tells them apart by (#184).
+  async function listed(): Promise<Listed[]> {
+    const files = await marked(SPREADSHEET, "files(id,name,modifiedTime)");
+    return files.map(({ id, name, modifiedTime }) => ({
+      id,
+      name: name ?? "",
+      changed: modifiedTime ?? "",
+    }));
+  }
 
   // The workbook as a marked sheet in the folder, in one request that asks
   // Drive to convert it. Gives the new sheet's ID.
@@ -118,5 +150,5 @@ export function openDrive(
     return idOf(made);
   }
 
-  return { folder, sheets, upload };
+  return { folder, sheets, listed, usable, upload };
 }
