@@ -22,12 +22,17 @@ export type Done =
     }
   // No row could be found for it, nothing written.
   | { state: "notPlaced" }
-  // A retry found its first write with other values and could not change
-  // them: the first values are saved, the form's edit is not.
+  // A retry found its first write with other values, and the change to the
+  // form's was refused or failed before it was sent: the first values are
+  // saved, the form's edit is not.
   | { state: "kept"; id: string }
   | Extract<Saved, { state: "other" }>;
 
-type Writer = Pick<ReturnType<typeof openWriter>, "save" | "find" | "edit">;
+// What the save step asks of write.ts' writer.
+export type Writer = Pick<
+  ReturnType<typeof openWriter>,
+  "save" | "find" | "edit"
+>;
 type Sheet = { read: (names: readonly string[]) => Promise<Read> };
 
 // The check of the block's row `index`: nothing when the row has none, or the
@@ -112,9 +117,17 @@ async function reconcile(
   // `at`: the trade holds the form's values on that row of the block.
   if (same(at.cells, row)) return { state: "at", index: at.index };
   const edited = await writer.edit(id, at.cells, row);
+  if (edited.state === "other") return edited;
   if (edited.state === "gone") return gone;
   if (edited.state === "edited" && edited.differs.length === 0) {
     return { state: "at", index: edited.index };
   }
+  // The change may have landed, whole or in part: what the row holds is not
+  // known, so neither "saved" nor "first values" is said. The next retry
+  // compares again.
+  if (edited.state === "edited" || "written" in edited) {
+    return { state: "again", why: "failed", id };
+  }
+  // Refused, or failed before anything was sent: the first values stand.
   return { state: "kept", id };
 }

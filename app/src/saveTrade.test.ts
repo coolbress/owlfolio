@@ -203,12 +203,13 @@ test("a retry after an edit changes the first write to the form's values", async
   });
 });
 
-test("a change refused, failed or overtaken says the first values are the ones saved", async () => {
+test("a change refused, or failed before it was sent, says the first values are the ones saved", async () => {
   const answers: Edited[] = [
     { state: "changed", rows: [] },
     { state: "shared", indexes: [1, 4] },
-    { state: "failed", written: true },
-    { state: "edited", index: 1, row: [], differs: ["H"] },
+    { state: "outside", indexes: [1200] },
+    { state: "failed" },
+    { state: "signedOut" },
   ];
   for (const edited of answers) {
     const writer = writerWith([found], holding(FIRST), edited);
@@ -216,6 +217,32 @@ test("a change refused, failed or overtaken says the first values are the ones s
     expect(done).toEqual({ state: "kept", id: "tLOST0001" });
     expect(writer.edits).toHaveLength(1);
   }
+});
+
+test("a change that may have landed says neither saved nor first values, and the retry compares again", async () => {
+  const answers: Edited[] = [
+    { state: "failed", written: true },
+    { state: "edited", index: 1, row: [], differs: ["H"] },
+  ];
+  for (const edited of answers) {
+    const writer = writerWith([found], holding(FIRST), edited);
+    const done = await saveTrade(writer, note, EDITED, "tLOST0001");
+    expect(done).toEqual({ state: "again", why: "failed", id: "tLOST0001" });
+  }
+  const other: Edited = { state: "other", sheet: 1, app: 2 };
+  const writer = writerWith([found], holding(FIRST), other);
+  expect(await saveTrade(writer, note, EDITED, "tLOST0001")).toEqual(other);
+});
+
+test("the found row's ID case and hidden Order are not the form's to compare", async () => {
+  const typedBy = [...FIRST];
+  typedBy[1] = 3;
+  typedBy[3] = "tlost0001";
+  const writer = writerWith([found], holding(typedBy));
+  const sent = FIRST.map((cell, c) => (c === 3 ? null : cell));
+  const done = await saveTrade(writer, note, sent, "tLOST0001");
+  expect(done).toMatchObject({ state: "saved", id: "tLOST0001" });
+  expect(writer.edits).toEqual([]);
 });
 
 test("a first write gone before it is compared is saved again on the next retry", async () => {

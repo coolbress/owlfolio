@@ -13,7 +13,7 @@ import { chooseLanguage, showLanguage } from "./language";
 import { openReading } from "./reading";
 import type { FindView } from "./SheetFinder";
 import type { Save, SheetShown } from "./SheetLines";
-import { saveTrade } from "./saveTrade";
+import { saveTrade, type Writer } from "./saveTrade";
 import { openSheet, type Read } from "./sheets";
 import {
   arrivedBack,
@@ -125,10 +125,7 @@ export type SheetFile = {
   };
   // How a new trade is written (#177): write.ts' writer unless given. A retry
   // that finds its first write finds and edits it too.
-  write?: (
-    id: string,
-    token: () => string | undefined,
-  ) => Pick<ReturnType<typeof openWriter>, "save" | "find" | "edit">;
+  write?: (id: string, token: () => string | undefined) => Writer;
 };
 
 export function openSession(
