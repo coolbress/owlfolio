@@ -39,13 +39,15 @@ export function press(
 // The answer to a save. A saved trade empties the form, its date kept, for
 // the next one; anything else leaves every field as typed.
 export function answered(now: Saver, done: Done): Saver {
-  // Another save of this writer still runs: its own answer comes.
-  if (done.state === "again" && done.why === "saving") return now;
+  // Another save of this writer still runs, perhaps from a form left before
+  // its answer: nothing is said, and the button can be pressed again.
+  if (done.state === "again" && done.why === "saving") {
+    return { form: now.form, saving: { ...now.saving, busy: false } };
+  }
   if (done.state === "saved") {
-    return {
-      form: startForm(now.form.draft.date),
-      saving: { busy: false, done },
-    };
+    const { date } = now.form.draft;
+    const form = { ...startForm(date), dateTouched: now.form.dateTouched };
+    return { form, saving: { busy: false, done } };
   }
   const earlier = (done.state === "again" && done.id) || now.saving.earlier;
   return {

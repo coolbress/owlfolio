@@ -31,6 +31,8 @@ function Answer({ language, done }: { language: Language; done: Done }) {
       </>
     );
   }
+  // Every other answer (a lost, unreachable or failed write, a sheet of
+  // another version) is one sentence: nothing of the trade is known saved.
   const sentence =
     done.state === "notPlaced"
       ? say.notPlaced

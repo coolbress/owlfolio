@@ -74,7 +74,22 @@ test("a saved trade empties the form on its date and forgets the ID", () => {
   expect(after.saving).toEqual({ busy: false, done });
 });
 
-test("the writer's answer to a second save at once changes nothing", () => {
-  const pressed = press({ form: deposit(), saving: idle }, kinds);
-  expect(answered(pressed, { state: "again", why: "saving" })).toBe(pressed);
+test("the writer's answer to a second save at once frees the button and says nothing", () => {
+  const form = deposit();
+  const pressed = press(
+    { form, saving: { busy: false, earlier: "t1" } },
+    kinds,
+  );
+  expect(answered(pressed, { state: "again", why: "saving" })).toEqual({
+    form,
+    saving: { busy: false, earlier: "t1" },
+  });
+});
+
+test("a date the person set stays theirs after a save", () => {
+  const form = { ...deposit(), dateTouched: true };
+  const pressed = press({ form, saving: idle }, kinds);
+  const after = answered(pressed, { state: "saved", id: "t1" });
+  expect(after.form.dateTouched).toBe(true);
+  expect(after.form.draft.date).toBe(day);
 });
