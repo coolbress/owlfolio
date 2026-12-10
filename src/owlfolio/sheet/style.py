@@ -47,10 +47,13 @@ WARN = "8E1B16"
 #: tell them apart; red stays for falls and warnings.
 TRADE_CALL = ACCENT
 #: A trade cell by what its row's type does with it (#47, decided 2026-12-05): needed and
-#: empty (filled, it is `INPUT_BG`), optional, and unused with a value typed in it. An
-#: unused empty cell has the ground's colour.
+#: empty, needed and filled (also the date, account and type, which every row needs),
+#: optional, and unused with a value typed in it. An unused empty cell has the ground's
+#: colour. Needed and optional were two navies no one could tell apart; #289 (decided
+#: 2026-12-10, from candidate samples seen in Google Sheets) made them these.
 NEED_BG = "4A3600"
-OPTIONAL_BG = "07121F"
+NEEDED_BG = "1E4470"
+OPTIONAL_BG = "132132"
 WRONG_BG = "4A1414"
 GOOD = "4AF6C3"  # a signal that is fine
 TILE, TILE_SUB = "101010", "BDBDBD"  # the dashboard's map tiles and their small text

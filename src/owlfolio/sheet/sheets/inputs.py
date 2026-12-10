@@ -416,8 +416,8 @@ def _trade_cells(ws: Worksheet) -> None:
     for r in range(FIRST, LAST + 1):
         for col in TRADE_INPUTS:
             c = put(ws, f"{col}{r}", None, FORMATS.get(col), kind="input")
-            if col not in ALWAYS:  # the type colours it (`_type_hints`)
-                c.fill = style.fill(style.BG)
+            # Every row needs these; the type colours the others (`_type_hints`).
+            c.fill = style.fill(style.NEEDED_BG if col in ALWAYS else style.BG)
             if col in centred:
                 c.alignment = Alignment(horizontal="center")
         # The hidden ID is text, so an ID such as 421e24 or 00012345 stays text (#70).
@@ -469,8 +469,8 @@ def _sample_trades(ws: Worksheet, ctx: Build) -> None:
 
 
 def _type_hints(ws: Worksheet) -> None:
-    """Colour each cell by what its row's type does with it (`ROLES`, #47): needed is the
-    input colour, amber while empty; optional is lighter; unused has the ground's colour,
+    """Colour each cell by what its row's type does with it (`ROLES`, #47): needed is a
+    bright navy, amber while empty; optional is quieter (#289); unused has the ground's colour,
     red with red text once a value is typed in it. The conditions do not overlap, so the
     order of the rules does not matter."""
     c5 = f"${In.KIND}{FIRST}"
@@ -490,7 +490,7 @@ def _type_hints(ws: Worksheet) -> None:
             add(col, f'AND({is_(wrong)},{cell}<>"")', style.WRONG_BG, Font(color=ALERT))
         if needed:
             add(col, f'AND({is_(needed)},{cell}="")', style.NEED_BG)
-            add(col, f'AND({is_(needed)},{cell}<>"")', style.INPUT_BG)
+            add(col, f'AND({is_(needed)},{cell}<>"")', style.NEEDED_BG)
         if optional:
             add(col, is_(optional), style.OPTIONAL_BG)
 
