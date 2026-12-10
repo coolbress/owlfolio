@@ -3,6 +3,7 @@
 // the row to the save step (#177). Nothing is written to the sheet from here.
 import { dayFromDate } from "./format";
 import type { Value } from "./sheets";
+import type { Language } from "./words";
 
 // The types the app works out today, by the template's internal code, in the
 // order the sheet's type list gives them. A word of `owl_kinds` with no code
@@ -24,7 +25,7 @@ export type Kind = (typeof KINDS)[number];
 // Copied from `KIND_NAMES` in the template's labels.py (Korean) and
 // labels_en.py (English): a word changed there must change here, or that type
 // is no longer offered.
-const KIND_WORDS: Record<string, Record<Kind, string>> = {
+const KIND_WORDS: Record<Language, Record<Kind, string>> = {
   ko: {
     deposit: "입금",
     withdrawal: "출금",
@@ -51,18 +52,29 @@ const KIND_WORDS: Record<string, Record<Kind, string>> = {
 
 export type Offered = { kind: Kind; word: string };
 
+const BY_WORD = new Map<string, Kind>(
+  Object.values(KIND_WORDS).flatMap((words) =>
+    KINDS.map((kind) => [words[kind], kind] as const),
+  ),
+);
+
+// The code of a sheet's type word, in any language's word; none for a word
+// the app does not know.
+export const kindOf = (word: string): Kind | undefined =>
+  BY_WORD.get(word.trim());
+
+// A type's word in a language the template is built in.
+export const kindWord = (kind: Kind, language: Language): string =>
+  KIND_WORDS[language][kind];
+
 // The types to offer, from the words `owl_kinds` lists: each word matched to a
 // code by any language's word, shown as the sheet wrote it, so the row written
 // carries the sheet's own word. A word with no code is left out.
 export function offeredKinds(listed: readonly Value[]): Offered[] {
-  const byWord = new Map<string, Kind>();
-  for (const words of Object.values(KIND_WORDS)) {
-    for (const kind of KINDS) byWord.set(words[kind], kind);
-  }
   const offered: Offered[] = [];
   for (const cell of listed) {
     const word = typeof cell === "string" ? cell.trim() : "";
-    const kind = byWord.get(word);
+    const kind = kindOf(word);
     if (kind && !offered.some((one) => one.kind === kind)) {
       offered.push({ kind, word });
     }

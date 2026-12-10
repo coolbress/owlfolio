@@ -13,7 +13,7 @@ from owlfolio.reference import DUST
 from owlfolio.sheet import labels, labels_en, layout
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import DASHBOARD, REBALANCE, Sheet, language
-from owlfolio.sheet.layout import Cur
+from owlfolio.sheet.layout import Cur, Hold
 from owlfolio.sheet.sheets import currency_view, dashboard
 
 
@@ -32,7 +32,7 @@ def test_the_rebalance_signal_counts_gaps_not_verdict_words() -> None:
     dashboard.build(ctx)
     ws = ctx[Sheet.DASHBOARD]
     signals = [str(ws[f"{col}{r}"].value) for col in "CD" for r in range(1, ws.max_row + 1)]
-    gaps = "'리밸런싱'!$I$23:$I$72"
+    gaps = layout.holdings(Hold.RB_GAP)  # every code's, not the table's 50 rows (#299)
     tol = "N('리밸런싱'!$M$4)"
     counted = f'(COUNT({gaps})-COUNTIFS({gaps},">="&-{tol},{gaps},"<="&{tol}))'
     assert [s for s in signals if counted in s]

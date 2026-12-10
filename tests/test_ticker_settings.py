@@ -93,12 +93,11 @@ def test_the_rebalance_target_is_the_holdings_rows_target() -> None:
     ctx = new_build()
     rebalance.build(ctx)
     ws = ctx[Sheet.REBALANCE]
-    first, offset = layout.RB_VERDICT.first_row, rebalance.OFFSET
-    hs = sheet(sheet_name(Sheet.HOLDINGS))
-    for r in (first, layout.RB_VERDICT.last_row):
-        h = r - offset
-        assert f"{hs}${Hold.NAME}{h}" in str(ws[f"B{r}"].value)
-        assert f"{hs}${Hold.TARGET}{h}" in str(ws[f"F{r}"].value)
+    # The name and the target come from the same holdings row, the one the row picks (#299).
+    for r in (layout.RB_VERDICT.first_row, layout.RB_VERDICT.last_row):
+        pick = f"${rebalance.PICK}{r})"
+        assert f"INDEX({layout.holdings(Hold.NAME)},{pick}" in str(ws[f"B{r}"].value)
+        assert f"INDEX({layout.holdings(Hold.TARGET)},{pick}" in str(ws[f"F{r}"].value)
 
 
 @pytest.mark.parametrize(
