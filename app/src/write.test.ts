@@ -71,7 +71,7 @@ test("an ID is t and 8 Crockford base32 characters", () => {
 });
 
 test("a new ID never repeats one read, case ignored", () => {
-  const taken = takenIds([trade("taaaaaaaa"), trade(null), trade(7)], 3);
+  const taken = takenIds([trade("taaaaaaaa"), trade(null), trade(7)]);
   expect([...taken]).toEqual(["TAAAAAAAA"]);
   // The first draw is tAAAAAAAA, taken; the next is drawn again.
   const random = draws(...Array(8).fill(10 / 32));
@@ -79,11 +79,20 @@ test("a new ID never repeats one read, case ignored", () => {
 });
 
 test("the topmost blank row is taken, a gap between trades first", () => {
-  const rows = [trade("t1"), [], trade("t3"), [null, null]];
+  // Rows as Google answers them: empty cells as "", trailing ones left out.
+  const rows = [trade("t1"), [], trade("t3"), ["", ""]];
   expect(topBlank(rows, 1000)).toBe(1);
   expect(topBlank(rows, 1000, new Set([1]))).toBe(3);
   // Rows past the trades read are blank too.
   expect(topBlank([trade("t1")], 1000)).toBe(1);
+});
+
+test("a row holding only an error is not blank", () => {
+  // `=#REF!+1` typed in the memo reads as `#REF!`, which the read module
+  // shows as no value; it is still the person's cell.
+  const rows = [["", "", "", "", "", "", "", "", "", "", "", "#REF!"], []];
+  expect(topBlank(rows, 1000)).toBe(1);
+  expect(topBlank([["#N/A"]], 1000)).toBe(1);
 });
 
 test("with every row of the block used there is no blank row", () => {

@@ -19,7 +19,9 @@ const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 // The one place a value takes the form it is sent in. Experiment 4 of #157
 // (writing under a region whose decimal mark is a comma) has not run yet: a
 // number goes as a JSON number, which no locale changes, a day as its day
-// number, a text as itself, and no value as "".
+// number, a text as itself, and no value as "". `null` here means "this cell
+// is to be empty"; a value read back from the sheet is never passed through,
+// since a read's `null` may be an error cell.
 export function sent(value: Value): string | number | boolean {
   if (value === null) return "";
   if (typeof value === "number" && !Number.isFinite(value)) {
@@ -28,8 +30,12 @@ export function sent(value: Value): string | number | boolean {
   return value;
 }
 
-// A new ID in #70's form, `t` and 8 Crockford base32 characters, unlike every
-// ID given in upper case: an ID is read without regard to case. `random` is in
+// `owl_trades`' column D, the hidden ID (#70), as an index into a row.
+export const ID_COLUMN = 3;
+
+// A new ID in #70's form, `t` and 8 Crockford base32 characters. `taken` holds
+// the IDs read, in upper case (`takenIds`): an ID is read without regard to
+// case, so a draw that matches one in any case is drawn again. `random` is in
 // [0, 1).
 export function newId(taken: ReadonlySet<string>, random: () => number) {
   for (;;) {
@@ -41,28 +47,31 @@ export function newId(taken: ReadonlySet<string>, random: () => number) {
   }
 }
 
-// The IDs of the rows read, in upper case, for `newId`. `column` is the ID's
-// index in a row (D, the hidden ID, in `owl_trades`).
-export function takenIds(
-  rows: readonly (readonly Value[])[],
-  column: number,
-): Set<string> {
+// The IDs of the trade rows read, in upper case, for `newId`.
+export function takenIds(rows: readonly RawRow[]): Set<string> {
   const taken = new Set<string>();
   for (const row of rows) {
-    const cell = row[column];
+    const cell = row[ID_COLUMN];
     if (typeof cell === "string" && cell !== "") taken.add(cell.toUpperCase());
   }
   return taken;
 }
 
-const blank = (row: readonly Value[] | undefined) =>
-  !row || row.every((cell) => cell === null);
+// Rows as Google answers them, unformatted, before sheets.ts turns an error
+// such as `#REF!` into no value: a row holding only an error is not blank, and
+// writing there would destroy what the person typed.
+type RawRow = readonly unknown[];
 
-// The topmost blank row of the prepared block, as an index into it, skipping
-// the rows given; none when every row holds something. A row a delete left is
-// reused: one day's trades are worked out by type, not row (#71).
+const blank = (row: RawRow | undefined) =>
+  !row || row.every((cell) => cell === undefined || cell === "");
+
+// The topmost blank row of the prepared block, as an index into it; none when
+// every row holds something. A row a delete left is reused: one day's trades
+// are worked out by type, not row (#71). `skip` holds rows another write was
+// seen to take: a fresh read may not show that write yet, and the retry goes
+// to the next blank row (#168, step 4).
 export function topBlank(
-  rows: readonly (readonly Value[])[],
+  rows: readonly RawRow[],
   size: number,
   skip: ReadonlySet<number> = new Set(),
 ): number | undefined {
