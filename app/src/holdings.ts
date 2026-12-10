@@ -75,14 +75,16 @@ const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 // The day a code's price was typed: the date's row is the settings row of the
 // same code, matched as the sheet matches it (trimmed, without regard to case).
-function typedDay(values: Values, code: string): number | undefined {
+// Empty where the sheet has no date name, or no day for the code.
+function typedDay(values: Values, code: string): { day?: number } {
   const settings = rows(values, "owl_ticker_settings");
   const at = settings.findIndex((row) => {
     const other = text(row[0]);
     return other !== undefined && same(other, code);
   });
-  const day = rows(values, "owl_manual_price_dates")[at]?.[0];
-  return at >= 0 && typeof day === "number" && day > 0 ? day : undefined;
+  const day =
+    at < 0 ? undefined : rows(values, "owl_manual_price_dates")[at]?.[0];
+  return typeof day === "number" && day > 0 ? { day } : {};
 }
 
 // Rows held now: a code written and a quantity above 0 (sold-out codes and
@@ -112,7 +114,7 @@ export function readHoldings(values: Values): Holding[] {
       realised: figure(row[COL.realised]),
       income: figure(row[COL.income]),
       noQuote: noQuote[i]?.[0] === 1,
-      ...(manual && { manual: dayOf(values, code) }),
+      ...(manual && { manual: typedDay(values, code) }),
     };
     return [{ holding, row: i, rank: figure(row[COL.rank]) ?? 0 }];
   });
@@ -125,9 +127,4 @@ export function readHoldings(values: Values): Holding[] {
         a.row - b.row,
     )
     .map(({ holding }) => holding);
-}
-
-function dayOf(values: Values, code: string): { day?: number } {
-  const day = typedDay(values, code);
-  return day === undefined ? {} : { day };
 }

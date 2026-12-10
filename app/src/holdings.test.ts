@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { readHoldings } from "./holdings";
+import { HOLDING_NAMES, readHoldings } from "./holdings";
+import { HOME_NAMES, readHome } from "./homeFigures";
 import type { Value } from "./sheets";
 
 // A row of `owl_holdings`, 38 columns (A to AL); `set` writes by position.
@@ -134,6 +135,12 @@ test("a typed price shows no date where the sheet has no date name or no day", (
 test("a sheet without the holdings name lists nothing", () => {
   expect(readHoldings({ owl_holdings: "missing" })).toEqual([]);
   expect(readHoldings({})).toEqual([]);
+});
+
+test("Home's figures carry the list, and the four names are asked for", () => {
+  const values = sheet([held("A", 1)]);
+  expect(readHome(values).holdings.map((h) => h.code)).toEqual(["A"]);
+  for (const name of HOLDING_NAMES) expect(HOME_NAMES).toContain(name);
 });
 
 test("200 holdings are read and kept in rank order", () => {
