@@ -107,7 +107,7 @@ def test_a_currency_with_no_rate_is_red_before_any_grey_note(
     typed = inputs.box(In.CUR)
     fx = '((kc="fx_buy")+(kc="fx_sell")>0)'
     corporate = '((kc="merger")+(kc="spin_off")+(kc="demerger")>0)'
-    read = f"IF({fx}>0,UPPER(TRIM({typed})),{typed})"
+    read = f"IF({fx},UPPER(TRIM({typed})),{typed})"  # `fx` is a TRUE or FALSE already (#269)
     rate = f"IFERROR(VLOOKUP({read},{rates},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)"
     assert f'IF(({typed}<>"")*(1-{corporate})*({rate}=0)>0,"{words}",' in formula
     assert formula.rindex(f'"{words}"') < formula.rindex(f'"{INPUT["converted_end"]}"')

@@ -226,7 +226,8 @@ def _check_message() -> str:
     # other as typed. A corporate action's is its old stock.
     typed_cur = box(In.CUR)
     rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
-    rate = (f"IFERROR(VLOOKUP(IF({fx}>0,{money},{typed_cur}),{rates},"
+    # `fx` is already a TRUE or FALSE, so it is the `IF`'s condition as it is (#269).
+    rate = (f"IFERROR(VLOOKUP(IF({fx},{money},{typed_cur}),{rates},"
             f"{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)")  # fmt: skip
     unrated = f'({typed_cur}<>"")*(1-{corp})*({rate}=0)'
     # A minor unit of the table in the Currency cell (#93): told what to type instead, built
