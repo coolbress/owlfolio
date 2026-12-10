@@ -388,6 +388,24 @@ def trades(col: str) -> str:
     return column(Sheet.TRADES, col, TRADE_FIRST_ROW)
 
 
+#: How long a record must be before its return is annualized (#290): the Global Investment
+#: Performance Standards do not annualize a period shorter than a year.
+YEAR_DAYS: Final = 365
+
+
+def short_record() -> str:
+    """True while the first cash flow (`Tx.FLOW` not 0) is less than `YEAR_DAYS` before
+    today; false without cash flows, where MINIFS gives 0."""
+    days, flows = trades(Tx.FLOW_DAY), trades(Tx.FLOW)
+    return f'TODAY()-MINIFS({days},{flows},"<>0")<{YEAR_DAYS}'
+
+
+def xirr_caption(short: str, sub: str) -> str:
+    """The caption under the annualized return's card: `short` while `XIRR` is not
+    annualized (`short_record`), else `sub`. The dashboard and the performance sheet share it."""
+    return f'=IF({short_record()},"{short}","{sub}")'
+
+
 def holdings(col: str) -> str:
     """Column `col` of the holdings calculation sheet, from its first data row on."""
     return column(Sheet.HOLDINGS, col, HOLDING_FIRST_ROW)

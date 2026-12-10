@@ -48,13 +48,19 @@ def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
         layout.record(Rec.INDEX),
         layout.record(Rec.DRAWDOWN),
     )
+    # Under a year since the first cash flow, the plain return since then, not
+    # annualized (#290): XIRR would multiply a few days' gain up to a year. The gain over
+    # all the money put in, not over net deposits, which a withdrawal shrinks toward 0.
+    gain = f"{layout.TOTAL.ref()}-{layout.NET_IN.ref()}"
+    plain = f'LET(i,-SUMIF({tc(Tx.FLOW)},"<0"),IF(i<=0,"",({gain})/i))'
+    xirr = f"XIRR(VSTACK({tc(Tx.FLOW)},{total}),VSTACK({tc(Tx.FLOW_DAY)},TODAY()))"
     return [
         (layout.TOTAL, t["total"], f"={total}", F_KRW),
         (layout.NET_IN, t["net_in"], f"=-SUM({tc(Tx.FLOW)})", F_KRW),
         (
             layout.XIRR,
             t["xirr"],
-            f'=IFERROR(XIRR(VSTACK({tc(Tx.FLOW)},{total}),VSTACK({tc(Tx.FLOW_DAY)},TODAY())),"")',
+            f'=IFERROR(IF({layout.short_record()},{plain},{xirr}),"")',
             SIGNED_PCT,
         ),
         (layout.SP500, t["sp500"], "=" + _bench("INDEXSP:.INX"), SIGNED_PCT),
