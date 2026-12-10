@@ -24,6 +24,7 @@ import {
   stepBack,
 } from "./signin";
 import { loadTemplates } from "./templates";
+import { FORM_NAMES } from "./tradeLists";
 import type { Language } from "./words";
 import { type Kept, openZone, openZoneAsk, type ZoneAsk } from "./zone";
 
@@ -45,6 +46,9 @@ export type View = {
   sheet?: SheetShown;
   // The question about the sheet's time zone, while one is open (#167).
   zone?: ZoneAsk;
+  // The time zone the sheet reads, once read (#176): its "today" is the day the
+  // add-a-trade form starts on.
+  sheetZone?: string;
 };
 
 type Shown = (type: "pageshow", listener: (e: PageShown) => void) => void;
@@ -173,9 +177,10 @@ export function openSession(
     });
     reading ??= openReading({
       read: (file.open ?? openSheet)(id, token).read,
-      // The gate is always read; Home's names with it, on any screen, for
+      // The gate is always read; Home's names with it, and the add-a-trade
+      // form's lists, on any screen: going to a screen reads nothing, and
       // each read replaces the values and "back" ends at Home.
-      names: () => HOME_NAMES,
+      names: () => [...HOME_NAMES, ...FORM_NAMES],
       // A refusal changes the screen; anything else only what it shows. A
       // sheet of another version is asked nothing.
       changed: () => {
@@ -263,6 +268,7 @@ export function openSession(
   }
 
   function redraw() {
+    const sheetZone = zoning?.zone();
     draw({
       language,
       screen,
@@ -289,6 +295,7 @@ export function openSession(
       // A sheet refused after the question was shown is asked nothing.
       ...(!reading?.view().other &&
         zoning?.view() && { zone: zoning.view() as ZoneAsk }),
+      ...(!reading?.view().other && sheetZone !== undefined && { sheetZone }),
     });
   }
 

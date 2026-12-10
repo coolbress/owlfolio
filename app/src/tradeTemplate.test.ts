@@ -11,6 +11,7 @@ import {
   offeredKinds,
   shownFields,
 } from "./trade";
+import { helpOf, tradeWords } from "./tradeWords";
 
 const sheetFile = (path: string) =>
   readFileSync(
@@ -158,3 +159,65 @@ test("the fields each type shows, and which are needed, are the template's `ROLE
     }
   }
 });
+
+// A dict literal `name: ... = {` of the template's label files, as its text.
+const block = (file: string, name: string) =>
+  sheetFile(file).match(
+    new RegExp(`^${name}[^\\n]*= \\{\\n([\\s\\S]*?)\\n\\}`, "m"),
+  )?.[1] ?? "";
+
+const FIELDS: Field[] = ["code", "currency", "quantity", "amount", "fee"];
+
+test.each([
+  ["ko", "labels.py"],
+  ["en", "labels_en.py"],
+] as const)(
+  "the %s field names and help are the template's",
+  (language, file) => {
+    const say = tradeWords[language];
+    const names = block(file, "FIELD_NAMES");
+    for (const field of FIELDS) {
+      expect(names, `${file}: ${field}`).toContain(
+        `"${field}": "${say.label[field]}"`,
+      );
+    }
+    // Each help line: a type and its (field, help) pairs.
+    const helped = new Map<string, Map<string, string>>();
+    for (const [, name = "", pairs = ""] of block(file, "FIELD_HELP").matchAll(
+      /Kind\.(\w+): \((.*)\),$/gm,
+    )) {
+      helped.set(
+        code(name),
+        new Map(
+          [...pairs.matchAll(/\("(\w+)", "([^"]+)"\)/g)].map(
+            ([, field = "", text = ""]) => [field, text],
+          ),
+        ),
+      );
+    }
+    for (const kind of KINDS) {
+      const lines = helped.get(kind);
+      expect(lines, `${file} has no help for ${kind}`).toBeDefined();
+      for (const field of FIELDS) {
+        const ours = helpOf(say, kind, field);
+        const theirs = lines?.get(field);
+        // A currency field says "blank is the base" for every type; an exchange
+        // names its currency by its label, so says no more of it.
+        if (
+          field === "currency" ||
+          (field === "code" && kind.startsWith("fx_"))
+        ) {
+          continue;
+        }
+        // Decided 2026-12-10: a buy's amount says the same as a sell's.
+        const same =
+          kind === "buy" && field === "amount"
+            ? helped.get("sell")?.get("amount")
+            : theirs;
+        expect(ours?.toLowerCase(), `${kind} ${field}`).toBe(
+          same?.toLowerCase(),
+        );
+      }
+    }
+  },
+);

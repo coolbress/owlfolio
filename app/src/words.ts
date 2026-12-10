@@ -1,6 +1,7 @@
 // The app's own words, one table per language, looked up by key. A screen takes
 // every word it shows from here. Words the sheet wrote (warnings, check
 // messages, type words) are not here: they are shown as written.
+import { tradeWords } from "./tradeWords";
 
 const en = {
   name: "owlfolio",
@@ -105,6 +106,8 @@ const en = {
   homeNotice:
     "Values are Google Sheets' own (GOOGLEFINANCE), delayed up to 20 minutes. For information, not advice.",
   homeOpenSheet: "Open the spreadsheet",
+  // Add a trade (#176): its own table.
+  trade: tradeWords.en,
 };
 
 // 을 or 를 after a number read in Korean: 을 after a final consonant.
@@ -200,6 +203,7 @@ export const words = {
     homeNotice:
       "값은 Google 시트(GOOGLEFINANCE)가 계산한 것으로 최대 20분 늦을 수 있습니다. 정보 제공용이며 투자 조언이 아닙니다.",
     homeOpenSheet: "스프레드시트 열기",
+    trade: tradeWords.ko,
   },
 } satisfies Record<string, typeof en>;
 
