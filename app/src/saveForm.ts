@@ -1,6 +1,6 @@
 // The add-a-trade form's save (#177), with no screen: what pressing save does to
 // the form, and what the answer of `saveTrade` does to it. Nothing here sends.
-import type { Done } from "./saveTrade";
+import { type Done, spoken } from "./saveTrade";
 import type { Value } from "./sheets";
 import { canSave, type Offered, tradeRow } from "./trade";
 import { type FormState, leave, startForm } from "./tradeForm";
@@ -44,12 +44,17 @@ export const typed = (
 ): Saver => (now.saving.busy ? now : { ...now, form: change(now.form) });
 
 // The answer to a save. A saved trade empties the form, its date kept, for
-// the next one; anything else leaves every field as typed.
+// the next one; anything else leaves every field as typed. So does a saved
+// trade the sheet has a sentence about (#177): the person may fix it at once,
+// and the next save carries its ID, so that row is changed, not added again.
 export function answered(now: Saver, done: Done): Saver {
   // Another save of this writer still runs, perhaps from a form left before
   // its answer: nothing is said, and the button can be pressed again.
   if (done.state === "again" && done.why === "saving") {
     return { form: now.form, saving: { ...now.saving, busy: false } };
+  }
+  if (spoken(done)) {
+    return { form: now.form, saving: { busy: false, done, earlier: done.id } };
   }
   if (done.state === "saved") {
     const { date } = now.form.draft;

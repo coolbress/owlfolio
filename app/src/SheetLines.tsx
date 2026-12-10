@@ -45,6 +45,9 @@ export type SheetShown = SheetView & {
   retry: () => void;
   url?: string;
   save?: Save;
+  // Leaves add-a-trade for where it was opened, saying saved: a trade the
+  // sheet spoke of, kept as it is (#177).
+  keep?: () => void;
 };
 
 // The "other version" screen: both numbers, and what to do.

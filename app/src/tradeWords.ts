@@ -77,6 +77,10 @@ const en = {
     notPlaced: "The sheet could not be extended, so the trade was not saved.",
     // A retry found the first write and could not change it (#177).
     kept: "The first values are saved; your changes were not written.",
+    // Decided 2026-12-10: after the sheet's sentence about a saved trade
+    // (#177), change that row to the form's values, or leave it.
+    fix: "Save changes",
+    keep: "Keep as is",
   },
 };
 
@@ -141,6 +145,8 @@ export const tradeWords = {
         "저장하려면 다시 로그인해 주세요. 입력한 내용은 그대로 있습니다.",
       notPlaced: "시트를 늘리지 못해 거래를 저장하지 못했습니다.",
       kept: "처음 값이 저장돼 있고, 고친 내용은 적히지 않았습니다.",
+      fix: "고쳐서 저장",
+      keep: "그대로 두기",
     },
   } satisfies typeof en,
 };

@@ -27,7 +27,31 @@ test("the sheet's sentence shows as written: a problem for 1, a note for 2, plai
   );
   expect(saved("plain")).toContain(`<p role="status">${sentence}</p>`);
   expect(saved("note")).toContain("Saved.");
-  expect(saved("note")).toContain(">Save</button>");
+});
+
+test("after a sentence, the trade can be saved changed or kept as is", () => {
+  const spoken: Done = {
+    state: "saved",
+    id: "t1",
+    said: { text: "x", level: "note" },
+  };
+  const html = (language: "en" | "ko") =>
+    renderToString(
+      <SaveLine
+        language={language}
+        saving={{ busy: false, done: spoken }}
+        press={() => {}}
+        keep={() => {}}
+      />,
+    );
+  expect(html("en")).toContain(
+    '<button type="button">Save changes</button> <button type="button">Keep as is</button>',
+  );
+  expect(html("ko")).toContain(">고쳐서 저장</button>");
+  expect(html("ko")).toContain(">그대로 두기</button>");
+  expect(html("en")).not.toContain(">Save</button>");
+  // Without a way to leave, only the save is offered.
+  expect(after(spoken)).not.toContain("Keep as is");
 });
 
 test("a saved trade with no sentence says saved, and an unread check says so", () => {
