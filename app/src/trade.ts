@@ -198,10 +198,10 @@ export function readAs(text: string, negative = false): string | undefined {
   return plain === text.trim() ? undefined : plain;
 }
 
-const NUMBERS: readonly Field[] = ["quantity", "amount", "fee"];
+export const NUMBERS: readonly Field[] = ["quantity", "amount", "fee"];
 
 // A reverse split takes shares away, so only a split's quantity may be below 0.
-const mayBeNegative = (kind: Kind, field: Field) =>
+export const mayBeNegative = (kind: Kind, field: Field) =>
   kind === "split" && field === "quantity";
 
 // What was typed or chosen, as text; the numbers stay text until `tradeRow`.
