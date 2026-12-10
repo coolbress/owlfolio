@@ -2,7 +2,7 @@
 // The sheet's sentence about the saved row is shown as the sheet wrote it: a
 // problem for code 1, a note for code 2, plain on a sheet without the codes.
 import type { Saving } from "./saveForm";
-import type { Done } from "./saveTrade";
+import { type Done, spoken } from "./saveTrade";
 import { type Language, words } from "./words";
 
 function Answer({ language, done }: { language: Language; done: Done }) {
@@ -54,13 +54,19 @@ export function SaveLine({
   language,
   saving,
   press,
+  keep,
 }: {
   language: Language;
   saving: Saving;
   press: () => void;
+  // Leaves the form with the trade as saved; without it, nothing offers to.
+  keep?: (() => void) | undefined;
 }) {
   const say = words[language].trade.save;
   const { done, busy } = saving;
+  // The sheet spoke of the saved trade: it is saved again with the form's
+  // values, changing that row, or kept as it is.
+  const fixOrKeep = spoken(done);
   return (
     <>
       {done && <Answer language={language} done={done} />}
@@ -70,8 +76,20 @@ export function SaveLine({
         aria-busy={busy || undefined}
         onClick={press}
       >
-        {done && done.state !== "saved" ? say.retry : say.save}
+        {fixOrKeep
+          ? say.fix
+          : done && done.state !== "saved"
+            ? say.retry
+            : say.save}
       </button>
+      {fixOrKeep && keep && (
+        <>
+          {" "}
+          <button type="button" disabled={busy} onClick={keep}>
+            {say.keep}
+          </button>
+        </>
+      )}
     </>
   );
 }

@@ -66,6 +66,9 @@ function open(
   const how: string[] = [];
   const gone: number[] = [];
   let pageshow: ((event: { persisted: boolean }) => void) | undefined;
+  let popstate: (() => void) | undefined;
+  // The entries the app pushed above the first, for a step back to land on.
+  const above: { state: unknown; url: string }[] = [];
   const browser = {
     location: {
       get hash() {
@@ -73,20 +76,27 @@ function open(
       },
     },
     history: {
-      state: null,
+      state: null as unknown,
       length,
-      pushState: (_: unknown, __: string, to: string) => {
+      pushState(state: unknown, _: string, to: string) {
+        above.push({ state: this.state, url });
+        this.state = state;
         url = to;
       },
-      replaceState: (_: unknown, __: string, to: string) => {
+      replaceState(state: unknown, _: string, to: string) {
+        this.state = state;
         url = to;
       },
       go: (steps?: number) => {
         gone.push(steps ?? 0);
       },
     },
-    addEventListener: (type: string, listener: typeof pageshow) => {
+    addEventListener: (
+      type: string,
+      listener: (event: { persisted: boolean }) => void,
+    ) => {
       if (type === "pageshow") pageshow = listener;
+      if (type === "popstate") popstate = () => listener({ persisted: false });
     },
     document,
   };
@@ -117,6 +127,14 @@ function open(
     shown: (persisted: boolean) => pageshow?.({ persisted }),
     // The app coming back into view from another app.
     back: () => visible?.(),
+    // The browser carrying out the last step back the app asked for.
+    stepBack: () => {
+      const to = above.pop();
+      if (!to) return;
+      browser.history.state = to.state;
+      url = to.url;
+      popstate?.();
+    },
     now,
     hash: () => url,
     html: () => renderToString(<App {...now()} />),
@@ -479,7 +497,8 @@ test("the open sheet's save writes with the token and reads the row's check", as
   await settle();
   const done = await app.now().sheet?.save?.([46000, "Buy"]);
   expect(writes).toEqual([["ya29.secret", [46000, "Buy"]]]);
-  expect(tokens).toEqual(["ya29.secret", "ya29.secret"]);
+  // Opening's read, the row's check, and the read every save makes.
+  expect(tokens).toEqual(["ya29.secret", "ya29.secret", "ya29.secret"]);
   expect(done).toEqual({
     state: "saved",
     id: "tAAAAAAA1",
@@ -488,6 +507,153 @@ test("the open sheet's save writes with the token and reads the row's check", as
   // Signed out, the sheet's writer goes with its reading.
   app.now().signOut();
   expect(app.now().sheet?.save).toBeUndefined();
+});
+
+// A sheet whose reads after opening wait to be answered, and whose save is
+// saved at row 0 of the block.
+function saving(writer?: SheetFile["write"]) {
+  const waiting: ((read: Read) => void)[] = [];
+  let reads = 0;
+  const file: SheetFile = {
+    id: () => "sheet-1",
+    open: () => ({
+      read: () => {
+        reads += 1;
+        if (reads === 1) return Promise.resolve({ state: "read", values: {} });
+        return new Promise<Read>((answer) => waiting.push(answer));
+      },
+    }),
+    write:
+      writer ??
+      (() => ({
+        save: async () => ({ state: "saved", id: "tA1", index: 0, retries: 0 }),
+        find: async () => ({ state: "failed" }),
+        edit: async () => ({ state: "failed" }),
+      })),
+  };
+  // Answers the oldest read still waiting.
+  const answer = async (read: Read) => {
+    await until(() => waiting.length > 0);
+    waiting.shift()?.(read);
+    await settle();
+  };
+  return { file, answer };
+}
+
+const AFTER: Read = { state: "read", values: { owl_after: [["saved"]] } };
+
+test.each(["home", "trades"] as const)(
+  "a save with nothing to say reads the sheet, then returns to %s, saying saved",
+  async (from) => {
+    const sheet = saving();
+    const app = open(answer(), undefined, 1, undefined, sheet.file);
+    await settle();
+    app.now().go(from);
+    app.now().go("add");
+    const done = app.now().sheet?.save?.([46000, "Buy"]);
+    await sheet.answer({ state: "read", values: {} }); // the row's check
+    // Still on the form until the read the save makes has ended.
+    expect(app.gone).toEqual([]);
+    await sheet.answer(AFTER);
+    expect(await done).toEqual({ state: "saved", id: "tA1" });
+    expect(app.gone).toEqual([-1]);
+    app.stepBack();
+    expect(app.now().screen).toBe(from);
+    expect(app.now().sheet?.values).toEqual(AFTER.values);
+    expect(app.now().saved).toBe(true);
+    // Said on that screen only: gone on the next.
+    app.now().go("settings");
+    expect(app.now().saved).toBeUndefined();
+  },
+);
+
+test.each([
+  ["the sheet's sentence", { values: { owl_trade_checks: [["Too much"]] } }],
+  ["no check read", { state: "failed" }],
+] as const)(
+  "a save with %s stays on the form, the sheet read again",
+  async (_, check) => {
+    const sheet = saving();
+    const app = open(answer(), undefined, 1, undefined, sheet.file);
+    await settle();
+    app.now().go("add");
+    const done = app.now().sheet?.save?.([46000, "Buy"]);
+    await sheet.answer({ state: "read", ...check } as Read);
+    // Said at once: the form does not wait for the read the save makes.
+    expect((await done)?.state).toBe("saved");
+    await sheet.answer(AFTER);
+    expect(app.gone).toEqual([]);
+    expect(app.now().screen).toBe("add");
+    expect(app.now().sheet?.values).toEqual(AFTER.values);
+    expect(app.now().saved).toBeUndefined();
+  },
+);
+
+test("a retry that keeps the first values reads the sheet, and stays on the form", async () => {
+  // The retry finds its first write with other values, and the change to
+  // the form's is refused: that row still shows something else.
+  const sheet = saving(() => ({
+    save: async () => ({ state: "found", id: "tA1", index: 0 }),
+    find: async () => ({ state: "found", rows: [{ index: 0, cells: [1] }] }),
+    edit: async () => ({ state: "changed", rows: [] }),
+  }));
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  app.now().go("add");
+  const done = await app.now().sheet?.save?.([2], "tA1");
+  expect(done).toEqual({ state: "kept", id: "tA1" });
+  await sheet.answer(AFTER);
+  expect(app.now().sheet?.values).toEqual(AFTER.values);
+  expect(app.now().screen).toBe("add");
+  expect(app.gone).toEqual([]);
+});
+
+test.each(["home", "trades"] as const)(
+  "keeping a trade the sheet spoke of returns to %s, saying saved",
+  async (from) => {
+    const sheet = saving();
+    const app = open(answer(), undefined, 1, undefined, sheet.file);
+    await settle();
+    app.now().go(from);
+    app.now().go("add");
+    // A quick second tap, before the step back lands, takes no second step.
+    const keep = app.now().sheet?.keep;
+    keep?.();
+    keep?.();
+    expect(app.gone).toEqual([-1]);
+    app.stepBack();
+    expect(app.now().screen).toBe(from);
+    expect(app.now().saved).toBe(true);
+  },
+);
+
+test("a save whose form was left before its answer moves no screen", async () => {
+  const sheet = saving();
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  app.now().go("add");
+  const done = app.now().sheet?.save?.([46000, "Buy"]);
+  app.now().go("trades");
+  await sheet.answer({ state: "read", values: {} });
+  await sheet.answer(AFTER);
+  await done;
+  expect(app.now().screen).toBe("trades");
+  expect(app.now().saved).toBeUndefined();
+});
+
+test("a form opened again during a save's read is not closed by it", async () => {
+  const sheet = saving();
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  app.now().go("add");
+  const done = app.now().sheet?.save?.([46000, "Buy"]);
+  await sheet.answer({ state: "read", values: {} });
+  app.stepBack();
+  app.now().go("add");
+  await sheet.answer(AFTER);
+  await done;
+  expect(app.gone).toEqual([]);
+  expect(app.now().screen).toBe("add");
 });
 
 test("with no sheet, or signed out, nothing is read", async () => {

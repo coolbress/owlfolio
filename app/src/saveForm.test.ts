@@ -70,19 +70,34 @@ test("a trade not placed keeps every field", () => {
   expect(after.saving).toEqual({ busy: false, done: { state: "notPlaced" } });
 });
 
-test("a saved trade empties the form on its date and forgets the ID", () => {
+test("a saved trade with nothing to say empties the form on its date and forgets the ID", () => {
   const pressed = press(
     { form: deposit(), saving: { busy: false, earlier: "tLOST0001" } },
     kinds,
   );
-  const done = {
-    state: "saved",
-    id: "tLOST0001",
-    said: { text: "a note", level: "note" },
-  } as const;
+  const done = { state: "saved", id: "tLOST0001" } as const;
   const after = answered(pressed, done);
   expect(after.form).toEqual(startForm(day));
   expect(after.saving).toEqual({ busy: false, done });
+});
+
+test("a saved trade the sheet speaks of keeps its values, and the next save changes that row", () => {
+  const form = deposit();
+  const done = {
+    state: "saved",
+    id: "t1",
+    said: { text: "a note", level: "note" },
+  } as const;
+  const after = answered(press({ form, saving: idle }, kinds), done);
+  expect(after.form).toEqual(form);
+  expect(after.saving).toEqual({ busy: false, done, earlier: "t1" });
+  // Saved again, the ID goes with it: the row found by it is changed.
+  const fixed = press(
+    typed(after, (was) => edit(was, "amount", "3")),
+    kinds,
+  );
+  expect(fixed.row?.[8]).toBe(3);
+  expect(fixed.saving.earlier).toBe("t1");
 });
 
 test("the writer's answer to a second save at once frees the button and says nothing", () => {

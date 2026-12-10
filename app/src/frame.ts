@@ -104,6 +104,14 @@ export function openFrame(
     show(current());
   }
 
+  // Off add-a-trade to the screen it was opened from (#177): the step "back"
+  // would take. From any other screen, nothing; false when nothing was done.
+  function leaveAdd(): boolean {
+    if (current() !== "add" || depth() === 0) return false;
+    history.go(-1);
+    return true;
+  }
+
   // From the page a sign-in came back to, the last in the history, to where the
   // app began: Google's pages are then ahead of "back", not behind it. False
   // when that place is not known.
@@ -149,5 +157,5 @@ export function openFrame(
   browser.addEventListener("popstate", popped);
   refresh();
 
-  return { go, refresh, toFirst };
+  return { go, leaveAdd, refresh, toFirst };
 }

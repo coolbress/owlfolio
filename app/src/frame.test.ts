@@ -145,6 +145,26 @@ test.each(["home", "trades"] as const)(
   },
 );
 
+test.each(["home", "trades"] as const)(
+  "leaving add-a-trade after a save returns to %s, one step as back takes",
+  (from) => {
+    const app = open(OPEN);
+    app.go(from);
+    app.go("add");
+    app.leaveAdd();
+    expect(app.screen()).toBe(from);
+    expect(app.browser.behind()).toBe(from === "home" ? 0 : 1);
+  },
+);
+
+test("leaving add-a-trade from another screen changes nothing", () => {
+  const app = open(OPEN);
+  app.go("trades");
+  app.leaveAdd();
+  expect(app.screen()).toBe("trades");
+  expect(app.browser.behind()).toBe(1);
+});
+
 test.each(["trades", "settings"] as const)(
   "from add-a-trade over Trades, choosing %s still leaves one step to Home",
   (to) => {

@@ -28,6 +28,13 @@ export type Done =
   | { state: "kept"; id: string }
   | Extract<Saved, { state: "other" }>;
 
+// A saved trade the sheet has a sentence about: the person may save it again
+// changed, or keep it as it is (#177).
+export const spoken = (
+  done: Done | undefined,
+): done is Extract<Done, { state: "saved" }> & { said: Said } =>
+  done?.state === "saved" && done.said !== undefined;
+
 // What the save step asks of write.ts' writer.
 export type Writer = Pick<
   ReturnType<typeof openWriter>,

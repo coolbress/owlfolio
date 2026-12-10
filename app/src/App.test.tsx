@@ -103,6 +103,25 @@ test("the Trades screen lists the sheet's trades; Home does not", () => {
   expect(at("home")).not.toContain("005930");
 });
 
+test("a trade saved with nothing to say is announced under the heading", () => {
+  const shown = (language: Language) =>
+    renderToString(
+      <App
+        language={language}
+        screen="trades"
+        go={() => {}}
+        choose={() => {}}
+        signOut={() => {}}
+        saved
+      />,
+    );
+  expect(shown("ko")).toContain(
+    '<h1>거래</h1><p role="status">저장했습니다.</p>',
+  );
+  expect(shown("en")).toContain('<h1>Trades</h1><p role="status">Saved.</p>');
+  expect(page("trades")).not.toContain("저장했습니다.");
+});
+
 test("a waiting version is announced under the heading, with a button", () => {
   const update = () => {};
   expect(page("start", "ko", update)).toContain(

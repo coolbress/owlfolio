@@ -56,6 +56,8 @@ export type View = {
   // The time zone the sheet reads, once read (#176): its "today" is the day the
   // add-a-trade form starts on.
   sheetZone?: string;
+  // On the screen a saved trade's form returned to, until the next (#177).
+  saved?: true;
 };
 
 type Shown = (type: "pageshow", listener: (e: PageShown) => void) => void;
@@ -243,13 +245,41 @@ export function openSession(
   // The save of a new trade, one writer per sheet: the writer's lock is what
   // keeps two saves from racing for one row (write.ts).
   let saver: Save | undefined;
+  // The form was left by a save: the screen it returns to says so, and the
+  // screen after it does not.
+  let leftSaved = false;
+  let saidSaved = false;
+  // How many times the add-a-trade screen has been shown: a save leaves only
+  // the form it was pressed on.
+  let forms = 0;
   function sheetReading() {
     const id = sheetId();
     if (!id || !held) return undefined;
     if (!saver) {
       const writer = (file.write ?? openWriter)(id, token);
       const checks = (file.open ?? openSheet)(id, token);
-      saver = (row, earlier) => saveTrade(writer, checks, row, earlier);
+      saver = async (row, earlier) => {
+        const asked = signOuts;
+        const form = forms;
+        const done = await saveTrade(writer, checks, row, earlier);
+        if (asked !== signOuts) return done;
+        // The first write's row stands: it is read too, so Home and Trades
+        // show it without waiting for the next return or pull (#177).
+        if (done.state === "kept") reading?.signal("save");
+        if (done.state !== "saved") return done;
+        // Decided 2026-12-06: a save always reads, so what was saved shows.
+        const read = reading?.signal("save").done;
+        // A sentence, or a check not read, stays on the form, said at once.
+        if (done.said || done.unchecked) return done;
+        // With nothing to say, back to where the form was opened, saying
+        // saved (#177), once that read has ended: the screen returned to
+        // never shows figures from before the save. Not if the person has
+        // left this form meanwhile, or opened another.
+        await read;
+        if (asked !== signOuts || form !== forms) return done;
+        leftSaved = frame.leaveAdd();
+        return done;
+      };
     }
     zoning ??= openZoneAsk({
       api: openZone(id, token),
@@ -373,13 +403,21 @@ export function openSession(
       ...(hasClientId && { signIn }),
       ...(failure && { failure }),
       ...(waiting && { waiting }),
+      ...(saidSaved && { saved: true as const }),
       ...(screen === "currency" && { currency: currency.view(language) }),
       ...(findShown && { find: findShown }),
       ...(reading && {
         sheet: {
           ...reading.view(),
           retry: () => reading?.signal("pull"),
-          ...(saver && { save: saver }),
+          ...(saver && {
+            save: saver,
+            // A second tap before the step back lands takes no second step,
+            // which from Home would leave the app.
+            keep: () => {
+              if (!leftSaved) leftSaved = frame.leaveAdd();
+            },
+          }),
           // Opened by the file's ID, which is all the app holds of it.
           ...(sheetId() && {
             url: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId() ?? "")}/edit`,
@@ -409,6 +447,9 @@ export function openSession(
   let shown = false;
   const frame = openFrame(browser, facts, readSignIn, (next) => {
     screen = next;
+    saidSaved = leftSaved;
+    leftSaved = false;
+    if (next === "add") forms += 1;
     if (!shown && !answered) {
       arrivedBack(); // a page loaded anew there renews just below
       renew();
