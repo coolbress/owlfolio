@@ -21,7 +21,7 @@ export function MissingTrades({
   const gate = sheet.values?.owl_base_currency;
   return (
     <>
-      {missing.trades.map(({ key, cells, adding, done }) => {
+      {missing.list().map(({ key, cells, adding, done }) => {
         // The cells as the trade list reads a row, the sheet's base with them.
         const listed = readTrades(
           { owl_trades: [cells], ...(gate && { owl_base_currency: gate }) },

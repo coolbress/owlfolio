@@ -406,7 +406,6 @@ export function openSession(
     reading = undefined;
     saver = undefined;
     missing = undefined;
-    askedAt = undefined;
     zoning?.stop();
     zoning = undefined;
     opened = false;
@@ -461,13 +460,7 @@ export function openSession(
               },
             },
           }),
-          ...(missing?.list().length && {
-            missing: {
-              trades: missing.list(),
-              add: missing.add,
-              drop: missing.drop,
-            },
-          }),
+          ...(missing?.list().length && { missing }),
           ...(saver && {
             save: saver,
             // A second tap before the step back lands takes no second step,

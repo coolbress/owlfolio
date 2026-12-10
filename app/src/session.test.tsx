@@ -633,12 +633,12 @@ test("a saved trade a later read lacks is asked about on every screen; yes adds 
   await sheet.answer({ state: "read", values: { owl_trades: [] } });
   expect((await done)?.state).toBe("saved");
   app.stepBack();
-  expect(app.now().sheet?.missing?.trades).toMatchObject([{ cells: trade }]);
+  expect(app.now().sheet?.missing?.list()).toMatchObject([{ cells: trade }]);
   expect(app.html()).toContain("저장했던 이 거래가 시트에 없습니다.");
   app.now().go("settings");
   expect(app.html()).toContain("다시 추가할까요?");
   // Yes saves it anew, and reads.
-  const [{ key = "" } = {}] = app.now().sheet?.missing?.trades ?? [];
+  const [{ key = "" } = {}] = app.now().sheet?.missing?.list() ?? [];
   app.now().sheet?.missing?.add(key);
   await sheet.answer({ state: "read", values: {} }); // the row's check
   expect(app.html()).toContain("다시 추가했습니다.");
@@ -646,7 +646,7 @@ test("a saved trade a later read lacks is asked about on every screen; yes adds 
   // Said until the screen changes; that read lacks it again, and asks again.
   app.now().go("trades");
   expect(app.now().screen).toBe("trades");
-  const [again, ...more] = app.now().sheet?.missing?.trades ?? [];
+  const [again, ...more] = app.now().sheet?.missing?.list() ?? [];
   expect(again).toEqual({ key: again?.key, cells: trade });
   expect(more).toEqual([]);
   // No writes nothing and forgets it, on the phone too.
