@@ -77,7 +77,9 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_kospi", layout.KOSPI, "read", "the KOSPI's change since the first trade day"),
     Entry("owl_from_peak", layout.FROM_PEAK, "read",
           "the last recorded total's fall from its peak; empty before a record"),
-    Entry("owl_first_day", layout.FIRST_DAY, "read", "the first trade's day; empty without trades"),
+    Entry("owl_first_day", layout.FIRST_DAY, "read",
+          "the first counted trade's day; a row left out of the totals does not set it; "
+          "empty without counted trades"),
     Entry("owl_twr", layout.TWR, "read", "time-weighted return over the asset record"),
     Entry("owl_max_drawdown", layout.MAX_DRAWDOWN, "read", "the asset record's largest fall"),
     Entry("owl_div_ytd", layout.DIV_YTD, "read",

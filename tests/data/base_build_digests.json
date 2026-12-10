@@ -12,7 +12,7 @@
     "거래 계산": "b7c60e50c818306d642fc2673f17b962c2835648551e8930f5fd1de554419de7",
     "보유 계산": "0d1f90ecae7acba69db9663aa13dac7b6fe4b290f2c3ed59d025240dabe04637",
     "통화 계산": "917d0ff2615af0e3e636fec1f3520ef6e9e5dab424cd71bf2aa0edfc035d414b",
-    "환율과 목록": "581972c66f8eacf0fb266f830410dba8fda59e2eefe1739833f3087064f03bde",
+    "환율과 목록": "df5840ff52d6424edc70225ec5e61aa5fc83085b3f57afc98c831bd34bd1b90d",
     "앱 계약": "1e1e481ddc0bf2e0b3cbea02816fdd77d75a9bd4a7b8f85bb48923a8caa8c113"
   },
   "USD-en": {
@@ -28,7 +28,7 @@
     "Trade calc": "4fdfe897a98859a2eea41f3b6ac2e1e24d53b7376a85d2dbca0354675ba2967f",
     "Holding calc": "2bd8f85b3a4595b233b3c5f3d849ea99ac3f188339a7d737d7245f9bfe0f2d4f",
     "Currency calc": "d560791c404cb75d1558e321e78c997260327c816a78825bfb18ddd7b2bcc33b",
-    "Rates and lists": "68b55d35ffa401302ff80b65ec0530334e74638c0fd9457d0f9fb283be4a3588",
+    "Rates and lists": "93140acd8657248796636383c39394f940e597bab3cc8669e71c2d9afd69b80a",
     "App contract": "f35f067a7c0cc4f4ebbfa8d84048069fd4a707aa552c2ea8d7a28b6178bb53dc"
   },
   "JPY-ko": {
@@ -44,7 +44,7 @@
     "거래 계산": "804a80d5ab1d38a3fece7a2e69a191904b679567a87b06b475f62bf097ca9b31",
     "보유 계산": "89620e1fc75184a7c6d8011342a30549283943f58980295d4d2b13849494ba21",
     "통화 계산": "f0637cf04409fab91ab7e3cc2aeec97750e2d3adc5453e000cc2280db2f89372",
-    "환율과 목록": "fd3af5da021aafa258914a4cec09dcabcc05e5908b0b7a619eeeb579150d6956",
+    "환율과 목록": "3448f9eb031681b5885e2ecda6d47f84c93723eeed92d5355f2dc335f0b80ab2",
     "앱 계약": "37e673b4ec6bfd9b88cebcde9b44e8d89a2372597e8c41e363efad38858ff6bc"
   },
   "JPY-en": {
@@ -60,7 +60,7 @@
     "Trade calc": "7ebb1f3390e7176048c430d578b0b6b5ec32bd93228fba0b149a9afe5619ab98",
     "Holding calc": "0d54e3122848667d3ca2ac86e6682f24c15c6e8d1669aa9b0ce6e532924a634c",
     "Currency calc": "4834416e4ac37dffd3691cfc98dca53d3e298ab6db687c92cb41c1867e301881",
-    "Rates and lists": "fcc6195f44c1f9f84e9ecba9663ee3b11acc807753d06d3c808d516690225eb0",
+    "Rates and lists": "4df2e0afde3fdbb6448e7c898e860e27cd313f1a2fe963b7c6652f9e7ccbed7c",
     "App contract": "c13fe279c3ccdaf9387c694ba10f189449cadc970ded4ebc08cb94b5526658e1"
   },
   "USD-ko-sample": {
@@ -77,7 +77,7 @@
     "거래 계산": "b7c60e50c818306d642fc2673f17b962c2835648551e8930f5fd1de554419de7",
     "보유 계산": "0d1f90ecae7acba69db9663aa13dac7b6fe4b290f2c3ed59d025240dabe04637",
     "통화 계산": "917d0ff2615af0e3e636fec1f3520ef6e9e5dab424cd71bf2aa0edfc035d414b",
-    "환율과 목록": "581972c66f8eacf0fb266f830410dba8fda59e2eefe1739833f3087064f03bde",
+    "환율과 목록": "df5840ff52d6424edc70225ec5e61aa5fc83085b3f57afc98c831bd34bd1b90d",
     "앱 계약": "1e1e481ddc0bf2e0b3cbea02816fdd77d75a9bd4a7b8f85bb48923a8caa8c113"
   },
   "USD-en-sample": {
@@ -94,7 +94,7 @@
     "Trade calc": "4fdfe897a98859a2eea41f3b6ac2e1e24d53b7376a85d2dbca0354675ba2967f",
     "Holding calc": "2bd8f85b3a4595b233b3c5f3d849ea99ac3f188339a7d737d7245f9bfe0f2d4f",
     "Currency calc": "d560791c404cb75d1558e321e78c997260327c816a78825bfb18ddd7b2bcc33b",
-    "Rates and lists": "68b55d35ffa401302ff80b65ec0530334e74638c0fd9457d0f9fb283be4a3588",
+    "Rates and lists": "93140acd8657248796636383c39394f940e597bab3cc8669e71c2d9afd69b80a",
     "App contract": "f35f067a7c0cc4f4ebbfa8d84048069fd4a707aa552c2ea8d7a28b6178bb53dc"
   }
 }
