@@ -247,8 +247,9 @@ def _check_message() -> str:
     # A code is counted in the currency on its bottom row that has one (#293): a row whose
     # own differs, compared as the holdings read it (trimmed, any case), is told that one.
     # An exchange's and a corporate action's Currency is no code's money.
-    sets = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR_SET)
-    counted = (f"UPPER(TRIM(IFERROR(VLOOKUP({cd},{sets},"
+    written_curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW,
+                                 Hold.CUR_SET)  # fmt: skip
+    counted = (f"UPPER(TRIM(IFERROR(VLOOKUP({cd},{written_curs},"
                f'{layout.nth(Hold.CODE, Hold.CUR_SET)},FALSE),"")))')  # fmt: skip
     mixed = (f'IF((1-{fx})*(1-{corp})*({cd}<>"")*({money}<>"")*({counted}<>"")'
              f'*({money}<>{counted})>0,'
