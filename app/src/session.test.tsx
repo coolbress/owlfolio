@@ -461,6 +461,30 @@ test("a read asks for Home's names with the gate", async () => {
   expect(asked).toEqual([[...HOME_NAMES, ...FORM_NAMES, ...TRADE_NAMES]]);
 });
 
+test("the open sheet's save writes with the token and reads the row's check", async () => {
+  const { file, tokens } = known([
+    { state: "read", values: {} },
+    { state: "read", values: { owl_trade_checks: [["a note"]] } },
+  ]);
+  const writes: unknown[] = [];
+  file.write = (_, token) => ({
+    save: async (row) => {
+      writes.push([token(), row]);
+      return { state: "saved", id: "tAAAAAAA1", index: 0, retries: 0 };
+    },
+  });
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  const done = await app.now().sheet?.save?.([46000, "Buy"]);
+  expect(writes).toEqual([["ya29.secret", [46000, "Buy"]]]);
+  expect(tokens).toEqual(["ya29.secret", "ya29.secret"]);
+  expect(done).toEqual({
+    state: "saved",
+    id: "tAAAAAAA1",
+    said: { text: "a note", level: "plain" },
+  });
+});
+
 test("with no sheet, or signed out, nothing is read", async () => {
   const none = known([], null);
   open(answer(), undefined, 1, undefined, none.file);

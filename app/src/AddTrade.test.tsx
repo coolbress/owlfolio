@@ -49,6 +49,12 @@ test("a sheet with no type the app knows gets no form, and a retry", () => {
   }
 });
 
+test("the save button shows only when the sheet can be written", () => {
+  expect(draw(sheet())).not.toContain(">Save</button>");
+  const save = async () => ({ state: "notPlaced" }) as const;
+  expect(draw(sheet({ save }))).toContain(">Save</button>");
+});
+
 test("a missing account or currency list does not stop the form", () => {
   const html = draw(
     sheet({

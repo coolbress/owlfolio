@@ -12,7 +12,8 @@ import { HOME_NAMES } from "./homeFigures";
 import { chooseLanguage, showLanguage } from "./language";
 import { openReading } from "./reading";
 import type { FindView } from "./SheetFinder";
-import type { SheetShown } from "./SheetLines";
+import type { Save, SheetShown } from "./SheetLines";
+import { saveTrade } from "./saveTrade";
 import { openSheet, type Read } from "./sheets";
 import {
   arrivedBack,
@@ -29,6 +30,7 @@ import { loadTemplates } from "./templates";
 import { FORM_NAMES } from "./tradeLists";
 import { TRADE_NAMES } from "./trades";
 import type { Language } from "./words";
+import { openWriter } from "./write";
 import { type Kept, openZone, openZoneAsk, type ZoneAsk } from "./zone";
 
 export type View = {
@@ -121,6 +123,11 @@ export type SheetFile = {
   ) => {
     read: (names: readonly string[]) => Promise<Read>;
   };
+  // How a new trade is written (#177): write.ts' writer unless given.
+  write?: (
+    id: string,
+    token: () => string | undefined,
+  ) => Pick<ReturnType<typeof openWriter>, "save">;
 };
 
 export function openSession(
@@ -235,9 +242,17 @@ export function openSession(
   let reading: ReturnType<typeof openReading> | undefined;
   // Asks about the sheet's time zone, once the gate has read well (#167).
   let zoning: ReturnType<typeof openZoneAsk> | undefined;
+  // The save of a new trade, one writer per sheet: the writer's lock is what
+  // keeps two saves from racing for one row (write.ts).
+  let saver: Save | undefined;
   function sheetReading() {
     const id = sheetId();
     if (!id || !held) return undefined;
+    if (!saver) {
+      const writer = (file.write ?? openWriter)(id, token);
+      const checks = (file.open ?? openSheet)(id, token);
+      saver = (row, earlier) => saveTrade(writer, checks, row, earlier);
+    }
     zoning ??= openZoneAsk({
       api: openZone(id, token),
       id,
@@ -327,6 +342,7 @@ export function openSession(
     held = undefined;
     failure = undefined;
     reading = undefined;
+    saver = undefined;
     zoning?.stop();
     zoning = undefined;
     opened = false;
@@ -365,6 +381,7 @@ export function openSession(
         sheet: {
           ...reading.view(),
           retry: () => reading?.signal("pull"),
+          ...(saver && { save: saver }),
           // Opened by the file's ID, which is all the app holds of it.
           ...(sheetId() && {
             url: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId() ?? "")}/edit`,
