@@ -85,6 +85,12 @@ test("a row with no quote is marked, in both languages", () => {
   expect(show([holding("A")])).not.toContain("시세 없음");
 });
 
+test("opened, a row with no quote shows its price as a dash, not the sheet's 0", () => {
+  const html = show([holding("N", { noQuote: true, price: 0 })], "en", "N");
+  expect(html).toContain("<dt>Price</dt><dd>–</dd>");
+  expect(html).not.toContain("$0.00");
+});
+
 test("a typed price is marked and dated; without a day it is marked only", () => {
   const dated = holding("A", { manual: { day: 46000 } });
   expect(show([dated], "ko", "A")).toContain("수동 현재가 2025-12-09");

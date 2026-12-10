@@ -78,7 +78,8 @@ function Row({
           <dd>{own(h.average)}</dd>
           <dt>{word.price}</dt>
           <dd>
-            {own(h.price)}
+            {/* No quote: the 0 is the sheet's stand-in for an unknown price. */}
+            {h.noQuote ? dash : own(h.price)}
             {h.manual && (
               <small class="quiet">
                 {" "}
