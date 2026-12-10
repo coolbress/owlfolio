@@ -85,7 +85,10 @@ TRADE_COLS: Final = Area(Sheet.INPUT, "A", TRADE_FIRST_ROW, "L", TRADE_LAST_ROW)
 # person writes show first in a narrow window. Their rows start on the trades' first row.
 GOAL: Final = Cell(Sheet.SETTINGS, "J", 5)  # target assets (in the base)
 CONTRIBUTION: Final = Cell(Sheet.SETTINGS, "J", 6)  # next amount to put in (in the base)
-SETTINGS_LABEL_COL: Final = "I"  # beside GOAL and CONTRIBUTION
+#: Whether the app writes Google's last exchange rates into this sheet (#182): true or false,
+#: true in a blank build; a sheet without it counts as true. No formula reads it.
+SAVE_RATES: Final = Cell(Sheet.SETTINGS, "J", 7)
+SETTINGS_LABEL_COL: Final = "I"  # beside GOAL, CONTRIBUTION and SAVE_RATES
 #: The ticker settings table: code, name, asset class, target weight, manual price. The app
 #: writes it; every reader looks a setting up by the code in its first column.
 TICKER_ROWS: Final = 200  # one per holdings slot

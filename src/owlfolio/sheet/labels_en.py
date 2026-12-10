@@ -279,6 +279,8 @@ INPUT: dict[str, str] = {
     "settings": "③ Target assets, new money (optional)",
     "goal": "Target assets (¤)",
     "contribution": "New money (¤)",
+    "save_rates": "Save rates: the app keeps the last exchange rates Google gave in this "
+    "sheet. false stops it",
     "settings_title": "Settings",
     "settings_sub": "② Code settings and ③ target assets and new money, only if you want. "
     "Trades go on the Input sheet.",
