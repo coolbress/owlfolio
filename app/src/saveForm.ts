@@ -1,8 +1,15 @@
 // The add-a-trade form's save (#177), with no screen: what pressing save does to
-// the form, and what the answer of `saveTrade` does to it. Nothing here sends.
+// the form, and what the answer of `saveTrade` does to it. Only `send` calls
+// the save step it is given.
 import { type Done, spoken } from "./saveTrade";
 import type { Value } from "./sheets";
-import { canSave, type Offered, tradeRow } from "./trade";
+import {
+  canSave,
+  type Draft,
+  emptyDraft,
+  type Offered,
+  tradeRow,
+} from "./trade";
 import { type FormState, leave, startForm } from "./tradeForm";
 
 export type Saving = {
@@ -15,7 +22,12 @@ export type Saving = {
   earlier?: string;
 };
 
-export type Saver = { form: FormState; saving: Saving };
+export type Saver = {
+  form: FormState;
+  saving: Saving;
+  // The fields of a saved trade the sheet spoke of, as they were saved.
+  asSaved?: Draft;
+};
 
 export const idle: Saving = { busy: false };
 
@@ -36,6 +48,20 @@ export function press(
   };
 }
 
+// The pressed row to the save step, with the ID a troubled save gave. A step
+// that throws answers as a failed save: the button is freed and says so.
+export async function send(
+  save: (row: readonly Value[], earlier?: string) => Promise<Done>,
+  row: readonly Value[],
+  earlier: string | undefined,
+): Promise<Done> {
+  try {
+    return await save(row, earlier);
+  } catch {
+    return { state: "again", why: "failed" };
+  }
+}
+
 // A change the person makes to the form. None while a save runs: its answer
 // may empty the form, and an edit made meanwhile would be lost unsaid.
 export const typed = (
@@ -54,7 +80,11 @@ export function answered(now: Saver, done: Done): Saver {
     return { form: now.form, saving: { ...now.saving, busy: false } };
   }
   if (spoken(done)) {
-    return { form: now.form, saving: { busy: false, done, earlier: done.id } };
+    return {
+      form: now.form,
+      saving: { busy: false, done, earlier: done.id },
+      asSaved: now.form.draft,
+    };
   }
   if (done.state === "saved") {
     const { date } = now.form.draft;
@@ -66,4 +96,19 @@ export function answered(now: Saver, done: Done): Saver {
     form: now.form,
     saving: { busy: false, done, ...(earlier && { earlier }) },
   };
+}
+
+// Leaving the form would lose what was typed (#177), so it asks first. Not
+// while a save runs, whose answer decides what stays; not for a date alone;
+// after the sheet spoke of the saved trade, only for an edit since.
+export function unsaved({ form, saving, asSaved }: Saver): boolean {
+  if (saving.busy) return false;
+  const { draft } = form;
+  const from: Draft = asSaved ?? emptyDraft(draft.date);
+  const keys = new Set([...Object.keys(draft), ...Object.keys(from)]);
+  // An empty field, an unset choice and a switch turned off are all nothing.
+  return [...keys].some((key) => {
+    const field = key as keyof Draft;
+    return (draft[field] || undefined) !== (from[field] || undefined);
+  });
 }

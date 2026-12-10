@@ -55,6 +55,27 @@ test("the save button shows only when the sheet can be written", () => {
   expect(draw(sheet({ save }))).toContain(">Save</button>");
 });
 
+test("a back off unsaved input asks above the form, to discard or keep editing", () => {
+  const asking = { leave() {}, stay() {} };
+  expect(draw(sheet())).not.toContain("Leave and discard it?");
+  const html = draw(sheet({ asking }));
+  expect(html).toContain(
+    `<p role="alert" class="problem">This trade isn't saved. Leave and discard it? ` +
+      '<button type="button">Discard and leave</button> ' +
+      '<button type="button">Keep editing</button></p>',
+  );
+  expect(html.indexOf("Leave and discard")).toBeLessThan(
+    html.indexOf('id="trade-kind"'),
+  );
+  expect(
+    renderToString(<AddTrade language="ko" sheet={sheet({ asking })} />),
+  ).toContain(
+    "저장하지 않은 거래가 있습니다. 버리고 나갈까요? " +
+      '<button type="button">버리고 나가기</button> ' +
+      '<button type="button">계속 적기</button>',
+  );
+});
+
 test("a missing account or currency list does not stop the form", () => {
   const html = draw(
     sheet({

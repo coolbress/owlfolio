@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
 import { dayFromDate } from "./format";
-import { answered, idle, press, typed } from "./saveForm";
+import { answered, idle, press, send, typed, unsaved } from "./saveForm";
 import { offeredKinds } from "./trade";
-import { choose, edit, type FormState, startForm } from "./tradeForm";
+import { choose, edit, type FormState, setDate, startForm } from "./tradeForm";
 
 const day = dayFromDate({ year: 2026, month: 12, day: 10 });
 const kinds = offeredKinds(["Deposit", "Buy", "Split"]);
@@ -118,6 +118,45 @@ test("a date the person set stays theirs after a save", () => {
   const after = answered(pressed, { state: "saved", id: "t1" });
   expect(after.form.dateTouched).toBe(true);
   expect(after.form.draft.date).toBe(day);
+});
+
+test("leaving loses something only when a field was typed and is not the saved trade", () => {
+  const empty = { form: startForm(day), saving: idle };
+  expect(unsaved(empty)).toBe(false);
+  // A date alone is not a trade begun.
+  expect(unsaved(typed(empty, (form) => setDate(form, day + 1)))).toBe(false);
+  expect(unsaved(typed(empty, (form) => choose(form, "deposit")))).toBe(true);
+  // A save runs: its answer decides what stays.
+  const pressed = press({ form: deposit(), saving: idle }, kinds);
+  expect(unsaved(pressed)).toBe(false);
+  expect(unsaved(answered(pressed, { state: "again", why: "failed" }))).toBe(
+    true,
+  );
+  // The sheet spoke of the saved trade: only an edit since is unsaved.
+  const spokenOf = answered(pressed, {
+    state: "saved",
+    id: "t1",
+    said: { text: "a note", level: "note" },
+  });
+  expect(unsaved(spokenOf)).toBe(false);
+  expect(unsaved(typed(spokenOf, (form) => edit(form, "fee", "1")))).toBe(true);
+  // A saved trade with nothing to say empties the form.
+  expect(unsaved(answered(pressed, { state: "saved", id: "t1" }))).toBe(false);
+});
+
+test("a save step that throws answers as a failed save, so the button is freed and says so", async () => {
+  const pressed = press({ form: deposit(), saving: idle }, kinds);
+  const done = await send(
+    async () => {
+      throw new Error("offline");
+    },
+    pressed.row ?? [],
+    undefined,
+  );
+  expect(done).toEqual({ state: "again", why: "failed" });
+  const after = answered(pressed, done);
+  expect(after.saving.busy).toBe(false);
+  expect(after.form).toEqual(pressed.form);
 });
 
 test("the form takes no edit while a save runs, and takes them again after", () => {

@@ -1,10 +1,18 @@
 // The add-a-trade form on its screen (#176): the state of `tradeForm.ts` held
 // while the screen is open, drawn by `TradeFormView`, with the save button
 // under it (#177): the row goes to the sheet's save step.
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { SaveLine } from "./SaveLine";
 import type { Save, SheetShown } from "./SheetLines";
-import { answered, idle, press, type Saver, typed } from "./saveForm";
+import {
+  answered,
+  idle,
+  press,
+  type Saver,
+  send,
+  typed,
+  unsaved,
+} from "./saveForm";
 import { TradeFormView } from "./TradeFormView";
 import { todayIn } from "./trade";
 import {
@@ -22,13 +30,42 @@ import { type Language, words } from "./words";
 
 const phoneZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
+// Decided 2026-12-10: above the form, and focus on staying, which brings it
+// into view wherever the form was scrolled.
+function LeaveAsk({
+  language,
+  asking,
+}: {
+  language: Language;
+  asking: NonNullable<SheetShown["asking"]>;
+}) {
+  const say = words[language].trade.save;
+  const stay = useRef<HTMLButtonElement>(null);
+  useEffect(() => stay.current?.focus(), []);
+  return (
+    <p role="alert" class="problem">
+      {say.leave}{" "}
+      <button type="button" onClick={asking.leave}>
+        {say.discard}
+      </button>{" "}
+      <button ref={stay} type="button" onClick={asking.stay}>
+        {say.stay}
+      </button>
+    </p>
+  );
+}
+
 export function TradeForm({
   language,
   lists,
   sheetZone,
   save,
   keep,
+  unsaved: tell,
+  asking,
 }: {
+  unsaved?: SheetShown["unsaved"] | undefined;
+  asking?: SheetShown["asking"] | undefined;
   language: Language;
   lists: FormLists;
   // The time zone the sheet reads, once read: the date starts at the phone's
@@ -60,12 +97,26 @@ export function TradeForm({
     const pressed = press(now, lists.kinds);
     setNow({ form: pressed.form, saving: pressed.saving });
     if (!pressed.row) return;
-    void save(pressed.row, pressed.saving.earlier).then((done) =>
+    void send(save, pressed.row, pressed.saving.earlier).then((done) =>
       setNow((was) => answered(was, done)),
     );
   };
+  // Input a leave would lose: the app's "back" asks (frame.ts), and a reload
+  // or a closed tab is asked by the browser, in its own words.
+  const has = unsaved(now);
+  useEffect(() => {
+    tell?.(has);
+    if (!has) return;
+    const ask = (event: Event) => event.preventDefault();
+    addEventListener("beforeunload", ask);
+    return () => {
+      removeEventListener("beforeunload", ask);
+      tell?.(false);
+    };
+  }, [has, tell]);
   return (
     <>
+      {asking && <LeaveAsk language={language} asking={asking} />}
       <TradeFormView
         language={language}
         lists={lists}
@@ -115,6 +166,8 @@ export function AddTrade({
         sheetZone={sheetZone}
         save={sheet.save}
         keep={sheet.keep}
+        unsaved={sheet.unsaved}
+        asking={sheet.asking}
       />
     );
   }
