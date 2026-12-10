@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, expect, test } from "vitest";
 import contract from "../contract.json" with { type: "json" };
 import { dayFromDate } from "./format";
-import type { Value } from "./sheets";
+import { type Value, value } from "./sheets";
 import {
   missingIds,
   newId,
@@ -441,6 +441,192 @@ test("no request of a save sends null", async () => {
   expect(await writer(fake).save(typed)).toMatchObject({ retries: 1 });
   expect(fake.writes).toHaveLength(2);
   for (const { body } of fake.requests) expect(body).not.toContain("null");
+});
+
+// A trade row as the app showed it, through the read module: no value as null.
+const shownOf = (row: Value[]) => row.map(value);
+
+test("a trade is found by its ID in a fresh read, after a sort", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1"), trade("tAAAAAAA2")];
+  const save = writer(fake);
+  // Someone sorts the sheet after the app read it.
+  fake.rows.reverse();
+  expect(await save.find("taaaaaaa1")).toEqual({
+    state: "found",
+    rows: [{ index: 1, cells: shownOf(trade("tAAAAAAA1")) }],
+  });
+  // A copied row shares the ID: both are given.
+  fake.rows.push(trade("tAAAAAAA1"));
+  expect(await save.find("tAAAAAAA1")).toMatchObject({
+    rows: [{ index: 1 }, { index: 2 }],
+  });
+  expect(await save.find("tGONE0001")).toEqual({ state: "found", rows: [] });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("an edit changes the row now holding the ID, D and B as read", async () => {
+  const fake = new FakeSheets();
+  const shown = trade("tAAAAAAA1");
+  // An Order a person typed in hidden B: the app shows it, never changes it.
+  shown[1] = 3;
+  fake.rows = [trade("tAAAAAAA2"), [...shown]];
+  const save = writer(fake);
+  fake.rows.reverse();
+  const next = [...typed];
+  next[1] = 7;
+  next[3] = "tNOTTHIS1";
+  const edited = await save.edit("tAAAAAAA1", shown, next);
+  expect(edited).toEqual({
+    state: "edited",
+    index: 0,
+    row: shownOf([46037, 3, null, "tAAAAAAA1", ...typed.slice(4)]),
+    differs: [],
+  });
+  // One update, of A:L on that row only; the row with another ID untouched.
+  expect(fake.writes).toHaveLength(1);
+  const body = JSON.parse(fake.writes[0]?.body ?? "{}");
+  expect(body.range).toBe("'거래'!A5:L5");
+  expect(body.values[0]).toHaveLength(12);
+  expect(fake.rows[1]).toEqual(trade("tAAAAAAA2"));
+  // An emptied cell goes as "", never null.
+  expect(fake.writes[0]?.body).not.toContain("null");
+  expect(body.values[0][10]).toBe("");
+});
+
+test("an edit writes nothing when one cell differs from what was shown", async () => {
+  const fake = new FakeSheets();
+  const shown = trade("tAAAAAAA1");
+  fake.rows = [[...shown]];
+  // Someone changes the quantity in the sheet after the app read it.
+  (fake.rows[0] ?? [])[7] = 2;
+  expect(await writer(fake).edit("tAAAAAAA1", shown, typed)).toEqual({
+    state: "changed",
+    rows: [{ index: 0, cells: shownOf(fake.rows[0] as Value[]) }],
+  });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("an edit compares values, not what the sheet displays", async () => {
+  const fake = new FakeSheets();
+  // The sheet displays `2026. 1. 15`; read unformatted, it is 46037.
+  fake.rows = [[46037, "", "", "tAAAAAAA1", "매수", "AAPL", "USD", 1, 100]];
+  const shown = shownOf([...(fake.rows[0] as Value[]), "", "", ""]);
+  expect(await writer(fake).edit("tAAAAAAA1", shown, typed)).toMatchObject({
+    state: "edited",
+  });
+  // The fresh read, after finding the names.
+  expect(fake.requests[1]?.body).toContain("UNFORMATTED_VALUE");
+});
+
+test("an edit takes a shown row as the read module gives it, short", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1")];
+  // The read module leaves out the empty cells at a row's end.
+  const shown = shownOf(trade("tAAAAAAA1")).slice(0, 9);
+  expect(await writer(fake).edit("tAAAAAAA1", shown, typed)).toMatchObject({
+    state: "edited",
+  });
+});
+
+test("trouble after an edit's update says it may have landed", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1")];
+  // The update lands, then the read-back fails.
+  fake.afterWrite = () => {
+    fake.statuses = [500];
+  };
+  const save = writer(fake);
+  expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toEqual({
+    state: "failed",
+    written: true,
+  });
+  // Trouble before any update says nothing of the kind.
+  delete fake.afterWrite;
+  fake.statuses = [500];
+  expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toEqual({
+    state: "failed",
+  });
+});
+
+test("an edit never writes a row below the write name", async () => {
+  const fake = new FakeSheets();
+  fake.size = 2;
+  // A row copied below the block holds the ID.
+  fake.rows = [trade("tAAAAAAA2"), [], trade("tAAAAAAA1")];
+  const save = writer(fake);
+  expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toEqual({
+    state: "outside",
+    indexes: [2],
+  });
+  expect(fake.writes).toHaveLength(0);
+  // With the same ID inside the block too, only that row is changed.
+  fake.rows[1] = trade("tAAAAAAA1");
+  expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toMatchObject(
+    { state: "edited", index: 1 },
+  );
+  expect(fake.rows[2]).toEqual(trade("tAAAAAAA1"));
+});
+
+test("an edit of an ID no row holds writes nothing: the trade is gone", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA2")];
+  expect(
+    await writer(fake).edit("tAAAAAAA1", trade("tAAAAAAA1"), typed),
+  ).toEqual({ state: "gone" });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("an edit of an ID two matching rows share writes nothing", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1"), trade("tAAAAAAA2"), trade("tAAAAAAA1")];
+  expect(
+    await writer(fake).edit("tAAAAAAA1", trade("tAAAAAAA1"), typed),
+  ).toEqual({ state: "shared", indexes: [0, 2] });
+  // Only one matches what was shown: that one is changed.
+  (fake.rows[0] ?? [])[7] = 2;
+  expect(
+    await writer(fake).edit("tAAAAAAA1", trade("tAAAAAAA1"), typed),
+  ).toMatchObject({ state: "edited", index: 2 });
+  expect(fake.writes).toHaveLength(1);
+});
+
+test("an edit read back otherwise names the cells that differ", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1")];
+  // Another writer changes the quantity between the update and the read-back.
+  fake.afterWrite = (index) => {
+    (fake.rows[index] ?? [])[7] = 9;
+  };
+  expect(
+    await writer(fake).edit("tAAAAAAA1", trade("tAAAAAAA1"), typed),
+  ).toMatchObject({ state: "edited", differs: ["H"] });
+});
+
+test("an edit of a sheet of another version is refused, nothing written", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1")];
+  fake.version = contract.version + 1;
+  const save = writer(fake);
+  expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toEqual({
+    state: "other",
+    sheet: contract.version + 1,
+    app: contract.version,
+  });
+  expect(await save.find("tAAAAAAA1")).toMatchObject({ state: "other" });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("an edit waits for no save: one write at a time", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1")];
+  const save = writer(fake);
+  const first = save.save(typed);
+  expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toEqual({
+    state: "saving",
+  });
+  await first;
+  expect(fake.writes).toHaveLength(1);
 });
 
 test("no Sheets cell write outside this module", () => {

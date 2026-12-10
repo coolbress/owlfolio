@@ -81,7 +81,9 @@ const ERRORS = new Set([
   "#ERROR!",
 ]);
 
-const value = (cell: unknown): Value =>
+// A cell as read, unformatted, to what the screens show: the write module
+// compares a fresh read with what the app showed through it.
+export const value = (cell: unknown): Value =>
   cell === "" || (typeof cell === "string" && ERRORS.has(cell))
     ? null
     : (cell as Value);
