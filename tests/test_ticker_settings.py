@@ -120,11 +120,22 @@ def test_each_settings_row_has_an_empty_date_cell_for_its_manual_price(
     assert (rule.type, str(rule.sqref)) == ("date", f"F{first}:F{last}")
 
 
-def test_nothing_reads_the_manual_price_date(builds: Builds) -> None:
-    """#154: stored and shown only; valuing at cost before it is #50's."""
+def test_nothing_reads_the_manual_price_date_but_the_holdings_views_mark(builds: Builds) -> None:
+    """#154: stored and shown only; valuing at cost before it is #50's. The one reader is
+    the holdings view's mark beside the price (#301), which shows the date as words."""
     column = layout.settings(Set.PRICE_DATE)
     formulas = _formulas(builds.book("ko", sample=True))
-    assert [where for where, f in formulas.items() if column in f] == []
+    readers = {where: f for where, f in formulas.items() if column in f}
+    held = layout.HV_HELD
+    view = sheet_name(Sheet.HOLDINGS_VIEW)
+    rows = range(held.first_row, held.last_row + 1)
+    assert set(readers) == {(view, f"G{r}") for r in rows}
+    for f in readers.values():
+        assert f.count(column) == 1
+        # Read into d, which is only tested and shown.
+        assert f"LET(d,IFERROR(INDEX({column}," in f
+        assert f.count("d)") == 1
+        assert '),""),IF(ISNUMBER(d)," "&TEXT(d,"yyyy-mm-dd"),""))' in f
 
 
 def test_a_settings_row_with_values_but_no_code_is_flagged() -> None:

@@ -18,8 +18,9 @@ for the shortened exchange messages, which moved it down by two, and when
 #132 and #136 reworded the time-zone lines and the row on a price of 0, and
 when #146 named the FX result 환차손익, and when #49 added an example row and
 a line under the examples, which moved the cut down by two, and when #289 added
-a line on what each colour means, which moved it down by one (docs/builder/port.md
-lists such changes).
+a line on what each colour means, which moved it down by one, and when #301 added
+a stuck row on the holdings sheet's price mark, which moved it down by one
+(docs/builder/port.md lists such changes).
 """
 
 from __future__ import annotations

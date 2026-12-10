@@ -544,6 +544,8 @@ HOLDINGS_VIEW: dict[str, str] = {
     "locked_sub": "Realized, div., interest",
     "held": "Codes held now",
     "helper": "Row",
+    "manual": "Manual price",
+    "saved": "Saved price",
     "held_note": "Shows up to {n} codes. Average cost and price are in the currency of the code; "
     "value and gain are in ¤ (FX moves included).",
     "closed": "Sold out  ·  codes traded but no longer held",

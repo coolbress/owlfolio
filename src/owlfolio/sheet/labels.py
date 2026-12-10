@@ -690,6 +690,9 @@ HOLDINGS_VIEW = Words("HOLDINGS_VIEW", {
     "locked_sub": "실현손익 + 배당·이자",
     "held": "지금 들고 있는 종목",
     "helper": "계산 줄",
+    # Beside a price that is not a live quote, the app's words (#301, #173).
+    "manual": "수동 현재가",
+    "saved": "저장 시세",
     "held_note": "{n}종목까지 보여 줍니다. 평균단가와 현재가는 그 종목의 통화 기준, 평가금액과 "
     "손익은 ¤화 기준(환율 변동 포함)입니다.",
     "closed": "다 판 종목  ·  지금은 없지만 거래가 있었던 종목",
