@@ -59,7 +59,8 @@ export function openUnsaved(store: () => Store = () => localStorage) {
   };
 
   return {
-    // Kept before the save is sent; the answer is the trade's key.
+    // Kept before the save is sent, or once it answered saved (missing.ts,
+    // #177); the answer is the trade's key.
     keep(sheet: string, cells: Value[], at?: number): string {
       const key = crypto.randomUUID();
       put([...kept, { key, sheet, cells, ...(at !== undefined && { at }) }]);

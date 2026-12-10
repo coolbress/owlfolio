@@ -9,6 +9,9 @@ import type { Value } from "./sheets";
 import type { openUnsaved } from "./unsaved";
 import { missingIds } from "./write";
 
+// How long after a save a read holding the trade confirms it.
+export const CONFIRM_MS = 60_000;
+
 export type Missing = {
   key: string;
   // The cells as they were saved.
@@ -51,15 +54,18 @@ export function openMissing({
   }
 
   // The trade rows of a read asked at `askedAt`: a trade saved before it is
-  // missing when they lack its ID, and confirmed, so forgotten, when they hold
-  // it. A read asked before the save may not hold it yet, and tells nothing.
+  // missing when they lack its ID. Holding it confirms it, so it is forgotten,
+  // only on a read asked a minute or more after the save: #157's experiment 7
+  // lost a row after its read-back had shown it, so the read every save makes
+  // at once is too early to rely on. A read asked before the save may not hold
+  // it yet, and tells nothing.
   function read(rows: unknown, askedAt: number | undefined) {
     if (!Array.isArray(rows) || askedAt === undefined) return;
     for (const t of kept.list(sheet)) {
       if (!t.id || (t.at ?? 0) >= askedAt) continue;
       if (missingIds([t.id], rows).length > 0) {
         if (!shown.has(t.key)) shown.set(t.key, { key: t.key, cells: t.cells });
-      } else {
+      } else if (askedAt - (t.at ?? 0) >= CONFIRM_MS) {
         kept.forget(t.key);
         shown.delete(t.key);
       }

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, expect, test } from "vitest";
 import contract from "../contract.json" with { type: "json" };
 import { dayFromDate } from "./format";
-import { openMissing } from "./missing";
+import { CONFIRM_MS, openMissing } from "./missing";
 import { saveTrade } from "./saveTrade";
 import { type Read, type Value, value } from "./sheets";
 import { openUnsaved } from "./unsaved";
@@ -1000,7 +1000,7 @@ test("a saved trade the sheet lost is asked about; no writes nothing and forgets
   fake.rows[0] = [];
   // Closed and opened again before a read: both are still watched.
   expect(openUnsaved(phone).list("sheet-id")).toHaveLength(2);
-  missing.read(fake.rows, 11);
+  missing.read(fake.rows, 10 + CONFIRM_MS);
   expect(missing.list()).toMatchObject([{ cells: typed }]);
   const [{ key = "" } = {}] = missing.list();
   missing.drop(key);
@@ -1026,11 +1026,16 @@ test("a read asked after the save tells a missing trade; yes saves it with a new
   expect(again).toMatch(ID);
   expect(again).not.toBe(id);
   expect(fake.rows[0]?.slice(4)).toEqual(typed.slice(4).map(sent));
-  // A read holding the new ID confirms it; the line goes with the screen.
-  missing.read(fake.rows, 11);
+  // The line goes with the screen. A read just after the save holding the
+  // new ID confirms nothing: the row lost after it is still asked about.
   missing.seen();
+  missing.read(fake.rows, 11);
   expect(missing.list()).toEqual([]);
-  missing.read([], 11);
+  missing.read([], 12);
+  expect(missing.list()).toMatchObject([{ cells: typed }]);
+  // A read a minute after the save holding it confirms it: nothing is asked.
+  missing.read(fake.rows, 10 + CONFIRM_MS);
+  missing.read([], 11 + CONFIRM_MS);
   expect(missing.list()).toEqual([]);
 });
 

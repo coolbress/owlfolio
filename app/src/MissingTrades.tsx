@@ -23,17 +23,17 @@ export function MissingTrades({
     <>
       {missing.trades.map(({ key, cells, adding, done }) => {
         // The cells as the trade list reads a row, the sheet's base with them.
-        const [trade] =
-          readTrades(
-            { owl_trades: [cells], ...(gate && { owl_base_currency: gate }) },
-            "newest",
-            language,
-          ) ?? [];
+        const listed = readTrades(
+          { owl_trades: [cells], ...(gate && { owl_base_currency: gate }) },
+          "newest",
+          language,
+        );
+        const trade = Array.isArray(listed) ? listed[0] : undefined;
         const added = done?.state === "saved" ? done : undefined;
         const said = added?.said;
         return (
           <section key={key}>
-            {trade && typeof trade === "object" && (
+            {trade && (
               <ul class="trades">
                 <Row trade={trade} language={language} />
               </ul>
