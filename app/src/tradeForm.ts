@@ -19,6 +19,7 @@ import {
   takenAway,
   todayIn,
 } from "./trade";
+import { labelOf, type TradeWords, tradeWords } from "./tradeWords";
 
 // What is said under a field once it was left: what is wrong with it, and for
 // a number the plain form it was read as, when that is not the text typed.
@@ -84,10 +85,46 @@ function change(
 export const edit = (state: FormState, field: Typed, text: string) =>
   change(state, { [field]: text }, field);
 
-// Changing the type keeps what is shared and what was typed for the rest; the
-// row leaves the cells of unshown fields empty (`tradeRow`).
-export const choose = (state: FormState, kind: Kind | undefined) =>
-  change(state, { kind }, "kind");
+const TYPED: readonly Field[] = [
+  "code",
+  "currency",
+  "quantity",
+  "amount",
+  "fee",
+];
+
+// Whether two types show one form: the same fields, each under the same label
+// in every language (Buy and Sell; Deposit and Withdrawal). Help lines may
+// differ.
+export function sameForm(a: Kind, b: Kind): boolean {
+  const fields = shownFields(a);
+  return (
+    fields.join() === shownFields(b).join() &&
+    (Object.values(tradeWords) as TradeWords[]).every((say) =>
+      fields.every(
+        (field) => labelOf(say, field, a) === labelOf(say, field, b),
+      ),
+    )
+  );
+}
+
+// Decided 2026-12-10 (#176): unless both types show one form, changing the
+// type empties every field of the type, with its notes; only the date, account
+// and note stay. Nothing is kept hidden for a return. A reverse split goes
+// back to Split when the type leaves Split. The row still leaves unshown
+// fields empty (`tradeRow`).
+export function choose(state: FormState, kind: Kind | undefined): FormState {
+  const from = state.draft.kind;
+  const keep = from !== undefined && kind !== undefined && sameForm(from, kind);
+  const emptied = keep ? [] : TYPED;
+  const patch: Partial<Draft> = { kind };
+  for (const field of emptied) patch[field] = "";
+  if (kind !== "split") patch.reverse = false;
+  const next = change(state, patch, "kind");
+  const notes = { ...next.notes };
+  for (const field of emptied) delete notes[field];
+  return { ...next, notes };
+}
 
 // A split's shares added, or taken away (a reverse split).
 export const reverse = (state: FormState, on: boolean) =>
