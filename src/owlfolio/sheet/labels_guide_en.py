@@ -54,8 +54,8 @@ GUIDE_GLANCE: tuple[tuple[str, str, bool], ...] = (
 GUIDE_START: tuple[tuple[str, str, bool], ...] = (
     ("1", "On the first row of ① on the Input sheet, write the money you put in: type Deposit, "
      "the amount in Amount.", False),
-    ("2", "One row per stock you bought: type Buy, code, quantity, the total before fees. Rows "
-     "are calculated by date, in any order.", False),
+    ("2", "One row per stock you bought: type Buy, code, quantity, the total before fees and "
+     "tax. Rows are calculated by date, in any order.", False),
     ("3", "", False),  # the base's own line, `GUIDE_FX_STEP`
     ("4", "Open the Dashboard sheet. When numbers show, you are done. Prices and rates come from "
      "Google Finance, up to 20 min late.", False),
@@ -172,7 +172,7 @@ GUIDE_FIELD_ROWS: tuple[tuple[tuple[Kind, ...], tuple[str, ...]], ...] = (
     ((Kind.DEPOSIT, Kind.WITHDRAWAL),
      ("Empty", "If foreign", "Empty", "Amount", "Empty", "Empty")),
     ((Kind.BUY, Kind.SELL),
-     ("Required", "Optional", "Shares", "Before fees", "Fees and tax", "Empty")),
+     ("Required", "Optional", "Shares", "Before fees and tax", "Fees and tax", "Empty")),
     ((Kind.DIVIDEND,),
      ("Required", "Empty", "Empty", "Pre-tax amount", "Tax withheld", "Empty")),
     ((Kind.INTEREST,), ("Empty", "If foreign", "Empty", "Amount", "Tax withheld", "Empty")),

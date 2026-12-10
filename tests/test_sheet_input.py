@@ -564,6 +564,23 @@ def test_every_type_has_a_guide_line_that_fits_its_column(lang: str) -> None:
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
+def test_a_buys_amount_is_the_total_before_fees_and_tax_like_a_sells(lang: str) -> None:
+    """#285: the fee column takes fees and tax for a buy as for a sale, so the amount's help
+    and its heading say both, as the app's form does. The heading keeps its three lines,
+    since the heading row is 56 high; that each stays whole beside the filter button is
+    `test_input_filter`'s."""
+    with language(lang):
+        # A buy's and a sale's help: (quantity, words), (amount, words).
+        buy, sell = (labels.field_help(x)[-1][1] for x in (Kind.BUY, Kind.SELL))
+        heading = labels.INPUT_TRADE_HEADS[column_index_from_string(In.AMOUNT) - 1]
+    words = {"ko": "수수료·세금 빼기 전 총액", "en": "total before fees and tax"}
+    assert buy == sell == words[lang]
+    rows = heading.split("\n")
+    assert len(rows) == 3
+    assert "tax" in rows[-1] if lang == "en" else "세금" in rows[-1]
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
 def test_the_guide_column_shows_the_line_of_the_rows_type_in_grey(lang: str) -> None:
     """Beside the check (R, then the hidden code, the spacer and the import anchor): empty until
     a type is chosen, then that type's line; a word not on the list shows nothing."""

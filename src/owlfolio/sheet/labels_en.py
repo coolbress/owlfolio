@@ -66,7 +66,7 @@ FIELD_NAMES: dict[str, str] = {
 FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
     Kind.DEPOSIT: (("amount", "money in"), ("currency", "blank = base")),
     Kind.WITHDRAWAL: (("amount", "money out"), ("currency", "blank = base")),
-    Kind.BUY: (("quantity", "shares"), ("amount", "total before fees")),
+    Kind.BUY: (("quantity", "shares"), ("amount", "total before fees and tax")),
     Kind.SELL: (("quantity", "shares"), ("amount", "total before fees and tax")),
     Kind.DIVIDEND: (("amount", "before tax"), ("fee", "tax withheld")),
     Kind.INTEREST: (("amount", "before tax"), ("fee", "tax withheld")),
@@ -291,7 +291,7 @@ INPUT: dict[str, str] = {
 INPUT_TRADE_HEADS: tuple[str, ...] = (
     "Date", "Order", "Account", "ID", "Type", "Code\n(exchange:\nthe currency)",
     "Currency\n(of the money)", "Quantity\n(exchange:\nforeign amount)",
-    "Amount\n(buy, sell: total\nbefore fees)", "Fees and tax",
+    "Amount\n(buy, sell: before\nfees and tax)", "Fees and tax",
     "To account\n(Transfer)", "Note", "Name", "Price per unit\n(automatic)",
     "Settled\n(¤)", "Realized gain\n(¤)", "Check", "What to type", "Check code",
 )  # fmt: skip
