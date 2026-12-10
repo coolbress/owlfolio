@@ -141,7 +141,7 @@ def test_a_settings_row_with_values_but_no_code_is_flagged() -> None:
 
 @pytest.mark.parametrize(
     ("lang", "note"),
-    [("ko", "수동 현재가가 날짜 같음"), ("en", "Manual price looks like a date")],
+    [("ko", "수동 현재가가 날짜 같음"), ("en", "Price looks like a date")],
 )
 def test_a_settings_row_whose_manual_price_is_a_date_says_so(lang: str, note: str) -> None:
     """#263 (decided 2026-12-10): a date typed or pasted in the manual price is noted in the

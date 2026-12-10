@@ -18,7 +18,7 @@
   "USD-en": {
     "Dashboard": "c1f1e26daee44b873eda1721ea1a2b197e9f61f7272f5e86acfb184b87637b41",
     "Input": "103fe27b953214b6e33c9a2fff1fab2bd780695a0df8c18a1183c7fd69fee68f",
-    "Settings": "3e6f99cce95d5a4176ada5cc9b7fc0824e1b2baad845fa7b6d7b66e0b466445e",
+    "Settings": "19cc19bf8c786ba446716bee8a36b0cfe2d04762012b163dd27a4ca36d9f0b46",
     "Holdings": "5eb3807d9d6218157b09b20bf33c693d6d9aa8a892b920e04bbbcda262373e99",
     "Currencies": "15afc0b8db3ae818c639da5e3a06c03e1967b2ee9802523237d0cb1c7a5c0cbe",
     "Dividends": "99aa7c75bef674b8a355130a917a95b80c3369733856dd4d364f9cf66e415f51",
@@ -50,7 +50,7 @@
   "JPY-en": {
     "Dashboard": "ab5d0df86e32e39bba24b34665dbe694a2dc9aa6df6ad3673257169ab574d626",
     "Input": "4c5248af98db6b0912cce1521f6e98731712e81201bdffa862161724bdc38887",
-    "Settings": "96fd1cfd7bbf792c9536c39959691ae02e656ba6eacabd5d8d9aeaff342ae01c",
+    "Settings": "2d46cccaa343213b6f2ded465cd493efd1202938cb7016f617fbb8d2f42f1f8a",
     "Holdings": "df6c604f669a2bd543ff2445beee4c4721f98534484c20a07929bd5e907bd48a",
     "Currencies": "ac5008676c8f36a4003eeb4d04d4e8a8fd55cc7b841913cbf80f2505f98cd51b",
     "Dividends": "28110815047aa4ee6ca9ab9a39727747c2542f407b30ac9bb31e0d3419c9246d",
@@ -83,7 +83,7 @@
   "USD-en-sample": {
     "Dashboard": "c1f1e26daee44b873eda1721ea1a2b197e9f61f7272f5e86acfb184b87637b41",
     "Input": "afb16834c7e7c314677b55eb49c35daa815a1b5dd113ac0b54d38e602903bfb4",
-    "Settings": "c51d38bf23922315174649730921ba277b5aee71ce0161a6a7c98a1a7f8f8d68",
+    "Settings": "4eabc722036a968e45a73d25e90330389b60b39f4258cd410078b19b8e7fdd8b",
     "Holdings": "5eb3807d9d6218157b09b20bf33c693d6d9aa8a892b920e04bbbcda262373e99",
     "Currencies": "15afc0b8db3ae818c639da5e3a06c03e1967b2ee9802523237d0cb1c7a5c0cbe",
     "Dividends": "99aa7c75bef674b8a355130a917a95b80c3369733856dd4d364f9cf66e415f51",
