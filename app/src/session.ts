@@ -46,6 +46,9 @@ export type View = {
   sheet?: SheetShown;
   // The question about the sheet's time zone, while one is open (#167).
   zone?: ZoneAsk;
+  // The time zone the sheet reads, once read (#176): its "today" is the day the
+  // add-a-trade form starts on.
+  sheetZone?: string;
 };
 
 type Shown = (type: "pageshow", listener: (e: PageShown) => void) => void;
@@ -291,6 +294,8 @@ export function openSession(
       // A sheet refused after the question was shown is asked nothing.
       ...(!reading?.view().other &&
         zoning?.view() && { zone: zoning.view() as ZoneAsk }),
+      ...(!reading?.view().other &&
+        zoning?.zone() && { sheetZone: zoning.zone() as string }),
     });
   }
 

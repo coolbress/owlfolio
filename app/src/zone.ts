@@ -145,6 +145,8 @@ export function openZoneAsk({
   let started = false;
   let stopped = false;
   let asked: Omit<ZoneAsk, "change" | "keep"> | undefined;
+  // The zone the sheet reads, as last read or set; none before the first read.
+  let sheetZone: string | undefined;
 
   const set = (next: typeof asked) => {
     asked = next;
@@ -156,9 +158,17 @@ export function openZoneAsk({
     started = true;
     const now = device();
     const read = await api.read();
-    if (read.state !== "read" || read.zone === now) return;
+    if (read.state !== "read") return;
+    sheetZone = read.zone;
     const k = kept();
-    if (k?.id === id && k.sheet === read.zone && k.device === now) return;
+    if (
+      read.zone === now ||
+      (k?.id === id && k.sheet === read.zone && k.device === now)
+    ) {
+      // Nothing to ask, but the screen is told the zone.
+      if (!stopped) changed();
+      return;
+    }
     set({ sheet: read.zone, device: now });
   }
 
@@ -167,7 +177,11 @@ export function openZoneAsk({
     const { sheet, device: now } = asked;
     set({ sheet, device: now, working: true });
     const done = await api.set(now);
-    if (done.state === "set") return set(undefined);
+    if (done.state === "set") {
+      sheetZone = now;
+      return set(undefined);
+    }
+    if (done.state === "notSet") sheetZone = done.sheet;
     set({
       sheet,
       device: now,
@@ -189,5 +203,6 @@ export function openZoneAsk({
     },
     view: (): ZoneAsk | undefined =>
       asked && { ...asked, change, keep: keepIt },
+    zone: () => sheetZone,
   };
 }
