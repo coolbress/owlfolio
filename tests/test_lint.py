@@ -134,6 +134,8 @@ def test_height_in_map_arrays() -> None:
         "=IF(ISNUMBER($A$5)=0,1,2)",
         '=IF(AND($A$5>1,$B$5<>"")<>0,1,2)',
         '=IF(0<($E$5="split"),"x","")',
+        '=IF((($E$5="buy")+($E$5="sell")>0)>0,"x","")',  # #269: a sum inside the brackets
+        '=IF(0<(($E$5="buy")+($E$5="sell")>0),"x","")',
     ],
 )
 def test_a_true_or_false_compared_with_a_number(formula: str) -> None:
