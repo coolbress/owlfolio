@@ -27,6 +27,9 @@ GUIDE: dict[str, str] = {
     "적습니다. 환차손익은 그 외화를 다시 ¤화로 바꿀 때 한 번에 잡힙니다.",
     "field_note": "구분을 고르면 적을 칸에만 색이 칠해집니다. 빠진 것이 있으면 확인 칸에 빨간 "
     "글씨로 나옵니다.",
+    # What each colour means (#289, decided 2026-12-10).
+    "colour_note": "색의 뜻: 파란 칸은 꼭 적는 칸, 어두운 칸은 적어도 되는 칸, 검은 칸은 비워 "
+    "두는 칸입니다. 노랑은 아직 안 적은 꼭 적을 칸, 빨강은 적지 않을 칸에 적은 값입니다.",
     # Under the field table (#47 piece 12): the settled amount, and a dividend after tax.
     "amount_note": "금액은 주문 화면이 아니라 거래 내역에 찍힌 금액을 적습니다. 주문 때 환율은 "
     "다음 영업일 정산 때 바뀔 수 있습니다.",

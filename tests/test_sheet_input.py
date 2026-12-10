@@ -470,7 +470,7 @@ def kinds_in(formula: str) -> set[Kind]:
 @pytest.mark.parametrize("col", list(NEEDED))
 def test_a_cells_colour_follows_what_the_rows_type_does_with_it(col: str) -> None:
     """#47 (decided 2026-12-05): after the type, a cell it needs is the input colour, amber
-    while empty; one it may take is a lighter shade; one it does not use has no colour,
+    while empty; one it may take is a quieter shade (#289); one it does not use has no colour,
     and turns red with red text once a value is typed in it."""
     ctx = new_build()
     inputs.build(ctx)
@@ -480,7 +480,7 @@ def test_a_cells_colour_follows_what_the_rows_type_does_with_it(col: str) -> Non
     by_fill: dict[str, list[str]] = {}
     for r in rules:
         by_fill.setdefault(r.dxf.fill.fgColor.rgb[-6:], []).append(r.formula[0])
-    assert set(by_fill) <= {style.NEED_BG, style.INPUT_BG, style.OPTIONAL_BG, style.WRONG_BG}
+    assert set(by_fill) <= {style.NEED_BG, style.NEEDED_BG, style.OPTIONAL_BG, style.WRONG_BG}
     assert all(len(f) == 1 for f in by_fill.values())
 
     def covered(fill: str, empty: str | None) -> set[Kind]:
@@ -492,7 +492,7 @@ def test_a_cells_colour_follows_what_the_rows_type_does_with_it(col: str) -> Non
 
     unused = ALL - NEEDED[col] - OPTIONAL[col]
     assert covered(style.NEED_BG, '=""') == NEEDED[col]
-    assert covered(style.INPUT_BG, '<>""') == NEEDED[col]
+    assert covered(style.NEEDED_BG, '<>""') == NEEDED[col]
     assert covered(style.OPTIONAL_BG, None) == OPTIONAL[col]
     assert covered(style.WRONG_BG, '<>""') == unused
     if unused:
@@ -506,9 +506,40 @@ def test_before_a_type_only_the_date_account_and_type_are_coloured() -> None:
     ws = ctx[Sheet.INPUT]
     fills = {c: ws[f"{c}{inputs.FIRST}"].fill.start_color.rgb[-6:] for c in inputs.TRADE_INPUTS}
     coloured = {In.DAY, In.ACCOUNT, In.KIND}
-    assert fills == {c: style.INPUT_BG if c in coloured else style.BG for c in fills}
+    assert fills == {c: style.NEEDED_BG if c in coloured else style.BG for c in fills}
     fonts = {ws[f"{c}{inputs.FIRST}"].font.color.rgb[-6:] for c in inputs.TRADE_INPUTS}
     assert fonts == {style.INPUT_FG}
+
+
+def contrast(a: str, b: str) -> float:
+    """WCAG 2 contrast ratio of two RRGGBB colours."""
+
+    def lum(hex_: str) -> float:
+        def ch(v: int) -> float:
+            s = v / 255
+            return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
+
+        r, g, b = (ch(int(hex_[i : i + 2], 16)) for i in (0, 2, 4))
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+    hi, lo = sorted((lum(a), lum(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def test_a_needed_filled_cell_and_an_optional_cell_differ_and_keep_their_text_readable() -> None:
+    """#289 (decided 2026-12-10, seen in Google Sheets on a computer and a phone): needed
+    and filled is `1E4470`, optional `132132`; before, the two navies looked the same. The
+    text on each keeps a contrast of 4.5:1 or more; amber, the ground and red stay."""
+    ctx = new_build()
+    inputs.build(ctx)
+    fills = {r.dxf.fill.fgColor.rgb[-6:] for cf in ctx[Sheet.INPUT].conditional_formatting
+             for r in cf.rules if r.dxf and r.dxf.fill}  # fmt: skip
+    assert (style.NEEDED_BG, style.OPTIONAL_BG) == ("1E4470", "132132")
+    assert {style.NEEDED_BG, style.OPTIONAL_BG} <= fills
+    assert style.NEEDED_BG != style.OPTIONAL_BG
+    for fill in (style.NEEDED_BG, style.OPTIONAL_BG):
+        assert contrast(style.INPUT_FG, fill) >= 4.5, fill
+    assert (style.NEED_BG, style.BG, style.WRONG_BG) == ("4A3600", "000000", "4A1414")
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])

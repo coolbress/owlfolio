@@ -24,6 +24,8 @@ GUIDE: dict[str, str] = {
     "comes back to ¤.",
     "field_note": "Pick a type: its cells get colour. Anything missing shows in red in the "
     "Check column.",
+    "colour_note": "What the colours mean: blue, fill it in; dark, you may fill it in; black, "
+    "leave it empty. Amber is a needed cell still empty; red is a value where none belongs.",
     "amount_note": "Type amounts from the transaction history, not the order screen: the "
     "rate of an order can change when it settles the next business day.",
     "dividend_note": "If the broker shows only the amount after tax, type what you received "

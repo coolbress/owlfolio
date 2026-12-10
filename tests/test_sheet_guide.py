@@ -17,7 +17,8 @@ lines, which moved the cut down by four, and when #47 added two stuck rows
 for the shortened exchange messages, which moved it down by two, and when
 #132 and #136 reworded the time-zone lines and the row on a price of 0, and
 when #146 named the FX result 환차손익, and when #49 added an example row and
-a line under the examples, which moved the cut down by two (docs/builder/port.md
+a line under the examples, which moved the cut down by two, and when #289 added
+a line on what each colour means, which moved it down by one (docs/builder/port.md
 lists such changes).
 """
 
@@ -413,6 +414,27 @@ def test_what_a_shortened_exchange_message_left_out_is_in_the_stuck_table(lang: 
     assert [len(f) for f in fixes] == [1, 1]
     assert all(left_out in f[0] for f in fixes)
     assert not [title for title, _ in rows if "외화끼리" in title or "Foreign to" in title]
+
+
+COLOUR_NOTE = {
+    "ko": "색의 뜻: 파란 칸은 꼭 적는 칸, 어두운 칸은 적어도 되는 칸, 검은 칸은 비워 두는 "
+    "칸입니다. 노랑은 아직 안 적은 꼭 적을 칸, 빨강은 적지 않을 칸에 적은 값입니다.",
+    "en": "What the colours mean: blue, fill it in; dark, you may fill it in; black, leave it "
+    "empty. Amber is a needed cell still empty; red is a value where none belongs.",
+}
+
+
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_line_after_the_type_colouring_says_what_each_colour_means(
+    lang: str, builds: Builds
+) -> None:
+    """#289 (decided 2026-12-10): one line, right after the one on the type's colouring.
+    That it shows whole is `test_every_line_of_the_guide_shows_inside_a_narrow_window`."""
+    ws = guide_of(lang, "KRW", builds)
+    texts = [ws[f"C{r}"].value for r in range(1, layout.GD_LAST_ROW + 1)]
+    with labels.language(lang):
+        after = texts.index(labels.GUIDE["field_note"]) + 1
+    assert texts[after] == COLOUR_NOTE[lang]
 
 
 @pytest.mark.parametrize("kind", KINDS)

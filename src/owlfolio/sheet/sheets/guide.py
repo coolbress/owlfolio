@@ -156,6 +156,7 @@ def build(ctx: Build) -> None:
     fields = [(", ".join(kind_name(k) for k in kinds), *cells) for kinds, cells in GUIDE_FIELD_ROWS]
     page.table(GUIDE_FIELD_HEADS, fields)
     page.line("", GUIDE["field_note"], muted=True)
+    page.line("", GUIDE["colour_note"], muted=True)  # #289
     page.line("", GUIDE["amount_note"], muted=True)
     page.line("", GUIDE["dividend_note"], muted=True)
     for note in ("roc_note", "corp_numbers_note", "corp_account_note", "corp_cost_note"):  # #75
