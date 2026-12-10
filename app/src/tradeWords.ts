@@ -2,7 +2,8 @@
 // `words.ts` as `words[language].trade`. Decided 2026-12-10: the field names
 // are the sheet's column names; a template line (`FIELD_HELP`) is the help of
 // a field, but a Buy's and a Sell's amount says it is the total before fees
-// and tax; an exchange of currencies names its two currencies by what they
+// and tax, and a split's quantity leaves out the template's bracket on the
+// sign (#176); an exchange of currencies names its two currencies by what they
 // were. A required field left empty names itself, in the tone of the number
 // message. Words the sheet wrote (the types) are shown as written.
 import type { Field, Kind, Part, Problem } from "./trade";
@@ -36,7 +37,10 @@ const en = {
     interest: { amount: "Before tax", fee: "Tax withheld" },
     fx_buy: { quantity: "How much", amount: "Paid" },
     fx_sell: { quantity: "How much", amount: "Received" },
-    split: { quantity: "Shares added (below 0 for a reverse split)" },
+    // Decided 2026-12-10 (#176): without the template's "(below 0 for a
+    // reverse split)": the buttons give the sign, and a phone's keypad may
+    // have no minus.
+    split: { quantity: "Shares added" },
   } satisfies PerKind,
   // The currency field of every type that shows one.
   blankIsBase: "Blank means the base currency.",
@@ -90,7 +94,7 @@ export const tradeWords = {
       interest: { amount: "세전", fee: "원천징수된 세금" },
       fx_buy: { quantity: "산 양", amount: "낸 돈" },
       fx_sell: { quantity: "판 양", amount: "받은 돈" },
-      split: { quantity: "늘어난 주식 수 (병합은 음수)" },
+      split: { quantity: "늘어난 주식 수" },
     } satisfies PerKind,
     blankIsBase: "비우면 기준 통화입니다.",
     chooseKind: "구분 고르기",
