@@ -106,6 +106,11 @@ const key = (range: Partial<GridRange>) => {
   ].join(":");
 };
 
+// Decided 2026-12-08: a version typed as text of digits, such as '7, is that
+// number; any other text is no version. The write module judges by it too.
+export const versionOf = (cell: unknown) =>
+  typeof cell === "string" && /^\d+$/.test(cell) ? Number(cell) : cell;
+
 // Ends a read with the state it gives.
 class Stop {
   constructor(readonly read: Read) {}
@@ -240,11 +245,7 @@ export function openSheet(
         }
         values[name] = read;
       });
-      // Decided 2026-12-08: a version typed as text of digits, such as '7,
-      // is that number; any other text is no version.
-      const cell = (values[GATE[0]] as Value[][])[0]?.[0];
-      const sheet =
-        typeof cell === "string" && /^\d+$/.test(cell) ? Number(cell) : cell;
+      const sheet = versionOf((values[GATE[0]] as Value[][])[0]?.[0]);
       if (sheet !== contract.version) return refuse(sheet);
       values[GATE[0]] = [[sheet]];
       return { state: "read", values };
