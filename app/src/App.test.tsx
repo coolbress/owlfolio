@@ -81,6 +81,28 @@ test("an icon says nothing to a screen reader: the words name the control", () =
   for (const icon of icons) expect(icon).toContain('aria-hidden="true"');
 });
 
+test("the Trades screen lists the sheet's trades; Home does not", () => {
+  const values = {
+    owl_base_currency: [["KRW"]],
+    owl_trades: [[46000, null, "ISA", null, "매수", "005930", null, 10, 700]],
+  };
+  const at = (screen: Screen) =>
+    renderToString(
+      <App
+        language="en"
+        screen={screen}
+        go={() => {}}
+        choose={() => {}}
+        signIn={() => {}}
+        signOut={() => {}}
+        sheet={{ values, retry: () => {} }}
+      />,
+    );
+  expect(at("trades")).toContain("005930");
+  expect(at("trades")).toContain("Newest first");
+  expect(at("home")).not.toContain("005930");
+});
+
 test("a waiting version is announced under the heading, with a button", () => {
   const update = () => {};
   expect(page("start", "ko", update)).toContain(

@@ -277,6 +277,9 @@ test("a split asks whether shares were added or taken away, as two buttons (#176
     'aria-pressed="true">Reverse split</button>',
   );
   expect(draw(split, "ko")).toContain(">병합</button>");
+  // The buttons give the sign: the help no longer asks for a minus.
+  expect(html).toContain(">Shares added</small>");
+  expect(draw(split, "ko")).toContain(">늘어난 주식 수</small>");
   // The quantity keeps the number pad, as every other number field does.
   expect(tag(html, "quantity")).toMatch(/inputmode="decimal"/i);
   expect(draw(choose(startForm(day), "buy"))).not.toContain("Reverse split");
