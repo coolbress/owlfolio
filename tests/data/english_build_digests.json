@@ -17,19 +17,19 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "6ff219c4d11630b5302ff4fb2f78e18cbf8a5f2ce0adf32e55bc97c5e30f5618",
+      "Dashboard": "12a0dd018ce94f41c61a604c9307ec350aea30c90460588a371ddc0d181d75e3",
       "Input": "1ba10eb31f953c4125b5768bcffcaff6d12614de88dc448ea8756159ad8d86de",
       "Settings": "50dc66b96426b7323e92b6583697e36efb828b89d19410b69faf870a01da41da",
       "Holdings": "74b32d29db7f49e621cdb472472f0c53a8f1a8a8144cbd8d20b4bf0ccf654569",
       "Currencies": "ec4f475de0d07aa0818d5a64b24aaf400b1545aa5906018cd3311dbdd5282309",
       "Dividends": "67923ff10c3e84580595a7300039e92ca177189d5c9960d9e60651bf487e9654",
       "Rebalance": "e14bb6f6644c30556bb9fe6a7773cb643081d061549a88cc0aa90233a33791a9",
-      "Performance": "ddadd3b98ce306c83c7fa51fdf23bd4350389494d634f9157e83c9283e2e64ec",
+      "Performance": "8657c14afe75401de89e478d6f4733c5574a4df65bd2a47341e794e14b15af65",
       "Guide": "28921d7dc3f208e8073794040a41a20b95f4e4fdf55ca6fd52dfe51f9b266257",
       "Trade calc": "0793f8f580c27887331e7f0f7af3341b1e8a106b421a83f15c89005fb8df41cd",
       "Holding calc": "40d84a39ed09d306dcb3b47be5b532708707c9d641208656ea6f4d276b2ab07f",
       "Currency calc": "536d88fb8158ae6ac732ddceb70cf4dec25d0b948636fe8ce46f98e7a860f7d4",
-      "Rates and lists": "6bdef3830157f9f95f69f2b2e9c792bb2177371cfe2192c01fd593c8d9557831",
+      "Rates and lists": "e1da41bb7902198a1af4bceae0fbd4ef4c47d9c997a843dbf8789eabcb725a91",
       "App contract": "b6699717d55b05e6863229a356c6e4d7036c0ff9988dc3326602d709ce134279"
     }
   },
@@ -52,20 +52,20 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "6ff219c4d11630b5302ff4fb2f78e18cbf8a5f2ce0adf32e55bc97c5e30f5618",
+      "Dashboard": "12a0dd018ce94f41c61a604c9307ec350aea30c90460588a371ddc0d181d75e3",
       "Input": "19c8a520407406e798545c657291adcc74cae23c9cf380af41fcfb52112d9ded",
       "Settings": "2ae4529f85910a0b5daab64f4794b0e83ef0f73692d8a20f4ad378953c409e57",
       "Holdings": "74b32d29db7f49e621cdb472472f0c53a8f1a8a8144cbd8d20b4bf0ccf654569",
       "Currencies": "ec4f475de0d07aa0818d5a64b24aaf400b1545aa5906018cd3311dbdd5282309",
       "Dividends": "67923ff10c3e84580595a7300039e92ca177189d5c9960d9e60651bf487e9654",
       "Rebalance": "e14bb6f6644c30556bb9fe6a7773cb643081d061549a88cc0aa90233a33791a9",
-      "Performance": "ddadd3b98ce306c83c7fa51fdf23bd4350389494d634f9157e83c9283e2e64ec",
+      "Performance": "8657c14afe75401de89e478d6f4733c5574a4df65bd2a47341e794e14b15af65",
       "Guide": "28921d7dc3f208e8073794040a41a20b95f4e4fdf55ca6fd52dfe51f9b266257",
       "Check": "a18672fe599dd97ac8dbf0c03adee36367b2703a52a3e80f7085708dd230e1ba",
       "Trade calc": "0793f8f580c27887331e7f0f7af3341b1e8a106b421a83f15c89005fb8df41cd",
       "Holding calc": "40d84a39ed09d306dcb3b47be5b532708707c9d641208656ea6f4d276b2ab07f",
       "Currency calc": "536d88fb8158ae6ac732ddceb70cf4dec25d0b948636fe8ce46f98e7a860f7d4",
-      "Rates and lists": "6bdef3830157f9f95f69f2b2e9c792bb2177371cfe2192c01fd593c8d9557831",
+      "Rates and lists": "e1da41bb7902198a1af4bceae0fbd4ef4c47d9c997a843dbf8789eabcb725a91",
       "App contract": "b6699717d55b05e6863229a356c6e4d7036c0ff9988dc3326602d709ce134279"
     }
   }
