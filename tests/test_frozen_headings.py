@@ -40,8 +40,8 @@ def test_each_visible_sheet_freezes_the_rows_down_to_its_heading(builds: Builds,
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
 def test_a_laptop_still_shows_ten_rows_under_the_frozen_band(builds: Builds, lang: str) -> None:
-    """What should happen: with 40 holdings, scrolled to the last, the headings show
-    and about ten table rows still fit under them on a laptop."""
+    """The frozen rows plus ten table rows fit a laptop's grid, so scrolling a long
+    table still shows about ten of its rows under the headings."""
     wb = builds.read(lang, sample=True)
     for which, ws in zip(Sheet, wb.worksheets, strict=True):
         if which not in FROZEN:
