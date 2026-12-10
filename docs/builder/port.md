@@ -655,3 +655,13 @@ its pull request.
   comparisons (B19:B20) and `성과`'s "since" day start at the first counted trade. The
   contract's description of the name says so; it holds the same kind of value, so the version
   stays 8. Only `환율과 목록` and its stored digests change, in the three digest files.
+- #290 (decided 2026-12-10), the annualized return under a year: while the first cash flow
+  (the earliest `거래 계산` AO day whose W is not 0) is less than 365 days before today,
+  `환율과 목록`'s B18 (`owl_xirr`) holds the plain return since then, not XIRR: the gain
+  (total less net deposits) over all the money put in (the negative W summed), so a
+  withdrawal does not shrink the base; empty when nothing went in. From 365 days on, XIRR as
+  before. The captions under the card, `대시보드` L8 and `성과` G5, say
+  "1년 미만: 연환산하지 않음" / "<1 year: not annualized" in that case (the English
+  shorter than the issue's "Under a year: not annualized", which is wider than the card).
+  `환율과 목록`,
+  `대시보드` and `성과` and their stored digests change, in the three digest files.

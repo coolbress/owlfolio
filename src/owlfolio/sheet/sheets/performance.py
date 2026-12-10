@@ -79,7 +79,7 @@ def _cards(ui: Ui) -> None:
         t["xirr"],
         f"={layout.XIRR.ref()}",
         SIGNED_PCT,
-        f'="{t["xirr_sub"]}"',
+        layout.xirr_caption(t["xirr_short"], t["xirr_sub"]),
         colored=True,
     )
     ui.kpi(

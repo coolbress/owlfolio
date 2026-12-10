@@ -44,7 +44,7 @@
       "cols": 1
     },
     "owl_xirr": {
-      "about": "money-weighted yearly return; empty without trades",
+      "about": "money-weighted yearly return; under a year since the first cash flow, the plain return since then, not annualized; empty without trades",
       "app": "read",
       "rows": 1,
       "cols": 1

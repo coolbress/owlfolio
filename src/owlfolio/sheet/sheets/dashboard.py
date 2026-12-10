@@ -149,8 +149,8 @@ def _cards(ui: Ui) -> None:
          style.TEXT),
         ("J", "K", t["today"], f"=SUM({hc(Hold.TODAY_KRW)})", SIGNED,
          f"=IF({STOCK}-J7=0,0,J7/({STOCK}-J7))", t["today_fmt"], True, 15, style.TEXT),
-        ("L", "M", t["xirr"], f"={layout.XIRR.ref()}", SIGNED_PCT, f'="{t["xirr_sub"]}"', None,
-         True, 15, style.TEXT),
+        ("L", "M", t["xirr"], f"={layout.XIRR.ref()}", SIGNED_PCT,
+         layout.xirr_caption(t["xirr_short"], t["xirr_sub"]), None, True, 15, style.TEXT),
         ("N", "O", t["sp500"], f"={layout.SP500.ref()}", SIGNED_PCT, kospi, None, True, 15,
          style.TEXT),
     ]  # fmt: skip

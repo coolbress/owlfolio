@@ -250,6 +250,12 @@ version, or reads it knowing what changed.
     left out, so the app's home then shows its no-trades view. The app reads
     it as before, so the version stays 8 while the template is not yet
     released; only the name's description changed.
+  - Still version 8, `owl_xirr` is not annualized under a year (#290): while
+    the first cash flow is less than 365 days before today it holds the plain
+    return since then (a fraction, as before), so the app never shows a figure
+    the dashboard hides. It is still one fraction, or empty, so the version
+    stays 8 while the template is not yet released; only the name's
+    description changed. The app does not show the name today.
 - **7** (#47, no rate is typed):
   - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
     (AC8:AD13). Today's rate comes from Google, Google through the dollar,

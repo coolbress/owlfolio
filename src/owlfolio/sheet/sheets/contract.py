@@ -72,7 +72,9 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "trades"),
     Entry("owl_track_cash", layout.TRACK_CASH, "read",
           '"yes" when the trades track cash (a deposit or an exchange out of the base), else "no"'),
-    Entry("owl_xirr", layout.XIRR, "read", "money-weighted yearly return; empty without trades"),
+    Entry("owl_xirr", layout.XIRR, "read",
+          "money-weighted yearly return; under a year since the first cash flow, the plain "
+          "return since then, not annualized; empty without trades"),
     Entry("owl_sp500", layout.SP500, "read", "the S&P 500's change since the first trade day"),
     Entry("owl_kospi", layout.KOSPI, "read", "the KOSPI's change since the first trade day"),
     Entry("owl_from_peak", layout.FROM_PEAK, "read",
