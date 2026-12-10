@@ -50,6 +50,17 @@ test("a trouble keeps every field and the ID, and the retry sends that ID", () =
   expect(again.saving.earlier).toBe("tLOST0001");
 });
 
+test("first values kept keep every field, and the ID for the next retry", () => {
+  const form = deposit();
+  const pressed = press(
+    { form, saving: { busy: false, earlier: "t1" } },
+    kinds,
+  );
+  const after = answered(pressed, { state: "kept", id: "t1" });
+  expect(after.form).toEqual(form);
+  expect(after.saving.earlier).toBe("t1");
+});
+
 test("a trade not placed keeps every field", () => {
   const form = deposit();
   const after = answered(press({ form, saving: idle }, kinds), {

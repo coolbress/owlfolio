@@ -3,7 +3,7 @@
 // sheet's own check of that row is read under #153's names. The app judges
 // nothing itself: the sheet's message is the only one.
 import type { Read, Value } from "./sheets";
-import type { Saved } from "./write";
+import { ID_COLUMN, ORDER_COLUMN, type openWriter, type Saved } from "./write";
 
 const CHECKS = "owl_trade_checks";
 const LEVELS = "owl_trade_check_levels";
@@ -22,11 +22,17 @@ export type Done =
     }
   // No row could be found for it, nothing written.
   | { state: "notPlaced" }
+  // A retry found its first write with other values, and the change to the
+  // form's was refused or failed before it was sent: the first values are
+  // saved, the form's edit is not.
+  | { state: "kept"; id: string }
   | Extract<Saved, { state: "other" }>;
 
-type Writer = {
-  save: (row: readonly Value[], earlier?: string) => Promise<Saved>;
-};
+// What the save step asks of write.ts' writer.
+export type Writer = Pick<
+  ReturnType<typeof openWriter>,
+  "save" | "find" | "edit"
+>;
 type Sheet = { read: (names: readonly string[]) => Promise<Read> };
 
 // The check of the block's row `index`: nothing when the row has none, or the
@@ -53,7 +59,12 @@ export async function saveTrade(
   earlier?: string,
 ): Promise<Done> {
   const saved = await writer.save(row, earlier);
-  if (saved.state !== "saved" && saved.state !== "found") {
+  if (saved.state === "found") {
+    const done = await reconcile(writer, saved.id, saved.index, row);
+    if (done.state !== "at") return done;
+    return checked(sheet, saved.id, done.index);
+  }
+  if (saved.state !== "saved") {
     // #183 is to grow a full block and save on; until it does, a full block is
     // a trade the sheet could not be extended for, kept in the form.
     if (saved.state === "full") return { state: "notPlaced" };
@@ -63,11 +74,60 @@ export async function saveTrade(
     const id = "id" in saved ? saved.id : undefined;
     return { state: "again", why: saved.state, ...(id && { id }) };
   }
-  // Read once, after the write's read-back. Measured in #4: a written row's
-  // dependent values were worked out within a second; whether the check is
-  // ready by this read is the phone check's to show.
-  const said = await checkOf(sheet, saved.index);
-  if (said === "unread")
-    return { state: "saved", id: saved.id, unchecked: true };
-  return { state: "saved", id: saved.id, ...(said && { said }) };
+  return checked(sheet, saved.id, saved.index);
+}
+
+// A saved trade with the sheet's check of its row. Read once, after the
+// write's read-back. Measured in #4: a written row's dependent values were
+// worked out within a second; whether the check is ready by this read is the
+// phone check's to show.
+async function checked(sheet: Sheet, id: string, index: number): Promise<Done> {
+  const said = await checkOf(sheet, index);
+  if (said === "unread") return { state: "saved", id, unchecked: true };
+  return { state: "saved", id, ...(said && { said }) };
+}
+
+// Whether a row of the sheet holds the form's cells, its ID and hidden Order
+// aside: both are the write module's, never the form's.
+const same = (cells: readonly Value[], row: readonly Value[]) =>
+  row.every(
+    (cell, c) =>
+      c === ID_COLUMN || c === ORDER_COLUMN || (cells[c] ?? null) === cell,
+  );
+
+// A retry found its ID (decided 2026-12-10, #177): the first write landed
+// unseen, perhaps with values the person has since edited. Equal, it is saved;
+// otherwise the row is changed to the form's values only if it still shows
+// what was found, and read back. A refused or failed change keeps the first
+// values, and the form says so: never "saved" over values that differ.
+async function reconcile(
+  writer: Writer,
+  id: string,
+  index: number,
+  row: readonly Value[],
+): Promise<{ state: "at"; index: number } | Done> {
+  const lookup = await writer.find(id);
+  if (lookup.state === "other") return lookup;
+  // Gone since: not saved after all, and the next retry writes it with its ID.
+  const why = lookup.state === "found" ? "failed" : lookup.state;
+  const gone = { state: "again", why, id } as const;
+  if (lookup.state !== "found") return gone;
+  const at = lookup.rows.find((one) => one.index === index) ?? lookup.rows[0];
+  if (!at) return gone;
+  // `at`: the trade holds the form's values on that row of the block.
+  if (same(at.cells, row)) return { state: "at", index: at.index };
+  const edited = await writer.edit(id, at.cells, row);
+  if (edited.state === "other") return edited;
+  if (edited.state === "gone") return gone;
+  if (edited.state === "edited" && edited.differs.length === 0) {
+    return { state: "at", index: edited.index };
+  }
+  // The change may have landed, whole or in part: what the row holds is not
+  // known, so neither "saved" nor "first values" is said. The next retry
+  // compares again.
+  if (edited.state === "edited" || "written" in edited) {
+    return { state: "again", why: "failed", id };
+  }
+  // Refused, or failed before anything was sent: the first values stand.
+  return { state: "kept", id };
 }
