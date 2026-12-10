@@ -620,3 +620,14 @@ its pull request.
   English it stays 18, the limit of the window the two tables were fitted to (`WIDE`), and the
   note is 15 characters; `Code not in your trades` stays longer than the column. Only `설정` /
   `Settings` and its stored digests change, in the three digest files.
+- #299 (decided 2026-12-10), the rebalance table's rows: `보유 계산` gains AZ (the code's row
+  in the table: held now or given a target, in holdings order, else 0), BB (weight in the
+  total less the target), BC (what the code lacks at the total plus the new money) and BD
+  (the distance from the target). `리밸런싱`'s code table takes its rows through Q (the
+  holdings row of the n-th such code, which replaces the distance column), so a code sold out
+  with no target takes no row; B4, C4, G4:G5, I4:I5, D9:D18 and M's denominator read the
+  holdings columns, all 200 slots, not the table's 50 rows, and each row's gap (I) and need
+  (P) are BB and BC of its code; the footer (B73) leads with how many codes are not in the
+  table when more than 50 qualify, in the alert colour (through INDIRECT). `대시보드`'s
+  rebalancing line counts BB's gaps. `보유 계산`, `리밸런싱` and `대시보드` and their stored
+  digests change, in the three digest files.

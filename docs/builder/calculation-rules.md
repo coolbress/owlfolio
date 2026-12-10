@@ -122,6 +122,14 @@ from its exchange whatever the base (below).
   (`KRX:005930`, `KOSDAQ:` for KOSDAQ); `005930` and `KRX:005930` are two
   holdings, and a bare six-digit code on a trade row that has a type and a
   date is flagged in its check column with the form to write.
+- The rebalance table lists only the codes held now or given a target
+  weight, in that order; a code sold out with no target takes no row. Its
+  50 rows show the first 50 such codes, and the footer says how many more
+  there are only when there are any. The totals above and beside it (the
+  target total and what is left, the buy and sell amounts, the share of new
+  money, the target by asset class, the furthest code) and the dashboard's
+  rebalancing line read every code, in the table or not (decided
+  2026-12-10; #299).
 - The name and currency come from Google Finance. The asset class comes from
   the name and currency: a name containing a fund word (ETF, TRUST, KODEX
   and the like) is an ETF; otherwise a holding in the base currency is a

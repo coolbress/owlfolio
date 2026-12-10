@@ -21,7 +21,7 @@ from ..labels import (
     sheet_name,
 )
 from ..layout import Hold
-from ..refs import sheet
+from ..refs import sheet, text
 from ..style import (
     ACCENT,
     ALERT,
@@ -40,9 +40,9 @@ from ..style import (
 from ..ui import Ui
 
 FIRST, LAST = layout.RB_VERDICT.first_row, layout.RB_VERDICT.last_row
-SHOWN = layout.RB_VERDICT.rows  # codes shown, in the ticker table's order
+SHOWN = layout.RB_VERDICT.rows  # codes held or given a target, in the ticker table's order
 VERDICT = layout.RB_VERDICT.first_col  # buy, sell or keep, per code, as words
-OFFSET = FIRST - layout.HOLDING_FIRST_ROW  # this sheet's row less the holdings row
+PICK = "Q"  # the holdings row of the code on this row, 0 for none (#299)
 CLASS_ROWS = 10  # asset classes listed, then one row for cash
 SIGNED = '+#,##0;-#,##0;"-"'
 PP = '+0.0%;-0.0%;"-"'
@@ -61,8 +61,10 @@ def build(ctx: Build) -> None:
     new = f"N({layout.CONTRIBUTION.ref()})"
     tol = f"${layout.RB_TOLERANCE.col}${layout.RB_TOLERANCE.row}"  # the tolerance card's value
     stock = f"SUM({layout.holdings(Hold.VALUE_KRW)})"
-    targets, gaps = f"F{FIRST}:F{LAST}", f"Q{FIRST}:Q{LAST}"
-    furthest = f"MATCH(MAX({gaps}),{gaps},0)"
+    # Every code's, not the table's 50 rows (#299).
+    targets, gaps = layout.holdings(Hold.TARGET), layout.holdings(Hold.RB_GAP)
+    dists = layout.holdings(Hold.RB_DIST)
+    furthest = f"MATCH(MAX({dists}),{dists},0)"
     ui.bar(t["bar"], t["bar_right"])
     ui.kpi(
         "B",
@@ -87,9 +89,9 @@ def build(ctx: Build) -> None:
         "G",
         "H",
         t["furthest"],
-        f'=IF(MAX({gaps})=0,"",INDEX(B{FIRST}:B{LAST},{furthest}))',
+        f'=IF(MAX({dists})=0,"",INDEX({layout.holdings(Hold.NAME)},{furthest}))',
         None,
-        f'=IF(MAX({gaps})=0,"",INDEX(I{FIRST}:I{LAST},{furthest}))',
+        f'=IF(MAX({dists})=0,"",INDEX({gaps},{furthest}))',
         t["furthest_fmt"],
         size=12,
     )
@@ -97,9 +99,9 @@ def build(ctx: Build) -> None:
         "I",
         "J",
         t["to_buy"],
-        f'=SUMIF(K{FIRST}:K{LAST},">0")',
+        f'=-SUMIF({gaps},"<0")*{total}',
         F_KRW,
-        f'="{t["to_sell"]}"&TEXT(-SUMIF(K{FIRST}:K{LAST},"<0"),"{AMOUNT}")',
+        f'="{t["to_sell"]}"&TEXT(SUMIF({gaps},">0")*{total},"{AMOUNT}")',
     )
     ui.kpi(
         "K",
@@ -130,7 +132,7 @@ def _by_class(ui: Ui, total: str, tol: str, targets: str) -> None:
             ui.td(f"B{r}", f'=IF({listed}="","",{listed})', bold=True)
             ui.td(f"C{r}", f'=IF(B{r}="","",IF({total}=0,0,SUMIFS({held_value},{held_class},'
                            f"B{r})/{total}))", "0.0%", align="right")  # fmt: skip
-            ui.td(f"D{r}", f'=IF(B{r}="","",SUMIFS({targets},C{FIRST}:C{LAST},B{r}))', "0.0%",
+            ui.td(f"D{r}", f'=IF(B{r}="","",SUMIFS({targets},{held_class},B{r}))', "0.0%",
                   align="right")  # fmt: skip
         else:
             ui.td(f"B{r}", t["cash"], bold=True)
@@ -153,20 +155,26 @@ def _by_class(ui: Ui, total: str, tol: str, targets: str) -> None:
 
 def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
     t = REBALANCE
-    hs = sheet(sheet_name(Sheet.HOLDINGS))
     ui.section(21, t["by_code"])
     ui.head(22, list(REBALANCE_CODE_HEADS.items()))
-    need = f"SUM($P${FIRST}:$P${LAST})"
+    need = f"SUM({layout.holdings(Hold.RB_NEED)})"  # every code's, in the table or not
     for r in range(FIRST, LAST + 1):
-        h = r - OFFSET
-        empty = f'{hs}${Hold.CODE}{h}=""'
+
+        def pick(col: str, r: int = r) -> str:
+            return f"INDEX({layout.holdings(col)},${PICK}{r})"
+
+        # The holdings row of the (r - FIRST + 1)-th code held or given a target.
+        order = layout.holdings(Hold.RB_ORDER)
+        ui.cell(f"{PICK}{r}", f"=IFERROR(MATCH({r - FIRST + 1},{order},0),0)", "0", size=8,
+                color=BG)  # fmt: skip
+        empty = f"${PICK}{r}=0"
         off = f'OR({empty},F{r}="")'
-        px = f"({hs}${Hold.PRICE}{h}*{hs}${Hold.RATE}{h})"  # one share in won
-        ui.td(f"B{r}", f'=IF({empty},"",{hs}${Hold.NAME}{h})', bold=True)
-        ui.td(f"C{r}", f'=IF({empty},"",{hs}${Hold.CLASS}{h})', size=9, color=MUTED, align="center")
-        ui.td(f"D{r}", f'=IF({empty},"",{hs}${Hold.VALUE_KRW}{h})', F_KRW, align="right")
+        px = f"({pick(Hold.PRICE)}*{pick(Hold.RATE)})"  # one share in won
+        ui.td(f"B{r}", f'=IF({empty},"",{pick(Hold.NAME)})', bold=True)
+        ui.td(f"C{r}", f'=IF({empty},"",{pick(Hold.CLASS)})', size=9, color=MUTED, align="center")
+        ui.td(f"D{r}", f'=IF({empty},"",{pick(Hold.VALUE_KRW)})', F_KRW, align="right")
         ui.td(f"E{r}", f'=IF({empty},"",IF({total}=0,0,D{r}/{total}))', "0.0%", align="right")
-        target = f"{hs}${Hold.TARGET}{h}"  # the code's target, looked up by code
+        target = pick(Hold.TARGET)  # the code's target, looked up by code
         # A copy of the code's target, so in the calculated cells' colour: blue is for the
         # cells a person types, on the input and settings sheets (#47).
         ui.td(f"F{r}", f'=IF(OR({empty},{target}=""),"",{target})', "0.0%", align="right")
@@ -174,7 +182,8 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
         acc, goal = layout.SPARK["acc"].ref(), layout.SPARK["goal"].ref()
         ui.td(f"G{r}", f'=IF({empty},"",IFERROR(SPARKLINE(N(E{r})/{bound},{acc}),""))')
         ui.td(f"H{r}", f'=IF({off},"",IFERROR(SPARKLINE(N(F{r})/{bound},{goal}),""))')
-        ui.td(f"I{r}", f'=IF({off},"",E{r}-F{r})', PP, align="right")
+        # The gap and the need are the holdings sheet's, which the totals above sum (#299).
+        ui.td(f"I{r}", f'=IF({off},"",{pick(Hold.RB_GAP)})', PP, align="right")
         side = f'IF(ABS(I{r})<={tol},"{t["keep"]}",IF(I{r}<0,"{t["buy"]}","{t["sell"]}"))'
         # Dim by itself ("keep"); the rules below light up a buy or a sell.
         ui.td(f"{VERDICT}{r}", f'=IF({off},"",{side})', align="center", color=MUTED)
@@ -187,11 +196,18 @@ def _by_code(ui: Ui, total: str, new: str, tol: str) -> None:
               '#,##0.0;-#,##0.0;"-"', size=9, color=MUTED, align="right")  # fmt: skip
         # What each code lacks of its target at the total plus the new money; the new
         # money is shared in proportion to it.
-        ui.cell(f"P{r}", f"=IF({off},0,MAX(0,F{r}*({total}+{new})-D{r}))", F_KRW, size=8, color=BG)
-        ui.cell(f"Q{r}", f"=IF({off},0,ABS(I{r}))", "0.000", size=8, color=BG)
+        ui.cell(f"P{r}", f"=IF({off},0,{pick(Hold.RB_NEED)})", F_KRW, size=8, color=BG)
     # A buy or a sell, read from the gap rather than from the verdict's word.
     gap = f"${layout.RB_GAP.first_col}{layout.RB_GAP.first_row}"
     rule = when(f"AND(ISNUMBER({gap}),ABS({gap})>N({tol}))", Font(color=TRADE_CALL, bold=True))
     ui.ws.conditional_formatting.add(layout.RB_VERDICT.a1, rule)
     foot = layout.RB_LAST_ROW
-    ui.span(f"B{foot}:N{foot}", size=8, color=MUTED, value=t["footer"].format(n=SHOWN))
+    # How many codes held or given a target are past the table, only when some are (#299).
+    n = f"MAX({layout.holdings(Hold.RB_ORDER)})"
+    left_out = f'IF({n}>{SHOWN},{n}-{SHOWN}&"{t["left_out"]}","")'
+    ui.span(f"B{foot}:N{foot}", size=8, color=MUTED,
+            value=f'={left_out}&"{t["footer"].format(n=SHOWN)}"')  # fmt: skip
+    # A conditional format reaches another sheet only through INDIRECT.
+    order = text(layout.column_area(layout.HOLDING_READ, Hold.RB_ORDER))
+    over = f'MAX(INDIRECT("{order}"))>{SHOWN}'
+    ui.ws.conditional_formatting.add(f"B{foot}", when(over, Font(color=ALERT)))

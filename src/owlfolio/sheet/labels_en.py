@@ -619,7 +619,10 @@ REBALANCE: dict[str, str] = {
     "by_code": "By code  ·  rebalance by selling and buying, or with new money only",
     "buy": "Buy",
     "sell": "Sell",
-    "footer": "Shows up to {n} codes, in trade order. Sell and buy: at total assets now. "
+    "left_out": " code(s) held or given a target are not in the table; the totals above count "
+    "them. ",
+    "footer": "Shows up to {n} codes held now or given a target, in trade order. Sell and buy: "
+    "at total assets now. "
     "New money only: shared among codes under target, by what each lacks.",
 }
 REBALANCE_CLASS_HEADS: dict[str, str] = {
