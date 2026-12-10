@@ -1,5 +1,6 @@
 """A buy or a sale whose quantity is not a number above 0 is left out whole (#224): neither
-its shares nor its money count, as if the row were absent."""
+its shares nor its money count, as if the row were absent. Nor does its date set the first
+trade day, as for a row of unknown currency (#234)."""
 
 from __future__ import annotations
 
