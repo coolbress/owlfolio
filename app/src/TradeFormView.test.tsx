@@ -304,6 +304,11 @@ test("a number read as another is said on leaving, and one read as typed is not"
       language,
       lists(language === "en" ? EN : KO),
     );
+  // Said aloud when it appears, and tied to its field.
+  expect(read("1,500")).toContain(
+    '<p class="quiet" role="status" id="trade-quantity-read">Read as 1500</p>',
+  );
+  expect(tag(read("1,500"), "quantity")).toContain("trade-quantity-read");
   expect(read("1,500")).toContain("Read as 1500");
   expect(read("1.500")).toContain("Read as 1.5");
   expect(read("2,5")).toContain("Read as 2.5");
@@ -340,8 +345,15 @@ test("typing a quantity leaves the amount empty: nothing works it out", () => {
   const quantity = tree.find((one) => one.props.id === "trade-quantity");
   quantity?.props.onInput?.({ currentTarget: { value: "12" } });
   quantity?.props.onBlur?.({ currentTarget: { value: "12" } });
+  // A tap on a listed currency fills the currency field.
+  const usd = tree.find(
+    (one) => one.type === "button" && one.props.children === "USD",
+  );
+  expect(usd).toBeDefined();
+  usd?.props.onClick?.({ currentTarget: { value: "" } });
   expect(calls).toEqual([
     ["quantity", "12"],
     ["leave", "quantity"],
+    ["currency", "USD"],
   ]);
 });

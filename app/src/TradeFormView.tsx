@@ -47,7 +47,7 @@ function Under({
         </p>
       )}
       {note?.readAs && (
-        <p class="quiet" id={`${id}-read`}>
+        <p class="quiet" role="status" id={`${id}-read`}>
           {say.readAs(note.readAs)}
         </p>
       )}
