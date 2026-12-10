@@ -4,6 +4,7 @@ import contract from "../contract.json" with { type: "json" };
 import { dayFromDate } from "./format";
 import type { Value } from "./sheets";
 import {
+  missingIds,
   newId,
   openWriter,
   rowAddress,
@@ -363,6 +364,73 @@ test("trouble after the update was sent carries the ID to look for", async () =>
   // A save that ended in trouble lets the next one run.
   delete fake.afterWrite;
   expect(await save.save(typed)).toMatchObject({ state: "saved" });
+});
+
+test("a retry after a lost answer finds the ID and writes nothing", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1"), [], trade("tKEPT0001")];
+  // The ID as the earlier save answered it, case aside.
+  expect(await writer(fake).save(typed, "tkept0001")).toEqual({
+    state: "found",
+    id: "tKEPT0001",
+    index: 2,
+  });
+  // Below the block too: the read goes to the sheet's end.
+  fake.size = 2;
+  expect(await writer(fake).save(typed, "tKEPT0001")).toMatchObject({
+    state: "found",
+    index: 2,
+  });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("a retry whose write never landed writes again with the same ID", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1")];
+  expect(await writer(fake).save(typed, "tKEPT0001")).toMatchObject({
+    state: "saved",
+    id: "tKEPT0001",
+    index: 1,
+  });
+  expect(fake.rows[1]?.[3]).toBe("tKEPT0001");
+  // Trouble before this retry's update still carries the ID: the earlier
+  // update may land yet.
+  fake.statuses = [500];
+  expect(await writer(fake).save(typed, "tKEPT0002")).toEqual({
+    state: "failed",
+    id: "tKEPT0002",
+  });
+});
+
+test("the checks after a save report a removed ID and write nothing", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1")];
+  const save = writer(fake);
+  const saved = await save.save(typed);
+  if (saved.state !== "saved") throw new Error(saved.state);
+  // Someone clears the saved row (or another write takes it).
+  fake.rows[saved.index] = [];
+  // The delayed check, a few seconds after the save.
+  expect(await save.check([saved.id, "taaaaaaa1"])).toEqual({
+    state: "checked",
+    missing: [saved.id],
+  });
+  expect(fake.writes).toHaveLength(1);
+  // The next refresh, on the rows the read module gives (no value as null).
+  const read = [trade("tAAAAAAA1"), [null, null, null, null]];
+  expect(missingIds([saved.id, "tAAAAAAA1"], read)).toEqual([saved.id]);
+});
+
+test("a check of a sheet of another version is refused", async () => {
+  const fake = new FakeSheets();
+  fake.version = contract.version + 1;
+  expect(await writer(fake).check(["tKEPT0001"])).toEqual({
+    state: "other",
+    sheet: contract.version + 1,
+    app: contract.version,
+  });
+  fake.statuses = [500];
+  expect(await writer(fake).check([])).toEqual({ state: "failed" });
 });
 
 test("no request of a save sends null", async () => {
