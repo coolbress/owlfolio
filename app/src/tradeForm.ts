@@ -53,8 +53,9 @@ function judge(draft: Draft, part: Part): Note {
 }
 
 // A new draft, and the notes already shown judged again: a message goes once
-// its field is fixed, and a kind that no longer shows a field takes its note.
-// The edited part keeps no "read as", which told of the text before.
+// its field is fixed (or no longer shown), and is never raised by an edit or a
+// change of type, which only `leave` does. The edited part keeps no "read as",
+// which told of the text before.
 function change(
   state: FormState,
   patch: Partial<Draft>,
@@ -64,7 +65,9 @@ function change(
   const notes: FormState["notes"] = {};
   for (const part of Object.keys(state.notes) as Part[]) {
     const note = judge(draft, part);
-    notes[part] = part === edited ? { problem: note.problem } : note;
+    // A message is only kept or cleared: raising one is for `leave`.
+    const problem = note.problem && state.notes[part]?.problem;
+    notes[part] = part === edited ? { problem } : { ...note, problem };
   }
   return { draft, notes };
 }
@@ -89,6 +92,8 @@ export const leave = (state: FormState, part: Part): FormState => ({
 const two = (n: number) => String(n).padStart(2, "0");
 
 // A date input's text, `2026-12-10`, and the day number of the sheet's count.
+// The count starts at day 1, 1899-12-31: an earlier date is no day for the sheet
+// (the same rule as `problemWith`'s), and its text reads as no date.
 export function textFromDay(day: number | undefined): string {
   if (day === undefined || !Number.isInteger(day) || day <= 0) return "";
   const { year, month, day: of } = dateFromDay(day);

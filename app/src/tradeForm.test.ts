@@ -39,6 +39,19 @@ test("an empty required field is told on leaving, and the message goes once it i
   expect(Object.keys(fixed.notes)).toEqual(["amount"]);
 });
 
+test("typing in a field that was told wrong says nothing new, and its message goes once it is right", () => {
+  const left = leave(choose(startForm(day), "deposit"), "amount");
+  const typing = edit(left, "amount", "abc");
+  expect(typing.notes.amount?.problem).toBe("empty");
+  expect(edit(typing, "amount", "5").notes.amount?.problem).toBeUndefined();
+  // Told right on leaving, then typed wrong: nothing until it is left again.
+  const right = leave(edit(left, "amount", "5"), "amount");
+  expect(edit(right, "amount", "5x").notes.amount?.problem).toBeUndefined();
+  expect(
+    leave(edit(right, "amount", "5x"), "amount").notes.amount?.problem,
+  ).toBe("notNumber");
+});
+
 test("an optional field left empty says nothing", () => {
   const left = leave(choose(startForm(day), "deposit"), "currency");
   expect(left.notes.currency?.problem).toBeUndefined();
@@ -79,8 +92,10 @@ test("a minus is read in a split's quantity only", () => {
     (s) => leave(s, "quantity"),
   );
   expect(split.notes.quantity).toEqual({ problem: undefined, readAs: "-1.5" });
-  // The same text, once the type is a buy, is no number.
-  expect(choose(split, "buy").notes.quantity?.problem).toBe("notNumber");
+  // The same text, once the type is a buy, is no number: said on leaving.
+  const buy = choose(split, "buy");
+  expect(buy.notes.quantity?.problem).toBeUndefined();
+  expect(leave(buy, "quantity").notes.quantity?.problem).toBe("notNumber");
 });
 
 test("nothing works out the amount from quantity and price", () => {
@@ -119,13 +134,16 @@ test("changing the type keeps what is shared, and drops the notes of what is no 
   expect(choose(split, "buy").draft.amount).toBe("abc");
 });
 
-test("a message follows the type: a field no longer required is no longer told", () => {
+test("a change of type clears a message that no longer holds, and raises or revives none", () => {
   const deposit = leave(choose(startForm(day), "deposit"), "amount");
   expect(deposit.notes.amount?.problem).toBe("empty");
-  expect(choose(deposit, "split").notes.amount?.problem).toBeUndefined();
+  const split = choose(deposit, "split");
+  expect(split.notes.amount?.problem).toBeUndefined();
+  // Back to a type that needs it: not told again until it is left again.
+  expect(choose(split, "deposit").notes.amount?.problem).toBeUndefined();
 });
 
-test("a tap on a listed account or currency fills the field like typing", () => {
+test("a tapped value is an edit: the row holds it, the currency in capitals", () => {
   const state = through(
     startForm(day),
     (s) => choose(s, "fx_buy"),
