@@ -125,19 +125,23 @@ test("a row's address is its sheet's quoted title and its cells", () => {
   ).toBe("'My ''trades'''!Z5:AB5");
 });
 
-// A fake Sheets API holding `owl_trades` (sheet 0, rows 5 on, A:L) and the
-// version (sheet 1), answering as Google does: zero indexes and trailing empty
-// cells and rows left out. It keeps every request, and stores what a `RAW`
-// update sends unchanged.
+// A fake Sheets API holding `owl_trades` (sheet 0, rows 5 on, A:L), the
+// version (sheet 1) and `owl_ticker_settings` (sheet 2, rows 4 to 203, A:E),
+// answering as Google does: zero indexes and trailing empty cells and rows
+// left out. It keeps every request, and stores what a `RAW` write sends
+// unchanged.
 class FakeSheets {
   version: unknown = contract.version;
   named = true; // whether the sheet has the version's name
   size = 1000;
   rows: unknown[][] = [];
+  settings: unknown[][] = [];
   requests: { url: string; method: string; body: string }[] = [];
   statuses: number[] = []; // answers given before the real one
   // Runs after an update lands, before the read-back: another writer.
   afterWrite?: (index: number) => void;
+  // Runs after a batched write lands, before the read-back: another writer.
+  afterBatch?: () => void;
 
   fetch = async (url: string, init: RequestInit): Promise<Response> => {
     const method = init.method ?? "GET";
@@ -153,12 +157,35 @@ class FakeSheets {
           ...(this.named
             ? [{ name: "owl_contract_version", range: version }]
             : []),
+          {
+            name: "owl_ticker_settings",
+            range: {
+              sheetId: 2,
+              startRowIndex: 3,
+              endRowIndex: 203,
+              endColumnIndex: 5,
+            },
+          },
         ],
         sheets: [
           { properties: { title: "거래" } },
           { properties: { sheetId: 1, title: "설정" } },
+          { properties: { sheetId: 2, title: "종목" } },
         ],
       });
+    }
+    if (url.includes("values:batchUpdate")) {
+      const { data, valueInputOption } = JSON.parse(String(init.body));
+      if (valueInputOption !== "RAW") throw new Error(valueInputOption);
+      for (const { range, values } of data) {
+        const [, column = "", row = ""] = range.match(/!([A-Z]+)(\d+)$/) ?? [];
+        const index = Number(row) - 4;
+        const cells = this.settings[index] ?? [];
+        cells[column.charCodeAt(0) - 65] = values[0][0];
+        this.settings[index] = cells;
+      }
+      this.afterBatch?.();
+      return Response.json({});
     }
     if (method === "PUT") {
       const address = decodeURIComponent(url.split("/values/")[1] ?? "");
@@ -175,14 +202,19 @@ class FakeSheets {
           while (cells.length > 0 && cells.at(-1) === "") cells.pop();
           return cells;
         };
-        const values = g.sheetId
-          ? [[this.version]]
-          : this.rows
-              .slice(
-                (g.startRowIndex ?? 0) - 4,
-                g.endRowIndex && g.endRowIndex - 4,
-              )
-              .map(trim);
+        const values =
+          g.sheetId === 2
+            ? this.settings
+                .slice((g.startRowIndex ?? 0) - 3, (g.endRowIndex ?? 0) - 3)
+                .map(trim)
+            : g.sheetId
+              ? [[this.version]]
+              : this.rows
+                  .slice(
+                    (g.startRowIndex ?? 0) - 4,
+                    g.endRowIndex && g.endRowIndex - 4,
+                  )
+                  .map(trim);
         while (values.length > 0 && values.at(-1)?.length === 0) values.pop();
         return { dataFilters: [{ gridRange: g }], valueRange: { values } };
       },
@@ -191,7 +223,9 @@ class FakeSheets {
   };
 
   get writes() {
-    return this.requests.filter((r) => r.method === "PUT");
+    return this.requests.filter(
+      (r) => r.method === "PUT" || r.url.includes("values:batchUpdate"),
+    );
   }
 }
 
@@ -627,6 +661,138 @@ test("an edit waits for no save: one write at a time", async () => {
   });
   await first;
   expect(fake.writes).toHaveLength(1);
+});
+
+test("an emptying sends A:L as empty texts and the row reads back blank", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA2"), trade("tAAAAAAA1")];
+  const save = writer(fake);
+  fake.rows.reverse();
+  expect(await save.empty("tAAAAAAA1", trade("tAAAAAAA1"))).toEqual({
+    state: "edited",
+    index: 0,
+    row: Array(12).fill(null),
+    differs: [],
+  });
+  expect(fake.writes).toHaveLength(1);
+  const body = JSON.parse(fake.writes[0]?.body ?? "{}");
+  expect(body.range).toBe("'거래'!A5:L5");
+  // The ID and the Order go too: the row is left for the next trade.
+  expect(body.values).toEqual([Array(12).fill("")]);
+  expect(fake.rows[1]).toEqual(trade("tAAAAAAA2"));
+});
+
+test("an emptying writes nothing when a cell differs from what was shown", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1")];
+  (fake.rows[0] ?? [])[11] = "a memo typed since";
+  const save = writer(fake);
+  expect(await save.empty("tAAAAAAA1", trade("tAAAAAAA1"))).toMatchObject({
+    state: "changed",
+  });
+  expect(await save.empty("tGONE0001", trade("tGONE0001"))).toEqual({
+    state: "gone",
+  });
+  expect(fake.writes).toHaveLength(0);
+});
+
+const settingsRow = (code: string): unknown[] => [code, "", "주식", 0.1];
+
+test("cells that must still be blank go in one request over three rows", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [
+    settingsRow("AAPL"),
+    settingsRow("MSFT"),
+    settingsRow("NVDA"),
+  ];
+  // Someone types MSFT's name after the app read the sheet.
+  (fake.settings[1] ?? [])[1] = "Microsoft";
+  const filled = await writer(fake).fill("owl_ticker_settings", [
+    { row: 0, column: 1, value: "Apple" },
+    { row: 1, column: 1, value: "MS" },
+    { row: 2, column: 1, value: "Nvidia" },
+  ]);
+  expect(filled).toEqual({ state: "filled", taken: ["B5"], differs: [] });
+  expect(fake.writes).toHaveLength(1);
+  const body = JSON.parse(fake.writes[0]?.body ?? "{}");
+  expect(body.data.map((d: { range: string }) => d.range)).toEqual([
+    "'종목'!B4",
+    "'종목'!B6",
+  ]);
+  expect(fake.settings.map((row) => row[1])).toEqual([
+    "Apple",
+    "Microsoft",
+    "Nvidia",
+  ]);
+});
+
+test("a cell filled between the read and the write is named after", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [settingsRow("AAPL")];
+  // The write lands, then another one over it.
+  fake.afterBatch = () => {
+    (fake.settings[0] ?? [])[4] = 999;
+  };
+  const save = writer(fake);
+  expect(
+    await save.fill("owl_ticker_settings", [
+      { row: 0, column: 4, value: 123.5 },
+    ]),
+  ).toEqual({ state: "filled", taken: [], differs: ["E4"] });
+});
+
+test("nothing is filled outside the name or on a name not the app's", async () => {
+  const fake = new FakeSheets();
+  const save = writer(fake);
+  // F is the settings' check column, past the name's A:E.
+  expect(
+    await save.fill("owl_ticker_settings", [{ row: 0, column: 5, value: 1 }]),
+  ).toEqual({ state: "failed" });
+  expect(
+    await save.fill("owl_ticker_settings", [{ row: 200, column: 0, value: 1 }]),
+  ).toEqual({ state: "failed" });
+  // The contract marks the version as read by the app.
+  expect(
+    await save.fill("owl_contract_version", [{ row: 0, column: 0, value: 1 }]),
+  ).toEqual({ state: "failed" });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("a fill sends no null, and a sheet of another version gets none", async () => {
+  const fake = new FakeSheets();
+  const save = writer(fake);
+  expect(
+    await save.fill("owl_ticker_settings", [
+      { row: 0, column: 0, value: null },
+    ]),
+  ).toMatchObject({ state: "filled" });
+  for (const { body } of fake.requests) expect(body).not.toContain("null");
+  const other = new FakeSheets();
+  other.version = contract.version + 1;
+  expect(
+    await writer(other).fill("owl_ticker_settings", [
+      { row: 0, column: 0, value: "AAPL" },
+    ]),
+  ).toEqual({
+    state: "other",
+    sheet: contract.version + 1,
+    app: contract.version,
+  });
+  expect(await writer(other).empty("t1", trade("t1"))).toMatchObject({
+    state: "other",
+  });
+  expect(other.writes).toHaveLength(0);
+});
+
+test("a fill or an emptying waits for no save: one write at a time", async () => {
+  const fake = new FakeSheets();
+  const save = writer(fake);
+  const first = save.save(typed);
+  expect(await save.empty("t1", trade("t1"))).toEqual({ state: "saving" });
+  expect(await save.fill("owl_ticker_settings", [])).toEqual({
+    state: "saving",
+  });
+  await first;
 });
 
 test("no Sheets cell write outside this module", () => {

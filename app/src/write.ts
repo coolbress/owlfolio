@@ -1,6 +1,7 @@
 // The one module that writes cells (#168): every later write goes through it.
 // The rules a write is made by, then `openWriter`, which saves a new trade
-// and finds and changes an existing one.
+// and finds, changes and empties an existing one, and fills blank cells of any
+// name the app writes.
 //
 // Decided 2026-12-06, kept after #157's experiment 7: no Sheets write is
 // conditional and nothing locks a row, so a write can be lost; a new trade
@@ -123,11 +124,17 @@ export type Block = {
 // row's first and last cells. Every part comes from the named range.
 export function rowAddress(block: Block, index: number): string {
   const row = block.startRowIndex + index + 1;
-  const title = `'${block.title.replaceAll("'", "''")}'`;
   const first = letters(block.startColumnIndex);
   const last = letters(block.endColumnIndex - 1);
-  return `${title}!${first}${row}:${last}${row}`;
+  return `${quoted(block.title)}!${first}${row}:${last}${row}`;
 }
+
+const quoted = (title: string) => `'${title.replaceAll("'", "''")}'`;
+
+// A cell of a named range, by its row and column counted from the range's
+// first, as the sheet names it: `B4`.
+const cellName = (block: Omit<Block, "title">, row: number, column: number) =>
+  `${letters(block.startColumnIndex + column)}${block.startRowIndex + row + 1}`;
 
 const API = "https://sheets.googleapis.com/v4/spreadsheets/";
 const TRADES = "owl_trades";
@@ -191,6 +198,21 @@ export type Edited =
   // `written` once the update was sent: it may have landed unseen, so a fresh
   // read showing the new values is this edit, not someone else's.
   | { state: Trouble; written?: true };
+
+// A cell to fill only while it is blank, counted from its name's first row and
+// column; `null` leaves it blank.
+export type Blank = { row: number; column: number; value: Value };
+
+export type Filled =
+  // `taken` names each cell a fresh read found filled, left alone; the rest
+  // went in one request, and `differs` names each that read back otherwise.
+  | { state: "filled"; taken: string[]; differs: string[] }
+  | Other
+  | { state: "saving" }
+  | { state: Trouble; written?: true };
+
+// Who may write a name: the contract's word for the app (`read` or `write`).
+const NAMES: Record<string, { app: string } | undefined> = contract.names;
 
 const INDEXES = [
   "sheetId",
@@ -293,8 +315,9 @@ export function openWriter(
     return ranges.map((range) => got.get(start(range)) ?? []);
   }
 
-  // Where the trades and the version are, with the trades' sheet title.
-  async function locate() {
+  // Where a name (the trades, unless another is given) and the version are,
+  // with the name's sheet title.
+  async function locate(name: string = TRADES) {
     const fields = "namedRanges(name,range),sheets.properties(sheetId,title)";
     const answer = await ask(`${base}?fields=${encodeURIComponent(fields)}`);
     const named = new Map<string, Grid>();
@@ -305,7 +328,7 @@ export function openWriter(
     for (const { properties } of answer.sheets ?? []) {
       titles.set(properties?.sheetId ?? 0, properties?.title);
     }
-    const trades = named.get(TRADES);
+    const trades = named.get(name);
     const title = trades && titles.get(trades.sheetId);
     return { version: named.get(GATE[0]), trades, title };
   }
@@ -463,18 +486,19 @@ export function openWriter(
     }
   }
 
-  // `edit`'s work, run under its lock: throws a `Stop` on trouble.
+  // `edit`'s and `empty`'s work, run under the lock: throws a `Stop` on
+  // trouble. `next` is "empty" to clear A:L, the ID and the Order too.
   async function change(
     id: string,
     shown: readonly Value[],
-    next: readonly Value[],
+    next: readonly Value[] | "empty",
     sending: { written: boolean },
   ): Promise<Edited> {
     const got = await readTrades();
     if (got.state !== "read") return got;
     const { block, rows } = got;
     const size = width(block);
-    if (shown.length > size || next.length !== size) {
+    if (shown.length > size || (next !== "empty" && next.length !== size)) {
       throw new Error("an edit gives each of the block's cells");
     }
     const held = holding(rows, id, size);
@@ -495,10 +519,16 @@ export function openWriter(
       return { state: "shared", indexes: same.map(({ index }) => index) };
     }
     // The ID and the hidden Order go back as read: neither is the screen's.
+    // A clear cannot be conditional: a hand edit after the re-read goes too.
     const read = rows[only.index] ?? [];
-    const row = next.map((cell, c) =>
-      c === ID_COLUMN || c === ORDER_COLUMN ? (read[c] ?? "") : sent(cell),
-    );
+    const row =
+      next === "empty"
+        ? Array<string>(size).fill("")
+        : next.map((cell, c) =>
+            c === ID_COLUMN || c === ORDER_COLUMN
+              ? (read[c] ?? "")
+              : sent(cell),
+          );
     sending.written = true;
     await put(rowAddress(block, only.index), row);
     const back = await rowAt(block, only.index);
@@ -513,18 +543,64 @@ export function openWriter(
     };
   }
 
-  // A trade's twelve cells changed, given what the app showed of its row: the
-  // row now holding its ID is written only if each of its cells still matches.
-  async function edit(
-    id: string,
-    shown: readonly Value[],
-    next: readonly Value[],
-  ): Promise<Edited> {
+  // Cells of any name the app writes, each sent only if a fresh read finds it
+  // blank, all in one request, then read back.
+  async function fillIn(
+    name: string,
+    blanks: readonly Blank[],
+    sending: { written: boolean },
+  ): Promise<Filled> {
+    if (NAMES[name]?.app !== "write") {
+      throw new Error("only a name the contract gives the app is written");
+    }
+    const { version, trades: range, title } = await locate(name);
+    if (!version) return { state: "other", app: contract.version };
+    if (!range || title === undefined) return { state: "failed" };
+    const height = range.endRowIndex - range.startRowIndex;
+    for (const { row, column } of blanks) {
+      if (row < 0 || row >= height || column < 0 || column >= width(range)) {
+        throw new Error("a cell outside its name is never written");
+      }
+    }
+    const rows = await fresh(version, range);
+    if (!Array.isArray(rows)) return rows;
+    const named = ({ row, column }: Blank) => cellName(range, row, column);
+    const blank = ({ row, column }: Blank) =>
+      (rows[row]?.[column] ?? "") === "";
+    const open = blanks.filter(blank);
+    const taken = blanks.filter((cell) => !blank(cell)).map(named);
+    if (open.length === 0) return { state: "filled", taken, differs: [] };
+    sending.written = true;
+    await ask(`${base}/values:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({
+        valueInputOption: "RAW",
+        data: open.map((cell) => ({
+          range: `${quoted(title)}!${named(cell)}`,
+          majorDimension: "ROWS",
+          values: [[sent(cell.value)]],
+        })),
+      }),
+    });
+    const [back = []] = await cells([range]);
+    const differs = open
+      .filter(({ row, column, value }) => {
+        return (back[row]?.[column] ?? "") !== sent(value);
+      })
+      .map(named);
+    return { state: "filled", taken, differs };
+  }
+
+  // One write at a time, a save's lock shared: `written` once a write was
+  // sent, since trouble after it may hide a write that landed.
+  async function locked<T>(
+    work: (sending: { written: boolean }) => Promise<T>,
+  ): Promise<T | { state: "saving" } | { state: Trouble; written?: true }> {
     if (saving) return { state: "saving" };
     saving = true;
     const sending = { written: false };
     try {
-      return await change(id, shown, next, sending);
+      return await work(sending);
     } catch (error) {
       const state = error instanceof Stop ? error.state : "failed";
       return { state, ...(sending.written && { written: true as const }) };
@@ -533,5 +609,18 @@ export function openWriter(
     }
   }
 
-  return { save, check, find, edit };
+  return {
+    save,
+    check,
+    find,
+    // A trade's twelve cells changed, given what the app showed of its row:
+    // the row now holding its ID is written only if each cell still matches.
+    edit: (id: string, shown: readonly Value[], next: readonly Value[]) =>
+      locked((sending) => change(id, shown, next, sending)),
+    // A trade's row emptied, A:L, on the same condition.
+    empty: (id: string, shown: readonly Value[]) =>
+      locked((sending) => change(id, shown, "empty", sending)),
+    fill: (name: string, blanks: readonly Blank[]) =>
+      locked((sending) => fillIn(name, blanks, sending)),
+  };
 }
