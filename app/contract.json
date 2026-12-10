@@ -433,6 +433,12 @@
       "rows": 1,
       "cols": 1
     },
+    "owl_save_rates": {
+      "about": "true when the app writes Google's last exchange rates into this sheet, false when not; a sheet without it counts as true",
+      "app": "write",
+      "rows": 1,
+      "cols": 1
+    },
     "owl_saved_prices": {
       "about": "beside each holdings row: the saved price, the day saved, the code",
       "app": "write",

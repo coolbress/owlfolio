@@ -429,6 +429,8 @@ INPUT = Words("INPUT", {
     "settings": "③ 목표 자산과 넣을 금액 (원할 때만)",
     "goal": "목표 자산 (¤)",
     "contribution": "이번에 넣을 금액 (¤)",
+    "save_rates": "환율 저장: 앱이 구글의 마지막 환율을 이 시트에 저장해 둡니다. "
+    "false 면 저장하지 않습니다",
     # The settings sheet's title and the line under it (#47).
     "settings_title": "설정",
     "settings_sub": "② 종목 설정과 ③ 목표 자산·넣을 금액을 적는 곳입니다. 원할 때만 적습니다. "

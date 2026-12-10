@@ -84,7 +84,8 @@ def test_the_dashboard_and_the_currency_view_name_the_exchange_used() -> None:
 
 def test_no_rate_is_typed_on_the_input_sheet() -> None:
     """#47: the manual-rate cells are gone. Today's rate reads nothing on the input sheet,
-    the settings stop after the new money, and no message sends the person there."""
+    the settings stop after the saved-rates switch below the new money, and no message sends
+    the person there."""
     ctx = new_build(sample=False)
     currencies.build(ctx)
     inputs.build(ctx)
@@ -93,7 +94,7 @@ def test_no_rate_is_typed_on_the_input_sheet() -> None:
     for col in (Cur.RATE, Cur.TRADE_DAY):
         assert entry not in _cell(col)
     ws, label = ctx[Sheet.SETTINGS], layout.SETTINGS_LABEL_COL
-    below = range(layout.CONTRIBUTION.row + 1, layout.CONTRIBUTION.row + 9)
+    below = range(layout.SAVE_RATES.row + 1, layout.SAVE_RATES.row + 9)  # #182: the switch last
     assert [ws[f"{c}{r}"].value for r in below for c in (label, layout.CONTRIBUTION.col)] == [
         None
     ] * 16
