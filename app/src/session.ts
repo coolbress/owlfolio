@@ -128,8 +128,12 @@ export type SheetFile = {
     read: (names: readonly string[]) => Promise<Read>;
   };
   // How a new trade is written (#177): write.ts' writer unless given. A retry
-  // that finds its first write finds and edits it too.
-  write?: (id: string, token: () => string | undefined) => Writer;
+  // that finds its first write finds and edits it too; `check` is the one a
+  // few seconds after a save.
+  write?: (
+    id: string,
+    token: () => string | undefined,
+  ) => Writer & Pick<ReturnType<typeof openWriter>, "check">;
 };
 
 export function openSession(
@@ -251,6 +255,9 @@ export function openSession(
   // screen after it does not.
   let leftSaved = false;
   let saidSaved = false;
+  // The last trade saved: once it is asked about as missing, the screen no
+  // longer says it saved (#177, decided 2026-12-10).
+  let lastSaved: string | undefined;
   // How many times the add-a-trade screen has been shown: a save leaves only
   // the form it was pressed on.
   let forms = 0;
@@ -274,6 +281,7 @@ export function openSession(
         kept: openUnsaved(),
         // "Add it again" saves anew and reads, as every save does.
         save: (row, earlier) => saveTrade(writer, checks, row, earlier),
+        check: (ids) => writer.check(ids),
         reread: () => {
           if (opening === signOuts) reading?.signal("save");
         },
@@ -287,7 +295,10 @@ export function openSession(
         const form = forms;
         const done = await saveTrade(writer, checks, row, earlier);
         if (asked !== signOuts) return done;
-        if (done.state === "saved") watch.saved(row, done.id);
+        if (done.state === "saved") {
+          lastSaved = done.id;
+          watch.saved(row, done.id);
+        }
         // The first write's row stands: it is read too, so Home and Trades
         // show it without waiting for the next return or pull (#177).
         if (done.state === "kept") reading?.signal("save");
@@ -424,6 +435,10 @@ export function openSession(
   }
 
   function redraw() {
+    // The question about the trade says more than "saved", and outlasts it.
+    const isLast = (id: string) =>
+      id.toUpperCase() === lastSaved?.toUpperCase();
+    if (missing?.list().some(({ id }) => isLast(id))) saidSaved = false;
     const sheetZone = zoning?.zone();
     const findShown = screen === "find" ? findView() : undefined;
     draw({
