@@ -128,7 +128,11 @@ export type Saved =
   | { state: "full" }
   // Another contract version, or none (`sheet` absent): nothing written.
   | { state: "other"; sheet?: number; app: number }
-  | { state: Trouble };
+  // A save is still running on this device: nothing written.
+  | { state: "saving" }
+  // With `id` once an update was sent: it may have landed unseen, so a retry
+  // looks for this ID before writing (#168, step 6).
+  | { state: Trouble; id?: string };
 
 const INDEXES = [
   "sheetId",
@@ -160,6 +164,10 @@ export function openWriter(
   clock: Clock = realClock,
 ) {
   const base = API + encodeURIComponent(id);
+  // One save at a time (#168): Sheets has no lock, and two saves from one
+  // phone would race each other for the same blank row. The lock is this
+  // writer's, so the app keeps one writer per sheet.
+  let saving = false;
 
   // Every request goes through request.ts' `send`, which waits out Google's
   // "too many requests"; throws a `Stop` when Google gives no good answer.
@@ -234,7 +242,10 @@ export function openWriter(
 
   // A new trade, its twelve cells as the save screen gives them: the ID and
   // the Order are this module's (#168, steps 1 to 4).
-  async function place(trade: readonly Value[]): Promise<Saved> {
+  async function place(
+    trade: readonly Value[],
+    sending: { id: string },
+  ): Promise<Saved> {
     const { version, trades, title } = await locate();
     if (!version) return { state: "other", app: contract.version };
     if (!trades || title === undefined) return { state: "failed" };
@@ -268,6 +279,7 @@ export function openWriter(
         c === ID_COLUMN ? made : c === ORDER_COLUMN ? "" : sent(value),
       );
       const address = rowAddress({ ...trades, title }, index);
+      sending.id = made;
       await ask(
         `${base}/values/${encodeURIComponent(address)}?valueInputOption=RAW`,
         {
@@ -294,10 +306,17 @@ export function openWriter(
   }
 
   async function save(trade: readonly Value[]): Promise<Saved> {
+    if (saving) return { state: "saving" };
+    saving = true;
+    // The ID of this save once an update carrying it was sent.
+    const sending = { id: "" };
     try {
-      return await place(trade);
+      return await place(trade, sending);
     } catch (error) {
-      return { state: error instanceof Stop ? error.state : "failed" };
+      const state = error instanceof Stop ? error.state : "failed";
+      return { state, ...(sending.id !== "" && { id: sending.id }) };
+    } finally {
+      saving = false;
     }
   }
 
