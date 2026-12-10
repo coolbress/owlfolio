@@ -46,6 +46,7 @@ def build(ctx: Build) -> None:
     widths = [2, 24, 13, 9, 14, 16, 27, 12, 14, 12, 14, 10, 12, 12, 28, 2, 8]
     style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
     first = layout.HV_HELD.first_row
+    ws.freeze_panes = f"A{first}"  # the bar, the cards and the table's heading stay (#302)
     ui.bar(t["bar"], t["bar_right"], c2=BY_ACCOUNT)
     ui.kpi(
         "B",

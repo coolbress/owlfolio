@@ -107,6 +107,7 @@ def build(ctx: Build) -> None:
     style.paint(ws, max(40, FIRST + len(items)), 8)  # the ground reaches past the last item
     style.title(ws, t["title"], t["sub"])
     style.header(ws, 4, 1, CHECK_HEADS)
+    ws.freeze_panes = f"A{FIRST}"  # the heading stays over the items (#302)
     match, differ = t["match"], t["differ"]
     for i, (label, expected, formula) in enumerate(items):
         r = FIRST + i
