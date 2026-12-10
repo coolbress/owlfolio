@@ -40,12 +40,18 @@ function Under({
 }) {
   return (
     note?.problem && (
-      <p class="problem" id={`${id}-note`}>
+      <p class="problem" role="alert" id={`${id}-note`}>
         {problemText(say, kind, part, note.problem)}
       </p>
     )
   );
 }
+
+// A field told wrong is marked so, and tied to what was said of it.
+const described = (id: string, note: Note | undefined) =>
+  note?.problem
+    ? { "aria-invalid": true as const, "aria-describedby": `${id}-note` }
+    : {};
 
 // A text field with its label and, for an account, the sheet's list as
 // buttons under it.
@@ -55,12 +61,15 @@ function Entry({
   state,
   on,
   picks = [],
+  group,
 }: {
   name: Typed;
   say: TradeWords;
   state: FormState;
   on: Handlers;
   picks?: readonly string[];
+  // What the list of buttons is called, for a screen reader.
+  group?: string;
 }) {
   const id = `trade-${name}`;
   const text = state.draft[name];
@@ -74,7 +83,7 @@ function Entry({
         onInput={(event) => on.edit(name, event.currentTarget.value)}
       />
       {picks.length > 0 && (
-        <fieldset class="picks" aria-label={say.listed.account}>
+        <fieldset class="picks" aria-label={group}>
           {picks.map((pick) => (
             <button
               key={pick}
@@ -110,6 +119,7 @@ export function TradeFormView({
       <select
         id="trade-kind"
         value={kind ?? ""}
+        {...described("trade-kind", state.notes.kind)}
         onChange={(event) =>
           on.choose(
             lists.kinds.find((one) => one.kind === event.currentTarget.value)
@@ -137,6 +147,7 @@ export function TradeFormView({
         id="trade-date"
         type="date"
         value={textFromDay(date)}
+        {...described("trade-date", state.notes.date)}
         onInput={(event) => on.date(dayFromText(event.currentTarget.value))}
         onBlur={() => on.leave("date")}
       />
@@ -153,6 +164,7 @@ export function TradeFormView({
         state={state}
         on={on}
         picks={lists.accounts}
+        group={say.listed.account}
       />
       <Entry name="note" say={say} state={state} on={on} />
     </div>

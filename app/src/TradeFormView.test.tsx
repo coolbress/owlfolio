@@ -1,3 +1,4 @@
+import type { ComponentChildren, VNode } from "preact";
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
 import { dayFromDate } from "./format";
@@ -116,4 +117,87 @@ test("a date or a type left empty is told on leaving, and not before", () => {
   expect(draw(choose(leave(startForm(day), "kind"), "buy"))).not.toContain(
     'class="problem"',
   );
+});
+
+test("a message is tied to its field, which is marked wrong", () => {
+  const html = draw(leave(leave(startForm(), "date"), "kind"));
+  for (const id of ["date", "kind"]) {
+    expect(tag(html, id), id).toContain('aria-invalid="true"');
+    expect(tag(html, id), id).toContain(`aria-describedby="trade-${id}-note"`);
+    expect(html).toContain(`role="alert" id="trade-${id}-note"`);
+  }
+  expect(tag(draw(startForm(day)), "date")).not.toContain("aria-invalid");
+});
+
+// Every element of the form's tree, the components drawn out, to reach the
+// handlers a person's touch would call.
+type Touch = { currentTarget: { value: string } };
+type Props = { id?: string; children?: ComponentChildren } & Partial<
+  Record<"onChange" | "onInput" | "onBlur" | "onClick", (event: Touch) => void>
+>;
+
+function elements(node: ComponentChildren, into: VNode<Props>[] = []) {
+  if (Array.isArray(node)) {
+    for (const one of node) elements(one, into);
+  } else if (node && typeof node === "object") {
+    const one = node as VNode<Props>;
+    into.push(one);
+    elements(
+      typeof one.type === "function"
+        ? (one.type as (props: unknown) => ComponentChildren)(one.props)
+        : one.props.children,
+      into,
+    );
+  }
+  return into;
+}
+
+test("what a person does reaches the state: type, date, leaving, a tap on a listed account", () => {
+  const calls: unknown[][] = [];
+  const on = {
+    edit: (...args: unknown[]) => calls.push(["edit", ...args]),
+    leave: (...args: unknown[]) => calls.push(["leave", ...args]),
+    choose: (...args: unknown[]) => calls.push(["choose", ...args]),
+    date: (...args: unknown[]) => calls.push(["date", ...args]),
+  };
+  const tree = elements(
+    <TradeFormView
+      language="en"
+      lists={lists()}
+      state={startForm(day)}
+      on={on}
+    />,
+  );
+  // What the field with this id does when it gets this event.
+  const touch = (
+    id: string,
+    event: "onChange" | "onInput" | "onBlur",
+    value = "",
+  ) => {
+    const found = tree.find((one) => one.props.id === `trade-${id}`);
+    expect(found, id).toBeDefined();
+    found?.props[event]?.({ currentTarget: { value } });
+  };
+  touch("kind", "onChange", "buy");
+  touch("kind", "onChange", "");
+  touch("kind", "onBlur");
+  touch("date", "onInput", "2026-12-11");
+  touch("date", "onInput", "");
+  touch("date", "onBlur");
+  touch("account", "onInput", "Savings");
+  const pension = tree.find(
+    (one) => one.type === "button" && one.props.children === "Pension",
+  );
+  expect(pension).toBeDefined();
+  pension?.props.onClick?.({ currentTarget: { value: "" } });
+  expect(calls).toEqual([
+    ["choose", "buy"],
+    ["choose", undefined],
+    ["leave", "kind"],
+    ["date", day + 1],
+    ["date", undefined],
+    ["leave", "date"],
+    ["edit", "account", "Savings"],
+    ["edit", "account", "Pension"],
+  ]);
 });
