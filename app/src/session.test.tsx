@@ -775,6 +775,9 @@ test("a made sheet is set to the phone's zone before Home, and nothing is asked 
   expect(google.zone).toBe(phone);
   await until(() => app.now().sheet?.readAt !== undefined);
   expect(app.now().zone).toBeUndefined();
+  // The screen knows the zone the sheet reads, though nothing was asked.
+  await until(() => app.now().sheetZone !== undefined);
+  expect(app.now().sheetZone).toBe(phone);
 });
 
 test("a kept sheet on another zone asks once; keep leaves it, and signing out forgets the pair with the ID", async () => {
@@ -786,8 +789,11 @@ test("a kept sheet on another zone asks once; keep leaves it, and signing out fo
   const app = open(answer(), undefined, 1, index);
   await until(() => app.now().zone !== undefined);
   expect(app.html()).toContain("America/Los_Angeles");
+  expect(app.now().sheetZone).toBe("America/Los_Angeles");
   app.now().zone?.keep();
   expect(app.now().zone).toBeUndefined();
+  // Kept: the sheet still reads Los Angeles, and the screen knows it.
+  expect(app.now().sheetZone).toBe("America/Los_Angeles");
   expect(google.zone).toBe("America/Los_Angeles");
   expect(JSON.parse(kept.get("owlfolio.zone") ?? "null")).toEqual({
     id: "s9",
@@ -810,6 +816,7 @@ test("a kept sheet of another contract version is asked and set nothing", async 
   });
   await until(() => app.now().sheet?.other !== undefined);
   expect(app.now().zone).toBeUndefined();
+  expect(app.now().sheetZone).toBeUndefined();
   expect(google.asked.filter((a) => a.url.includes("timeZone"))).toEqual([]);
 });
 

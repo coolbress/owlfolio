@@ -111,6 +111,54 @@ function question(fake: ReturnType<typeof sheet>, device: string, kept?: Kept) {
   return { ask, keptNow, draws };
 }
 
+test("the sheet's zone is known once read, asked or not, and the screen is told", async () => {
+  const equal = question(sheet("Asia/Seoul"), "Asia/Seoul");
+  expect(equal.ask.zone()).toBeUndefined();
+  await equal.ask.check();
+  expect(equal.ask.zone()).toBe("Asia/Seoul");
+  expect(equal.draws).toHaveLength(1);
+  // A pair already kept is not asked, but the zone it reads is still known.
+  const pair = { id: "s1", sheet: "America/Los_Angeles", device: "Asia/Seoul" };
+  const silenced = question(sheet("America/Los_Angeles"), "Asia/Seoul", pair);
+  await silenced.ask.check();
+  expect(silenced.ask.view()).toBeUndefined();
+  expect(silenced.ask.zone()).toBe("America/Los_Angeles");
+  expect(silenced.draws).toHaveLength(1);
+  // A sheet no longer this phone's is not drawn for.
+  const stopped = question(sheet("Asia/Seoul"), "Asia/Seoul");
+  stopped.ask.stop();
+  await stopped.ask.check();
+  expect(stopped.draws).toHaveLength(0);
+});
+
+test("the zone known is the sheet's after a change, and what Google kept when it did not take the name", async () => {
+  const changed = question(sheet("America/Los_Angeles"), "Asia/Seoul");
+  await changed.ask.check();
+  expect(changed.ask.zone()).toBe("America/Los_Angeles");
+  changed.ask.view()?.change();
+  await flush();
+  expect(changed.ask.zone()).toBe("Asia/Seoul");
+  const odd = question(
+    sheet("America/Los_Angeles", { keeps: "GMT+09:00" }),
+    "Asia/Seoul",
+  );
+  await odd.ask.check();
+  odd.ask.view()?.change();
+  await flush();
+  expect(odd.ask.zone()).toBe("GMT+09:00");
+  // A read that failed (no token) tells nothing.
+  const failed = openZoneAsk({
+    api: api(sheet("Etc/UTC"), ""),
+    id: "s1",
+    device: () => "Asia/Seoul",
+    kept: () => undefined,
+    keep: () => {},
+    changed: () => {},
+  });
+  await failed.check();
+  expect(failed.zone()).toBeUndefined();
+});
+
 test("equal zones: nothing asked, nothing written", async () => {
   const fake = sheet("Asia/Seoul");
   const { ask } = question(fake, "Asia/Seoul");
