@@ -62,9 +62,7 @@ function Row({
             {h.gain === null ? dash : signed(h.gain, base, language)}{" "}
             {percent(h.rate, true)}
           </span>
-          <span>
-            {word.weight} {percent(h.weight)}
-          </span>
+          <span>{word.weight(percent(h.weight))}</span>
         </span>
         {h.noQuote && <span class="mark">{word.noQuote}</span>}
       </button>

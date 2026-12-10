@@ -4,7 +4,14 @@ import { expect, test } from "vitest";
 import { dayFromDate } from "./format";
 import { TradeFormView } from "./TradeFormView";
 import { type Field, KINDS, offeredKinds, shownFields } from "./trade";
-import { choose, edit, type FormState, leave, startForm } from "./tradeForm";
+import {
+  choose,
+  edit,
+  type FormState,
+  leave,
+  reverse,
+  startForm,
+} from "./tradeForm";
 import type { FormLists } from "./tradeLists";
 import type { Language } from "./words";
 
@@ -23,6 +30,14 @@ const lists = (words = EN, extra: Partial<FormLists> = {}): FormLists => ({
   ...extra,
 });
 
+const ignored = {
+  edit() {},
+  leave() {},
+  choose() {},
+  date() {},
+  reverse() {},
+};
+
 const draw = (
   state: FormState,
   language: Language = "en",
@@ -33,7 +48,7 @@ const draw = (
       language={language}
       lists={shown}
       state={state}
-      on={{ edit() {}, leave() {}, choose() {}, date() {} }}
+      on={ignored}
     />,
   );
 
@@ -160,6 +175,7 @@ test("what a person does reaches the state: type, date, leaving, a tap on a list
     leave: (...args: unknown[]) => calls.push(["leave", ...args]),
     choose: (...args: unknown[]) => calls.push(["choose", ...args]),
     date: (...args: unknown[]) => calls.push(["date", ...args]),
+    reverse: (...args: unknown[]) => calls.push(["reverse", ...args]),
   };
   const tree = elements(
     <TradeFormView
@@ -252,6 +268,35 @@ test("a buy's amount is the total before fees and tax; an exchange names its cur
   );
 });
 
+test("a split asks whether shares were added or taken away, as two buttons (#176)", () => {
+  const split = choose(startForm(day), "split");
+  const html = draw(split);
+  expect(html).toContain('aria-pressed="true">Split</button>');
+  expect(html).toContain('aria-pressed="false">Reverse split</button>');
+  expect(draw(reverse(split, true))).toContain(
+    'aria-pressed="true">Reverse split</button>',
+  );
+  expect(draw(split, "ko")).toContain(">병합</button>");
+  // The quantity keeps the number pad, as every other number field does.
+  expect(tag(html, "quantity")).toMatch(/inputmode="decimal"/i);
+  expect(draw(choose(startForm(day), "buy"))).not.toContain("Reverse split");
+  const calls: boolean[] = [];
+  const tree = elements(
+    <TradeFormView
+      language="en"
+      lists={lists()}
+      state={split}
+      on={{ ...ignored, reverse: (on: boolean) => calls.push(on) }}
+    />,
+  );
+  for (const name of ["Reverse split", "Split"]) {
+    tree
+      .find((one) => one.type === "button" && one.props.children === name)
+      ?.props.onClick?.({ currentTarget: { value: "" } });
+  }
+  expect(calls).toEqual([true, false]);
+});
+
 test("quantity, amount and fees are text fields with a decimal keypad", () => {
   const html = draw(choose(startForm(day), "dividend"));
   for (const id of ["amount", "fee"]) {
@@ -339,6 +384,7 @@ test("typing a quantity leaves the amount empty: nothing works it out", () => {
         leave: (...args) => calls.push(["leave", ...args]),
         choose() {},
         date() {},
+        reverse() {},
       }}
     />,
   );

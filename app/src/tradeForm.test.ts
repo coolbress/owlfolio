@@ -8,6 +8,7 @@ import {
   type FormState,
   followZone,
   leave,
+  reverse,
   setDate,
   startForm,
   textFromDay,
@@ -83,6 +84,52 @@ test.each([
   expect(edit(state, "quantity", `${typed}0`).notes.quantity?.readAs).toBe(
     undefined,
   );
+});
+
+test("a reverse split takes the shares typed away, with no minus key needed (#176)", () => {
+  const split = through(
+    startForm(day),
+    (s) => choose(s, "split"),
+    (s) => edit(s, "code", "AAA"),
+    (s) => edit(s, "quantity", "5"),
+  );
+  const quantity = (state: FormState) => tradeRow(state.draft, kinds)[7];
+  expect(quantity(split)).toBe(5);
+  const reversed = reverse(split, true);
+  expect(quantity(reversed)).toBe(-5);
+  // A minus typed on a keyboard that has one says the same.
+  expect(quantity(edit(reversed, "quantity", "-5"))).toBe(-5);
+  expect(quantity(reverse(reversed, false))).toBe(5);
+  // Only a split's quantity: the choice left on, another type keeps its sign.
+  const buy = through(
+    reversed,
+    (s) => choose(s, "buy"),
+    (s) => edit(s, "amount", "100"),
+  );
+  expect(quantity(buy)).toBe(5);
+  // No shares taken away is 0, not -0.
+  expect(Object.is(quantity(edit(reversed, "quantity", "0")), 0)).toBe(true);
+});
+
+test("a reverse split's quantity is said, on leaving, with the sign the row takes", () => {
+  const typed = through(
+    startForm(day),
+    (s) => choose(s, "split"),
+    (s) => reverse(s, true),
+    (s) => edit(s, "quantity", "1,500"),
+    (s) => leave(s, "quantity"),
+  );
+  expect(typed.notes.quantity?.readAs).toBe("-1500");
+  const plain = through(
+    typed,
+    (s) => edit(s, "quantity", "5"),
+    (s) => leave(s, "quantity"),
+  );
+  expect(plain.notes.quantity?.readAs).toBe("-5");
+  // Back to a split that adds: as typed, nothing to say.
+  expect(
+    leave(reverse(plain, false), "quantity").notes.quantity?.readAs,
+  ).toBeUndefined();
 });
 
 test("a minus is read in a split's quantity only", () => {

@@ -10,6 +10,7 @@ import {
   edit,
   followZone,
   leave,
+  reverse,
   setDate,
   startForm,
 } from "./tradeForm";
@@ -47,6 +48,7 @@ export function TradeForm({
         leave: (part) => set((now) => leave(now, part)),
         choose: (kind) => set((now) => choose(now, kind)),
         date: (day) => set((now) => setDate(now, day)),
+        reverse: (on) => set((now) => reverse(now, on)),
       }}
     />
   );
