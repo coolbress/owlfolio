@@ -693,7 +693,8 @@ its pull request.
   `base_build_digests.json`.
 - #300 (decided 2026-12-10), the dashboard's warning line (B2:O2, one row, no wrap) shows
   the first warning that applies whole and ends with how many more there are: `외 2건: 맨
-  아래 경고 전체에 모두 있습니다.` / `And 2 more: see All warnings at the bottom.`. Each
+  아래 경고 전체에 모두 있습니다.` / `2 more below.` (the English pointer was cut at O
+  after a long first warning, seen in Google Sheets 2026-12-11). Each
   kind of warning has a cell of its own on `환율과 목록` (B27:B35, in the line's old order),
   and B26 joins them as the line used to: `owl_warning` now names B26, so the app still
   reads every warning in full. The dashboard's new bottom rows (44 to 53, `DASH_LAST_ROW`

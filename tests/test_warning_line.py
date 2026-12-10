@@ -12,9 +12,10 @@ from __future__ import annotations
 import pytest
 
 from owlfolio.sheet import layout
-from owlfolio.sheet.labels import DASHBOARD, Sheet, language, sheet_name
+from owlfolio.sheet.labels import DASHBOARD, SHORT, Sheet, language, sheet_name
 from owlfolio.sheet.sheets import dashboard
 from owlfolio.sheet.sheets.contract import ENTRIES
+from owlfolio.sheet.sheets.guide import PAD_PX, WIDTH_PX, _pixels
 from shared_builds import Builds
 
 
@@ -75,7 +76,31 @@ def test_the_bottom_of_the_dashboard_lists_every_warning(builds: Builds, lang: s
         found = f'FILTER({kinds},IFERROR({kinds}<>"",TRUE))'
         assert cell.value == f'=IF({k}>IFNA(ROWS({found}),0),"",INDEX({found},{k}))'
         assert cell.alignment.wrap_text
-    assert heading in end
+    # The pointer names this place; English, short of room, says only that it is below.
+    assert heading in end if lang == "ko" else end == " more below."
+
+
+#: The longest code the samples use (`NYSEARCA:SCHD`), named three times on a line.
+LONG_CODE = "NYSEARCA:SCHD"
+
+
+def test_the_english_count_shows_whole_after_the_longest_first_warning(builds: Builds) -> None:
+    """Seen in Google Sheets (2026-12-11): "… on the input sheet.  And 2 more: see All
+    warnin" was cut at O; the width estimate puts that cut at the same place. The count
+    follows only a kind that is not the last, and at most 8 more follow. The longest such
+    first warning is "sold more than bought" naming three long codes and 99 more, or the
+    wrong-quantity rows (999 of them); with the most the count can say, it fits B:O."""
+    wb = builds.read("en")
+    with language("en"):
+        ws = wb[sheet_name(Sheet.DASHBOARD)]
+        d, s = dict(DASHBOARD), dict(SHORT)
+    room = sum(ws.column_dimensions[c].width for c in "BCDEFGHIJKLMNO") * WIDTH_PX - PAD_PX
+    named = ", ".join([LONG_CODE] * 3) + s["more"] + "99" + s["more_end"]
+    firsts = (s["dash"] + named + s["dash_end"], d["wrong_qty"] + "999" + d["wrong_qty_end"])
+    tail = d["more_warnings"] + str(layout.WARNING_KINDS.rows - 1) + d["more_warnings_end"]
+    for first in firsts:
+        shown = first.strip() + tail  # the line trims the first warning
+        assert _pixels(shown, 9) <= room, shown
 
 
 def test_the_parts_total_stays_where_it_was() -> None:
