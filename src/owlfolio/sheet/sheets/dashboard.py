@@ -19,6 +19,7 @@ from ..layout import Cur, Hold, Month, Rec, Tx
 from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
 from ..ui import Ui
+from .currencies import uncounted
 
 SIGNED = "+#,##0;-#,##0;0"
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
@@ -101,8 +102,10 @@ def _top(ui: Ui) -> None:
                   f'&IFERROR(TEXTJOIN("",TRUE,FILTER({pre}"{t["saved_rate_unknown"]}",'
                   f'ISNUMBER({sunknown}))),"")')  # fmt: skip
     # The rows left out come first (#224, decided): the line does not wrap, so its end is cut.
+    # The currencies past the rate slots, also left out of the total, follow them (#259).
     left_out = short.wrong_quantity_line(t["wrong_qty"], t["wrong_qty_end"])
-    warning = (f'={left_out}&IF({no_px}>0,"{t["no_price"]}"&{no_px}&"{t["no_price_end"]}","")'
+    warning = (f'={left_out}&{uncounted(cur)}'
+               f'&IF({no_px}>0,"{t["no_price"]}"&{no_px}&"{t["no_price_end"]}","")'
                f'&IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")&{traded}&{saved_rate}'
                f'&IF({saved}>0,"{t["saved"]}"&{saved}&"{t["saved_end"]}","")'
                f'&{short.line(SHORT["dash"], SHORT["dash_end"], SHORT["more"], SHORT["more_end"])}'

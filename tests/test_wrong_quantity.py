@@ -85,4 +85,5 @@ def test_the_dashboards_warning_begins_by_counting_the_rows_left_out(
     with language(lang):  # sheet names are in the language too
         warning = str(wb[sheet_name(Sheet.DASHBOARD)][layout.WARNING.a1].value)
         flags = layout.column(Sheet.TRADES, Tx.WRONG_QTY, layout.TRADE_FIRST_ROW)
-    assert warning.startswith(f'=LET(n,SUM({flags}),IF(n>0,"{start}"&n&"{end}",""))&IF(')
+    # The currencies left out of the total follow (#259).
+    assert warning.startswith(f'=LET(n,SUM({flags}),IF(n>0,"{start}"&n&"{end}",""))&IFERROR(')

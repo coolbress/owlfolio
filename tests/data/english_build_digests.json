@@ -17,7 +17,7 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "362f1edae2cb876275155b4b940038ae5c9e425818f4ff80ea96d033bc685720",
+      "Dashboard": "7366b1f84eb63446786b7bb37bf92522ed1986b74fdc87df0909ed149aa43819",
       "Input": "1ba10eb31f953c4125b5768bcffcaff6d12614de88dc448ea8756159ad8d86de",
       "Settings": "50dc66b96426b7323e92b6583697e36efb828b89d19410b69faf870a01da41da",
       "Holdings": "74b32d29db7f49e621cdb472472f0c53a8f1a8a8144cbd8d20b4bf0ccf654569",
@@ -28,7 +28,7 @@
       "Guide": "28921d7dc3f208e8073794040a41a20b95f4e4fdf55ca6fd52dfe51f9b266257",
       "Trade calc": "0793f8f580c27887331e7f0f7af3341b1e8a106b421a83f15c89005fb8df41cd",
       "Holding calc": "40d84a39ed09d306dcb3b47be5b532708707c9d641208656ea6f4d276b2ab07f",
-      "Currency calc": "caabfa939fff0e6bebf3a91ef270021bd8ad251f40dd89563fd8df9a388382eb",
+      "Currency calc": "59f5e0d206b2e533fe6f461d677dc4cb6d3eb57c80e36992da26ceb90f3d3303",
       "Rates and lists": "459a7164c9e0de33bf1b644a2abe0ab02e3e439e6897895ef819f80de45d460b",
       "App contract": "b6699717d55b05e6863229a356c6e4d7036c0ff9988dc3326602d709ce134279"
     }
@@ -52,7 +52,7 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "362f1edae2cb876275155b4b940038ae5c9e425818f4ff80ea96d033bc685720",
+      "Dashboard": "7366b1f84eb63446786b7bb37bf92522ed1986b74fdc87df0909ed149aa43819",
       "Input": "19c8a520407406e798545c657291adcc74cae23c9cf380af41fcfb52112d9ded",
       "Settings": "2ae4529f85910a0b5daab64f4794b0e83ef0f73692d8a20f4ad378953c409e57",
       "Holdings": "74b32d29db7f49e621cdb472472f0c53a8f1a8a8144cbd8d20b4bf0ccf654569",
@@ -64,7 +64,7 @@
       "Check": "a18672fe599dd97ac8dbf0c03adee36367b2703a52a3e80f7085708dd230e1ba",
       "Trade calc": "0793f8f580c27887331e7f0f7af3341b1e8a106b421a83f15c89005fb8df41cd",
       "Holding calc": "40d84a39ed09d306dcb3b47be5b532708707c9d641208656ea6f4d276b2ab07f",
-      "Currency calc": "caabfa939fff0e6bebf3a91ef270021bd8ad251f40dd89563fd8df9a388382eb",
+      "Currency calc": "59f5e0d206b2e533fe6f461d677dc4cb6d3eb57c80e36992da26ceb90f3d3303",
       "Rates and lists": "459a7164c9e0de33bf1b644a2abe0ab02e3e439e6897895ef819f80de45d460b",
       "App contract": "b6699717d55b05e6863229a356c6e4d7036c0ff9988dc3326602d709ce134279"
     }
