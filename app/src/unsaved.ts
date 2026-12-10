@@ -13,6 +13,9 @@ export type Unsaved = {
   cells: Value[];
   // The trade's ID, once a save answered with one.
   id?: string;
+  // When it was kept, in ms since 1970: only a read asked later can tell
+  // whether the sheet still holds it (#177).
+  at?: number;
 };
 
 // Storage is read as it is found: an item not of this shape is dropped, so
@@ -25,7 +28,8 @@ const isUnsaved = (item: unknown): item is Unsaved => {
     typeof t.key === "string" &&
     typeof t.sheet === "string" &&
     Array.isArray(t.cells) &&
-    (t.id === undefined || typeof t.id === "string")
+    (t.id === undefined || typeof t.id === "string") &&
+    (t.at === undefined || typeof t.at === "number")
   );
 };
 
@@ -56,9 +60,9 @@ export function openUnsaved(store: () => Store = () => localStorage) {
 
   return {
     // Kept before the save is sent; the answer is the trade's key.
-    keep(sheet: string, cells: Value[]): string {
+    keep(sheet: string, cells: Value[], at?: number): string {
       const key = crypto.randomUUID();
-      put([...kept, { key, sheet, cells }]);
+      put([...kept, { key, sheet, cells, ...(at !== undefined && { at }) }]);
       return key;
     },
     mark(key: string, id: string) {

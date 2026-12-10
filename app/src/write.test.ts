@@ -2,8 +2,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, expect, test } from "vitest";
 import contract from "../contract.json" with { type: "json" };
 import { dayFromDate } from "./format";
+import { openMissing } from "./missing";
 import { saveTrade } from "./saveTrade";
 import { type Read, type Value, value } from "./sheets";
+import { openUnsaved } from "./unsaved";
 import {
   missingIds,
   newId,
@@ -960,6 +962,76 @@ test("a save changed after the sheet's sentence changes that row and says saved"
   });
   expect(fake.rows).toHaveLength(1);
   expect(fake.rows[0]?.[6]).toBe("KRW");
+});
+
+// Saved trades watched on a phone of its own, the clock at 10.
+function watching(fake: FakeSheets) {
+  const save = writer(fake);
+  const sheet = {
+    read: async (): Promise<Read> => ({ state: "read", values: {} }),
+  };
+  const items = new Map<string, string>();
+  const phone = () => ({
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => void items.set(key, value),
+  });
+  const missing = openMissing({
+    sheet: "sheet-id",
+    kept: openUnsaved(phone),
+    save: (row, earlier) => saveTrade(save, sheet, row, earlier),
+    changed: () => {},
+    now: () => 10,
+  });
+  const saved = async () => {
+    const done = await saveTrade(save, sheet, typed);
+    if (done.state !== "saved") throw new Error(done.state);
+    missing.saved(typed, done.id);
+    return done.id;
+  };
+  return { missing, saved, phone };
+}
+
+test("a saved trade the sheet lost is asked about; no writes nothing and forgets it", async () => {
+  const fake = new FakeSheets();
+  const { missing, saved, phone } = watching(fake);
+  await saved();
+  await saved();
+  // Someone clears the first row.
+  fake.rows[0] = [];
+  // Closed and opened again before a read: both are still watched.
+  expect(openUnsaved(phone).list("sheet-id")).toHaveLength(2);
+  missing.read(fake.rows, 11);
+  expect(missing.list()).toMatchObject([{ cells: typed }]);
+  const [{ key = "" } = {}] = missing.list();
+  missing.drop(key);
+  expect(missing.list()).toEqual([]);
+  expect(fake.writes).toHaveLength(2);
+  // The one the read held is confirmed, and the dropped one forgotten.
+  expect(openUnsaved(phone).list("sheet-id")).toEqual([]);
+});
+
+test("a read asked after the save tells a missing trade; yes saves it with a new ID", async () => {
+  const fake = new FakeSheets();
+  const { missing, saved } = watching(fake);
+  const id = await saved();
+  fake.rows[0] = [];
+  // A read asked before the save was answered may not hold it yet.
+  missing.read(fake.rows, 10);
+  expect(missing.list()).toEqual([]);
+  missing.read(fake.rows, 11);
+  const [{ key = "" } = {}] = missing.list();
+  await missing.add(key);
+  expect(missing.list()).toMatchObject([{ done: { state: "saved" } }]);
+  const again = fake.rows[0]?.[3];
+  expect(again).toMatch(ID);
+  expect(again).not.toBe(id);
+  expect(fake.rows[0]?.slice(4)).toEqual(typed.slice(4).map(sent));
+  // A read holding the new ID confirms it; the line goes with the screen.
+  missing.read(fake.rows, 11);
+  missing.seen();
+  expect(missing.list()).toEqual([]);
+  missing.read([], 11);
+  expect(missing.list()).toEqual([]);
 });
 
 test("no Sheets cell write outside this module", () => {
