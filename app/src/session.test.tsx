@@ -617,6 +617,27 @@ test("a failure's retry tries again from the start, and the second try can open 
   expect(create).toHaveBeenCalledTimes(2);
 });
 
+test("sheets that turn up while the base is asked, restored from the bin, are searched again and listed", async () => {
+  const two = [
+    { id: "a", name: "owlfolio", changed: "2026-11-02T08:00:00Z" },
+    { id: "b", name: "owlfolio", changed: "2026-12-01T08:00:00Z" },
+  ];
+  const file = finds();
+  file.find.mockResolvedValueOnce({ state: "none" });
+  file.find.mockResolvedValueOnce({ state: "pick", sheets: two });
+  const create = vi.fn<Sheet["create"]>(async () => ({
+    state: "several",
+    count: 2,
+  }));
+  const app = open(answer(), undefined, 1, { load: index, create }, file);
+  await until(() => app.now().currency?.state === "ready");
+  confirm(app);
+  await until(() => app.now().find?.state === "pick");
+  expect(app.now().screen).toBe("find");
+  expect(file.find).toHaveBeenCalledTimes(2);
+  expect(kept.has("owlfolio.sheet")).toBe(false);
+});
+
 // Google and the app's own templates, as far as making the sheet goes:
 // Drive under `drive.file` (only the app's marked files), Sheets answering
 // the version gate and the locale, and Pages serving a workbook whose bytes
@@ -837,7 +858,10 @@ test("a quick second tap on the list, on either card, changes nothing: the first
   expect(kept.get("owlfolio.sheet")).toBe("a");
   await until(() => app.now().sheet?.readAt !== undefined);
   expect(app.now().sheet?.url).toContain("/d/a/");
-  expect(google.asked.some((asked) => asked.url.includes("/b"))).toBe(false);
+  // Sheet b is never read: no request names its file.
+  expect(
+    google.asked.some((asked) => /\/(files|spreadsheets)\/b\b/.test(asked.url)),
+  ).toBe(false);
 });
 
 test("a kept sheet out of the bin opens Home with no search of Drive", async () => {

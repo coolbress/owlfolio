@@ -172,7 +172,14 @@ export function openSession(
     const asked = signOuts;
     const result = await create(...args);
     // Signed out meanwhile: the sheet is not this phone's to keep.
-    if (result.state === "made" && asked === signOuts) keepAndOpen(result.id);
+    if (asked !== signOuts) return result;
+    if (result.state === "made") keepAndOpen(result.id);
+    // Sheets turned up since the search, restored from the bin: searched
+    // again, so the person picks; making them retry would only say so again.
+    if (result.state === "several") {
+      search = undefined;
+      frame.refresh();
+    }
     return result;
   }
 
@@ -193,7 +200,8 @@ export function openSession(
       if (found.state === "open") return keepAndOpen(found.id);
       search = found;
       if (found.state !== "none") return redraw();
-      // A remembered sheet binned or gone is forgotten; the base is asked.
+      // No sheet: one remembered, now binned or gone, is forgotten, and the
+      // base is asked.
       keepSheet(undefined);
       frame.refresh();
     });
