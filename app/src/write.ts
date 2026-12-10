@@ -245,6 +245,17 @@ const holding = (rows: readonly RawRow[], id: string, size: number): Row[] =>
     sameId(row[ID_COLUMN], id) ? [{ index, cells: shownRow(row, size) }] : [],
   );
 
+// Whether a row read fresh still holds what the app showed of it. The read
+// module leaves out a row's empty cells at its end, and shows an error such
+// as `#N/A` as no value, as it does an empty cell: a cell holding an error
+// never matches, since writing over it would destroy a person's formula.
+const stillShows = (row: RawRow, shown: readonly Value[], size: number) =>
+  Array.from({ length: size }, (_, c) => row[c] ?? "").every(
+    (cell, c) =>
+      (cell === "" || shownAs(cell) !== null) &&
+      shownAs(cell) === (shown[c] ?? null),
+  );
+
 // Ends a save with the trouble it met.
 class Stop {
   constructor(readonly state: Trouble) {}
@@ -504,9 +515,8 @@ export function openWriter(
     }
     const held = holding(rows, id, size);
     if (held.length === 0) return { state: "gone" };
-    // The read module leaves out a row's empty cells at its end.
-    const matching = held.filter(({ cells }) =>
-      cells.every((cell, c) => cell === (shown[c] ?? null)),
+    const matching = held.filter(({ index }) =>
+      stillShows(rows[index] ?? [], shown, size),
     );
     if (matching.length === 0) return { state: "changed", rows: held };
     // The rows are read to the sheet's end; only the name's own are written.
@@ -579,10 +589,12 @@ export function openWriter(
     }
     const rows = await fresh(version, range);
     if (!Array.isArray(rows)) return rows;
-    // The read module leaves out a row's empty cells at its end.
-    const now = shownRow(rows[index] ?? [], size);
-    if (!now.every((cell, c) => cell === (shown[c] ?? null))) {
-      return { state: "changed", rows: [{ index, cells: now }] };
+    const read = rows[index] ?? [];
+    if (!stillShows(read, shown, size)) {
+      return {
+        state: "changed",
+        rows: [{ index, cells: shownRow(read, size) }],
+      };
     }
     const row = next.map(sent);
     sending.written = true;

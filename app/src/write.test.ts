@@ -837,6 +837,26 @@ test("a settings row changed since the read is not written", async () => {
   expect(fake.writes).toHaveLength(0);
 });
 
+test("a row holding an error is never written over, a trade's included", async () => {
+  // A formula showing `#N/A` reads as no value, as an empty cell does: only
+  // the fresh read tells them apart.
+  const fake = new FakeSheets();
+  fake.settings = [["AAPL", "", "주식", 0.1, "#N/A"]];
+  const row: Value[] = ["AAPL", null, "주식", 0.1, null];
+  expect(await writer(fake).update("owl_ticker_settings", 0, row, row)).toEqual(
+    { state: "changed", rows: [{ index: 0, cells: row }] },
+  );
+  fake.rows = [[...trade("tAAAAAAA1").slice(0, 11), "#REF!"]];
+  const save = writer(fake);
+  expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toMatchObject(
+    { state: "changed" },
+  );
+  expect(await save.empty("tAAAAAAA1", trade("tAAAAAAA1"))).toMatchObject({
+    state: "changed",
+  });
+  expect(fake.writes).toHaveLength(0);
+});
+
 test("a settings row read back otherwise names the cells", async () => {
   const fake = new FakeSheets();
   fake.settings = [settingsRow("AAPL")];
