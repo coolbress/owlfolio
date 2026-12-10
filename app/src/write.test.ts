@@ -1016,6 +1016,18 @@ test("a few seconds after a save, the check asks about a trade the sheet lost", 
   expect(missing.list()).toMatchObject([{ id, cells: typed }]);
   expect(fake.writes).toHaveLength(2);
   expect(openUnsaved(phone).list("sheet-id")).toHaveLength(2);
+  // A trade saved under five seconds before a check waits for its own: lost
+  // at once, it is not asked about yet.
+  clock.at += CHECK_MS - 1;
+  await saved();
+  fake.rows[1] = [];
+  clock.at += 1;
+  await later[0]?.run();
+  expect(missing.list()).toMatchObject([{ id }]);
+  expect(missing.list()).toHaveLength(1);
+  // Saved again under its ID (the form's change): its old question goes.
+  missing.saved(typed, id);
+  expect(missing.list()).toEqual([]);
 });
 
 test("a saved trade the sheet lost is asked about; no writes nothing and forgets it", async () => {

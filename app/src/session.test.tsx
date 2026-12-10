@@ -693,6 +693,7 @@ test("the check a few seconds after a save asks about it, and the screen no long
   expect(app.now().saved).toBe(true);
   expect(app.now().sheet?.missing).toBeUndefined();
   // Five seconds on, the sheet no longer holds it.
+  clock += CHECK_MS;
   later.shift()?.();
   await settle();
   expect(asked).toEqual([["tA1"]]);

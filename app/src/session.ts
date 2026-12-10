@@ -436,8 +436,9 @@ export function openSession(
 
   function redraw() {
     // The question about the trade says more than "saved", and outlasts it.
-    const asked = (id: string) => id.toUpperCase() === lastSaved?.toUpperCase();
-    if (missing?.list().some(({ id }) => asked(id))) saidSaved = false;
+    const isLast = (id: string) =>
+      id.toUpperCase() === lastSaved?.toUpperCase();
+    if (missing?.list().some(({ id }) => isLast(id))) saidSaved = false;
     const sheetZone = zoning?.zone();
     const findShown = screen === "find" ? findView() : undefined;
     draw({

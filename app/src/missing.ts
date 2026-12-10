@@ -61,7 +61,12 @@ export function openMissing({
   function saved(cells: readonly Value[], id: string) {
     const same = (t: { id?: string }) =>
       t.id?.toUpperCase() === id.toUpperCase();
-    for (const t of kept.list(sheet)) if (same(t)) kept.forget(t.key);
+    // Its question goes too: "add it again" would write the old cells.
+    for (const t of kept.list(sheet)) {
+      if (!same(t)) continue;
+      kept.forget(t.key);
+      shown.delete(t.key);
+    }
     kept.mark(kept.keep(sheet, [...cells], now()), id);
     later(delayed, CHECK_MS);
   }
@@ -70,7 +75,14 @@ export function openMissing({
   // tells nothing: the read at the next refresh is the check relied on.
   async function delayed() {
     const askedAt = now();
-    const ids = kept.list(sheet).flatMap((t) => (t.id ? [t.id] : []));
+    // Only trades saved CHECK_MS ago or more: a later save waits for its own
+    // check, and one left out is not judged, since the check's answer lacks
+    // it and so holds it.
+    const ids = kept
+      .list(sheet)
+      .flatMap((t) =>
+        t.id && askedAt - (t.at ?? 0) >= CHECK_MS ? [t.id] : [],
+      );
     if (ids.length === 0) return;
     const checked = await check(ids).catch(() => undefined);
     if (checked?.state !== "checked") return;
