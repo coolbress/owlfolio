@@ -36,7 +36,7 @@ export type Needs = {
   templates: readonly Template[];
   // The path the app is served under, for the template's address.
   appPath: string;
-  drive: ReturnType<typeof openDrive>;
+  drive: Pick<ReturnType<typeof openDrive>, "sheets" | "folder" | "upload">;
   check: (id: string) => Promise<Checked>;
   // Sets the sheet's time zone to the device's: read, set, read (#167).
   zone: (id: string, device: string) => Promise<ZoneSet>;
