@@ -16,6 +16,7 @@ import {
   problemWith,
   readAs,
   shownFields,
+  todayIn,
 } from "./trade";
 
 // What is said under a field once it was left: what is wrong with it, and for
@@ -29,6 +30,8 @@ export type FormState = {
   draft: Draft;
   // Only the parts left at least once.
   notes: Partial<Record<Part, Note>>;
+  // The person set the date: it no longer follows the sheet's today.
+  dateTouched: boolean;
 };
 
 // The fields typed or filled by a tap on a listed account or currency.
@@ -37,6 +40,7 @@ export type Typed = "account" | "note" | Field;
 export const startForm = (date?: number): FormState => ({
   draft: emptyDraft(date),
   notes: {},
+  dateTouched: false,
 });
 
 function judge(draft: Draft, part: Part): Note {
@@ -69,7 +73,7 @@ function change(
     const problem = note.problem && state.notes[part]?.problem;
     notes[part] = part === edited ? { problem } : { ...note, problem };
   }
-  return { draft, notes };
+  return { ...state, draft, notes };
 }
 
 export const edit = (state: FormState, field: Typed, text: string) =>
@@ -80,8 +84,23 @@ export const edit = (state: FormState, field: Typed, text: string) =>
 export const choose = (state: FormState, kind: Kind | undefined) =>
   change(state, { kind }, "kind");
 
-export const setDate = (state: FormState, date: number | undefined) =>
-  change(state, { date }, "date");
+// The person's date, from the date input.
+export const setDate = (
+  state: FormState,
+  date: number | undefined,
+): FormState => ({ ...change(state, { date }, "date"), dateTouched: true });
+
+// The sheet's today, once its time zone is known (decided 2026-12-10): the date
+// starts at the phone's today, and moves to the sheet's only while the person
+// has not set one. `now` is the phone's clock.
+export const followZone = (
+  state: FormState,
+  zone: string,
+  now: Date,
+): FormState =>
+  state.dateTouched
+    ? state
+    : change(state, { date: todayIn(zone, now) }, "date");
 
 // The field was left: say what is wrong, and how a number was read.
 export const leave = (state: FormState, part: Part): FormState => ({
