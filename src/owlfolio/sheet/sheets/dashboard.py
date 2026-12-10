@@ -71,16 +71,28 @@ def build(ctx: Build) -> None:
     _make_up(ui)
     _today(ui)
     _parts(ui)
+    _all_warnings(ui)
 
 
-def _top(ui: Ui) -> None:
-    ws = ui.ws
-    for c in range(2, 16):
-        ui.cell(f"{col_of(c)}1", bg=ACCENT)
-    ui.cell("B1", t["bar"], size=11, color="000000", bold=True, bg=ACCENT)
-    ui.cell("O1", '=TEXT(TODAY(),"yyyy-mm-dd")&"  "', size=10, color="000000", bold=True,
-            bg=ACCENT, align="right")  # fmt: skip
-    ws.row_dimensions[1].height = 24
+def _all_warnings(ui: Ui) -> None:
+    """Every warning that applies, one a row, at the bottom (#300); empty rows when none.
+    A row wraps onto a second line, as a long kind can run past the width."""
+    rows = layout.WARNING_LIST
+    ui.ws.row_dimensions[rows.first_row - 2].height = 10
+    heading = f'=IF({layout.WARNING_FULL.ref()}="","","{t["all_warnings"]}")'
+    ui.span(f"B{rows.first_row - 1}:O{rows.first_row - 1}", value=heading, color=ALERT,
+            bold=True)  # fmt: skip
+    ui.ws.row_dimensions[rows.first_row - 1].height = 22
+    for k in range(1, rows.rows + 1):
+        r = rows.first_row + k - 1
+        ui.span(f"B{r}:O{r}", value=f"={_applying(k)}", size=9, color=ALERT, wrap=True)
+        ui.ws.row_dimensions[r].height = 26
+
+
+def warning_kinds() -> list[str]:
+    """Each kind of warning, a formula with no "=", "" when it does not apply, in the line's
+    order. The lists sheet holds each in a cell of its own (`layout.WARNING_KINDS`), so the
+    line can show the first and count the rest (#300)."""
     no_px = f'COUNTIFS({hc(Hold.QTY)},">0",{hc(Hold.PRICE)},0)'
     last = layout.CURRENCY_LAST_ROW
     cur = sheet(sheet_name(Sheet.CURRENCIES))
@@ -101,16 +113,40 @@ def _top(ui: Ui) -> None:
                   f'&TEXT({sdays},"yyyy-mm-dd")&"{t["saved_rate_end"]}",ISNUMBER({sdays}))),"")'
                   f'&IFERROR(TEXTJOIN("",TRUE,FILTER({pre}"{t["saved_rate_unknown"]}",'
                   f'ISNUMBER({sunknown}))),"")')  # fmt: skip
-    # The rows left out come first (#224, decided): the line does not wrap, so its end is cut.
+    # The rows left out come first (#224, decided): the line shows the first kind only.
     # The currencies past the rate slots, also left out of the total, follow them (#259).
-    left_out = short.wrong_quantity_line(t["wrong_qty"], t["wrong_qty_end"])
-    warning = (f'={left_out}&{uncounted(cur)}'
-               f'&IF({no_px}>0,"{t["no_price"]}"&{no_px}&"{t["no_price_end"]}","")'
-               f'&IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")&{traded}&{saved_rate}'
-               f'&IF({saved}>0,"{t["saved"]}"&{saved}&"{t["saved_end"]}","")'
-               f'&{short.line(SHORT["dash"], SHORT["dash_end"], SHORT["more"], SHORT["more_end"])}'
-               f'&{short.line(SHORT["unknown"], SHORT["unknown_end"], SHORT["more"],
-                              SHORT["more_end"], unknown=True)}')  # fmt: skip
+    return [
+        short.wrong_quantity_line(t["wrong_qty"], t["wrong_qty_end"]),
+        uncounted(cur),
+        f'IF({no_px}>0,"{t["no_price"]}"&{no_px}&"{t["no_price_end"]}","")',
+        f'IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")',
+        traded,
+        saved_rate,
+        f'IF({saved}>0,"{t["saved"]}"&{saved}&"{t["saved_end"]}","")',
+        short.line(SHORT["dash"], SHORT["dash_end"], SHORT["more"], SHORT["more_end"]),
+        short.line(SHORT["unknown"], SHORT["unknown_end"], SHORT["more"], SHORT["more_end"],
+                   unknown=True),
+    ]  # fmt: skip
+
+
+def _applying(k: int | None = None) -> str:
+    """The kinds that apply, from the top; with `k`, the k-th of them or ""."""
+    kinds = layout.WARNING_KINDS.ref()
+    found = f'FILTER({kinds},{kinds}<>"")'
+    return found if k is None else f'IFERROR(INDEX({found},{k}),"")'
+
+
+def _top(ui: Ui) -> None:
+    ws = ui.ws
+    for c in range(2, 16):
+        ui.cell(f"{col_of(c)}1", bg=ACCENT)
+    ui.cell("B1", t["bar"], size=11, color="000000", bold=True, bg=ACCENT)
+    ui.cell("O1", '=TEXT(TODAY(),"yyyy-mm-dd")&"  "', size=10, color="000000", bold=True,
+            bg=ACCENT, align="right")  # fmt: skip
+    ws.row_dimensions[1].height = 24
+    # One row, no wrap: the first warning whole, then how many more and where (#300).
+    rest = f'IF(n>1,"{t["more_warnings"]}"&(n-1)&"{t["more_warnings_end"]}","")'
+    warning = f'=IFERROR(LET(w,{_applying()},n,ROWS(w),TRIM(INDEX(w,1))&{rest}),"")'
     w = layout.WARNING
     ui.span(f"{w.a1}:O{w.row}", size=9, color=ALERT, bold=True, value=warning)
     ws.row_dimensions[2].height = 18
@@ -356,7 +392,7 @@ def _parts(ui: Ui) -> None:
         ui.td(f"F{r}", f'=IFERROR(IF(D{r}<0,SPARKLINE(-D{r}/{biggest},{down_rtl}),""),"")')
         ui.span(f"G{r}:H{r}", value=f'=IFERROR(IF(D{r}>0,SPARKLINE(D{r}/{biggest},{up}),""),"")',
                 border=UNDER)  # fmt: skip
-    total = layout.DASH_LAST_ROW
+    total = layout.PARTS_TOTAL_ROW
     ui.span(f"B{total}:C{total}", value=t["sum"], bold=True, color=ACCENT, border=UNDER)
     ui.span(f"D{total}:E{total}", value=f"=SUM(D{first}:D{last})", fmt='+#,##0;-#,##0;"-"',
             bold=True, color=ACCENT, align="right", border=UNDER)  # fmt: skip

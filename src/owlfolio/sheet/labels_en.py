@@ -205,6 +205,7 @@ LISTS: dict[str, str] = {
     "first_day": "First trade",
     "twr": "Time-weighted return (records)",
     "max_drawdown": "Max drawdown (records)",
+    "warnings": "Dashboard warnings, all (below: each kind)",
 }
 
 INPUT: dict[str, str] = {
@@ -352,6 +353,10 @@ DASHBOARD: dict[str, str] = {
     "saved_rate_unknown": "; using the saved rate (day unknown).  ",
     "saved": "Saved prices are used instead of live ones for ",
     "saved_end": " code(s).",
+    # "… on the input sheet.  And 2 more: see All warnings at the bottom." (#300)
+    "more_warnings": "  And ",
+    "more_warnings_end": " more: see All warnings at the bottom.",
+    "all_warnings": "All warnings",
     "market": "Market, last 3 months",
     "total": "Total assets (¤)",
     "base_is": "Base currency ",

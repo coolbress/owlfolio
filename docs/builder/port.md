@@ -691,3 +691,12 @@ its pull request.
   `old_guide_prefix.json`'s `before_row` 101. Digests hold no colours: only `사용법`'s
   stored digests change, in `old_guide_prefix.json`, `english_build_digests.json` and
   `base_build_digests.json`.
+- #300 (decided 2026-12-10), the dashboard's warning line (B2:O2, one row, no wrap) shows
+  the first warning that applies whole and ends with how many more there are: `외 2건: 맨
+  아래 경고 전체에 모두 있습니다.` / `And 2 more: see All warnings at the bottom.`. Each
+  kind of warning has a cell of its own on `환율과 목록` (B27:B35, in the line's old order),
+  and B26 joins them as the line used to: `owl_warning` now names B26, so the app still
+  reads every warning in full. The dashboard's new bottom rows (44 to 53, `DASH_LAST_ROW`
+  53) list the warnings that apply, one a row, under `경고 전체` / `All warnings`, which
+  shows only when there is one; the dashboard is trimmed below row 53, not 42. `대시보드`,
+  `환율과 목록` and `앱 계약` change in the three digest files.
