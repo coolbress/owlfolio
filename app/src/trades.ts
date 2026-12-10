@@ -32,7 +32,9 @@ export type Listed = {
   code?: string;
   quantity: Cell;
   amount: Cell;
-  // Absent: the base currency, as the sheet reads a blank one.
+  // The amount's currency: a blank cell is the base's, as the sheet reads it.
+  // Absent on a corporate action, whose cell holds its old code, and when the
+  // sheet names no base.
   currency?: string;
   account?: string;
 };
@@ -52,16 +54,31 @@ const named = (value: Value | undefined): string | undefined => {
 // The two ways the list runs; the phone keeps the one chosen.
 export type Sorting = "newest" | "oldest";
 
+// The types whose currency cell holds the old stock's code (the template's
+// `CODE2`), by their words in `KIND_NAMES` of labels.py and labels_en.py. The
+// app has no code for them yet, so they are named as written.
+const CORPORATE = new Set([
+  "Merger",
+  "Spin-off",
+  "Demerger",
+  "합병·종목 변경",
+  "스핀오프",
+  "인적분할",
+]);
+
 // Each row with content, by date: a row's place in its day as the sheet's
 // order puts it, newest first reversing the whole. Rows whose date cell is not
-// a date come last, in row order, either way.
+// a date come last, in row order, either way. `undefined` before the trades are
+// read; "missing" when the sheet lacks their name, which is not "no trades".
 export function readTrades(
   values: Values,
   sorting: Sorting,
   language: Language,
-): Listed[] {
-  const got = values.owl_trades;
-  const rows = got === undefined || got === "missing" ? [] : got;
+): Listed[] | "missing" | undefined {
+  const rows = values.owl_trades;
+  if (rows === undefined || rows === "missing") return rows;
+  const gate = values.owl_base_currency;
+  const base = Array.isArray(gate) ? text(gate[0]?.[0]) : undefined;
   const dated: { trade: Listed; day: number; place: number; row: number }[] =
     [];
   // A date the sheet cannot count: last, in row order, whichever way.
@@ -72,7 +89,9 @@ export function readTrades(
     const word = text(row[COL.kind]) ?? "";
     const kind = kindOf(word);
     const code = named(row[COL.code]);
-    const currency = text(row[COL.currency]);
+    const currency = CORPORATE.has(word)
+      ? undefined
+      : (text(row[COL.currency]) ?? base);
     const account = named(row[COL.account]);
     const trade: Listed = {
       date: typeof date === "number" ? date : String(date ?? "").trim(),

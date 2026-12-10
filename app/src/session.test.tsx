@@ -9,6 +9,7 @@ import { openSession, type SheetFile, type View } from "./session";
 import type { Read } from "./sheets";
 import type { Template } from "./templates";
 import { FORM_NAMES } from "./tradeLists";
+import { TRADE_NAMES } from "./trades";
 
 let kept: Map<string, string>;
 // The pages drawn, while a test records them.
@@ -444,7 +445,7 @@ test("a read asks for Home's names with the gate", async () => {
   const app = open(answer(), undefined, 1, undefined, file);
   await settle();
   expect(app.now().screen).toBe("home");
-  expect(asked).toEqual([[...HOME_NAMES, ...FORM_NAMES]]);
+  expect(asked).toEqual([[...HOME_NAMES, ...FORM_NAMES, ...TRADE_NAMES]]);
 });
 
 test("with no sheet, or signed out, nothing is read", async () => {
