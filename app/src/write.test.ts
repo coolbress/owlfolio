@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, expect, test } from "vitest";
 import contract from "../contract.json" with { type: "json" };
 import { dayFromDate } from "./format";
-import { type Value, value } from "./sheets";
+import { saveTrade } from "./saveTrade";
+import { type Read, type Value, value } from "./sheets";
 import {
   missingIds,
   newId,
@@ -198,6 +199,19 @@ class FakeSheets {
       return Response.json({});
     }
     const { dataFilters } = JSON.parse(String(init.body));
+    // Google refuses a grid range with a field it does not know (400).
+    const known = new Set([
+      "sheetId",
+      "startRowIndex",
+      "endRowIndex",
+      "startColumnIndex",
+      "endColumnIndex",
+    ]);
+    for (const { gridRange } of dataFilters) {
+      if (Object.keys(gridRange).some((key) => !known.has(key))) {
+        return new Response("{}", { status: 400 });
+      }
+    }
     const valueRanges = dataFilters.map(
       ({ gridRange: g }: { gridRange: Record<string, number> }) => {
         const trim = (row: unknown[] = []) => {
@@ -912,6 +926,40 @@ test("an update of a sheet of another version is refused, and waits for no save"
     state: "saving",
   });
   await first;
+});
+
+test("a save changed after the sheet's sentence changes that row and says saved", async () => {
+  const fake = new FakeSheets();
+  const save = writer(fake);
+  const sheet = {
+    read: async (): Promise<Read> => ({
+      state: "read",
+      values: { owl_trade_checks: [["보유보다 100 USD 더 뺌"]] },
+    }),
+  };
+  const out = (currency: string): Value[] => [
+    46366,
+    null,
+    null,
+    null,
+    "출금",
+    null,
+    currency,
+    null,
+    100,
+    null,
+    null,
+    "test1",
+  ];
+  const first = await saveTrade(save, sheet, out("USD"));
+  expect(first).toMatchObject({ state: "saved", said: { level: "plain" } });
+  const id = first.state === "saved" ? first.id : undefined;
+  expect(await saveTrade(save, sheet, out("KRW"), id)).toMatchObject({
+    state: "saved",
+    id,
+  });
+  expect(fake.rows).toHaveLength(1);
+  expect(fake.rows[0]?.[6]).toBe("KRW");
 });
 
 test("no Sheets cell write outside this module", () => {
