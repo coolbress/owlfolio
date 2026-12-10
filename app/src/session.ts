@@ -252,6 +252,10 @@ export function openSession(
   // How many times the add-a-trade screen has been shown: a save leaves only
   // the form it was pressed on.
   let forms = 0;
+  // The form holds input a leave would lose, and a "back" off it was undone
+  // to ask whether to discard it (#177).
+  let unsaved = false;
+  let asking = false;
   function sheetReading() {
     const id = sheetId();
     if (!id || !held) return undefined;
@@ -410,6 +414,21 @@ export function openSession(
         sheet: {
           ...reading.view(),
           retry: () => reading?.signal("pull"),
+          unsaved: (has: boolean) => {
+            unsaved = has;
+          },
+          ...(asking && {
+            asking: {
+              leave: () => {
+                asking = false;
+                frame.leaveAdd();
+              },
+              stay: () => {
+                asking = false;
+                redraw();
+              },
+            },
+          }),
           ...(saver && {
             save: saver,
             // A second tap before the step back lands takes no second step,
@@ -445,22 +464,36 @@ export function openSession(
   // Renewal waits for the first screen: until then the history may be stepping
   // back, and leaving would cross that.
   let shown = false;
-  const frame = openFrame(browser, facts, readSignIn, (next) => {
-    screen = next;
-    saidSaved = leftSaved;
-    leftSaved = false;
-    if (next === "add") forms += 1;
-    if (!shown && !answered) {
-      arrivedBack(); // a page loaded anew there renews just below
-      renew();
-    }
-    shown = true;
-    // Not while leaving to renew: this page is going.
-    if (next === "currency" && !waiting) currency.open();
-    if (next === "find" && !waiting) find();
-    redraw();
-    signal("open");
-  });
+  const hold = {
+    unsaved: () => unsaved,
+    ask: () => {
+      asking = true;
+      redraw();
+    },
+  };
+  const frame = openFrame(
+    browser,
+    facts,
+    readSignIn,
+    (next) => {
+      screen = next;
+      asking = false;
+      saidSaved = leftSaved;
+      leftSaved = false;
+      if (next === "add") forms += 1;
+      if (!shown && !answered) {
+        arrivedBack(); // a page loaded anew there renews just below
+        renew();
+      }
+      shown = true;
+      // Not while leaving to renew: this page is going.
+      if (next === "currency" && !waiting) currency.open();
+      if (next === "find" && !waiting) find();
+      redraw();
+      signal("open");
+    },
+    hold,
+  );
 
   // A step back may bring the old page back as it was: nothing opens again.
   browser.addEventListener("pageshow", ({ persisted }) => {
