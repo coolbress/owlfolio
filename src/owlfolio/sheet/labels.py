@@ -197,7 +197,7 @@ FIELD_NAMES: dict[str, str] = {
 FIELD_HELP: dict[Kind, tuple[tuple[str, str], ...]] = {
     Kind.DEPOSIT: (("amount", "들어온 돈"), ("currency", "비우면 기준 통화")),
     Kind.WITHDRAWAL: (("amount", "나간 돈"), ("currency", "비우면 기준 통화")),
-    Kind.BUY: (("quantity", "주식 수"), ("amount", "수수료 빼기 전 총액")),
+    Kind.BUY: (("quantity", "주식 수"), ("amount", "수수료·세금 빼기 전 총액")),
     Kind.SELL: (("quantity", "주식 수"), ("amount", "수수료·세금 빼기 전 총액")),
     Kind.DIVIDEND: (("amount", "세전"), ("fee", "원천징수된 세금")),
     Kind.INTEREST: (("amount", "세전"), ("fee", "원천징수된 세금")),
@@ -443,7 +443,7 @@ INPUT = Words("INPUT", {
 })  # fmt: skip
 INPUT_TRADE_HEADS = Heads("INPUT_TRADE_HEADS", (
     "날짜", "순서", "계좌", "ID", "구분", "종목·외화\n(환전은 외화)", "통화\n(돈의 통화)",
-    "수량\n(환전은 외화 금액)", "금액\n(매매: 수수료 전)", "수수료·세금",
+    "수량\n(환전은 외화 금액)", "금액\n(매매: 수수료·\n세금 전)", "수수료·세금",
     "받는 계좌\n(옮기기)", "메모", "종목명", "단가\n(자동)", "정산금액\n(¤)",
     "실현손익\n(¤)", "확인", "입력 안내", "확인 코드",
 ))  # fmt: skip
