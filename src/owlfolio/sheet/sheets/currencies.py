@@ -33,7 +33,7 @@ def uncounted(on: str = "") -> str:
     """The line naming the codes listed past the last rate slot (#259), "" when there are
     none: they have no rate, so they count as 0. `on` is this sheet's prefix when read from
     another sheet."""
-    past = f"{on}${Cur.CODE}${layout.CURRENCY_LAST_ROW + 1}:${Cur.CODE}"
+    past = down(Cur.CODE, layout.CURRENCY_LAST_ROW + 1, on)
     return (f'IFERROR("{DASHBOARD["uncounted"]}"&TEXTJOIN(", ",TRUE,FILTER({past},{past}<>""))'
             f'&"{DASHBOARD["uncounted_end"]}","")')  # fmt: skip
 

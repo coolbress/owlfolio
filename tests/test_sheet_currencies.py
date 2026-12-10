@@ -18,7 +18,7 @@ from owlfolio.sheet.labels import (
     sheet_name,
 )
 from owlfolio.sheet.layout import Cur, Tx
-from owlfolio.sheet.refs import sheet
+from owlfolio.sheet.refs import down, sheet
 from owlfolio.sheet.sheets import currencies, currency_view, dashboard, inputs, settings
 
 
@@ -166,13 +166,13 @@ def test_the_currencies_past_the_twelfth_slot_are_named_on_both_sheets() -> None
     ctx = new_build(sample=False)
     currencies.build(ctx)
     dashboard.build(ctx)
-    past = f"${Cur.CODE}${layout.CURRENCY_LAST_ROW + 1}:${Cur.CODE}"
+    first = layout.CURRENCY_LAST_ROW + 1
     cur = sheet(sheet_name(Sheet.CURRENCIES))
     own = str(ctx[Sheet.CURRENCIES][layout.UNCOUNTED_CURRENCIES.a1].value)
     warning = str(ctx[Sheet.DASHBOARD][layout.WARNING.a1].value)
     assert layout.UNCOUNTED_CURRENCIES.on is Sheet.CURRENCIES
     assert own.startswith("=IFERROR(")  # no code past the slots: FILTER finds none, ""
-    for formula, codes in ((own, past), (warning, f"{cur}{past}")):
+    for formula, codes in ((own, down(Cur.CODE, first)), (warning, down(Cur.CODE, first, cur))):
         assert f'"{DASHBOARD["uncounted"]}"&TEXTJOIN(", ",TRUE,FILTER({codes},{codes}<>""))' in (
             formula
         )
