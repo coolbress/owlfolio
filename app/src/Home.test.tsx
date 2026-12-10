@@ -29,6 +29,10 @@ const trades = (): Values => ({
   ],
   owl_div_ytd: [[45_678]],
   owl_div_ttm: [[52_000]],
+  owl_holdings: "missing",
+  owl_holding_no_quote: "missing",
+  owl_ticker_settings: "missing",
+  owl_manual_price_dates: "missing",
 });
 
 // The last read, at 14:05 by the phone's clock. It is that day's afternoon in

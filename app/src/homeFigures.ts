@@ -1,6 +1,7 @@
 // What Home shows (#172): each figure is one value read by name, as the sheet
 // worked it out. Nothing here adds or subtracts two values.
 import { formatMoney, formatNumber } from "./format";
+import { HOLDING_NAMES, type Holding, readHoldings } from "./holdings";
 import type { Read, Value } from "./sheets";
 import type { Language } from "./words";
 
@@ -15,6 +16,7 @@ export const HOME_NAMES = [
   "owl_signals",
   "owl_div_ytd",
   "owl_div_ttm",
+  ...HOLDING_NAMES,
 ] as const;
 
 export type Values = Extract<Read, { state: "read" }>["values"];
@@ -36,6 +38,8 @@ export type Home = {
   gain?: Amount;
   parts: { label: string; amount: Amount }[];
   dividends?: { year: Amount; twelve: Amount };
+  // The holdings now held, in the order to show them (#173).
+  holdings: Holding[];
 };
 
 // The cell of a name; `undefined` when the sheet lacks the name.
@@ -94,6 +98,7 @@ export function readHome(values: Values): Home {
     }),
     ...(year !== undefined &&
       twelve !== undefined && { dividends: { year, twelve } }),
+    holdings: readHoldings(values),
   };
 }
 
