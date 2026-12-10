@@ -109,6 +109,36 @@ nav button[aria-current="page"] {
   font-size: 0.875rem;
 }
 
+/* Add a trade (#176): a label over its field, the sheet's accounts and
+   currencies as buttons under theirs. Fields keep the browser's own look. */
+.trade label {
+  display: block;
+  margin-top: 16px;
+}
+
+.trade input,
+.trade select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  font: inherit;
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.picks button[aria-pressed="true"] {
+  border-color: #ffa028;
+  color: #ffa028;
+}
+
 /* Home (#172): the warnings sit in the problem box; Up and Down are for data
    only, and the sign is in the text too. */
 .warnings {
@@ -125,6 +155,53 @@ nav button[aria-current="page"] {
   margin: 0 0 16px;
   padding: 0;
   list-style: none;
+}
+
+/* The holdings (#173): a row is one button; the opened figures sit under it. */
+.holdings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.holding {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid #27272a;
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+
+.holding .line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.holding .mark {
+  color: #ffa028;
+  font-size: 0.875rem;
+}
+
+.opened {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 8px 0 16px;
+}
+
+.opened dt {
+  color: #a1a1aa;
+}
+
+.opened dd {
+  margin: 0;
+  text-align: end;
 }
 
 .up {

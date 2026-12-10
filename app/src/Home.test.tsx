@@ -29,6 +29,10 @@ const trades = (): Values => ({
   ],
   owl_div_ytd: [[45_678]],
   owl_div_ttm: [[52_000]],
+  owl_holdings: "missing",
+  owl_holding_no_quote: "missing",
+  owl_ticker_settings: "missing",
+  owl_manual_price_dates: "missing",
 });
 
 // The last read, at 14:05 by the phone's clock. It is that day's afternoon in
@@ -231,6 +235,32 @@ test("an error value is said as no value, not as 0", () => {
   expect(show({ ...trades(), owl_parts: [["라벨", null, null]] })).toContain(
     "라벨 <span>값 없음</span>",
   );
+});
+
+test("the holdings are under the totals and above the foot; none, no heading", () => {
+  const code = [
+    "AAA",
+    "AAA name",
+    "USD",
+    null,
+    null,
+    3,
+    100,
+    120,
+    0.01,
+    ...Array(7).fill(null),
+    1000,
+    ...Array(21).fill(null),
+  ];
+  const html = show({
+    ...trades(),
+    owl_holdings: [code],
+    owl_holding_no_quote: [[null]],
+  });
+  const at = (text: string) => html.indexOf(text);
+  expect(at("AAA name")).toBeGreaterThan(at("₩45,678"));
+  expect(at("AAA name")).toBeLessThan(at("<footer"));
+  expect(show(trades())).not.toContain("보유종목");
 });
 
 test("values read for another screen do not draw Home", () => {

@@ -1,3 +1,4 @@
+import { AddTrade } from "./AddTrade";
 import { Currency } from "./Currency";
 import { Home } from "./Home";
 import { homeRead, readHome } from "./homeFigures";
@@ -43,6 +44,7 @@ export function App({
   currency,
   sheet,
   zone,
+  sheetZone,
   update,
 }: View & {
   // Given when a new version waits; calling it takes that version.
@@ -107,6 +109,9 @@ export function App({
             sheet={sheet}
             add={() => go("add")}
           />
+        )}
+        {screen === "add" && sheet && (
+          <AddTrade language={language} sheet={sheet} sheetZone={sheetZone} />
         )}
         {OPEN_SHEET.includes(screen) && zone && (
           <ZoneQuestion language={language} ask={zone} />

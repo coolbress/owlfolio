@@ -1,8 +1,9 @@
 // Home (#172): the sheet's own figures, each read by name. Decided 2026-12-10:
 // top to bottom, the warnings, total assets (largest), money in, gain with its
-// four parts, then dividends, then the foot.
+// four parts, then dividends, then the holdings now held (#173), then the foot.
 
 import { formatTime } from "./format";
+import { Holdings } from "./HoldingList";
 import {
   type Amount,
   type Home as HomeFigures,
@@ -140,6 +141,7 @@ export function Home({
           )}
         </p>
       )}
+      <Holdings language={language} base={base} holdings={figures.holdings} />
       <Foot language={language} sheet={sheet} />
     </>
   );
