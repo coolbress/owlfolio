@@ -65,6 +65,17 @@ const en = {
     fx_buy: { code: "Enter the currency bought." },
     fx_sell: { code: "Enter the currency sold." },
   } satisfies PerKind,
+  // The save button and what a save answered (#177). The sheet's own sentence
+  // about a saved row is shown as the sheet wrote it, never from here.
+  save: {
+    save: "Save",
+    retry: "Try again",
+    saved: "Saved.",
+    unchecked: "Couldn't read the sheet's check of it.",
+    failed: "Couldn't save. What you typed is kept.",
+    signedOut: "Sign in again to save. What you typed is kept.",
+    notPlaced: "The sheet could not be extended, so the trade was not saved.",
+  },
 };
 
 export const tradeWords = {
@@ -118,6 +129,16 @@ export const tradeWords = {
       fx_buy: { code: "산 외화를 입력해 주세요." },
       fx_sell: { code: "판 외화를 입력해 주세요." },
     } satisfies PerKind,
+    save: {
+      save: "저장",
+      retry: "다시 시도",
+      saved: "저장했습니다.",
+      unchecked: "시트의 확인을 읽지 못했습니다.",
+      failed: "저장하지 못했습니다. 입력한 내용은 그대로 있습니다.",
+      signedOut:
+        "저장하려면 다시 로그인해 주세요. 입력한 내용은 그대로 있습니다.",
+      notPlaced: "시트를 늘리지 못해 거래를 저장하지 못했습니다.",
+    },
   } satisfies typeof en,
 };
 
