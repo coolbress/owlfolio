@@ -94,11 +94,6 @@ test("nothing is drawn before a read, or while the sheet says what failed", () =
   expect(draw(sheet({ problem: "failed" }))).toBe("");
 });
 
-test("a read refused for sign-in keeps the form, so nothing typed is lost (#177)", () => {
-  expect(draw(sheet({ problem: "signedOut" }))).toContain('id="trade-kind"');
-  expect(draw({ retry() {}, problem: "signedOut" })).toBe("");
-});
-
 test("input kept over a sign-in starts the form, every field as typed, and says so", () => {
   const restored = {
     draft: {

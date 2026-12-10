@@ -53,8 +53,6 @@ export type SheetShown = SheetView & {
   // Told by the add-a-trade form whether leaving would lose input (#177), and
   // how to read that input, to keep it over a sign-in.
   unsaved?: (has: boolean, form?: () => FormKept) => void;
-  // Signs in again, the form's input kept (#177); absent with no client ID.
-  renew?: () => void;
   // Input kept over a sign-in, for the form to start from.
   restored?: FormKept;
   // A "back" off that input was undone: leave and discard it, or stay.

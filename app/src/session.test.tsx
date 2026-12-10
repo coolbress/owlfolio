@@ -1343,31 +1343,19 @@ const TYPED = {
   earlier: "tA0",
 };
 
-test("a 401 on a save keeps the input; the sign-in asked for leaves silently and the form comes back filled", async () => {
+test("a sign-in keeps the form's input; the silent answer's opening puts it back in the form, once", async () => {
   const { google, file } = expiring();
   named();
   const app = open(answer(), undefined, 1, undefined, file);
   await settle();
-  app.now().choose("en");
   app.now().go("add");
   app.now().sheet?.unsaved?.(true, () => TYPED);
-  google.valid = "ya29.new"; // the hour is up
-  const done = await app.now().sheet?.save?.([46000, "Buy"]);
-  expect(done).toEqual({ state: "again", why: "signedOut" });
-  expect(google.writes).toEqual([]);
-  expect(app.left).toEqual([]);
-  app.now().sheet?.renew?.();
-  const asked = new URL(app.left[0] ?? "").searchParams;
-  expect(asked.get("prompt")).toBe("none");
-  expect(asked.get("login_hint")).toBe("one@example.com");
-  // Google's silent answer: the app opens anew, signed in, on the form.
-  const back = open(
-    `#state=${asked.get("state")}&access_token=ya29.new&expires_in=3599`,
-    undefined,
-    1,
-    undefined,
-    file,
-  );
+  app.now().signIn?.();
+  expect(app.how).toEqual(["assign"]);
+  // Google's silent answer, as the step back's renewal gets: the app opens
+  // anew, signed in, on the form. Google refuses the token before it.
+  google.valid = "ya29.new";
+  const back = open(silently(), undefined, 1, undefined, file);
   await settle();
   await settle();
   expect(back.now().screen).toBe("add");

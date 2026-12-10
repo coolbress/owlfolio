@@ -64,10 +64,8 @@ export function TradeForm({
   keep,
   unsaved: tell,
   asking,
-  renew,
   restored,
 }: {
-  renew?: (() => void) | undefined;
   // Input kept over a sign-in (#177): the form starts from it.
   restored?: FormKept | undefined;
   unsaved?: SheetShown["unsaved"] | undefined;
@@ -158,7 +156,6 @@ export function TradeForm({
           saving={now.saving}
           press={run}
           keep={keep}
-          signIn={renew}
         />
       )}
     </>
@@ -179,9 +176,8 @@ export function AddTrade({
   sheetZone?: string | undefined;
 }) {
   // A read that failed on top of earlier values draws no form either: the
-  // sheet's own lines say what failed. Not a 401 (#177): the form keeps every
-  // field, and a sign-in keeps them over the trip to Google.
-  if (sheet.problem && sheet.problem !== "signedOut") return null;
+  // sheet's own lines say what failed.
+  if (sheet.problem) return null;
   const lists = sheet.values && readLists(sheet.values);
   if (lists) {
     return (
@@ -193,7 +189,6 @@ export function AddTrade({
         keep={sheet.keep}
         unsaved={sheet.unsaved}
         asking={sheet.asking}
-        renew={sheet.renew}
         restored={sheet.restored}
       />
     );

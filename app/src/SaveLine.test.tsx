@@ -67,6 +67,7 @@ test("a save that did not land says why and offers a retry", () => {
   const cases: [Done, string][] = [
     [{ state: "again", why: "failed", id: "t1" }, "Couldn't save."],
     [{ state: "again", why: "lost" }, "Couldn't save."],
+    [{ state: "again", why: "signedOut" }, "Sign in again to save."],
     [{ state: "again", why: "busy" }, "Google Sheets is busy."],
     [{ state: "notPlaced" }, "could not be extended"],
     [
@@ -84,25 +85,4 @@ test("a save that did not land says why and offers a retry", () => {
   expect(draw({ busy: false, done: { state: "notPlaced" } }, "ko")).toContain(
     "시트를 늘리지 못해",
   );
-});
-
-test("a save refused for sign-in offers signing in again, not a retry (#177)", () => {
-  const saving = { busy: false, done: { state: "again", why: "signedOut" } };
-  const html = (language: "en" | "ko", signIn?: () => void) =>
-    renderToString(
-      <SaveLine
-        language={language}
-        saving={saving as Saving}
-        press={() => {}}
-        signIn={signIn}
-      />,
-    );
-  expect(html("ko", () => {})).toBe(
-    '<p role="alert" class="problem">저장하려면 다시 로그인해 주세요. 입력한 내용은 그대로 있습니다.</p>' +
-      '<button type="button">다시 로그인</button>',
-  );
-  expect(html("en", () => {})).toContain(">Sign in again</button>");
-  expect(html("en")).not.toContain("Try again");
-  // With no client ID it cannot be pressed, as on the start screen.
-  expect(html("en")).toContain("disabled");
 });
