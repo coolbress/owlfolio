@@ -277,7 +277,14 @@ export function openSession(
       ...(waiting && { waiting }),
       ...(screen === "currency" && { currency: currency.view(language) }),
       ...(reading && {
-        sheet: { ...reading.view(), retry: () => reading?.signal("pull") },
+        sheet: {
+          ...reading.view(),
+          retry: () => reading?.signal("pull"),
+          // Opened by the file's ID, which is all the app holds of it.
+          ...(sheetId() && {
+            url: `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId() ?? "")}/edit`,
+          }),
+        },
       }),
       // A sheet refused after the question was shown is asked nothing.
       ...(!reading?.view().other &&

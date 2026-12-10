@@ -34,8 +34,9 @@ export function ZoneQuestion({
   );
 }
 
-// What is known of the sheet, with a way to read it again.
-export type SheetShown = SheetView & { retry: () => void };
+// What is known of the sheet, with a way to read it again and, once there is a
+// sheet, the address that opens it.
+export type SheetShown = SheetView & { retry: () => void; url?: string };
 
 // The "other version" screen: both numbers, and what to do.
 export function OtherVersion({
@@ -61,9 +62,12 @@ export function SheetLines({
   language,
   sheet,
   signIn,
+  byButton,
 }: {
   language: Language;
   sheet: SheetShown;
+  // The screen says "just refreshed" itself, by its own button (Home's foot).
+  byButton?: true;
   // Absent while the app has no client ID: the button cannot be pressed.
   signIn?: (() => void) | undefined;
 }) {
@@ -108,7 +112,7 @@ export function SheetLines({
         </p>
       );
   }
-  if (sheet.just) {
+  if (sheet.just && !byButton) {
     return (
       <p role="status" class="quiet">
         {word.just}

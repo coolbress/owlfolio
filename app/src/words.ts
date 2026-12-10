@@ -97,6 +97,14 @@ const en = {
   homeDividendLine: (year: string, twelve: string) =>
     `Dividends and interest this year: ${year}; last 12 months: ${twelve}.`,
   noValue: "no value",
+  // Home's foot (#172). Decided 2026-12-10: one button to read again, and the
+  // notice that the values are Google Sheets' own.
+  homeReadAt: (time: string) => `Read at ${time}`,
+  homeRefresh: "Refresh",
+  homeReading: "Reading…",
+  homeNotice:
+    "Values are Google Sheets' own (GOOGLEFINANCE), delayed up to 20 minutes. For information, not advice.",
+  homeOpenSheet: "Open the spreadsheet",
 };
 
 // 을 or 를 after a number read in Korean: 을 after a final consonant.
@@ -186,6 +194,12 @@ export const words = {
     homeDividendLine: (year: string, twelve: string) =>
       `올해 배당·이자로 ${year}, 최근 12개월 ${twelve}${/[2459]$/.test(twelve) ? "를" : "을"} 받았습니다.`,
     noValue: "값 없음",
+    homeReadAt: (time: string) => `읽은 시각 ${time}`,
+    homeRefresh: "새로 읽기",
+    homeReading: "읽는 중…",
+    homeNotice:
+      "값은 Google 시트(GOOGLEFINANCE)가 계산한 것으로 최대 20분 늦을 수 있습니다. 정보 제공용이며 투자 조언이 아닙니다.",
+    homeOpenSheet: "스프레드시트 열기",
   },
 } satisfies Record<string, typeof en>;
 
