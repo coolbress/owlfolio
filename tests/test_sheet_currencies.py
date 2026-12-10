@@ -190,3 +190,22 @@ def test_the_app_still_reads_twelve_currency_rows() -> None:
     area = layout.CURRENCY_READ
     assert (area.first_row, area.last_row) == (layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW)
     assert layout.CURRENCY_SLOTS == area.last_row - area.first_row + 1 == 12
+
+
+def test_the_rank_puts_the_base_first_then_the_foreign_currencies_by_value() -> None:
+    """#258 (decided 2026-12-10): 1 for the base whatever its value; then each foreign
+    currency after every foreign one worth more, and after those worth the same listed above
+    it, so equal values keep the trades' order. Rows stay where they are: only the views
+    read through the rank. The column is outside `owl_currencies` (A:H)."""
+    ctx = new_build(sample=False)
+    currencies.build(ctx)
+    ws = ctx[Sheet.CURRENCIES]
+    code, krw = (down(c, layout.CURRENCY_FIRST_ROW) for c in (Cur.CODE, Cur.KRW))
+    base = layout.BASE.ref()
+    foreign = f'({code}<>{base})*({code}<>"")'
+    above = f"SUMPRODUCT({foreign}*(({krw}>x)+({krw}=x)*(ROW({code})<r)))"
+    expected = (f"=ARRAYFORMULA(MAP({code},{krw},ROW({code}),LAMBDA(k,x,r,IF(k=\"\",,"
+                f"IF(k={base},1,2+{above})))))")  # fmt: skip
+    assert ws[f"{Cur.RANK}{layout.CURRENCY_FIRST_ROW}"].value == expected
+    assert ws[f"{Cur.RANK}4"].value == CURRENCY_CALC_HEADS["AF"]
+    assert (layout.CURRENCY_READ.last_col, Cur.RANK) == ("H", "AF")  # after AE, the last one

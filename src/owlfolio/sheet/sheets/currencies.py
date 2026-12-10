@@ -38,6 +38,21 @@ def uncounted(on: str = "") -> str:
             f'&"{DASHBOARD["uncounted_end"]}","")')  # fmt: skip
 
 
+def nth(col: str, k: int, on: str) -> str:
+    """`col` of the currency ranked `k` (#258), "" when fewer are listed. `on` is this
+    sheet's prefix: the views read the rows through the rank, never by position."""
+    return f'IFERROR(INDEX({down(col, FIRST, on)},MATCH({k},{down(Cur.RANK, FIRST, on)},0)),"")'
+
+
+def _rank() -> str:
+    """The base 1, whatever its value; a foreign currency 2 plus the foreign ones worth more
+    in the base and those worth the same listed above it (#258)."""
+    code, krw, base = u(Cur.CODE), u(Cur.KRW), layout.BASE.ref()
+    foreign = f'({code}<>{base})*({code}<>"")'
+    before = f"SUMPRODUCT({foreign}*(({krw}>x)+({krw}=x)*(ROW({code})<r)))"
+    return f'MAP({code},{krw},ROW({code}),LAMBDA(k,x,r,IF(k="",,IF(k={base},1,2+{before}))))'
+
+
 def _each(body: str) -> str:
     return f'IF({u(Cur.CODE)}="",,{body})'
 
@@ -120,7 +135,7 @@ def _rates(ws: Worksheet) -> None:
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.CURRENCIES]
-    paint(ws, 8, 31)  # through AE, the last column (#130)
+    paint(ws, 8, 32)  # through AF, the last column (#258)
     title(ws, CURRENCY_CALC["title"], CURRENCY_CALC["sub"])
     note(ws, layout.UNCOUNTED_CURRENCIES.a1, f"={uncounted()}", ALERT)
     code, cash, rate, krw = u(Cur.CODE), u(Cur.CASH), u(Cur.RATE), u(Cur.KRW)
@@ -163,6 +178,7 @@ def build(ctx: Build) -> None:
     ]  # fmt: skip
     for col, body, fmt in columns:
         put_arr(ws, f"{col}{FIRST}", body, fmt)
+    put_arr(ws, f"{Cur.RANK}{FIRST}", _rank(), "0")
 
     _rates(ws)
 

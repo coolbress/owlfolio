@@ -286,6 +286,9 @@ class Cur:
     # The saved rate when it is the one used (#130): its day when that is a date, else 1 in
     # the second, so the dashboard names the currency with the day or says it is unknown.
     SAVED_USED_DAY, SAVED_USED_UNKNOWN = "AD", "AE"
+    # The row's place in the views (#258): the base 1, then the foreign currencies by value in
+    # the base, largest first. The rows stay in list order; the views read through this.
+    RANK = "AF"
 
 
 # ---- Lists and core values ("환율과 목록")

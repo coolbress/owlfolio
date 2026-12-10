@@ -28,15 +28,16 @@ from ..layout import Cur, Tx
 from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_FX, F_KRW, F_LOCAL, F_RATE, MUTED, UNDER, updown
 from ..ui import Ui
+from .currencies import nth
 
 t = CURRENCY_VIEW
 SIGNED = '+#,##0;-#,##0;"-"'
 SIGNED_PCT = '+0.0%;-0.0%;"-"'
 CUR = Later(lambda: sheet(sheet_name(Sheet.CURRENCIES)))
-FIRST = layout.CURRENCY_FIRST_ROW  # KRW; foreign currencies follow
-LISTED = layout.CV_ROWS  # rows of currencies: the base and the foreign ones after it
+FIRST = layout.CURRENCY_FIRST_ROW
+LISTED = layout.CV_ROWS  # rows of currencies: the base and the largest foreign ones after it
 FOREIGN = LISTED - 1
-LAST = FIRST + LISTED - 1  # the currency sheet's row the tables' last row shows
+LAST = LISTED  # the rank the tables' last row shows, or from which on it groups (#258)
 #: The exchanges table's columns that hold amounts in the base, so the last row can sum them.
 SUMMED: Final = (Cur.SPENT, Cur.GOT, Cur.FX_GAIN, Cur.FX_OPEN)
 #: The exchanges table's realised FX column (K) is 14 wide in Korean, so that
@@ -54,42 +55,50 @@ def cur(col: str, row: int) -> str:
     return f"{CUR}{col}{row}"
 
 
-def _shown(row: int, col: str) -> str:
-    """The rate in `col` of the currency sheet's `row`, the way its today's rate reads."""
-    return rate_way(cur(Cur.CODE, row), cur(col, row), by=cur(Cur.RATE, row)).value
+def at(col: str, k: int) -> str:
+    """`col` of the currency ranked `k`: the base first, then by value (#258)."""
+    return nth(col, k, str(CUR))
 
 
-def _rest(col: str) -> str:
-    """Column `col` of the currency sheet from the last row's currency on."""
-    return down(col, LAST, str(CUR))
+def _shown(k: int, col: str) -> str:
+    """The rate in `col` of the currency ranked `k`, the way its today's rate reads."""
+    way = rate_way("cv_code", "cv_value", by="cv_by").value
+    return (f"LET(cv_code,{at(Cur.CODE, k)},cv_value,{at(col, k)},cv_by,{at(Cur.RATE, k)},"
+            f"{way})")  # fmt: skip
+
+
+def _ranks() -> str:
+    return down(Cur.RANK, FIRST, str(CUR))
 
 
 def _rest_count() -> str:
-    """How many currencies the last row stands for."""
-    return f'COUNTIF({_rest(Cur.CODE)},"?*")'
+    """How many currencies the last row stands for: those ranked `LAST` and after."""
+    return f'COUNTIF({_ranks()},">={LAST}")'
 
 
-def _formula(row: int, value: str, other: str = '""') -> str:
-    """A table cell showing `value` of currency sheet `row`. The last row shows `other`
+def _formula(k: int, value: str, other: str = '""') -> str:
+    """A table cell showing `value` of the currency ranked `k`. The last row shows `other`
     instead when it stands for more than one currency (#150)."""
-    if row != LAST:
+    if k != LAST:
         return f"={value}"
     return f"=IF({_rest_count()}>1,{other},{value})"
 
 
 def _total(col: str) -> str:
-    return f"SUM({_rest(col)})"
+    return f'SUMIF({_ranks()},">={LAST}",{down(col, FIRST, str(CUR))})'
 
 
-def _code(row: int) -> str:
-    """The currency's code; on a last row for several, `그 밖 · GBP CHF SGD`, from four on
-    how many they are."""
-    if row != LAST:
-        return f"={cur(Cur.CODE, row)}"
+def _code(k: int) -> str:
+    """The currency's code; on a last row for several, `그 밖 · GBP CHF SGD`, largest first,
+    from four on how many they are."""
+    if k != LAST:
+        return f"={at(Cur.CODE, k)}"
+    past = f"{_ranks()}>={LAST}"
+    codes = f"SORT(FILTER({down(Cur.CODE, FIRST, str(CUR))},{past}),FILTER({_ranks()},{past}),TRUE)"
     many = joined(t["other_many"], n="other_n")
-    few = joined(t["other"], codes=f'TEXTJOIN(" ",TRUE,{_rest(Cur.CODE)})')
+    few = joined(t["other"], codes=f'TEXTJOIN(" ",TRUE,{codes})')
     return (f"=LET(other_n,{_rest_count()},"
-            f"IF(other_n>1,IF(other_n>3,{many},{few}),{cur(Cur.CODE, row)}))")  # fmt: skip
+            f"IF(other_n>1,IF(other_n>3,{many},{few}),{at(Cur.CODE, k)}))")  # fmt: skip
 
 
 def build(ctx: Build) -> None:
@@ -165,18 +174,18 @@ def _by_currency(ui: Ui) -> None:
     ui.section(7, t["by_currency"])
     ui.head(8, list(CURRENCY_VIEW_HEADS.items()))
     for i in range(LISTED):
-        r, s = 9 + i, FIRST + i
-        ui.td(f"B{r}", _code(s), bold=True, align="center")
+        r, k = 9 + i, 1 + i
+        ui.td(f"B{r}", _code(k), bold=True, align="center")
         # Stocks and cash are each in their own currency: no sum of several (#150).
-        ui.span(f"C{r}:D{r}", value=_formula(s, cur(Cur.STOCK, s)), fmt=F_LOCAL, align="right",
+        ui.span(f"C{r}:D{r}", value=_formula(k, at(Cur.STOCK, k)), fmt=F_LOCAL, align="right",
                 border=UNDER)  # fmt: skip
-        ui.span(f"E{r}:F{r}", value=_formula(s, cur(Cur.CASH, s)), fmt=F_LOCAL, align="right",
+        ui.span(f"E{r}:F{r}", value=_formula(k, at(Cur.CASH, k)), fmt=F_LOCAL, align="right",
                 border=UNDER)  # fmt: skip
-        ui.td(f"G{r}", _formula(s, _shown(s, Cur.RATE)), F_RATE, align="right", color=MUTED)
-        ui.span(f"H{r}:I{r}", value=_formula(s, cur(Cur.KRW, s), _total(Cur.KRW)), fmt=F_KRW,
+        ui.td(f"G{r}", _formula(k, _shown(k, Cur.RATE)), F_RATE, align="right", color=MUTED)
+        ui.span(f"H{r}:I{r}", value=_formula(k, at(Cur.KRW, k), _total(Cur.KRW)), fmt=F_KRW,
                 align="right", border=UNDER, bold=True)  # fmt: skip
         # The share sits in J, where the value in dollars was until #38, and its bar widens.
-        share = _formula(s, cur(Cur.SHARE, s), _total(Cur.SHARE))
+        share = _formula(k, at(Cur.SHARE, k), _total(Cur.SHARE))
         ui.td(f"J{r}", share, '0.0%;-0.0%;"-"', align="right")
         ui.span(f"K{r}:N{r}", value=ui.spark(f"MIN(MAX(N(J{r}),0),1)", "acc"), border=UNDER)
     ui.td("B15", t["sum"], bold=True, align="center", color=ACCENT)
@@ -202,13 +211,13 @@ def _exchanges(ui: Ui) -> None:
                (Cur.VS_BUY, SIGNED_PCT, {}), (Cur.FX_GAIN, SIGNED, {}), (Cur.CASH, F_LOCAL, {}),
                (Cur.FX_OPEN, SIGNED, {}))  # fmt: skip
     for i in range(FOREIGN):
-        r, s = 19 + i, FIRST + 1 + i
-        ui.td(f"B{r}", _code(s), bold=True, align="center")
-        for k, (col, fmt, extra) in enumerate(columns):
-            at = chr(ord("C") + k)
-            value = _shown(s, col) if col in RATES else cur(col, s)
+        r, k = 19 + i, 2 + i  # the base, ranked 1, has no exchanges
+        ui.td(f"B{r}", _code(k), bold=True, align="center")
+        for n, (col, fmt, extra) in enumerate(columns):
+            cell = f"{chr(ord('C') + n)}{r}"
+            value = _shown(k, col) if col in RATES else at(col, k)
             other = _total(col) if col in SUMMED else '""'
-            ui.td(f"{at}{r}", _formula(s, value, other), fmt, align="right", **extra)
+            ui.td(cell, _formula(k, value, other), fmt, align="right", **extra)
         ui.td(f"N{r}")
     updown(ui.ws, "J19:K23")
     updown(ui.ws, "M19:M23")
@@ -224,8 +233,9 @@ def _trends(ui: Ui) -> None:
         r = layout.CV_TREND_FIRST + i
         pair = f'"CURRENCY:"&$B{r}&{layout.BASE.ref()}'
         ago = f'INDEX(GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY()-80),2,2)'
-        rate = cur(Cur.RATE, FIRST + 1 + i)
-        ui.td(f"B{r}", f"={cur(Cur.CODE, FIRST + 1 + i)}", bold=True, align="center")
+        k = 2 + i  # as the exchanges table (#258)
+        rate = at(Cur.RATE, k)
+        ui.td(f"B{r}", f"={at(Cur.CODE, k)}", bold=True, align="center")
         # "1 USD = 1,400.00 KRW", both codes, the way that is 1 or more (#47).
         ui.span(f"C{r}:D{r}", value=f'=IF(OR($B{r}="",N({rate})<=0),"",'
                 f"{rate_sentence(f'$B{r}', rate)})", align="right", border=UNDER)  # fmt: skip
@@ -233,7 +243,7 @@ def _trends(ui: Ui) -> None:
         ui.td(f"E{r}", f'=IFERROR({rate}/{ago}-1,"")', SIGNED_PCT, align="right")
         # Google has no history for a currency it cannot fetch: the date of the exchange whose
         # rate is used instead shows there, in grey (#47).
-        day = cur(Cur.TRADE_DAY, FIRST + 1 + i)
+        day = at(Cur.TRADE_DAY, k)
         instead = f'IF({day}="","",TEXT({day},"yyyy-mm-dd")&"{t["trade_rate"]}")'
         history = f'GOOGLEFINANCE({pair},"price",TODAY()-90,TODAY())'
         chart = f"=IFERROR(SPARKLINE({history},{line}),{instead})"

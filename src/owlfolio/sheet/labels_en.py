@@ -166,7 +166,7 @@ CURRENCY_CALC_HEADS: dict[str, str] = {
     "Y": "Saved currency\n(script)", "Z": "Rate through\nthe dollar",
     "AA": "Last exchange\nrate", "AB": "Exchange date\nused",
     "AC": "Day of saved\nrate (script)", "AD": "Day of the\nsaved rate used",
-    "AE": "Saved rate used,\nday unknown",
+    "AE": "Saved rate used,\nday unknown", "AF": "Shown order\n(base, then largest)",
 }  # fmt: skip
 SHORT: dict[str, str] = {
     "dash": "More was sold than bought of some tickers: ",

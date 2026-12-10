@@ -19,7 +19,7 @@ from ..layout import Cur, Hold, Month, Rec, Tx
 from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
 from ..ui import Ui
-from .currencies import uncounted
+from .currencies import nth, uncounted
 
 SIGNED = "+#,##0;-#,##0;0"
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
@@ -285,9 +285,10 @@ def _make_up(ui: Ui) -> None:
             _share_row(ui, r, "B", f'={on(Sheet.LISTS, cls.col, cls.row + i)}&""', share)
         else:
             _share_row(ui, r, "B", t["cash"], f"={CASH_SHARE}")
-        row = layout.CURRENCY_FIRST_ROW + i
-        _share_row(ui, r, "G", f'={on(Sheet.CURRENCIES, Cur.CODE, row)}&""',
-                   f'=IF(G{r}="","",{on(Sheet.CURRENCIES, Cur.SHARE, row)})')  # fmt: skip
+        # The base, then the largest foreign currencies, as on the currency view (#258).
+        cur = sheet(sheet_name(Sheet.CURRENCIES))
+        _share_row(ui, r, "G", f'={nth(Cur.CODE, i + 1, cur)}&""',
+                   f'=IF(G{r}="","",{nth(Cur.SHARE, i + 1, cur)})')  # fmt: skip
         k = i + 1
         share = f'=IF({has(k)},IF({TOTAL}=0,0,{top(k, Hold.VALUE_KRW)}/{TOTAL}),"")'
         _share_row(ui, r, "L", f'=IF({has(k)},{top(k, Hold.NAME)},"")', share)
