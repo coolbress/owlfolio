@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 import type { Sheet } from "./bases";
 import type { Made } from "./create";
+import type { Found } from "./find";
 import { HOME_NAMES } from "./homeFigures";
 import { openSession, type SheetFile, type View } from "./session";
 import type { Read } from "./sheets";
@@ -14,8 +15,12 @@ import { TRADE_NAMES } from "./trades";
 let kept: Map<string, string>;
 // The pages drawn, while a test records them.
 let drawn: string[] | undefined;
-// Drive never answers: the screen must not wait for the account's address.
-const drive = vi.fn(() => new Promise(() => {}));
+// Drive never answers: the screen must not wait for the account's address,
+// and the search for the sheet stays under way.
+const drive = vi.fn((_url: string) => new Promise(() => {}));
+// The requests for the account's address.
+const abouts = () =>
+  drive.mock.calls.filter(([url]) => url.includes("/drive/v3/about"));
 
 function storage(into: Map<string, string>) {
   return {
@@ -130,14 +135,16 @@ const answer = (more?: string) => tap(more).hash;
 
 test("a good return is signed in, with no token left in the address", () => {
   const app = open(answer());
-  expect(app.now().screen).toBe("currency");
-  expect(app.hash()).toBe("#/currency");
+  // Signed in, the app looks for the sheet (#184).
+  expect(app.now().screen).toBe("find");
+  expect(app.hash()).toBe("#/find");
+  expect(app.html()).toContain('<p role="status">내 시트를 찾는 중…</p>');
   expect(app.held()).toMatchObject({
     token: "ya29.secret",
     expiresAt: expect.any(Number),
   });
   // The account's address is asked for.
-  expect(drive).toHaveBeenCalledOnce();
+  expect(abouts()).toHaveLength(1);
   expect([...kept.values()].join()).not.toContain("ya29.secret");
 });
 
@@ -223,12 +230,12 @@ function silently(more = "access_token=ya29.new&expires_in=3599"): string {
 test("a silent return is signed in, and renews again next time", () => {
   remember();
   const app = open(silently());
-  expect(app.now().screen).toBe("currency");
-  expect(app.hash()).toBe("#/currency");
+  expect(app.now().screen).toBe("find");
+  expect(app.hash()).toBe("#/find");
   expect(app.held()?.token).toBe("ya29.new");
   expect(app.left).toEqual([]);
   // The address stays: asked again, a slow Drive could leave none behind.
-  expect(drive).not.toHaveBeenCalled();
+  expect(abouts()).toEqual([]);
   expect(kept.get("owlfolio.account")).toBe("one@example.com");
   expect(open().how).toEqual(["replace"]);
 });
@@ -392,11 +399,17 @@ const index = async (): Promise<Template[]> =>
     commit: "abc123",
   }));
 
+// The sheet the phone remembers, and a search of Drive that gives `found`.
+const finds = (found: Found = { state: "none" }) => ({
+  id: () => kept.get("owlfolio.sheet"),
+  find: vi.fn<NonNullable<SheetFile["find"]>>(async () => found),
+});
+
 test("signed in with no sheet, the index's bases are offered", async () => {
   const load = vi.fn(index);
   open("", undefined, 1, load); // not signed in: nothing is read
   expect(load).not.toHaveBeenCalled();
-  const app = open(answer(), undefined, 1, load);
+  const app = open(answer(), undefined, 1, load, finds());
   await settle();
   expect(app.html()).toContain('aria-pressed="true"><b aria-hidden="true">₩');
   expect(app.html()).toContain("<small>USD</small>");
@@ -495,9 +508,10 @@ test("a failed read says why on the screen; coming back reads again", async () =
 test("once a base is tapped, the app does not step back under it", async () => {
   let reply = (_: Response) => {};
   vi.stubGlobal("fetch", () => new Promise((done) => (reply = done)));
-  const app = open(answer(), undefined, 4, index);
+  const app = open(answer(), undefined, 4, index, finds());
   await settle();
   const view = app.now().currency;
+  expect(view?.state).toBe("ready");
   if (view?.state === "ready") view.pick("USD");
   reply(Response.json({ user: { emailAddress: "one@example.com" } }));
   await settle();
@@ -519,7 +533,7 @@ const confirm = (app: ReturnType<typeof open>) => {
 
 // Signed in on the base-currency screen, the sheet made by `create`.
 async function making(create: Sheet["create"]) {
-  const app = open(answer(), undefined, 1, { load: index, create });
+  const app = open(answer(), undefined, 1, { load: index, create }, finds());
   await until(() => app.now().currency?.state === "ready");
   return app;
 }
@@ -544,10 +558,12 @@ test("a tap makes the sheet once, locked till it ends; made, its ID is kept and 
   expect(kept.get("owlfolio.sheet")).toBe("s1");
 });
 
-test("the kept sheet opens on the next start, and sign-out forgets it", () => {
+test("the kept sheet, found again, opens on the next start, and sign-out forgets it", async () => {
   kept.set("owlfolio.sheet", "s9");
-  const app = open(answer());
-  expect(app.now().screen).toBe("home");
+  const file = finds({ state: "open", id: "s9" });
+  const app = open(answer(), undefined, 1, undefined, file);
+  await until(() => app.now().screen === "home");
+  expect(file.find.mock.calls[0]?.[0]).toBe("s9");
   app.now().signOut();
   expect(kept.has("owlfolio.sheet")).toBe(false);
   expect(app.now().screen).toBe("start");
@@ -607,7 +623,14 @@ test("a failure's retry tries again from the start, and the second try can open 
 // say its language and base. It records every request; `lose` does a
 // request and loses its answer.
 class FakeGoogle {
-  files: { id: string; mimeType: string; gate?: string }[] = [];
+  files: {
+    id: string;
+    mimeType: string;
+    gate?: string;
+    name?: string;
+    modified?: string;
+    trashed?: boolean;
+  }[] = [];
   asked: { url: string; auth: string | null }[] = [];
   lose: (url: string) => boolean = () => false;
   // A converted file starts on Los Angeles (#167).
@@ -632,8 +655,21 @@ class FakeGoogle {
     if (path.endsWith("/about")) return Response.json({ user: {} });
     if (path === "/drive/v3/files" && !init.method) {
       const kind = /mimeType='([^']+)'/.exec(query.get("q") ?? "")?.[1];
-      const files = this.files.filter((f) => f.mimeType === kind);
-      return Response.json({ files: files.map(({ id }) => ({ id })) });
+      const files = this.files.filter((f) => f.mimeType === kind && !f.trashed);
+      return Response.json({
+        files: files.map(({ id, name, modified }) => ({
+          id,
+          name,
+          modifiedTime: modified,
+        })),
+      });
+    }
+    // One file by its ID: a binned one still answers (#157, experiment 9).
+    const one = /^\/drive\/v3\/files\/([^/]+)$/.exec(path)?.[1];
+    if (one) {
+      const file = this.files.find((f) => f.id === one);
+      if (!file) return new Response("{}", { status: 404 });
+      return Response.json({ trashed: file.trashed ?? false });
     }
     if (path.endsWith("/files")) {
       const body = await new Response(init.body).text();
@@ -681,6 +717,11 @@ class FakeGoogle {
 
   sheets = () => this.files.filter((f) => f.mimeType === SPREADSHEET);
   uploads = () => this.asked.filter((a) => a.url.includes("/upload/"));
+  // The searches of Drive by the mark.
+  searches = () => this.asked.filter((a) => a.url.includes("/files?q="));
+  // A sheet the app made before, as Drive holds it.
+  made = (id: string, more: Partial<FakeGoogle["files"][number]> = {}) =>
+    this.files.push({ id, mimeType: SPREADSHEET, gate: "ko:KRW", ...more });
 }
 
 const SPREADSHEET = "application/vnd.google-apps.spreadsheet";
@@ -744,26 +785,98 @@ test("a lost upload answer says the connection dropped; the retry finds that she
   expect(google.uploads()).toHaveLength(1);
 });
 
-test("two sheets of the app's: the count and a retry, nothing made", async () => {
+// Signed in against the fake Google, the app looking for the sheet itself.
+function signedIn(title: string, google: FakeGoogle) {
+  vi.stubGlobal("fetch", google.fetch);
+  drawn = [];
+  runs.push([title, drawn]);
+  return open(answer(), undefined, 1, index);
+}
+
+test("with none remembered, the one marked sheet, moved and renamed, opens with no base asked", async () => {
   const google = new FakeGoogle();
-  for (const id of ["a", "b"]) {
-    google.files.push({ id, mimeType: SPREADSHEET, gate: "ko:KRW" });
-  }
-  const app = await withGoogle("Two sheets of the app's", google);
-  confirm(app);
-  await until(() => app.html().includes("2개 있어"));
-  expect(app.html()).toContain('<button type="button">다시 시도</button></p>');
+  google.made("s7", { name: "my money" });
+  const app = signedIn("One sheet found: Home", google);
+  await until(() => app.now().screen === "home");
+  expect(kept.get("owlfolio.sheet")).toBe("s7");
+  expect(drawn?.some((page) => page.includes("기준 통화"))).toBe(false);
+});
+
+test("with none remembered and two marked sheets, both are listed; neither opens till one is picked, then it is remembered", async () => {
+  const google = new FakeGoogle();
+  google.made("a", { name: "owlfolio", modified: "2026-11-02T08:00:00Z" });
+  google.made("b", { name: "trying", modified: "2026-12-09T18:30:00Z" });
+  const app = signedIn("Two sheets: the person picks", google);
+  await until(() => app.now().find?.state === "pick");
+  const html = app.html();
+  expect(html).toContain("어느 시트를 열까요?");
+  expect(html).toContain("<span>owlfolio</span>");
+  expect(html).toContain("<span>trying</span>");
+  expect(html.match(/마지막 수정 \d{4}-\d\d-\d\d \d\d:\d\d/g)).toHaveLength(2);
+  await settle();
+  expect(app.now().screen).toBe("find");
+  expect(kept.has("owlfolio.sheet")).toBe(false);
+  const view = app.now().find;
+  if (view?.state === "pick") view.pick("b");
+  expect(app.now().screen).toBe("home");
+  expect(kept.get("owlfolio.sheet")).toBe("b");
   expect(google.uploads()).toEqual([]);
 });
 
-test("a kept sheet opens Home with no search of Drive", () => {
+test("a quick second tap on the list, on either card, changes nothing: the first pick is read and remembered", async () => {
   const google = new FakeGoogle();
-  google.files.push({ id: "s9", mimeType: SPREADSHEET, gate: "ko:KRW" });
-  vi.stubGlobal("fetch", google.fetch);
+  google.made("a");
+  google.made("b");
+  const app = signedIn("Two sheets: a double tap", google);
+  await until(() => app.now().find?.state === "pick");
+  // Both taps land on the list as it was drawn, before Home replaces it.
+  const view = app.now().find;
+  if (view?.state !== "pick") throw new Error("no list");
+  view.pick("a");
+  view.pick("b");
+  expect(kept.get("owlfolio.sheet")).toBe("a");
+  await until(() => app.now().sheet?.readAt !== undefined);
+  expect(app.now().sheet?.url).toContain("/d/a/");
+  expect(google.asked.some((asked) => asked.url.includes("/b"))).toBe(false);
+});
+
+test("a kept sheet out of the bin opens Home with no search of Drive", async () => {
+  const google = new FakeGoogle();
+  google.made("s9");
+  google.made("s10");
   kept.set("owlfolio.sheet", "s9");
-  const app = open(answer());
-  expect(app.now().screen).toBe("home");
-  expect(google.asked.filter((a) => a.url.includes("/files"))).toEqual([]);
+  const app = signedIn("Kept sheet: Home", google);
+  await until(() => app.now().screen === "home");
+  expect(google.searches()).toEqual([]);
+  expect(app.now().sheet?.url).toContain("/d/s9/");
+});
+
+test("a kept sheet in the bin is not opened: the search runs as if none were kept", async () => {
+  const google = new FakeGoogle();
+  google.made("s9", { trashed: true });
+  kept.set("owlfolio.sheet", "s9");
+  const app = signedIn("Kept sheet in the bin: the base is asked", google);
+  await until(() => app.now().currency?.state === "ready");
+  expect(google.searches()).toHaveLength(1);
+  expect(kept.has("owlfolio.sheet")).toBe(false);
+  // With no marked sheet, the only offer is making one.
+  expect(app.html()).toContain("시트 만들기</button>");
+});
+
+test("a search that failed says so with a retry, and the retry can open Home", async () => {
+  const google = new FakeGoogle();
+  google.made("s7");
+  google.lose = (url) => url.includes("/files?q=");
+  const app = signedIn("Search failed: retry, then Home", google);
+  await until(() => app.now().find?.state === "failed");
+  expect(app.html()).toMatch(
+    /class="problem">연결이 끊겨 시트를 찾아보지 못했습니다[^<]*<button type="button">다시 시도<\/button><\/p>/,
+  );
+  google.lose = () => false;
+  const view = app.now().find;
+  if (view?.state === "failed") view.retry();
+  await until(() => app.now().screen === "home");
+  expect(kept.get("owlfolio.sheet")).toBe("s7");
 });
 
 const phone = Intl.DateTimeFormat().resolvedOptions().timeZone;

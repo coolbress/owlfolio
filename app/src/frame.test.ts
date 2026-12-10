@@ -65,6 +65,7 @@ function open(facts: Facts, hash = "", browser = phone(hash)) {
 test.each([
   [NOT_SIGNED_IN, "start"],
   [NO_SHEET, "currency"],
+  [{ signedIn: true, finding: true }, "find"],
   [OPEN, "home"],
   [OTHER, "version"],
 ])("%j opens the %s screen, at its own address", (facts, screen) => {

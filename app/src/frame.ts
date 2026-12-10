@@ -5,6 +5,8 @@ import contract from "../contract.json" with { type: "json" };
 export type Screen =
   | "start"
   | "currency"
+  // Looking for the person's sheet, or asking which of several (#184).
+  | "find"
   | "home"
   | "add"
   | "trades"
@@ -16,6 +18,8 @@ export type Facts = {
   // The contract version of the sheet the app knows; none while it knows no
   // sheet; `null` for a sheet that has no version (#164).
   sheetVersion?: number | null;
+  // With no sheet open: whether one may still be found in Drive (#184).
+  finding?: boolean;
 };
 
 // Each screen's address is `#/` and its name: Pages cannot send an unknown path
@@ -24,7 +28,9 @@ const OPEN_SHEET: readonly Screen[] = ["home", "add", "trades", "settings"];
 
 function screenFor(facts: Facts, hash: string): Screen {
   if (!facts.signedIn) return "start";
-  if (facts.sheetVersion === undefined) return "currency";
+  if (facts.sheetVersion === undefined) {
+    return facts.finding ? "find" : "currency";
+  }
   if (facts.sheetVersion !== contract.version) return "version";
   return OPEN_SHEET.find((screen) => hash === `#/${screen}`) ?? "home";
 }
