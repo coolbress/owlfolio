@@ -440,6 +440,13 @@ export function openSession(
     return !formNow || !id || keepDraft(id, formNow());
   }
 
+  // Asked for by the save's sign-in button (#177): silent where it can be, a
+  // silent error showing the start screen's button as at opening; tapped
+  // where it cannot.
+  function renewForm() {
+    if (keepForm() && renewSignIn(leave) !== "leaving") signIn();
+  }
+
   // With no token (#163). Offline, leaving would strand the app on the browser's
   // error page. Never while the form holds input (#177): only a sign-in the
   // person asks for leaves then, the input kept, and a renewal over that same
@@ -513,6 +520,7 @@ export function openSession(
             unsaved = has;
             formNow = has ? form : undefined;
           },
+          ...(hasClientId && { renew: renewForm }),
           ...(screen === "add" && restored && { restored }),
           ...(asking && {
             asking: {
