@@ -10,6 +10,7 @@ const en = {
   // A screen's heading, and its name on the bar or the add button, is the word
   // of its own name (frame.ts).
   currency: "Base currency",
+  find: "Your sheet",
   home: "Home",
   add: "Add trade",
   trades: "Trades",
@@ -32,6 +33,13 @@ const en = {
   createSheet: "Create sheet",
   noList: "Couldn't load the currencies.",
   retry: "Try again",
+  // Finding the sheet on an opening (#184). Never the newest by itself.
+  finding: "Looking for your sheet…",
+  pickAsk:
+    "Your Drive has more than one sheet made by this app. Which one should open?",
+  changedAt: (time: string) => `Changed ${time}`,
+  findOffline:
+    "The connection dropped, so your sheet couldn't be looked for. Check it and try again.",
   // Making the sheet (#166), under the button. Decided 2026-12-08.
   making: {
     find: "Looking for a sheet already made…",
@@ -120,6 +128,7 @@ export const words = {
     updateReady: "새 버전이 준비됐습니다.",
     update: "업데이트",
     currency: "기준 통화",
+    find: "내 시트",
     home: "홈",
     add: "거래 추가",
     trades: "거래",
@@ -140,6 +149,12 @@ export const words = {
     createSheet: "시트 만들기",
     noList: "통화 목록을 불러오지 못했습니다.",
     retry: "다시 시도",
+    finding: "내 시트를 찾는 중…",
+    pickAsk:
+      "Drive에 이 앱이 만든 시트가 여러 개 있습니다. 어느 시트를 열까요?",
+    changedAt: (time: string) => `마지막 수정 ${time}`,
+    findOffline:
+      "연결이 끊겨 시트를 찾지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
     making: {
       find: "이미 만든 시트를 찾는 중…",
       download: "템플릿을 받는 중…",

@@ -106,9 +106,29 @@ nav button[aria-current="page"] {
 }
 
 .quiet,
-.bases small {
+.bases small,
+.sheets small {
   color: #a1a1aa;
   font-size: 0.875rem;
+}
+
+/* The sheets to pick from (#184): a card each, the name over its last change,
+   as the base choices are drawn. */
+.sheets {
+  display: grid;
+  gap: 8px;
+  margin: 24px 0;
+}
+
+.sheets button {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 2px solid #2c2c33;
+  border-radius: 12px;
+  background: #16161a;
+  color: inherit;
+  text-align: start;
 }
 
 /* Add a trade (#176): a label over its field, the sheet's accounts and
