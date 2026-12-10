@@ -259,6 +259,9 @@ CURRENCY_SAVED: Final = Area(Sheet.CURRENCIES, "X", CURRENCY_FIRST_ROW, "Y", CUR
 CURRENCY_SAVED_DAYS: Final = Area(Sheet.CURRENCIES, "AC", CURRENCY_FIRST_ROW, "AC",
                                   CURRENCY_LAST_ROW)  # fmt: skip
 TOTAL_KRW: Final = Cell(Sheet.CURRENCIES, "F", 3)
+#: The codes listed past the twelfth slot, which have no rate and count as 0 (#259); "" when
+#: there are none. The dashboard's warning names them too.
+UNCOUNTED_CURRENCIES: Final = Cell(Sheet.CURRENCIES, "A", 3)
 FX_GAIN_OPEN: Final = Cell(Sheet.CURRENCIES, "J", 3)  # unrealised FX gain on foreign cash
 #: The foreign currency held with the largest value in the base, "" when none is held: the
 #: dashboard's average-rate line and the currency sheet's rate cards follow it (#38).

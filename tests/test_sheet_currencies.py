@@ -157,3 +157,36 @@ def test_the_dashboard_names_the_currency_and_the_day_of_a_saved_rate() -> None:
         warning.index(f"{cur}${Cur.SAVED_USED_DAY}$"),
     )
     assert traded < named < warning.index(DASHBOARD["saved"])
+
+
+def test_the_currencies_past_the_twelfth_slot_are_named_on_both_sheets() -> None:
+    """#259: the currency list runs on past the twelve rate slots, and a currency there has
+    no rate, so it counts as 0. The currency sheet (A3) and the dashboard's warning name the
+    codes from the thirteenth row on, and say nothing while that part of the list is empty."""
+    ctx = new_build(sample=False)
+    currencies.build(ctx)
+    dashboard.build(ctx)
+    past = f"${Cur.CODE}${layout.CURRENCY_LAST_ROW + 1}:${Cur.CODE}"
+    cur = sheet(sheet_name(Sheet.CURRENCIES))
+    own = str(ctx[Sheet.CURRENCIES][layout.UNCOUNTED_CURRENCIES.a1].value)
+    warning = str(ctx[Sheet.DASHBOARD][layout.WARNING.a1].value)
+    assert layout.UNCOUNTED_CURRENCIES.on is Sheet.CURRENCIES
+    assert own.startswith("=IFERROR(")  # no code past the slots: FILTER finds none, ""
+    for formula, codes in ((own, past), (warning, f"{cur}{past}")):
+        assert f'"{DASHBOARD["uncounted"]}"&TEXTJOIN(", ",TRUE,FILTER({codes},{codes}<>""))' in (
+            formula
+        )
+        assert f'&"{DASHBOARD["uncounted_end"]}","")' in formula
+    # Money left out of the total comes first: right after the rows with a wrong quantity.
+    assert warning.index(DASHBOARD["uncounted"]) < warning.index(DASHBOARD["no_price"])
+    for table in (DASHBOARD.korean, labels_en.DASHBOARD):
+        assert str(layout.CURRENCY_SLOTS) in table["uncounted"]
+        assert table["uncounted_end"].endswith("  ")
+
+
+def test_the_app_still_reads_twelve_currency_rows() -> None:
+    """#259 (decided 2026-12-10): the slots stay at twelve and `owl_currencies` with them; a
+    thirteenth currency has no row the app sees."""
+    area = layout.CURRENCY_READ
+    assert (area.first_row, area.last_row) == (layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW)
+    assert layout.CURRENCY_SLOTS == area.last_row - area.first_row + 1 == 12

@@ -337,6 +337,9 @@ DASHBOARD: dict[str, str] = {
     "no_price_end": " code(s), so the total is too low. See the check column of ② on the "
     "Settings sheet.  ",
     "no_rate": "No rate for a currency: see A rate shows 0 on the Guide sheet.  ",
+    # "Not in the total assets (12 currencies at most are counted): SEK, DKK.  " (#259)
+    "uncounted": "Not in the total assets (12 currencies at most are counted): ",
+    "uncounted_end": ".  ",
     "trade_rate": "Could not fetch ",
     "trade_rate_mid": "; using the rate of the ",
     "trade_rate_end": " exchange.  ",
