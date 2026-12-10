@@ -2,6 +2,7 @@ import { AddTrade } from "./AddTrade";
 import { Currency } from "./Currency";
 import { Home } from "./Home";
 import { homeRead, readHome } from "./homeFigures";
+import { MissingTrades } from "./MissingTrades";
 import { SheetFinder } from "./SheetFinder";
 import { OtherVersion, SheetLines, ZoneQuestion } from "./SheetLines";
 import type { View } from "./session";
@@ -107,6 +108,9 @@ export function App({
             signIn={signIn}
             {...(screen === "home" && { byButton: true as const })}
           />
+        )}
+        {OPEN_SHEET.includes(screen) && sheet && (
+          <MissingTrades language={language} sheet={sheet} />
         )}
         {screen === "home" && sheet?.values && homeRead(sheet.values) && (
           <Home

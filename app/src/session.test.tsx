@@ -619,6 +619,43 @@ test("a retry that keeps the first values reads the sheet, and stays on the form
   expect(app.gone).toEqual([]);
 });
 
+test("a saved trade a later read lacks is asked about on every screen; yes adds it, no forgets it", async () => {
+  let clock = 0;
+  vi.spyOn(Date, "now").mockImplementation(() => (clock += 1));
+  const sheet = saving();
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  app.now().go("add");
+  const trade = [46000, null, null, null, "Buy"];
+  const done = app.now().sheet?.save?.(trade);
+  await sheet.answer({ state: "read", values: {} }); // the row's check
+  // The read the save makes holds no row with its ID.
+  await sheet.answer({ state: "read", values: { owl_trades: [] } });
+  expect((await done)?.state).toBe("saved");
+  app.stepBack();
+  expect(app.now().sheet?.missing?.list()).toMatchObject([{ cells: trade }]);
+  expect(app.html()).toContain("저장했던 이 거래가 시트에 없습니다.");
+  app.now().go("settings");
+  expect(app.html()).toContain("다시 추가할까요?");
+  // Yes saves it anew, and reads.
+  const [{ key = "" } = {}] = app.now().sheet?.missing?.list() ?? [];
+  app.now().sheet?.missing?.add(key);
+  await sheet.answer({ state: "read", values: {} }); // the row's check
+  expect(app.html()).toContain("다시 추가했습니다.");
+  await sheet.answer({ state: "read", values: { owl_trades: [] } });
+  // Said until the screen changes; that read lacks it again, and asks again.
+  app.now().go("trades");
+  expect(app.now().screen).toBe("trades");
+  const [again, ...more] = app.now().sheet?.missing?.list() ?? [];
+  expect(again).toEqual({ key: again?.key, cells: trade });
+  expect(more).toEqual([]);
+  // No writes nothing and forgets it, on the phone too.
+  app.now().sheet?.missing?.drop(again?.key ?? "");
+  expect(app.now().sheet?.missing).toBeUndefined();
+  expect(JSON.parse(kept.get("owlfolio.unsaved") ?? "")).toEqual([]);
+  vi.restoreAllMocks();
+});
+
 test.each(["home", "trades"] as const)(
   "keeping a trade the sheet spoke of returns to %s, saying saved",
   async (from) => {
