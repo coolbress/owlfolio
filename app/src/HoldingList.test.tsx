@@ -43,7 +43,7 @@ test("a closed row says name, value, gain with its rate and weight, and nothing 
   expect(html).toContain("₩1,234,567");
   expect(html).toContain("+₩100,000");
   expect(html).toContain("+12.5%");
-  expect(html).toContain("비중 25.0%");
+  expect(html).toContain("보유종목 중 25.0%");
   expect(html).not.toContain("오늘 등락");
   expect(html).not.toContain("+1.5%");
   expect(html).not.toContain("<dl");
@@ -67,7 +67,8 @@ test("an open row adds the six figures, the price and average cost named in the 
   ]) {
     expect(html).toContain(text);
   }
-  expect(html).toContain("Weight 25.0%");
+  // The share of all holdings, cash left out: the label says so (#173).
+  expect(html).toContain("25.0% of holdings");
 });
 
 test("only the open row shows its figures; a tap opens another and closes the same", () => {

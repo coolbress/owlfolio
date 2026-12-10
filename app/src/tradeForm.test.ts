@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { dayFromDate } from "./format";
-import { canSave, offeredKinds, tradeRow } from "./trade";
+import { canSave, KINDS, offeredKinds, tradeRow } from "./trade";
 import {
   choose,
   dayFromText,
@@ -8,6 +8,8 @@ import {
   type FormState,
   followZone,
   leave,
+  reverse,
+  sameForm,
   setDate,
   startForm,
   textFromDay,
@@ -85,6 +87,49 @@ test.each([
   );
 });
 
+test("a reverse split takes the shares typed away, with no minus key needed (#176)", () => {
+  const split = through(
+    startForm(day),
+    (s) => choose(s, "split"),
+    (s) => edit(s, "code", "AAA"),
+    (s) => edit(s, "quantity", "5"),
+  );
+  const quantity = (state: FormState) => tradeRow(state.draft, kinds)[7];
+  expect(quantity(split)).toBe(5);
+  const reversed = reverse(split, true);
+  expect(quantity(reversed)).toBe(-5);
+  // A minus typed on a keyboard that has one says the same.
+  expect(quantity(edit(reversed, "quantity", "-5"))).toBe(-5);
+  expect(quantity(reverse(reversed, false))).toBe(5);
+  // Only a split's quantity: a buy's draft with the choice on keeps its sign
+  // (choosing another type also turns the choice off).
+  const buy = { ...reversed.draft, kind: "buy" as const, amount: "100" };
+  expect(tradeRow(buy, kinds)[7]).toBe(5);
+  // No shares taken away is 0, not -0.
+  expect(Object.is(quantity(edit(reversed, "quantity", "0")), 0)).toBe(true);
+});
+
+test("a reverse split's quantity is said, on leaving, with the sign the row takes", () => {
+  const typed = through(
+    startForm(day),
+    (s) => choose(s, "split"),
+    (s) => reverse(s, true),
+    (s) => edit(s, "quantity", "1,500"),
+    (s) => leave(s, "quantity"),
+  );
+  expect(typed.notes.quantity?.readAs).toBe("-1500");
+  const plain = through(
+    typed,
+    (s) => edit(s, "quantity", "5"),
+    (s) => leave(s, "quantity"),
+  );
+  expect(plain.notes.quantity?.readAs).toBe("-5");
+  // Back to a split that adds: as typed, nothing to say.
+  expect(
+    leave(reverse(plain, false), "quantity").notes.quantity?.readAs,
+  ).toBeUndefined();
+});
+
 test("a minus is read in a split's quantity only", () => {
   const split = through(
     startForm(day),
@@ -93,8 +138,8 @@ test("a minus is read in a split's quantity only", () => {
     (s) => leave(s, "quantity"),
   );
   expect(split.notes.quantity).toEqual({ problem: undefined, readAs: "-1.5" });
-  // The same text, once the type is a buy, is no number: said on leaving.
-  const buy = choose(split, "buy");
+  // The same text typed in a buy's quantity is no number: said on leaving.
+  const buy = edit(choose(split, "buy"), "quantity", "-1,5");
   expect(buy.notes.quantity?.problem).toBeUndefined();
   expect(leave(buy, "quantity").notes.quantity?.problem).toBe("notNumber");
 });
@@ -114,7 +159,11 @@ test("nothing works out the amount from quantity and price", () => {
   expect(() => tradeRow(state.draft, kinds)).toThrow();
 });
 
-test("changing the type keeps what is shared, and drops the notes of what is no longer shown", () => {
+// Decided 2026-12-10 (#176): unless the two types show the same fields under
+// the same labels, a change of type empties every field of the type, with its
+// notes; nothing is kept hidden for a return. This replaced "keeps what is
+// shared", under which a field no longer shown kept its text for the return.
+test("changing the type keeps date, account and note, and brings nothing back on return", () => {
   const buy = through(
     startForm(day),
     (s) => choose(s, "buy"),
@@ -125,14 +174,109 @@ test("changing the type keeps what is shared, and drops the notes of what is no 
     (s) => leave(s, "amount"),
   );
   const split = choose(buy, "split");
-  expect(split.draft).toMatchObject({ account: "Brokerage", note: "first" });
-  // The amount is no longer shown: no message, and no cell in the row.
-  expect(split.notes.amount).toEqual({ problem: undefined, readAs: undefined });
-  const row = tradeRow({ ...split.draft, code: "AAPL" }, kinds);
+  expect(split.draft).toMatchObject({
+    date: day,
+    account: "Brokerage",
+    note: "first",
+    amount: "",
+  });
+  // The amount is gone with its message.
+  expect(split.notes.amount).toBeUndefined();
+  const row = tradeRow({ ...split.draft, code: "AAPL", quantity: "1" }, kinds);
   expect(row[2]).toBe("Brokerage");
   expect(row[8]).toBeNull();
-  // Back to the buy: what was typed is still there.
-  expect(choose(split, "buy").draft.amount).toBe("abc");
+  // Back to the buy: the amount is not brought back.
+  expect(choose(split, "buy").draft.amount).toBe("");
+});
+
+test("a split's 5 does not become a buy's quantity, and the reverse choice goes back to Split", () => {
+  const split = through(
+    startForm(day),
+    (s) => choose(s, "split"),
+    (s) => edit(s, "code", "AAA"),
+    (s) => edit(s, "quantity", "5"),
+    (s) => reverse(s, true),
+    (s) => leave(s, "quantity"),
+  );
+  expect(split.notes.quantity?.readAs).toBe("-5");
+  const buy = choose(split, "buy");
+  expect(buy.draft.quantity).toBe("");
+  expect(buy.notes.quantity).toBeUndefined();
+  expect(buy.draft.reverse).toBe(false);
+  // The two forms differ, so every field of the type goes, the code too.
+  expect(buy.draft.code).toBe("");
+  expect(choose(buy, "split").draft.reverse).toBe(false);
+});
+
+test("only Buy and Sell, and Deposit and Withdrawal, show one form", () => {
+  const pairs = KINDS.flatMap((a, i) =>
+    KINDS.slice(i + 1).flatMap((b) => (sameForm(a, b) ? [`${a}-${b}`] : [])),
+  );
+  expect(pairs).toEqual(["deposit-withdrawal", "buy-sell"]);
+});
+
+test("a buy's amount does not become a deposit's", () => {
+  const buy = through(
+    startForm(day),
+    (s) => choose(s, "buy"),
+    (s) => edit(s, "currency", "USD"),
+    (s) => edit(s, "amount", "1,500"),
+    (s) => leave(s, "amount"),
+  );
+  const deposit = choose(buy, "deposit");
+  expect(deposit.draft).toMatchObject({ amount: "", currency: "" });
+  expect(deposit.notes.amount).toBeUndefined();
+});
+
+test("deposit, then buy, then deposit again: the deposit's amount is not brought back", () => {
+  const deposit = through(
+    startForm(day),
+    (s) => choose(s, "deposit"),
+    (s) => edit(s, "amount", "700"),
+  );
+  const back = through(
+    deposit,
+    (s) => choose(s, "buy"),
+    (s) => choose(s, "deposit"),
+  );
+  expect(back.draft.amount).toBe("");
+  // A withdrawal shows the same fields under the same labels: kept.
+  expect(choose(deposit, "withdrawal").draft.amount).toBe("700");
+});
+
+test("a buy's 3 carries on as a sell's 3, with code, amount and fee", () => {
+  const buy = through(
+    startForm(day),
+    (s) => choose(s, "buy"),
+    (s) => edit(s, "code", "AAA"),
+    (s) => edit(s, "quantity", "3"),
+    (s) => edit(s, "amount", "1,500"),
+    (s) => edit(s, "fee", "2"),
+    (s) => leave(s, "amount"),
+  );
+  const sell = choose(buy, "sell");
+  expect(sell.draft).toMatchObject({
+    code: "AAA",
+    quantity: "3",
+    amount: "1,500",
+    fee: "2",
+  });
+  expect(sell.notes.amount?.readAs).toBe("1500");
+});
+
+test("a buy's code does not become the currency bought", () => {
+  const buy = through(
+    startForm(day),
+    (s) => choose(s, "buy"),
+    (s) => edit(s, "code", "AAPL"),
+    (s) => edit(s, "currency", "USD"),
+    (s) => leave(s, "code"),
+  );
+  const fx = choose(buy, "fx_buy");
+  expect(fx.draft.code).toBe("");
+  expect(fx.notes.code).toBeUndefined();
+  // "Currency" became "Currency paid": emptied too.
+  expect(fx.draft.currency).toBe("");
 });
 
 test("a change of type clears a message that no longer holds, and raises or revives none", () => {

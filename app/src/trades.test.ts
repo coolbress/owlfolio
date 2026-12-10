@@ -23,8 +23,29 @@ const trade = (
   null,
 ];
 const EMPTY: Value[] = Array.from({ length: 12 }, () => null);
+// The trades of a sheet whose base is the won, as the batched read gives them.
+const listed = (
+  rows: Value[][],
+  sorting: Sorting,
+  language: "en" | "ko" = "en",
+) => {
+  const got = readTrades(
+    { owl_base_currency: [["KRW"]], owl_trades: rows },
+    sorting,
+    language,
+  );
+  if (!Array.isArray(got)) throw new Error(`no list: ${got}`);
+  return got;
+};
 const codes = (rows: Value[][], sorting: Sorting) =>
-  readTrades({ owl_trades: rows }, sorting, "en").map((t) => t.code);
+  listed(rows, sorting).map((t) => t.code);
+
+test("a sheet without the trades' name says so, apart from no trades and no read", () => {
+  expect(readTrades({ owl_trades: "missing" }, "newest", "en")).toBe("missing");
+  expect(readTrades({}, "newest", "en")).toBeUndefined();
+  expect(listed([], "newest")).toEqual([]);
+  expect(listed([EMPTY], "newest")).toEqual([]);
+});
 
 test("rows typed in any order are listed by date, newest first or oldest first", () => {
   const rows = [trade(46010, "B"), trade(46020, "C"), trade(46000, "A")];
@@ -64,8 +85,12 @@ test("a date cell holding text is listed last, with its text, either way", () =>
   ];
   expect(codes(rows, "newest")).toEqual(["B", "A", "text", "no date"]);
   expect(codes(rows, "oldest")).toEqual(["A", "B", "text", "no date"]);
-  const listed = readTrades({ owl_trades: rows }, "newest", "en");
-  expect(listed.map((t) => t.date)).toEqual([46001, 46000, "next Monday", ""]);
+  expect(listed(rows, "newest").map((t) => t.date)).toEqual([
+    46001,
+    46000,
+    "next Monday",
+    "",
+  ]);
 });
 
 test("a type is named in the screen's language; an unknown word as written", () => {
@@ -75,7 +100,7 @@ test("a type is named in the screen's language; an unknown word as written", () 
     trade(46002, "C", { kind: "Sell currency" }),
   ];
   const say = (language: "en" | "ko") =>
-    readTrades({ owl_trades: rows }, "oldest", language).map((t) => t.kind);
+    listed(rows, "oldest", language).map((t) => t.kind);
   expect(say("en")).toEqual(["Buy", "Transfer", "Sell currency"]);
   expect(say("ko")).toEqual(["매수", "Transfer", "외화 팔기"]);
 });
@@ -86,9 +111,15 @@ test("a row's figures are kept as read, the amount with the row's currency", () 
     [46001, null, null, null, "Deposit", null, null, null, "lots"],
   ];
   // The date written as text is listed after the dated row.
-  expect(readTrades({ owl_trades: rows }, "oldest", "en")).toEqual([
-    // A blank currency is the base, which the screen names.
-    { date: 46001, kind: "Deposit", quantity: null, amount: "lots" },
+  expect(listed(rows, "oldest")).toEqual([
+    // A blank currency is the base's.
+    {
+      date: 46001,
+      kind: "Deposit",
+      quantity: null,
+      amount: "lots",
+      currency: "KRW",
+    },
     {
       date: "46000",
       kind: "Buy",
@@ -103,9 +134,17 @@ test("a row's figures are kept as read, the amount with the row's currency", () 
 
 test("a code the cell holds as a number is listed as written", () => {
   const rows = [[46000, null, null, null, "Buy", 5930, null, 1, 70000]];
-  expect(readTrades({ owl_trades: rows }, "oldest", "en")[0]?.code).toBe(
-    "5930",
+  expect(listed(rows, "oldest")[0]?.code).toBe("5930");
+});
+
+test("a merger, spin-off or demerger row's currency cell is its old code, not a currency", () => {
+  const rows = ["Merger", "스핀오프", "인적분할", "합병·종목 변경"].map(
+    (kind) => [46000, null, null, null, kind, "NEW", "OLD", 5, 10],
   );
+  for (const trade of listed(rows, "oldest")) {
+    expect(trade.currency).toBeUndefined();
+    expect(trade.code).toBe("NEW");
+  }
 });
 
 test("a time of day in a date cell does not move the trade within its day", () => {

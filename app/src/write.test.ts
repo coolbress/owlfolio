@@ -1,8 +1,16 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, expect, test } from "vitest";
+import contract from "../contract.json" with { type: "json" };
 import { dayFromDate } from "./format";
 import type { Value } from "./sheets";
-import { newId, rowAddress, sent, takenIds, topBlank } from "./write";
+import {
+  newId,
+  openWriter,
+  rowAddress,
+  sent,
+  takenIds,
+  topBlank,
+} from "./write";
 
 const ID = /^t[0-9ABCDEFGHJKMNPQRSTVWXYZ]{8}$/;
 
@@ -114,6 +122,278 @@ test("a row's address is its sheet's quoted title and its cells", () => {
   expect(
     rowAddress({ ...block, startColumnIndex: 25, endColumnIndex: 28 }, 0),
   ).toBe("'My ''trades'''!Z5:AB5");
+});
+
+// A fake Sheets API holding `owl_trades` (sheet 0, rows 5 on, A:L) and the
+// version (sheet 1), answering as Google does: zero indexes and trailing empty
+// cells and rows left out. It keeps every request, and stores what a `RAW`
+// update sends unchanged.
+class FakeSheets {
+  version: unknown = contract.version;
+  named = true; // whether the sheet has the version's name
+  size = 1000;
+  rows: unknown[][] = [];
+  requests: { url: string; method: string; body: string }[] = [];
+  statuses: number[] = []; // answers given before the real one
+  // Runs after an update lands, before the read-back: another writer.
+  afterWrite?: (index: number) => void;
+
+  fetch = async (url: string, init: RequestInit): Promise<Response> => {
+    const method = init.method ?? "GET";
+    this.requests.push({ url, method, body: String(init.body ?? "") });
+    const status = this.statuses.shift();
+    if (status) return new Response("{}", { status });
+    if (!url.includes("/values")) {
+      const trades = { startRowIndex: 4, endRowIndex: 4 + this.size };
+      const version = { sheetId: 1, startRowIndex: 2, endRowIndex: 3 };
+      return Response.json({
+        namedRanges: [
+          { name: "owl_trades", range: { ...trades, endColumnIndex: 12 } },
+          ...(this.named
+            ? [{ name: "owl_contract_version", range: version }]
+            : []),
+        ],
+        sheets: [
+          { properties: { title: "거래" } },
+          { properties: { sheetId: 1, title: "설정" } },
+        ],
+      });
+    }
+    if (method === "PUT") {
+      const address = decodeURIComponent(url.split("/values/")[1] ?? "");
+      const index = Number(address.match(/(\d+):/)?.[1]) - 5;
+      this.rows[index] = JSON.parse(String(init.body)).values[0];
+      this.afterWrite?.(index);
+      return Response.json({});
+    }
+    const { dataFilters } = JSON.parse(String(init.body));
+    const valueRanges = dataFilters.map(
+      ({ gridRange: g }: { gridRange: Record<string, number> }) => {
+        const trim = (row: unknown[] = []) => {
+          const cells = [...row];
+          while (cells.length > 0 && cells.at(-1) === "") cells.pop();
+          return cells;
+        };
+        const values = g.sheetId
+          ? [[this.version]]
+          : this.rows
+              .slice(
+                (g.startRowIndex ?? 0) - 4,
+                g.endRowIndex && g.endRowIndex - 4,
+              )
+              .map(trim);
+        while (values.length > 0 && values.at(-1)?.length === 0) values.pop();
+        return { dataFilters: [{ gridRange: g }], valueRange: { values } };
+      },
+    );
+    return Response.json({ valueRanges });
+  };
+
+  get writes() {
+    return this.requests.filter((r) => r.method === "PUT");
+  }
+}
+
+// A clock that waits no time, keeping each wait asked in `slept`.
+const clockOf = (slept: number[] = []) => ({
+  sleep: async (ms: number) => {
+    slept.push(ms);
+  },
+  random: Math.random,
+});
+
+const writer = (fake: FakeSheets, clock = clockOf()) =>
+  openWriter("sheet-id", () => "token", fake.fetch, clock);
+
+// A trade as the save screen gives it: the ID and Order cells are the module's.
+const typed: Value[] = [
+  46037,
+  null,
+  null,
+  null,
+  "매수",
+  "005930",
+  "KRW",
+  2.5,
+  "421e24",
+  "1/2",
+  null,
+  "=1+1",
+];
+
+test("a new trade is one RAW update of A:L on the topmost blank row", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1"), [], trade("tAAAAAAA3")];
+  const saved = await writer(fake).save(typed);
+  expect(saved).toMatchObject({ state: "saved", index: 1, retries: 0 });
+  expect(fake.writes).toHaveLength(1);
+  const [write] = fake.writes;
+  expect(write?.url).toContain("valueInputOption=RAW");
+  expect(decodeURIComponent(write?.url ?? "")).toContain("'거래'!A6:L6");
+  const row = fake.rows[1] ?? [];
+  expect(row[3]).toMatch(ID);
+  expect(row[3]).toBe(saved.state === "saved" && saved.id);
+  // Texts stored unchanged, Order empty, numbers as numbers.
+  expect(row).toEqual([
+    46037,
+    "",
+    "",
+    row[3],
+    "매수",
+    "005930",
+    "KRW",
+    2.5,
+    "421e24",
+    "1/2",
+    "",
+    "=1+1",
+  ]);
+});
+
+test("a lost write moves to the next blank row, and stops after three", async () => {
+  const fake = new FakeSheets();
+  let lose = 1;
+  fake.afterWrite = (index) => {
+    if (lose-- > 0) fake.rows[index] = trade("tOTHER001");
+  };
+  const saved = await writer(fake).save(typed);
+  expect(saved).toMatchObject({ state: "saved", index: 1, retries: 1 });
+  expect(fake.rows[0]?.[3]).toBe("tOTHER001");
+
+  const always = new FakeSheets();
+  always.afterWrite = (index) => {
+    always.rows[index] = trade(`tOTHER00${index}`);
+  };
+  const lost = await writer(always).save(typed);
+  expect(lost).toMatchObject({ state: "lost" });
+  expect(always.writes).toHaveLength(3);
+
+  // This ID read back, but another cell changed: another write mixed in.
+  const mixed = new FakeSheets();
+  mixed.afterWrite = (index) => {
+    const row = mixed.rows[index] ?? [];
+    if (index === 0) row[7] = 3;
+  };
+  expect(await writer(mixed).save(typed)).toMatchObject({ index: 1 });
+});
+
+test("with no blank row nothing is written and the answer is full", async () => {
+  const fake = new FakeSheets();
+  fake.size = 2;
+  fake.rows = [
+    trade("t1"),
+    ["", "", "", "", "", "", "", "", "", "", "", "#REF!"],
+  ];
+  expect(await writer(fake).save(typed)).toEqual({ state: "full" });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("a sheet of another contract version is refused, nothing written", async () => {
+  const fake = new FakeSheets();
+  fake.version = contract.version - 1;
+  expect(await writer(fake).save(typed)).toEqual({
+    state: "other",
+    sheet: contract.version - 1,
+    app: contract.version,
+  });
+  const unnamed = new FakeSheets();
+  unnamed.named = false;
+  expect(await writer(unnamed).save(typed)).toEqual({
+    state: "other",
+    app: contract.version,
+  });
+  // A version typed as text of digits is that version.
+  const typedVersion = new FakeSheets();
+  typedVersion.version = String(contract.version);
+  expect(await writer(typedVersion).save(typed)).toMatchObject({
+    state: "saved",
+  });
+  expect([...fake.writes, ...unnamed.writes]).toHaveLength(0);
+});
+
+test("a second save while one runs is refused", async () => {
+  const fake = new FakeSheets();
+  const save = writer(fake);
+  const first = save.save(typed);
+  expect(await save.save(typed)).toEqual({ state: "saving" });
+  expect(await first).toMatchObject({ state: "saved", index: 0 });
+  expect(fake.writes).toHaveLength(1);
+  // Once it ends, the next save runs.
+  expect(await save.save(typed)).toMatchObject({ state: "saved", index: 1 });
+});
+
+test("a write's 429 is waited out by request.ts' rule", async () => {
+  // The update itself answers "too many requests" `times` times.
+  const tooMany = (times: number) => {
+    const fake = new FakeSheets();
+    const fetch = fake.fetch;
+    fake.fetch = async (url, init) =>
+      init.method === "PUT" && times-- > 0
+        ? new Response("{}", { status: 429 })
+        : fetch(url, init);
+    return fake;
+  };
+  const slept: number[] = [];
+  const fake = tooMany(2);
+  expect(await writer(fake, clockOf(slept)).save(typed)).toMatchObject({
+    state: "saved",
+  });
+  expect(slept).toHaveLength(2);
+  // Five in a row: request.ts gives up, and the update may yet have landed.
+  const busy = tooMany(5);
+  const gaveUp = await writer(busy).save(typed);
+  expect(gaveUp).toEqual({ state: "busy", id: expect.stringMatching(ID) });
+  // Each of the five was refused before the fake stored it.
+  expect(busy.writes).toHaveLength(0);
+});
+
+test("trouble after the update was sent carries the ID to look for", async () => {
+  const fake = new FakeSheets();
+  // The update lands, then the read-back fails.
+  fake.afterWrite = () => {
+    fake.statuses = [500];
+  };
+  const saved = await writer(fake).save(typed);
+  expect(saved).toEqual({ state: "failed", id: fake.rows[0]?.[3] });
+  expect(fake.rows[0]?.[3]).toMatch(ID);
+  // Trouble before any update carries none.
+  const save = writer(fake);
+  fake.statuses = [500];
+  expect(await save.save(typed)).toEqual({ state: "failed" });
+  // A save that ended in trouble lets the next one run.
+  delete fake.afterWrite;
+  expect(await save.save(typed)).toMatchObject({ state: "saved" });
+});
+
+test("no request of a save sends null", async () => {
+  const fake = new FakeSheets();
+  fake.afterWrite = (index) => {
+    if (index === 0) fake.rows[0] = trade("tOTHER001");
+  };
+  expect(await writer(fake).save(typed)).toMatchObject({ retries: 1 });
+  expect(fake.writes).toHaveLength(2);
+  for (const { body } of fake.requests) expect(body).not.toContain("null");
+});
+
+test("no Sheets cell write outside this module", () => {
+  const files = readdirSync("src", { recursive: true, withFileTypes: true });
+  const code = files.filter((f) => f.isFile() && !/\.test\./.test(f.name));
+  const path = (f: (typeof code)[number]) => `${f.parentPath}/${f.name}`;
+  expect(code.map(path)).toContain("src/zone.ts");
+  // Every way the Sheets API changes cells; reading by `values:batchGet…` is
+  // allowed.
+  const writes =
+    /\/values\/|\/values:(?!batchGet)|:append|:clear|batchClear|updateCells|appendCells|pasteData|repeatCell|findReplace|copyPaste|cutPaste|sortRange|["'`]PUT["'`]/;
+  expect(readFileSync("src/write.ts", "utf8")).toMatch(writes);
+  for (const file of code) {
+    if (path(file) === "src/write.ts") continue;
+    const source = readFileSync(path(file), "utf8");
+    expect(source).not.toMatch(writes);
+    // zone.ts' `batchUpdate` sets the time zone, a property, not a cell (#167).
+    if (path(file) !== "src/zone.ts") {
+      expect(source).not.toContain("batchUpdate");
+    }
+  }
 });
 
 test("the module has no append, insert or back-off of its own", () => {

@@ -26,13 +26,15 @@ button {
   font: inherit;
 }
 
-.languages {
+.languages,
+.sorting {
   display: flex;
   gap: 8px;
   margin-bottom: 16px;
 }
 
-.languages button[aria-pressed="true"] {
+.languages button[aria-pressed="true"],
+.sorting button[aria-pressed="true"] {
   border-color: #ffa028;
   color: #ffa028;
 }
@@ -305,4 +307,28 @@ nav button[aria-current="page"] {
 
 .confirm + .problem {
   margin-top: 16px;
+}
+
+/* The trades (#178), one row a trade; the order's two buttons are drawn as the
+   languages are. A row off screen is not laid out, so a long list scrolls
+   lightly. */
+.trades {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trades > li {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  border-bottom: 1px solid #27272a;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
+}
+
+.trades .line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
 }
