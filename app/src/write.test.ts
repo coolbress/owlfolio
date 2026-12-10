@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, expect, test } from "vitest";
 import contract from "../contract.json" with { type: "json" };
 import { dayFromDate } from "./format";
-import { CONFIRM_MS, openMissing } from "./missing";
+import { CHECK_MS, CONFIRM_MS, openMissing } from "./missing";
 import { saveTrade } from "./saveTrade";
 import { type Read, type Value, value } from "./sheets";
 import { openUnsaved } from "./unsaved";
@@ -964,8 +964,11 @@ test("a save changed after the sheet's sentence changes that row and says saved"
   expect(fake.rows[0]?.[6]).toBe("KRW");
 });
 
-// Saved trades watched on a phone of its own, the clock at 10.
+// Saved trades watched on a phone of its own, the clock at 10 unless a test
+// moves it; the check a few seconds after each save waits in `later` until a
+// test runs it.
 function watching(fake: FakeSheets) {
+  const clock = { at: 10 };
   const save = writer(fake);
   const sheet = {
     read: async (): Promise<Read> => ({ state: "read", values: {} }),
@@ -979,17 +982,41 @@ function watching(fake: FakeSheets) {
     sheet: "sheet-id",
     kept: openUnsaved(phone),
     save: (row, earlier) => saveTrade(save, sheet, row, earlier),
+    check: (ids) => save.check(ids),
+    later: (run, ms) => void later.push({ run, ms }),
     changed: () => {},
-    now: () => 10,
+    now: () => clock.at,
   });
+  const later: { run: () => Promise<void>; ms: number }[] = [];
   const saved = async () => {
     const done = await saveTrade(save, sheet, typed);
     if (done.state !== "saved") throw new Error(done.state);
     missing.saved(typed, done.id);
     return done.id;
   };
-  return { missing, saved, phone };
+  return { missing, saved, phone, later, clock };
 }
+
+test("a few seconds after a save, the check asks about a trade the sheet lost", async () => {
+  const fake = new FakeSheets();
+  const { missing, saved, phone, later, clock } = watching(fake);
+  const id = await saved();
+  expect(later.map(({ ms }) => ms)).toEqual([CHECK_MS]);
+  // The sheet answers the check with trouble: nothing is said.
+  clock.at += CHECK_MS;
+  fake.rows[0] = [];
+  fake.statuses = [500];
+  await later[0]?.run();
+  expect(missing.list()).toEqual([]);
+  // Lost before the next save's check: that check asks about it, writing
+  // nothing; the trade it holds stays watched, not confirmed so soon.
+  await saved();
+  clock.at += CHECK_MS;
+  await later[1]?.run();
+  expect(missing.list()).toMatchObject([{ id, cells: typed }]);
+  expect(fake.writes).toHaveLength(2);
+  expect(openUnsaved(phone).list("sheet-id")).toHaveLength(2);
+});
 
 test("a saved trade the sheet lost is asked about; no writes nothing and forgets it", async () => {
   const fake = new FakeSheets();

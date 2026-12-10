@@ -1,19 +1,25 @@
 // Saved trades watched until the sheet is seen holding them (#168, step 5;
-// #177), in every read asked after the save: #168 relies on that check, the
-// one a few seconds after a save being a best effort not built yet. One the
-// sheet no longer holds is shown and asked about, never written again by
+// #177), in every read asked after the save, which #168 relies on, and in a
+// check a few seconds after each save, a best effort. One the sheet no longer
+// holds is shown and asked about, never written again by
 // itself, since the app cannot tell an overwrite from a hand delete. Only "add
 // it again" writes it, as a new trade.
 import type { Done } from "./saveTrade";
 import type { Value } from "./sheets";
 import type { openUnsaved } from "./unsaved";
-import { missingIds } from "./write";
+import { type Checked, missingIds } from "./write";
 
 // How long after a save a read holding the trade confirms it.
 export const CONFIRM_MS = 60_000;
+// How long after a save its check runs (#168, step 5): past the second #4
+// measured for a written row's values, and short enough to be asked while
+// the person still looks at the trade.
+export const CHECK_MS = 5_000;
 
 export type Missing = {
   key: string;
+  // The trade's ID in the sheet, as it was saved.
+  id: string;
   // The cells as they were saved.
   cells: Value[];
   // "Add it again" is under way.
@@ -29,12 +35,18 @@ export function openMissing({
   kept,
   save,
   reread = () => {},
+  check,
+  later = (run, ms) => void setTimeout(run, ms),
   changed,
   now = Date.now,
 }: {
   sheet: string;
   kept: ReturnType<typeof openUnsaved>;
   save: (row: readonly Value[], earlier?: string) => Promise<Done>;
+  // Which of these IDs the sheet no longer holds: write.ts' `check`.
+  check: (ids: readonly string[]) => Promise<Checked>;
+  // Runs `run` in `ms`: the check after a save.
+  later?: (run: () => Promise<void>, ms: number) => void;
   // A trade added again is read, as every save is: asked once it is watched,
   // so that read can tell.
   reread?: () => void;
@@ -51,20 +63,41 @@ export function openMissing({
       t.id?.toUpperCase() === id.toUpperCase();
     for (const t of kept.list(sheet)) if (same(t)) kept.forget(t.key);
     kept.mark(kept.keep(sheet, [...cells], now()), id);
+    later(delayed, CHECK_MS);
+  }
+
+  // The check a few seconds after a save, of every trade watched. Trouble
+  // tells nothing: the read at the next refresh is the check relied on.
+  async function delayed() {
+    const askedAt = now();
+    const ids = kept.list(sheet).flatMap((t) => (t.id ? [t.id] : []));
+    if (ids.length === 0) return;
+    const checked = await check(ids).catch(() => undefined);
+    if (checked?.state !== "checked") return;
+    const lacks = new Set(checked.missing.map((id) => id.toUpperCase()));
+    judge((id) => !lacks.has(id.toUpperCase()), askedAt);
+    changed();
   }
 
   // The trade rows of a read asked at `askedAt`: a trade saved before it is
-  // missing when they lack its ID. Holding it confirms it, so it is forgotten,
-  // only on a read asked a minute or more after the save: #157's experiment 7
-  // lost a row after its read-back had shown it, so the read every save makes
-  // at once is too early to rely on. A read asked before the save may not hold
-  // it yet, and tells nothing.
+  // missing when they lack its ID.
   function read(rows: unknown, askedAt: number | undefined) {
     if (!Array.isArray(rows) || askedAt === undefined) return;
+    judge((id) => missingIds([id], rows).length === 0, askedAt);
+  }
+
+  // What a read or check asked at `askedAt` holds, by ID. Holding a trade
+  // confirms it, so it is forgotten, only when asked a minute or more after
+  // the save: #157's experiment 7 lost a row after its read-back had shown it,
+  // so the read every save makes at once is too early to rely on. A read
+  // asked before the save may not hold it yet, and tells nothing.
+  function judge(holds: (id: string) => boolean, askedAt: number) {
     for (const t of kept.list(sheet)) {
       if (!t.id || (t.at ?? 0) >= askedAt) continue;
-      if (missingIds([t.id], rows).length > 0) {
-        if (!shown.has(t.key)) shown.set(t.key, { key: t.key, cells: t.cells });
+      if (!holds(t.id)) {
+        if (!shown.has(t.key)) {
+          shown.set(t.key, { key: t.key, id: t.id, cells: t.cells });
+        }
       } else if (askedAt - (t.at ?? 0) >= CONFIRM_MS) {
         kept.forget(t.key);
         shown.delete(t.key);
@@ -91,6 +124,7 @@ export function openMissing({
     const earlier = (done.state === "again" && done.id) || item.earlier;
     shown.set(key, {
       key,
+      id: item.id,
       cells: item.cells,
       done,
       ...(earlier && { earlier }),
