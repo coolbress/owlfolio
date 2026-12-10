@@ -426,6 +426,7 @@ INPUT = Words("INPUT", {
     "no_quote": "시세 없음: 수동 현재가 적기",
     "not_traded": "거래에 없는 종목코드",
     "twice": "같은 종목코드가 두 번",
+    "price_date_typed": "수동 현재가가 날짜 같음",
     "settings": "③ 목표 자산과 넣을 금액 (원할 때만)",
     "goal": "목표 자산 (¤)",
     "contribution": "이번에 넣을 금액 (¤)",

@@ -55,10 +55,15 @@ SETTING_FORMATS = {Set.CODE: "@", Set.TARGET: "0.0%", Set.MANUAL: F_PRICE}
 #: characters (the headings' margin of 3 is needed). The date's column (F) is 16, for
 #: `(수동 현재가)` and that margin (#154). ③'s English title runs over its two
 #: columns into the spacer after them, 8 wide for it: at 8 pixels a character it needs
-#: about 302 pixels (#47 piece 12).
-WIDTHS = (16, 18, 11, 10, 13, 16, 18, 2, 26, 14, 2, 16, 26)
+#: about 302 pixels (#47 piece 12). The check column (G) holds its longest note whole
+#: (#263, seen in Google Sheets 2026-12-10): on rows 5 to 7 ③'s labels sit two columns to the
+#: right, so a note cannot run over into empty cells. It is 23 in Korean, where the table
+#: still ends inside the window; in English it stays 18, the window's limit (`WIDE` in
+#: `tests/test_input_filter.py`), so the English date note is 15 characters.
+WIDTHS = (16, 18, 11, 10, 13, 16, 23, 2, 26, 14, 2, 16, 26)
 SPACER = "K"  # between ③ and the codes found
-WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13, layout.SETTINGS_LABEL_COL: 22, SPACER: 8}
+WIDTHS_EN = {Set.CLASS: 21, Set.TARGET: 13, Set.CHECK: 18, layout.SETTINGS_LABEL_COL: 22,
+             SPACER: 8}  # fmt: skip
 ANCHOR = "H"  # the spacer between the ticker settings and ③
 
 
@@ -112,7 +117,9 @@ def _no_quote(ws: Worksheet) -> None:
 
 def _setting_check() -> str:
     """A settings row's note: values with no code, its code typed twice, or found in no trade.
-    A manual price with no date is not noted: the date is optional (#154)."""
+    A manual price with no date is not noted: the date is optional (#154). A manual price
+    that is itself a date is noted first (#263, decided 2026-12-10), the cell not refusing
+    it so a pasted one is caught too."""
     t = INPUT
     keys = normal_code(f"${Set.CODE}${FIRST}:${Set.CODE}${TICKER_LAST}")
     values = ",".join(f"${c}${FIRST}:${c}${TICKER_LAST}"
@@ -121,9 +128,10 @@ def _setting_check() -> str:
     held = rows_on(Sheet.HOLDINGS, Hold.CODE, FIRST, SLOT_LAST)
     return arr(
         f"LET(k,{keys},MAP(k,{values},LAMBDA(x,nm,cl,tg,mp,pd,"
+        f'IF(ISDATE(mp),"{t["price_date_typed"]}",'
         f'IF(x="",IF(nm&cl&tg&mp&pd="",,"{t["need_code"]}"),'
         f'IF(SUMPRODUCT(--(k=x))>1,"{t["twice"]}",'
-        f'IF(COUNTIF({held},x)=0,"{t["not_traded"]}",""))))))'
+        f'IF(COUNTIF({held},x)=0,"{t["not_traded"]}","")))))))'
     )
 
 
