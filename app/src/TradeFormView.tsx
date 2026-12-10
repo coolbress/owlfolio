@@ -22,7 +22,36 @@ export type Handlers = {
   leave: (part: Part) => void;
   choose: (kind: Kind | undefined) => void;
   date: (day: number | undefined) => void;
+  reverse: (on: boolean) => void;
 };
+
+// A split's shares added or taken away, above its quantity: the number pad has
+// no minus on every phone (#176).
+function Way({
+  say,
+  on,
+  state,
+}: {
+  say: TradeWords;
+  on: Handlers;
+  state: FormState;
+}) {
+  const away = state.draft.reverse === true;
+  return (
+    <fieldset class="picks" aria-label={say.way.group}>
+      {([false, true] as const).map((choice) => (
+        <button
+          key={String(choice)}
+          type="button"
+          aria-pressed={choice === away}
+          onClick={() => on.reverse(choice)}
+        >
+          {choice ? say.way.reverse : say.way.split}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
 
 // Under a field once it was left: what is wrong with it, or how a number was
 // read when that is not the text typed.
@@ -195,6 +224,7 @@ export function TradeFormView({
         picks={lists.accounts}
         group={say.listed.account}
       />
+      {kind === "split" && <Way say={say} on={on} state={state} />}
       {(kind ? shownFields(kind) : []).map((field) => (
         <Entry
           key={field}

@@ -191,14 +191,25 @@ export function plainForm(value: number): string {
 // `1,500` and `1.500` show theirs and `1500` and `2.5` show nothing. It never
 // uses the screen language's grouping, which would look the same to a person
 // who meant 1.5 by `1,500`.
-export function readAs(text: string, negative = false): string | undefined {
+export function readAs(
+  text: string,
+  negative = false,
+  away = false,
+): string | undefined {
   const value = readNumber(text, negative);
   if (value === undefined) return undefined;
-  const plain = plainForm(value);
+  const plain = plainForm(away ? awayFrom(value) : value);
   return plain === text.trim() ? undefined : plain;
 }
 
 export const NUMBERS: readonly Field[] = ["quantity", "amount", "fee"];
+
+// A reverse split's shares go, whether or not a minus was typed; none is 0.
+const awayFrom = (n: number) => -Math.abs(n) || 0;
+
+// Whether this field's number is a reverse split's quantity (#176).
+export const takenAway = (draft: Draft, field: Field) =>
+  draft.kind === "split" && field === "quantity" && draft.reverse === true;
 
 // A reverse split takes shares away, so only a split's quantity may be below 0.
 export const mayBeNegative = (kind: Kind, field: Field) =>
@@ -216,6 +227,9 @@ export type Draft = {
   amount: string;
   fee: string;
   note: string;
+  // A split's shares are taken away (a reverse split). Decided 2026-12-10: the
+  // Samsung keyboard's number pad has no minus, so the sign is a choice (#176).
+  reverse?: boolean;
 };
 
 export const emptyDraft = (date?: number): Draft => ({
@@ -332,7 +346,9 @@ export function tradeRow(draft: Draft, kinds: readonly Offered[]): Value[] {
     const typed = draft[field].trim();
     if (!shown.includes(field) || typed === "") return null;
     if (NUMBERS.includes(field)) {
-      return readNumber(typed, mayBeNegative(kind, field)) ?? null;
+      const n = readNumber(typed, mayBeNegative(kind, field));
+      if (n === undefined) return null;
+      return takenAway(draft, field) ? awayFrom(n) : n;
     }
     // A currency is a typed three-letter code, and a code of a currency row is
     // one too; any other code keeps its leading zeros, as text.
