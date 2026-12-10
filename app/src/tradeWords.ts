@@ -74,6 +74,9 @@ const en = {
     unchecked: "Couldn't read the sheet's check of it.",
     failed: "Couldn't save. What you typed is kept.",
     signedOut: "Sign in again to save. What you typed is kept.",
+    // Decided 2026-12-11: the line over the form put back after a sign-in
+    // (#177).
+    restored: "Signed in again. Press Save to save it.",
     notPlaced: "The sheet could not be extended, so the trade was not saved.",
     // A retry found the first write and could not change it (#177).
     kept: "The first values are saved; your changes were not written.",
@@ -153,6 +156,7 @@ export const tradeWords = {
       failed: "저장하지 못했습니다. 입력한 내용은 그대로 있습니다.",
       signedOut:
         "저장하려면 다시 로그인해 주세요. 입력한 내용은 그대로 있습니다.",
+      restored: "다시 로그인했습니다. 저장을 눌러 주세요.",
       notPlaced: "시트를 늘리지 못해 거래를 저장하지 못했습니다.",
       kept: "처음 값이 저장돼 있고, 고친 내용은 적히지 않았습니다.",
       fix: "고쳐서 저장",

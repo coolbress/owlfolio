@@ -1296,6 +1296,171 @@ test("after the upload no workbook is kept in the browser's storage", async () =
   expect(stored.some((value) => value.includes("ko:KRW"))).toBe(false);
 });
 
+// A sheet behind a Google that, as Google does, answers 401 to any token but
+// the one it last gave, reads and writes alike (#177).
+function expiring() {
+  const google = { valid: "ya29.secret", writes: [] as unknown[] };
+  const values = {
+    owl_kinds: [["Deposit"], ["Withdrawal"], ["Buy"], ["Sell"]],
+    owl_accounts: [["Brokerage"]],
+    owl_currency_list: [["KRW"]],
+  };
+  const file: SheetFile = {
+    id: () => "sheet-1",
+    open: (_, token) => ({
+      read: async () =>
+        token() === google.valid
+          ? { state: "read", values }
+          : { state: "signedOut" },
+    }),
+    write: (_, token) => ({
+      save: async (row) => {
+        if (token() !== google.valid) return { state: "signedOut" };
+        google.writes.push(row);
+        return { state: "saved", id: "tA1", index: 0, retries: 0 };
+      },
+      find: async () => ({ state: "failed" }),
+      edit: async () => ({ state: "failed" }),
+      check: async () => ({ state: "failed" }),
+    }),
+  };
+  return { google, file };
+}
+
+const TYPED = {
+  draft: {
+    kind: "buy" as const,
+    date: 46000,
+    account: "Brokerage",
+    code: "005930",
+    currency: "KRW",
+    quantity: "2,5",
+    amount: "1000",
+    fee: "",
+    note: "half typed",
+  },
+  dateTouched: true,
+  earlier: "tA0",
+};
+
+test("a sign-in keeps the form's input; the silent answer's opening puts it back in the form, once", async () => {
+  const { google, file } = expiring();
+  named();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  app.now().go("add");
+  app.now().sheet?.unsaved?.(true, () => TYPED);
+  app.now().signIn?.();
+  expect(app.how).toEqual(["assign"]);
+  // Google's silent answer, as the step back's renewal gets: the app opens
+  // anew, signed in, on the form. Google refuses the token before it.
+  google.valid = "ya29.new";
+  const back = open(silently(), undefined, 1, undefined, file);
+  await settle();
+  await settle();
+  expect(back.now().screen).toBe("add");
+  expect(back.now().sheet?.restored).toEqual(TYPED);
+  back.now().choose("en");
+  const html = back.html();
+  expect(html).toContain("Signed in again. Press Save to save it.");
+  expect(html).toContain('value="005930"');
+  expect(html).toContain('value="2,5"');
+  // Given out once: "back" to Home and in again starts empty.
+  expect(kept.has("owlfolio.draft")).toBe(false);
+  back.stepBack();
+  expect(back.now().screen).toBe("home");
+  expect(back.now().sheet?.restored).toBeUndefined();
+  // Once each opening: input kept again is not put back by a later Home.
+  kept.set("owlfolio.draft", JSON.stringify({ sheet: "sheet-1", form: TYPED }));
+  back.now().go("add");
+  back.stepBack();
+  await settle();
+  expect(back.now().screen).toBe("home");
+  await back.now().sheet?.save?.([46000, "Buy"]);
+  expect(google.writes).toEqual([[46000, "Buy"]]);
+});
+
+test("a silent renewal never leaves a form holding input; with that input kept, it does", async () => {
+  const { file } = expiring();
+  named();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  app.now().go("add");
+  app.now().sheet?.unsaved?.(true, () => TYPED);
+  // The step back of a tapped sign-in arriving: the place silent renewal runs.
+  kept.set("owlfolio.signin.back", "going");
+  app.shown(true);
+  expect(app.left).toEqual([]);
+  // The page a sign-in from the form left, brought back as it was.
+  kept.set("owlfolio.draft", JSON.stringify({ sheet: "sheet-1", form: TYPED }));
+  kept.set("owlfolio.signin.back", "going");
+  app.shown(true);
+  expect(app.how).toEqual(["replace"]);
+});
+
+test("kept input goes back only to its sheet, and sign-out forgets it", async () => {
+  kept.set("owlfolio.draft", JSON.stringify({ sheet: "other", form: TYPED }));
+  const { file } = expiring();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  expect(app.now().screen).toBe("home");
+  expect(kept.has("owlfolio.draft")).toBe(true);
+  app.now().signOut();
+  expect(kept.has("owlfolio.draft")).toBe(false);
+});
+
+// Back from Google's page to this page as it was, the input saved or
+// discarded there: the next opening must not offer it again (a second row).
+test("kept input saved or discarded since is never put back", async () => {
+  const draft = JSON.stringify({ sheet: "sheet-1", form: TYPED });
+  const { file } = expiring();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  kept.set("owlfolio.draft", draft);
+  await app.now().sheet?.save?.([46000, "Buy"]);
+  expect(kept.has("owlfolio.draft")).toBe(false);
+  kept.set("owlfolio.draft", draft);
+  app.now().go("add");
+  app.now().sheet?.unsaved?.(true, () => TYPED);
+  app.stepBack();
+  app.stepForward();
+  app.now().sheet?.asking?.leave();
+  expect(kept.has("owlfolio.draft")).toBe(false);
+});
+
+// A tapped sign-in with no step back after it, so the page it returns to puts
+// the input back itself: the address could not be read, or a step back was
+// already taken and its renewal failed.
+test.each([
+  ["no address", () => vi.stubGlobal("fetch", async () => Response.error())],
+  ["a step back taken", () => kept.set("owlfolio.signin.back", "went")],
+])(
+  "the start screen's sign-in keeps the form's input too, %s",
+  async (_, set) => {
+    named();
+    set();
+    const { file } = expiring();
+    const app = open(answer(), undefined, 1, undefined, file);
+    await settle();
+    app.now().go("add");
+    app.now().sheet?.unsaved?.(true, () => TYPED);
+    app.now().signIn?.();
+    expect(app.how).toEqual(["assign"]);
+    const state = new URL(app.left[0] ?? "").searchParams.get("state");
+    const back = open(
+      `#state=${state}&access_token=ya29.secret&expires_in=3599`,
+      undefined,
+      1,
+      undefined,
+      file,
+    );
+    await settle();
+    await settle();
+    expect(back.now().screen).toBe("add");
+    expect(back.now().sheet?.restored).toEqual(TYPED);
+  },
+);
+
 // With OWLFOLIO_PREVIEW set to a file's path, the runs above are written
 // there as one page, screen after screen, in the app's own CSS.
 afterAll(() => {
