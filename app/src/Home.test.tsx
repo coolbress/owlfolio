@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { renderToString } from "preact-render-to-string";
-import { expect, test, vi } from "vitest";
-import { Home } from "./Home";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { formatTime } from "./format";
+import { Foot, Home } from "./Home";
 import { HOME_NAMES, homeRead, readHome, type Values } from "./homeFigures";
+import type { SheetShown } from "./SheetLines";
 import type { Value } from "./sheets";
 import { type Language, words } from "./words";
 
@@ -29,9 +31,34 @@ const trades = (): Values => ({
   owl_div_ttm: [[52_000]],
 });
 
-const show = (values: Values, language: Language = "ko") =>
+// The last read, at 14:05 by the phone's clock. It is that day's afternoon in
+// every test, whatever day the tests run on: the date shows only for another day.
+const READ_AT = new Date(2026, 11, 10, 14, 5).getTime();
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date(2026, 11, 10, 15, 0));
+});
+afterEach(() => vi.useRealTimers());
+const LINK = "https://docs.google.com/spreadsheets/d/abc/edit";
+const read = (more: Partial<SheetShown> = {}): SheetShown => ({
+  retry: () => {},
+  readAt: READ_AT,
+  url: LINK,
+  ...more,
+});
+
+const show = (
+  values: Values,
+  language: Language = "ko",
+  sheet: SheetShown = read(),
+) =>
   renderToString(
-    <Home language={language} figures={readHome(values)} add={() => {}} />,
+    <Home
+      language={language}
+      figures={readHome(values)}
+      sheet={sheet}
+      add={() => {}}
+    />,
   );
 
 test("with no first trade day: 0, one sentence and the button, nothing else", () => {
@@ -55,7 +82,8 @@ test("with no first trade day: 0, one sentence and the button, nothing else", ()
 test("the empty state's button opens add-a-trade", () => {
   const add = vi.fn();
   const figures = readHome({ ...trades(), owl_first_day: [[null]] });
-  const home = Home({ language: "ko", figures, add }) as unknown as {
+  const sheet = read();
+  const home = Home({ language: "ko", figures, sheet, add }) as unknown as {
     props: { children: { props: { onClick?: () => void } }[] };
   };
   home.props.children[2]?.props.onClick?.();
@@ -239,3 +267,68 @@ test.each(["ko", "en"] as const)(
     expect(last).toMatch(language === "ko" ? /^[을를] 받았습니다\.$/ : /^\.$/);
   },
 );
+
+// Under the figures, with trades or without: when the sheet was read, the
+// button, the notice and the link.
+test.each(["with trades", "with none"])("the foot, %s", (kind) => {
+  const values =
+    kind === "with none" ? { ...trades(), owl_first_day: [[null]] } : trades();
+  const ko = show(values);
+  expect(ko).toContain("읽은 시각 14:05");
+  expect(ko).toContain(">새로 읽기</button>");
+  expect(ko).toContain("최대 20분 늦을 수 있습니다");
+  expect(ko).toContain("투자 조언이 아닙니다");
+  expect(ko).toContain(`<a href="${LINK}"`);
+  expect(ko).toContain(">스프레드시트 열기</a>");
+  const en = show(values, "en");
+  expect(en).toContain("Read at 14:05");
+  expect(en).toContain(">Refresh</button>");
+  expect(en).toContain(
+    "delayed up to 20 minutes. For information, not advice.",
+  );
+  expect(en).toContain(">Open the spreadsheet</a>");
+});
+
+test("the read time moves with the last read; before one there is none", () => {
+  const later = new Date(2026, 11, 10, 9, 30).getTime();
+  expect(show(trades(), "ko", read({ readAt: later }))).toContain("09:30");
+  const { readAt: _, ...unread } = read();
+  expect(show(trades(), "ko", unread)).not.toContain("읽은 시각");
+  // A read from another day carries its date, so it does not look like today's.
+  const tomorrow = new Date(2026, 11, 11, 9, 0).getTime();
+  expect(formatTime(READ_AT, tomorrow)).toBe("2026-12-10 14:05");
+  expect(formatTime(READ_AT, READ_AT)).toBe("14:05");
+});
+
+test("the foot says it is reading, and just refreshed, by the button", () => {
+  const html = show(trades(), "ko", read({ pulling: true }));
+  expect(html).toContain(">읽는 중…</button>");
+  expect(show(trades(), "en", read({ pulling: true }))).toContain("Reading…");
+  expect(show(trades(), "ko", read({ just: true }))).toContain(
+    '<span role="status"> 방금 새로 읽었습니다.</span>',
+  );
+  expect(show(trades(), "ko")).not.toContain("방금");
+});
+
+test("the button reads again, and is shut while a read is under way", () => {
+  const retry = vi.fn();
+  // The footer's first line holds the time and then the button.
+  const foot = Foot({ language: "ko", sheet: read({ retry }) }) as unknown as {
+    props: {
+      children: { props: { children: { props: { onClick: () => void } }[] } }[];
+    };
+  };
+  foot.props.children[0]?.props.children[1]?.props.onClick();
+  expect(retry).toHaveBeenCalledOnce();
+  expect(show(trades(), "ko", read({ pulling: true }))).toContain(
+    'disabled aria-busy="true"',
+  );
+});
+
+test("the page keeps Chrome's pull down from reloading it", () => {
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  for (const rule of [":root", "body"]) {
+    const body = new RegExp(`^${rule} \\{([^}]*)\\}`, "m").exec(css)?.[1];
+    expect(body).toContain("overscroll-behavior-y: contain");
+  }
+});

@@ -423,6 +423,10 @@ test("signed in with a sheet, opening reads it with the token", async () => {
   expect(tokens).toEqual(["ya29.secret"]);
   expect(app.now().screen).toBe("home");
   expect(app.now().sheet?.readAt).toEqual(expect.any(Number));
+  // Home's link opens the spreadsheet by its file ID.
+  expect(app.now().sheet?.url).toBe(
+    "https://docs.google.com/spreadsheets/d/sheet-1/edit",
+  );
 });
 
 test("a read asks for Home's names with the gate", async () => {
