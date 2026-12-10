@@ -1,0 +1,108 @@
+// The trade list (#178): every `owl_trades` row with content, by date. It only
+// sorts and names; nothing here is worked out from two cells.
+import type { Values } from "./homeFigures";
+import type { Value } from "./sheets";
+import { kindOf, kindWord } from "./trade";
+import type { Language } from "./words";
+
+export const TRADE_NAMES = ["owl_trades"] as const;
+
+// Column positions inside `owl_trades` (A is 0), as
+// `docs/builder/app-contract.md` lists its twelve columns (version 3, #47).
+const COL = {
+  date: 0, // A
+  order: 1, // B, hidden
+  account: 2, // C
+  kind: 4, // E
+  code: 5, // F
+  currency: 6, // G
+  quantity: 7, // H
+  amount: 8, // I
+} as const;
+
+// A figure as read: a number, the text a cell holds instead, or `null` empty.
+export type Cell = number | string | null;
+
+export type Listed = {
+  // The day number; a date cell holding anything else is its text.
+  date: number | string;
+  // The type in the screen's language; a word the app does not know, as
+  // written.
+  kind: string;
+  code?: string;
+  quantity: Cell;
+  amount: Cell;
+  // Absent: the base currency, as the sheet reads a blank one.
+  currency?: string;
+  account?: string;
+};
+
+const text = (value: Value | undefined) =>
+  typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
+
+const cell = (value: Value | undefined): Cell =>
+  typeof value === "number" ? value : (text(value) ?? null);
+
+// A name as written: a code or an account typed as 5930 is a name too.
+const named = (value: Value | undefined): string | undefined => {
+  const got = cell(value);
+  return got === null ? undefined : String(got);
+};
+
+// The two ways the list runs; the phone keeps the one chosen.
+export type Sorting = "newest" | "oldest";
+
+// Each row with content, by date: a row's place in its day as the sheet's
+// order puts it, newest first reversing the whole. Rows whose date cell is not
+// a date come last, in row order, either way.
+export function readTrades(
+  values: Values,
+  sorting: Sorting,
+  language: Language,
+): Listed[] {
+  const got = values.owl_trades;
+  const rows = got === undefined || got === "missing" ? [] : got;
+  const dated: { trade: Listed; day: number; place: number; row: number }[] =
+    [];
+  // A date the sheet cannot count: last, in row order, whichever way.
+  const undated: Listed[] = [];
+  rows.forEach((row, i) => {
+    if (row.every((value) => cell(value) === null)) return;
+    const date = row[COL.date];
+    const word = text(row[COL.kind]) ?? "";
+    const kind = kindOf(word);
+    const code = named(row[COL.code]);
+    const currency = text(row[COL.currency]);
+    const account = named(row[COL.account]);
+    const trade: Listed = {
+      date: typeof date === "number" ? date : String(date ?? "").trim(),
+      kind: kind ? kindWord(kind, language) : word,
+      ...(code !== undefined && { code }),
+      quantity: cell(row[COL.quantity]),
+      amount: cell(row[COL.amount]),
+      ...(currency !== undefined && { currency }),
+      ...(account !== undefined && { account }),
+    };
+    if (typeof date !== "number") undated.push(trade);
+    else {
+      // INT drops a time of day, as the sheet's order does.
+      const day = Math.floor(date);
+      dated.push({ trade, day, place: place(row[COL.order]), row: i });
+    }
+  });
+  dated.sort((a, b) => a.day - b.day || a.place - b.place || a.row - b.row);
+  const listed = dated.map((one) => one.trade);
+  if (sorting === "newest") listed.reverse();
+  return [...listed, ...undated];
+}
+
+// A row's place in its day, as the sheet's `order_key` counts it: the Order
+// cell's whole number from 1 to 99, else 100, after which the row order
+// decides. The sheet's next step, the type's rank, is not the list's (#178).
+const place = (order: Value | undefined) =>
+  typeof order === "number" &&
+  Number.isInteger(order) &&
+  order >= 1 &&
+  order <= 99
+    ? order
+    : 100;
