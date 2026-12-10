@@ -228,6 +228,16 @@ version, or reads it knowing what changed.
     whose price column is 0, and empty on every other row, a sold-out one and
     an unused one included. It is the condition of the settings sheet's note
     `시세 없음: 수동 현재가 적기` / `No price: type a manual price`, on held codes.
+  - Still version 8, `owl_save_rates` is added (#182), the switch for the app's
+    saving of rates: one cell on the settings sheet (설정 / `Settings`), J7,
+    under `owl_contribution`, with its label in I7. It holds a boolean: `true`
+    when the app writes Google's last exchange rates into the sheet
+    (`owl_saved_rates`, `owl_saved_rate_dates`), `false` when it does not. The
+    app reads it with `UNFORMATTED_VALUE`, which returns `true` or `false`,
+    and writes it as a boolean (`RAW`, `true` or `false`). A blank build holds
+    `true`, and a sheet without the name (an older one) counts as `true`: the
+    app leaves out what a sheet lacks. The cell allows only true or false, and
+    no formula reads it: rates already saved are used whichever it holds.
 - **7** (#47, no rate is typed):
   - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
     (AC8:AD13). Today's rate comes from Google, Google through the dollar,
