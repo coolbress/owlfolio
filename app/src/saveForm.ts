@@ -36,6 +36,13 @@ export function press(
   };
 }
 
+// A change the person makes to the form. None while a save runs: its answer
+// may empty the form, and an edit made meanwhile would be lost unsaid.
+export const typed = (
+  now: Saver,
+  change: (form: FormState) => FormState,
+): Saver => (now.saving.busy ? now : { ...now, form: change(now.form) });
+
 // The answer to a save. A saved trade empties the form, its date kept, for
 // the next one; anything else leaves every field as typed.
 export function answered(now: Saver, done: Done): Saver {

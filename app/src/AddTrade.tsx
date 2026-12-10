@@ -4,7 +4,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { SaveLine } from "./SaveLine";
 import type { Save, SheetShown } from "./SheetLines";
-import { answered, idle, press, type Saver } from "./saveForm";
+import { answered, idle, press, type Saver, typed } from "./saveForm";
 import { TradeFormView } from "./TradeFormView";
 import { todayIn } from "./trade";
 import {
@@ -40,11 +40,15 @@ export function TradeForm({
     form: startForm(todayIn(sheetZone ?? phoneZone(), new Date())),
     saving: idle,
   }));
+  // The person's edits: none while a save runs (`typed`).
   const set = (change: (form: FormState) => FormState) =>
-    setNow((was) => ({ ...was, form: change(was.form) }));
+    setNow((was) => typed(was, change));
   useEffect(() => {
     if (sheetZone !== undefined) {
-      set((form) => followZone(form, sheetZone, new Date()));
+      setNow((was) => ({
+        ...was,
+        form: followZone(was.form, sheetZone, new Date()),
+      }));
     }
   }, [sheetZone]);
   // The press is worked out on the state drawn; the writer refuses a second

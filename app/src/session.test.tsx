@@ -483,6 +483,9 @@ test("the open sheet's save writes with the token and reads the row's check", as
     id: "tAAAAAAA1",
     said: { text: "a note", level: "plain" },
   });
+  // Signed out, the sheet's writer goes with its reading.
+  app.now().signOut();
+  expect(app.now().sheet?.save).toBeUndefined();
 });
 
 test("with no sheet, or signed out, nothing is read", async () => {
