@@ -237,6 +237,32 @@ test("an error value is said as no value, not as 0", () => {
   );
 });
 
+test("the holdings are under the totals and above the foot; none, no heading", () => {
+  const code = [
+    "AAA",
+    "AAA name",
+    "USD",
+    null,
+    null,
+    3,
+    100,
+    120,
+    0.01,
+    ...Array(7).fill(null),
+    1000,
+    ...Array(21).fill(null),
+  ];
+  const html = show({
+    ...trades(),
+    owl_holdings: [code],
+    owl_holding_no_quote: [[null]],
+  });
+  const at = (text: string) => html.indexOf(text);
+  expect(at("AAA name")).toBeGreaterThan(at("₩45,678"));
+  expect(at("AAA name")).toBeLessThan(at("<footer"));
+  expect(show(trades())).not.toContain("보유종목");
+});
+
 test("values read for another screen do not draw Home", () => {
   expect(homeRead({ owl_base_currency: [["KRW"]] })).toBe(false);
   expect(homeRead(trades())).toBe(true);
