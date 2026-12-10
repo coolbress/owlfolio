@@ -8,7 +8,7 @@ import { makeSheet } from "./create";
 import {
   dropDraft,
   type FormKept,
-  hasDraft,
+  isKept,
   keepDraft,
   takeDraft,
 } from "./draftKept";
@@ -277,6 +277,7 @@ export function openSession(
   // sign-in's step back is under way, to a page that puts it back itself.
   let restored: FormKept | undefined;
   let backPending = false;
+  let fresh = false;
   // Saved trades watched until a read holds them (#177), and when the read
   // whose values are shown was asked.
   let missing: ReturnType<typeof openMissing> | undefined;
@@ -399,24 +400,30 @@ export function openSession(
       return;
     }
     held = answer;
+    fresh = true;
     // A silent answer is for the account already kept.
     if (answer.silent) return;
     backPending = true;
     // Not awaited: it has no time limit, and the screen does not wait for it.
     // With the address kept, the phone's back is cleared of Google's pages.
     void rememberAccount(answer.token).then((kept) => {
+      let went = false;
+      if (kept && !moved) stepBack(() => (went = frame.toFirst()));
       // The page stepped back to puts the input back.
-      if (kept && !moved) return stepBack(frame.toFirst);
+      if (went) return;
       backPending = false;
       restore();
     });
   }
 
-  // Input kept over a sign-in goes back in the form, opened over Home (#177).
-  // After the frame has shown its first screen: it may be showing it now.
+  // Input kept over a sign-in goes back in the form, opened over Home (#177),
+  // once, on the opening Google's answer came to: never on a later Home, nor
+  // where the token is one Google refused. After the frame has shown its
+  // first screen: it may be showing it now.
   function restore() {
     const id = sheetId();
-    if (!id || !held || backPending || !hasDraft(id)) return;
+    if (!id || !fresh || backPending) return;
+    fresh = false;
     queueMicrotask(() => {
       if (screen !== "home" || sheetId() !== id) return;
       restored = takeDraft(id);
@@ -440,9 +447,11 @@ export function openSession(
 
   // With no token (#163). Offline, leaving would strand the app on the browser's
   // error page. Never while the form holds input (#177): only a sign-in the
-  // person asks for leaves then, the input kept.
+  // person asks for leaves then, the input kept, and a renewal over that same
+  // input once kept loses nothing.
   function renew() {
-    if (!hasClientId || navigator.onLine === false || unsaved) return;
+    const lost = unsaved && !(formNow && isKept(formNow()));
+    if (!hasClientId || navigator.onLine === false || lost) return;
     const renewal = renewSignIn(leave);
     waiting = renewal === "leaving";
     if (renewal === "tried") failure = "again";

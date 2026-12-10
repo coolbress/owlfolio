@@ -2,7 +2,7 @@
 // while the screen is open, drawn by `TradeFormView`, with the save button
 // under it (#177): the row goes to the sheet's save step.
 import { useEffect, useRef, useState } from "preact/hooks";
-import { type FormKept, hasDraft } from "./draftKept";
+import { type FormKept, isKept } from "./draftKept";
 import { SaveLine } from "./SaveLine";
 import type { Save, SheetShown } from "./SheetLines";
 import {
@@ -124,9 +124,9 @@ export function TradeForm({
   useEffect(() => {
     teller.current?.(has, () => current.current);
     if (!has) return;
-    // Kept for a sign-in, leaving loses nothing: not asked.
+    // Kept as it stands for a sign-in, leaving loses nothing: not asked.
     const ask = (event: Event) => {
-      if (!hasDraft()) event.preventDefault();
+      if (!isKept(current.current)) event.preventDefault();
     };
     addEventListener("beforeunload", ask);
     return () => {

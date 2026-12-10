@@ -32,14 +32,14 @@ export function keepDraft(sheet: string, form: FormKept): boolean {
   }
 }
 
-// Whether input is kept, for `sheet` when one is named.
-export const hasDraft = (sheet?: string): boolean =>
-  read().form !== undefined && (sheet === undefined || read().sheet === sheet);
+// Whether the kept input is this form's as it stands: leaving loses nothing.
+export const isKept = (form: FormKept): boolean =>
+  JSON.stringify(read().form?.draft) === JSON.stringify(form.draft);
 
 // The input kept for this sheet, given out once. Another sheet's stays.
 export function takeDraft(sheet: string): FormKept | undefined {
-  if (!hasDraft(sheet)) return undefined;
-  const { form } = read();
+  const { sheet: kept, form } = read();
+  if (kept !== sheet) return undefined;
   dropDraft();
   return form;
 }
