@@ -68,7 +68,7 @@
       "cols": 1
     },
     "owl_first_day": {
-      "about": "the first trade's day; empty without trades",
+      "about": "the first counted trade's day; a row left out of the totals does not set it; empty without counted trades",
       "app": "read",
       "rows": 1,
       "cols": 1

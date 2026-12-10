@@ -243,6 +243,13 @@ version, or reads it knowing what changed.
     `true`, and a sheet without the name (an older one) counts as `true`: the
     app leaves out what a sheet lacks. The cell allows only true or false, and
     no formula reads it: rates already saved are used whichever it holds.
+  - Still version 8, `owl_first_day` is the earliest date among the rows the
+    totals count (#234): a row left out (a wrong quantity, an unknown
+    currency, an exchange left out, a type no word has) no longer sets it. It
+    is still one day, or empty, and empty now also when every dated row is
+    left out, so the app's home then shows its no-trades view. The app reads
+    it as before, so the version stays 8 while the template is not yet
+    released; only the name's description changed.
 - **7** (#47, no rate is typed):
   - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
     (AC8:AD13). Today's rate comes from Google, Google through the dollar,
