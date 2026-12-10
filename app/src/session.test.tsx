@@ -1380,6 +1380,31 @@ test("a sign-in keeps the form's input; the silent answer's opening puts it back
   expect(google.writes).toEqual([[46000, "Buy"]]);
 });
 
+test("a 401 on a save writes nothing; signing in again keeps the input and asks silently, or by a tap with no account kept", async () => {
+  const { google, file } = expiring();
+  named();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  app.now().go("add");
+  app.now().sheet?.unsaved?.(true, () => TYPED);
+  google.valid = "ya29.new"; // the hour is up: Google refuses the old token
+  const done = await app.now().sheet?.save?.([46000, "Buy"]);
+  expect(done).toEqual({ state: "again", why: "signedOut" });
+  expect(google.writes).toEqual([]);
+  expect(app.left).toEqual([]); // nothing leaves until asked
+  app.now().sheet?.renew?.();
+  const asked = new URL(app.left[0] ?? "").searchParams;
+  expect(asked.get("prompt")).toBe("none");
+  expect(asked.get("login_hint")).toBe("one@example.com");
+  expect(JSON.parse(kept.get("owlfolio.draft") ?? "{}").form).toEqual(TYPED);
+  // With no account kept, Google is asked by a tap, the input kept as well.
+  kept.delete("owlfolio.account");
+  kept.delete("owlfolio.draft");
+  app.now().sheet?.renew?.();
+  expect(app.how).toEqual(["replace", "assign"]);
+  expect(JSON.parse(kept.get("owlfolio.draft") ?? "{}").form).toEqual(TYPED);
+});
+
 test("a silent renewal never leaves a form holding input; with that input kept, it does", async () => {
   const { file } = expiring();
   named();
