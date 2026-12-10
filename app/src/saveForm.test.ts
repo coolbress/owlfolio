@@ -1,0 +1,80 @@
+import { expect, test } from "vitest";
+import { dayFromDate } from "./format";
+import { answered, idle, press } from "./saveForm";
+import { offeredKinds } from "./trade";
+import { choose, edit, type FormState, startForm } from "./tradeForm";
+
+const day = dayFromDate({ year: 2026, month: 12, day: 10 });
+const kinds = offeredKinds(["Deposit", "Buy", "Split"]);
+
+const deposit = (): FormState =>
+  edit(choose(startForm(day), "deposit"), "amount", "2,5");
+
+test("a form that may not be saved tells every stop and sends nothing", () => {
+  const form = choose(startForm(day), "buy");
+  const pressed = press({ form, saving: idle }, kinds);
+  expect(pressed.row).toBeUndefined();
+  expect(pressed.saving.busy).toBe(false);
+  expect(pressed.form.notes.amount?.problem).toBe("empty");
+  expect(pressed.form.notes.code?.problem).toBe("empty");
+});
+
+test("a pressed save sends the row once, and a second press while it runs sends nothing", () => {
+  const pressed = press({ form: deposit(), saving: idle }, kinds);
+  expect(pressed.row?.[0]).toBe(day);
+  expect(pressed.row?.[4]).toBe("Deposit");
+  expect(pressed.row?.[8]).toBe(2.5);
+  expect(pressed.saving.busy).toBe(true);
+  expect(press(pressed, kinds).row).toBeUndefined();
+});
+
+test("a trouble keeps every field and the ID, and the retry sends that ID", () => {
+  const form = deposit();
+  const pressed = press({ form, saving: idle }, kinds);
+  const after = answered(pressed, {
+    state: "again",
+    why: "failed",
+    id: "tLOST0001",
+  });
+  expect(after.form).toEqual(form);
+  expect(after.saving).toEqual({
+    busy: false,
+    done: { state: "again", why: "failed", id: "tLOST0001" },
+    earlier: "tLOST0001",
+  });
+  const retry = press(after, kinds);
+  expect(retry.saving.earlier).toBe("tLOST0001");
+  expect(retry.saving.done).toBeUndefined();
+  // A second trouble with no ID keeps the first one's.
+  const again = answered(retry, { state: "again", why: "busy" });
+  expect(again.saving.earlier).toBe("tLOST0001");
+});
+
+test("a trade not placed keeps every field", () => {
+  const form = deposit();
+  const after = answered(press({ form, saving: idle }, kinds), {
+    state: "notPlaced",
+  });
+  expect(after.form).toEqual(form);
+  expect(after.saving).toEqual({ busy: false, done: { state: "notPlaced" } });
+});
+
+test("a saved trade empties the form on its date and forgets the ID", () => {
+  const pressed = press(
+    { form: deposit(), saving: { busy: false, earlier: "tLOST0001" } },
+    kinds,
+  );
+  const done = {
+    state: "saved",
+    id: "tLOST0001",
+    said: { text: "a note", level: "note" },
+  } as const;
+  const after = answered(pressed, done);
+  expect(after.form).toEqual(startForm(day));
+  expect(after.saving).toEqual({ busy: false, done });
+});
+
+test("the writer's answer to a second save at once changes nothing", () => {
+  const pressed = press({ form: deposit(), saving: idle }, kinds);
+  expect(answered(pressed, { state: "again", why: "saving" })).toBe(pressed);
+});

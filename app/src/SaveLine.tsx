@@ -1,0 +1,73 @@
+// The add-a-trade form's save button and what the last save answered (#177).
+// The sheet's sentence about the saved row is shown as the sheet wrote it: a
+// problem for code 1, a note for code 2, plain on a sheet without the codes.
+import type { Saving } from "./saveForm";
+import type { Done } from "./saveTrade";
+import { type Language, words } from "./words";
+
+function Answer({ language, done }: { language: Language; done: Done }) {
+  const word = words[language];
+  const say = word.trade.save;
+  if (done.state === "saved") {
+    const { said } = done;
+    return (
+      <>
+        <p role="status">
+          {say.saved}
+          {done.unchecked && ` ${say.unchecked}`}
+        </p>
+        {said && (
+          <p
+            role={said.level === "problem" ? "alert" : "status"}
+            class={
+              { problem: "problem", note: "quiet", plain: undefined }[
+                said.level
+              ]
+            }
+          >
+            {said.text}
+          </p>
+        )}
+      </>
+    );
+  }
+  const sentence =
+    done.state === "notPlaced"
+      ? say.notPlaced
+      : done.state === "again" && done.why === "signedOut"
+        ? say.signedOut
+        : done.state === "again" && done.why === "busy"
+          ? word.busy
+          : say.failed;
+  return (
+    <p role="alert" class="problem">
+      {sentence}
+    </p>
+  );
+}
+
+export function SaveLine({
+  language,
+  saving,
+  press,
+}: {
+  language: Language;
+  saving: Saving;
+  press: () => void;
+}) {
+  const say = words[language].trade.save;
+  const { done, busy } = saving;
+  return (
+    <>
+      {done && <Answer language={language} done={done} />}
+      <button
+        type="button"
+        disabled={busy}
+        aria-busy={busy || undefined}
+        onClick={press}
+      >
+        {done && done.state !== "saved" ? say.retry : say.save}
+      </button>
+    </>
+  );
+}
