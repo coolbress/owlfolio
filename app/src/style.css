@@ -157,6 +157,53 @@ nav button[aria-current="page"] {
   list-style: none;
 }
 
+/* The holdings (#173): a row is one button; the opened figures sit under it. */
+.holdings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.holding {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid #27272a;
+  background: none;
+  color: inherit;
+  text-align: start;
+}
+
+.holding .line {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.holding .mark {
+  color: #ffa028;
+  font-size: 0.875rem;
+}
+
+.opened {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 8px 0 16px;
+}
+
+.opened dt {
+  color: #a1a1aa;
+}
+
+.opened dd {
+  margin: 0;
+  text-align: end;
+}
+
 .up {
   color: #22c55e;
 }

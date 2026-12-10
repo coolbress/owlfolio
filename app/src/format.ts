@@ -49,6 +49,21 @@ export function formatNumber(value: number, language: Language): string {
   }).format(value);
 }
 
+// A fraction as a percentage with one decimal: 0.125 is 12.5%. `plus` gives a
+// rise its plus sign, as a gain or a day's move is written.
+export function formatPercent(
+  fraction: number,
+  language: Language,
+  plus = false,
+): string {
+  return new Intl.NumberFormat(LOCALE[language], {
+    style: "percent",
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+    signDisplay: plus ? "exceptZero" : "negative",
+  }).format(fraction);
+}
+
 export type CalendarDate = { year: number; month: number; day: number };
 
 // A date in a cell is a count of days from 1899-12-30, with no time zone (#3).
