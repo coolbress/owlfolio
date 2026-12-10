@@ -65,13 +65,16 @@ export function AddTrade({
   sheet: SheetShown;
   sheetZone?: string | undefined;
 }) {
+  // A read that failed on top of earlier values draws no form either: the
+  // sheet's own lines say what failed.
+  if (sheet.problem) return null;
   const lists = sheet.values && readLists(sheet.values);
   if (lists) {
     return (
       <TradeForm language={language} lists={lists} sheetZone={sheetZone} />
     );
   }
-  if (!sheet.values || sheet.problem) return null;
+  if (!sheet.values) return null;
   const word = words[language];
   return (
     <p role="alert" class="problem">

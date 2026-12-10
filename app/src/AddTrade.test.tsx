@@ -32,7 +32,7 @@ test("a sheet that lists the types gets the form, none of its own words", () => 
   const html = draw(sheet());
   expect(html).toContain('id="trade-kind"');
   expect(html).toContain(">Buy currency</option>");
-  expect(html).not.toContain('<button type="button" disabled');
+  expect(html).not.toContain("read the sheet.");
 });
 
 test("a sheet with no type the app knows gets no form, and a retry", () => {
@@ -63,6 +63,8 @@ test("nothing is drawn before a read, or while the sheet says what failed", () =
   expect(
     draw(sheet({ values: values({ owl_kinds: [] }), problem: "failed" })),
   ).toBe("");
+  // Earlier values that were good do not bring the form back after a failure.
+  expect(draw(sheet({ problem: "failed" }))).toBe("");
 });
 
 test("the date starts at the phone's own today and shows the sheet's once known", () => {
