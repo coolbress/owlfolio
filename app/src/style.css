@@ -109,6 +109,36 @@ nav button[aria-current="page"] {
   font-size: 0.875rem;
 }
 
+/* Add a trade (#176): a label over its field, the sheet's accounts and
+   currencies as buttons under theirs. Fields keep the browser's own look. */
+.trade label {
+  display: block;
+  margin-top: 16px;
+}
+
+.trade input,
+.trade select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  font: inherit;
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.picks button[aria-pressed="true"] {
+  border-color: #ffa028;
+  color: #ffa028;
+}
+
 /* Home (#172): the warnings sit in the problem box; Up and Down are for data
    only, and the sign is in the text too. */
 .warnings {
