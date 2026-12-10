@@ -18,6 +18,8 @@ type File = {
   trashed?: boolean;
   // When it was made, for `orderBy=createdTime`.
   created?: number;
+  // When it last changed, as Drive's `modifiedTime`.
+  modified?: string;
   // An uploaded workbook's bytes, as text.
   content?: string;
 };
@@ -45,13 +47,26 @@ class FakeDrive {
     const status = this.statuses.shift();
     if (status) return new Response("{}", { status });
     const u = new URL(url);
+    const one = /^\/drive\/v3\/files\/(.+)$/.exec(u.pathname)?.[1];
     let answer: Response;
-    if (method === "GET") {
+    if (method === "GET" && one) {
+      // A binned file still answers, with `trashed` (#157, experiment 9).
+      const file = this.files.find((f) => f.ours && f.id === one);
+      answer = file
+        ? Response.json({ trashed: file.trashed ?? false })
+        : new Response("{}", { status: 404 });
+    } else if (method === "GET") {
       const files = this.list(u.searchParams.get("q"));
       if (u.searchParams.get("orderBy") === "createdTime") {
         files.sort((a, b) => (a.created ?? 0) - (b.created ?? 0));
       }
-      answer = Response.json({ files: files.map(({ id }) => ({ id })) });
+      answer = Response.json({
+        files: files.map(({ id, name, modified }) => ({
+          id,
+          name,
+          modifiedTime: modified,
+        })),
+      });
     } else if (u.pathname.startsWith("/upload/")) {
       const boundary = /boundary=(.+)$/.exec(
         headers.get("Content-Type") ?? "",
@@ -156,6 +171,36 @@ test("the sheets found are the marked ones out of the bin: none, one, or several
   expect(await drive.sheets()).toEqual(["s1"]);
   fake.files.push(marked("s2", SPREADSHEET, { name: "my sheet" }));
   expect(await drive.sheets()).toEqual(["s1", "s2"]);
+});
+
+test("the sheets listed carry each one's name and last change, the binned and unmarked left out", async () => {
+  fake.files.push(
+    marked("s1", SPREADSHEET, { modified: "2026-12-01T09:00:00.000Z" }),
+    marked("binned", SPREADSHEET, { trashed: true }),
+    { id: "plain", name: "owlfolio", mimeType: SPREADSHEET, ours: true },
+    marked("moved", SPREADSHEET, {
+      name: "renamed",
+      parents: ["elsewhere"],
+      modified: "2026-12-09T18:30:00.000Z",
+    }),
+  );
+  expect(await drive.listed()).toEqual([
+    { id: "s1", name: "owlfolio", changed: "2026-12-01T09:00:00.000Z" },
+    { id: "moved", name: "renamed", changed: "2026-12-09T18:30:00.000Z" },
+  ]);
+});
+
+test("a remembered sheet opens unless it is in the bin or gone, which Drive answers without an error", async () => {
+  fake.files.push(
+    marked("s1", SPREADSHEET),
+    marked("binned", SPREADSHEET, { trashed: true }),
+  );
+  expect(await drive.usable("s1")).toBe(true);
+  expect(await drive.usable("binned")).toBe(false);
+  expect(await drive.usable("deleted")).toBe(false);
+  expect(fake.asked.map((a) => a.url)).toContain(
+    "https://www.googleapis.com/drive/v3/files/s1?fields=trashed",
+  );
 });
 
 test("the upload is one request that converts the workbook, as it was, into a marked sheet in the folder", async () => {
