@@ -469,7 +469,7 @@ def kinds_in(formula: str) -> set[Kind]:
 
 @pytest.mark.parametrize("col", list(NEEDED))
 def test_a_cells_colour_follows_what_the_rows_type_does_with_it(col: str) -> None:
-    """#47 (decided 2026-12-05): after the type, a cell it needs is the input colour, amber
+    """#47 (decided 2026-12-05): after the type, a cell it needs is `NEEDED_BG`, amber
     while empty; one it may take is a quieter shade (#289); one it does not use has no colour,
     and turns red with red text once a value is typed in it."""
     ctx = new_build()
@@ -526,13 +526,14 @@ def contrast(a: str, b: str) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
-def test_a_needed_filled_cell_and_an_optional_cell_differ_and_keep_their_text_readable() -> None:
-    """#289 (decided 2026-12-10, seen in Google Sheets on a computer and a phone): needed
-    and filled is `1E4470`, optional `132132`; before, the two navies looked the same. The
+def test_a_needed_filled_cell_and_an_optional_cell_differ_and_keep_their_text_readable(
+    builds: Builds,
+) -> None:
+    """#289 (decided 2026-12-10 from candidate samples seen in Google Sheets): needed and
+    filled is `1E4470`, optional `132132`; before, the two navies looked the same. The
     text on each keeps a contrast of 4.5:1 or more; amber, the ground and red stay."""
-    ctx = new_build()
-    inputs.build(ctx)
-    fills = {r.dxf.fill.fgColor.rgb[-6:] for cf in ctx[Sheet.INPUT].conditional_formatting
+    ws = builds.sheet(Sheet.INPUT, inputs.build)
+    fills = {r.dxf.fill.fgColor.rgb[-6:] for cf in ws.conditional_formatting
              for r in cf.rules if r.dxf and r.dxf.fill}  # fmt: skip
     assert (style.NEEDED_BG, style.OPTIONAL_BG) == ("1E4470", "132132")
     assert {style.NEEDED_BG, style.OPTIONAL_BG} <= fills

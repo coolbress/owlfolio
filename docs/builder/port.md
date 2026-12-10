@@ -681,7 +681,8 @@ its pull request.
   step 2 and its type table's buy and sell row say the same. `입력` and `사용법` and their
   stored digests change, in the three digest files and `old_guide_prefix.json` (its
   `before_row` stays 100: no guide row is added).
-- #289 (decided 2026-12-10, seen in Google Sheets on a computer and a phone), a needed cell
+- #289 (decided 2026-12-10 from candidate samples seen in Google Sheets on a computer and a
+  phone), a needed cell
   and an optional one look different: on `입력`, a needed, filled cell (and the date,
   account and type cells, which every row needs) is `1E4470`, an optional cell `132132`,
   where both were navies no one could tell apart (`0B1B2E`, `07121F`). Amber, the ground

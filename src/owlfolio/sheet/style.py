@@ -50,7 +50,7 @@ TRADE_CALL = ACCENT
 #: empty, needed and filled (also the date, account and type, which every row needs),
 #: optional, and unused with a value typed in it. An unused empty cell has the ground's
 #: colour. Needed and optional were two navies no one could tell apart; #289 (decided
-#: 2026-12-10, seen in Google Sheets on a computer and a phone) made them these.
+#: 2026-12-10, from candidate samples seen in Google Sheets) made them these.
 NEED_BG = "4A3600"
 NEEDED_BG = "1E4470"
 OPTIONAL_BG = "132132"
