@@ -665,3 +665,10 @@ its pull request.
   shorter than the issue's "Under a year: not annualized", which is wider than the card).
   `환율과 목록`,
   `대시보드` and `성과` and their stored digests change, in the three digest files.
+- #293 (2026-12-10), rows of one code with different currencies: `입력`'s check column
+  (Q) marks, in red (level 1), a row of a code whose Currency, trimmed and in upper case,
+  differs from the code's written currency (`보유 계산` AU, the bottom row that has one):
+  `통화 다름: 다른 줄의 GBP 로 계산` / `Counted in GBP (other row)`. Exchanges, corporate
+  actions and rows with no currency are not marked; it comes after every row-level red
+  message and before the minor-unit, no-rate and money messages. Only `입력` and its
+  stored digests change, in the three digest files.

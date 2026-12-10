@@ -394,6 +394,7 @@ def test_every_check_message_fits_the_check_column_in_pixels(lang: str) -> None:
         shown = [t[k] for k in MESSAGES]
         shown.append(t["bare_code_start"] + "KRX:005930" + t["bare_code_end"])
         shown.append("USD" + t["fx_base"])
+        shown.append(t["mixed_start"] + "GBP" + t["mixed_end"])  # #293
     assert [m for m in shown if pixels(m) > CHECK_ROOM] == []
 
 
