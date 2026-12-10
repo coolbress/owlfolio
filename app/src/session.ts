@@ -311,6 +311,8 @@ export function openSession(
         if (done.state === "saved") {
           lastSaved = done.id;
           watch.saved(row, done.id);
+          // Input kept for a sign-in and saved since is never put back.
+          dropDraft();
         }
         // The first write's row stands: it is read too, so Home and Trades
         // show it without waiting for the next return or pull (#177).
@@ -516,6 +518,7 @@ export function openSession(
             asking: {
               leave: () => {
                 asking = false;
+                dropDraft(); // discarded, kept or not
                 frame.leaveAdd();
               },
               stay: () => {

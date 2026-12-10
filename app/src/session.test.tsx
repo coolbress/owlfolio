@@ -1409,6 +1409,25 @@ test("kept input goes back only to its sheet, and sign-out forgets it", async ()
   expect(kept.has("owlfolio.draft")).toBe(false);
 });
 
+// Back from Google's page to this page as it was, the input saved or
+// discarded there: the next opening must not offer it again (a second row).
+test("kept input saved or discarded since is never put back", async () => {
+  const draft = JSON.stringify({ sheet: "sheet-1", form: TYPED });
+  const { file } = expiring();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  kept.set("owlfolio.draft", draft);
+  await app.now().sheet?.save?.([46000, "Buy"]);
+  expect(kept.has("owlfolio.draft")).toBe(false);
+  kept.set("owlfolio.draft", draft);
+  app.now().go("add");
+  app.now().sheet?.unsaved?.(true, () => TYPED);
+  app.stepBack();
+  app.stepForward();
+  app.now().sheet?.asking?.leave();
+  expect(kept.has("owlfolio.draft")).toBe(false);
+});
+
 // A tapped sign-in with no step back after it, so the page it returns to puts
 // the input back itself: the address could not be read, or a step back was
 // already taken and its renewal failed.
