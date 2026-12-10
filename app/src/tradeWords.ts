@@ -7,7 +7,8 @@
 // message. Words the sheet wrote (the types) are shown as written.
 import type { Field, Kind, Part, Problem } from "./trade";
 
-type PerKind = Partial<Record<Kind, Partial<Record<string, string>>>>;
+// Per type, per field: a field the type says nothing of is left out.
+type PerKind = Partial<Record<Kind, Partial<Record<Field, string>>>>;
 
 const en = {
   label: {
@@ -25,7 +26,7 @@ const en = {
   renamed: {
     fx_buy: { code: "Currency bought", currency: "Currency paid" },
     fx_sell: { code: "Currency sold", currency: "Currency received" },
-  } as PerKind,
+  } satisfies PerKind,
   help: {
     deposit: { amount: "Money in" },
     withdrawal: { amount: "Money out" },
@@ -36,7 +37,7 @@ const en = {
     fx_buy: { quantity: "How much", amount: "Paid" },
     fx_sell: { quantity: "How much", amount: "Received" },
     split: { quantity: "Shares added (below 0 for a reverse split)" },
-  } as PerKind,
+  } satisfies PerKind,
   // The currency field of every type that shows one.
   blankIsBase: "Blank means the base currency.",
   chooseKind: "Choose a type",
@@ -57,7 +58,7 @@ const en = {
   needBy: {
     fx_buy: { code: "Enter the currency bought." },
     fx_sell: { code: "Enter the currency sold." },
-  } as PerKind,
+  } satisfies PerKind,
 };
 
 export const tradeWords = {
@@ -77,7 +78,7 @@ export const tradeWords = {
     renamed: {
       fx_buy: { code: "산 외화", currency: "낸 통화" },
       fx_sell: { code: "판 외화", currency: "받은 통화" },
-    } as PerKind,
+    } satisfies PerKind,
     help: {
       deposit: { amount: "들어온 돈" },
       withdrawal: { amount: "나간 돈" },
@@ -88,7 +89,7 @@ export const tradeWords = {
       fx_buy: { quantity: "산 양", amount: "낸 돈" },
       fx_sell: { quantity: "판 양", amount: "받은 돈" },
       split: { quantity: "늘어난 주식 수 (병합은 음수)" },
-    } as PerKind,
+    } satisfies PerKind,
     blankIsBase: "비우면 기준 통화입니다.",
     chooseKind: "구분 고르기",
     listed: {
@@ -109,11 +110,14 @@ export const tradeWords = {
     needBy: {
       fx_buy: { code: "산 외화를 입력해 주세요." },
       fx_sell: { code: "판 외화를 입력해 주세요." },
-    } as PerKind,
+    } satisfies PerKind,
   } satisfies typeof en,
 };
 
-export type TradeWords = typeof en;
+// The tables as the functions below take them: the per-type tables are keyed by
+// any type and field, where each language's own lists only the ones it says.
+export type TradeWords = Omit<typeof en, "renamed" | "help" | "needBy"> &
+  Record<"renamed" | "help" | "needBy", PerKind>;
 
 // A field's name on the screen: the column's, or the type's own for a field it
 // names otherwise.
@@ -121,7 +125,7 @@ export const labelOf = (
   say: TradeWords,
   name: keyof TradeWords["label"],
   kind?: Kind,
-): string => (kind && say.renamed[kind]?.[name]) || say.label[name];
+): string => (kind && say.renamed[kind]?.[name as Field]) || say.label[name];
 
 // What a field says of itself under its name, if the type says anything.
 export const helpOf = (
@@ -141,6 +145,8 @@ export function problemText(
   problem: Problem,
 ): string {
   if (problem === "notNumber" && part !== "date") return say.notNumber;
-  const need = part as keyof TradeWords["need"];
-  return (kind && say.needBy[kind]?.[need]) || say.need[need];
+  const own = kind && say.needBy[kind]?.[part as Field];
+  const text = own || (say.need as Partial<Record<Part, string>>)[part];
+  if (text === undefined) throw new Error(`${part} is never asked for`);
+  return text;
 }

@@ -60,6 +60,8 @@ test("an empty required field names itself; a bad number says so", () => {
   expect(problemText(ko, "buy", "quantity", "notNumber")).toBe(
     "숫자를 입력해 주세요.",
   );
+  // The fees and the currency are never required: asking is a mistake.
+  expect(() => problemText(en, "buy", "fee", "empty")).toThrow();
   // A date with nothing readable in it is asked for again, not "a number".
   expect(problemText(en, "buy", "date", "notNumber")).toBe("Enter a date.");
 });
