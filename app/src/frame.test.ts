@@ -52,14 +52,20 @@ function phone(hash = "") {
 function open(facts: Facts, hash = "", browser = phone(hash)) {
   const shown: Screen[] = [];
   const read: string[] = [];
-  const world = { facts };
+  const world = { facts, unsaved: false, asked: 0 };
   const frame = openFrame(
     browser,
     () => world.facts,
     (fragment) => read.push(fragment),
     (screen) => shown.push(screen),
+    {
+      unsaved: () => world.unsaved,
+      ask: () => {
+        world.asked += 1;
+      },
+    },
   );
-  return { ...frame, browser, read, world, screen: () => shown.at(-1) };
+  return { ...frame, browser, read, world, shown, screen: () => shown.at(-1) };
 }
 
 test.each([
@@ -156,6 +162,34 @@ test.each(["home", "trades"] as const)(
     expect(app.browser.behind()).toBe(from === "home" ? 0 : 1);
   },
 );
+
+test.each(["home", "trades"] as const)(
+  "back off a form with unsaved input over %s stays on it and asks; its own leave goes",
+  (from) => {
+    const app = open(OPEN);
+    app.go(from);
+    app.go("add");
+    const shown = app.shown.length;
+    app.world.unsaved = true;
+    app.browser.back();
+    expect(app.world.asked).toBe(1);
+    expect(app.shown.length).toBe(shown);
+    expect(app.browser.location.hash).toBe("#/add");
+    expect(app.browser.behind()).toBe(from === "home" ? 1 : 2);
+    // The person chose to leave: the app's own step is not held.
+    app.leaveAdd();
+    expect(app.screen()).toBe(from);
+    expect(app.world.asked).toBe(1);
+  },
+);
+
+test("back off a form with nothing unsaved leaves at once", () => {
+  const app = open(OPEN);
+  app.go("add");
+  app.browser.back();
+  expect(app.screen()).toBe("home");
+  expect(app.world.asked).toBe(0);
+});
 
 test("leaving add-a-trade from another screen changes nothing", () => {
   const app = open(OPEN);

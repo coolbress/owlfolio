@@ -54,8 +54,24 @@ export function openFrame(
   // Given the address's fragment when Google's answer is in it (#162).
   readSignIn: (fragment: string) => void,
   show: (screen: Screen) => void,
+  // The add-a-trade form holds input a leave would lose (#177): the phone's
+  // "back" off it steps forward again, nothing shown, and asks.
+  hold?: { unsaved: () => boolean; ask: () => void },
 ) {
   const { history, location } = browser;
+  // The screen last shown; the step taken next is the app's own, not the
+  // person's "back"; the step forward that undid a "back" is under way.
+  let shownLast: Screen | undefined;
+  let own = false;
+  let undoing = false;
+  const step = (steps: number) => {
+    own = true;
+    history.go(steps);
+  };
+  const showing = (screen: Screen) => {
+    shownLast = screen;
+    show(screen);
+  };
 
   // How many of the app's own steps are behind the one shown. Kept in the
   // history entry, so a reload does not forget it.
@@ -72,16 +88,31 @@ export function openFrame(
     const screen = current();
     // With no open sheet there is nothing to go back to: drop the steps first.
     if (depth() > 0 && !OPEN_SHEET.includes(screen)) {
-      return history.go(-depth()); // `popstate` comes here again
+      return step(-depth()); // `popstate` comes here again
     }
     put(screen, depth(), "replace");
-    show(screen);
+    showing(screen);
   }
 
   // Asked for while the history had to step back first.
   let next: Screen | undefined;
 
   function popped() {
+    const mine = own;
+    own = false;
+    if (undoing) {
+      undoing = false;
+      return hold?.ask();
+    }
+    if (
+      !mine &&
+      shownLast === "add" &&
+      current() !== "add" &&
+      hold?.unsaved()
+    ) {
+      undoing = true;
+      return history.go(1); // `popstate` comes here again
+    }
     refresh();
     const to = next;
     next = undefined;
@@ -92,23 +123,23 @@ export function openFrame(
     const from = current();
     if (to === from) return;
     // Home is the bottom of the history, so "back" there leaves the app.
-    if (to === "home" && depth() > 0) return history.go(-depth());
+    if (to === "home" && depth() > 0) return step(-depth());
     // Add-a-trade over Trades: leave it first, or Trades stays behind `to`.
     if (from === "add" && depth() > 1) {
       next = to;
-      return history.go(-1);
+      return step(-1);
     }
     // Trades and Settings take each other's place, one step above Home.
     const swap = to !== "add" && from !== "home";
     put(to, swap ? depth() : depth() + 1, swap ? "replace" : "push");
-    show(current());
+    showing(current());
   }
 
   // Off add-a-trade to the screen it was opened from (#177): the step "back"
   // would take. From any other screen, nothing; false when nothing was done.
   function leaveAdd(): boolean {
     if (current() !== "add" || depth() === 0) return false;
-    history.go(-1);
+    step(-1);
     return true;
   }
 
@@ -124,7 +155,7 @@ export function openFrame(
     }
     const steps = history.length - 1 - Number(first);
     if (first === null || steps <= 0) return false;
-    history.go(-steps);
+    step(-steps);
     return true;
   }
 

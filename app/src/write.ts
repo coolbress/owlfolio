@@ -377,11 +377,14 @@ export function openWriter(
     );
   }
 
-  // The block's row `index` read again, for a read-back.
+  // The block's row `index` read again, for a read-back. Only the grid's own
+  // fields are sent: Google refuses a range carrying any other, such as the
+  // sheet's title an edit's block holds, and a change that landed was said
+  // failed (#177, 2026-12-10).
   async function rowAt(block: Grid, index: number) {
     const at = block.startRowIndex + index;
     const [back = []] = await cells([
-      { ...block, startRowIndex: at, endRowIndex: at + 1 },
+      { ...grid(block), startRowIndex: at, endRowIndex: at + 1 },
     ]);
     return back[0] ?? [];
   }
