@@ -48,6 +48,7 @@ export function App({
   sheet,
   zone,
   sheetZone,
+  saved,
   update,
 }: View & {
   // Given when a new version waits; calling it takes that version.
@@ -65,6 +66,8 @@ export function App({
     <>
       <main>
         <h1>{word[screen === "start" ? "name" : screen]}</h1>
+        {/* The screen a saved trade's form returned to (#177). */}
+        {saved && <p role="status">{word.trade.save.saved}</p>}
         {update && (
           <p role="status">
             {word.updateReady}{" "}
