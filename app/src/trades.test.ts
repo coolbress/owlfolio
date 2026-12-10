@@ -1,0 +1,114 @@
+import { expect, test } from "vitest";
+import type { Value } from "./sheets";
+import { readTrades, type Sorting } from "./trades";
+
+// A row of `owl_trades`, twelve columns (A to L): date, order, account, ID,
+// type, code, currency, quantity, amount, fee, to account, note.
+const trade = (
+  date: Value,
+  code: string,
+  more: { order?: Value; kind?: string } = {},
+): Value[] => [
+  date,
+  more.order ?? null,
+  "Main",
+  null,
+  more.kind ?? "Buy",
+  code,
+  "USD",
+  3,
+  360,
+  null,
+  null,
+  null,
+];
+const EMPTY: Value[] = Array.from({ length: 12 }, () => null);
+const codes = (rows: Value[][], sorting: Sorting) =>
+  readTrades({ owl_trades: rows }, sorting, "en").map((t) => t.code);
+
+test("rows typed in any order are listed by date, newest first or oldest first", () => {
+  const rows = [trade(46010, "B"), trade(46020, "C"), trade(46000, "A")];
+  expect(codes(rows, "newest")).toEqual(["C", "B", "A"]);
+  expect(codes(rows, "oldest")).toEqual(["A", "B", "C"]);
+});
+
+test("one day's trades without Order follow the row order, reversed newest first", () => {
+  const rows = [trade(46000, "first"), trade(46000, "second")];
+  expect(codes(rows, "oldest")).toEqual(["first", "second"]);
+  expect(codes(rows, "newest")).toEqual(["second", "first"]);
+});
+
+test("one day's trades with Order follow it, before the day's rows without", () => {
+  const rows = [
+    trade(46000, "none"),
+    trade(46000, "two", { order: 2 }),
+    trade(46000, "one", { order: 1 }),
+    // Not a whole number from 1 to 99: read as no Order, as the sheet does.
+    trade(46000, "bad", { order: 100 }),
+  ];
+  expect(codes(rows, "oldest")).toEqual(["one", "two", "none", "bad"]);
+});
+
+test("an empty row between trades is not listed", () => {
+  const blank = [...EMPTY.slice(0, 5), "  ", ...EMPTY.slice(6)];
+  const rows = [trade(46000, "A"), EMPTY, blank, [], trade(46001, "B")];
+  expect(codes(rows, "oldest")).toEqual(["A", "B"]);
+});
+
+test("a date cell holding text is listed last, with its text, either way", () => {
+  const rows = [
+    trade("next Monday", "text"),
+    trade(46000, "A"),
+    trade(null, "no date"),
+    trade(46001, "B"),
+  ];
+  expect(codes(rows, "newest")).toEqual(["B", "A", "text", "no date"]);
+  expect(codes(rows, "oldest")).toEqual(["A", "B", "text", "no date"]);
+  const listed = readTrades({ owl_trades: rows }, "newest", "en");
+  expect(listed.map((t) => t.date)).toEqual([46001, 46000, "next Monday", ""]);
+});
+
+test("a type is named in the screen's language; an unknown word as written", () => {
+  const rows = [
+    trade(46000, "A", { kind: "매수" }),
+    trade(46001, "B", { kind: " Transfer " }),
+    trade(46002, "C", { kind: "Sell currency" }),
+  ];
+  const say = (language: "en" | "ko") =>
+    readTrades({ owl_trades: rows }, "oldest", language).map((t) => t.kind);
+  expect(say("en")).toEqual(["Buy", "Transfer", "Sell currency"]);
+  expect(say("ko")).toEqual(["매수", "Transfer", "외화 팔기"]);
+});
+
+test("a row's figures are kept as read, the amount with the row's currency", () => {
+  const rows = [
+    ["46000", null, "ISA", null, "Buy", "005930", "KRW", 10, 700000],
+    [46001, null, null, null, "Deposit", null, null, null, "lots"],
+  ];
+  // The date written as text is listed after the dated row.
+  expect(readTrades({ owl_trades: rows }, "oldest", "en")).toEqual([
+    // A blank currency is the base, which the screen names.
+    { date: 46001, kind: "Deposit", quantity: null, amount: "lots" },
+    {
+      date: "46000",
+      kind: "Buy",
+      code: "005930",
+      quantity: 10,
+      amount: 700000,
+      currency: "KRW",
+      account: "ISA",
+    },
+  ]);
+});
+
+test("a code the cell holds as a number is listed as written", () => {
+  const rows = [[46000, null, null, null, "Buy", 5930, null, 1, 70000]];
+  expect(readTrades({ owl_trades: rows }, "oldest", "en")[0]?.code).toBe(
+    "5930",
+  );
+});
+
+test("a time of day in a date cell does not move the trade within its day", () => {
+  const rows = [trade(46000.9, "late typed first"), trade(46000.1, "early")];
+  expect(codes(rows, "oldest")).toEqual(["late typed first", "early"]);
+});
