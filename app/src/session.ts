@@ -10,6 +10,7 @@ import { type Found, findSheet } from "./find";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
 import { HOME_NAMES } from "./homeFigures";
 import { chooseLanguage, showLanguage } from "./language";
+import { openMissing } from "./missing";
 import { openReading } from "./reading";
 import type { FindView } from "./SheetFinder";
 import type { Save, SheetShown } from "./SheetLines";
@@ -29,6 +30,7 @@ import {
 import { loadTemplates } from "./templates";
 import { FORM_NAMES } from "./tradeLists";
 import { TRADE_NAMES } from "./trades";
+import { openUnsaved } from "./unsaved";
 import type { Language } from "./words";
 import { openWriter } from "./write";
 import { type Kept, openZone, openZoneAsk, type ZoneAsk } from "./zone";
@@ -126,8 +128,12 @@ export type SheetFile = {
     read: (names: readonly string[]) => Promise<Read>;
   };
   // How a new trade is written (#177): write.ts' writer unless given. A retry
-  // that finds its first write finds and edits it too.
-  write?: (id: string, token: () => string | undefined) => Writer;
+  // that finds its first write finds and edits it too; `check` is the one a
+  // few seconds after a save.
+  write?: (
+    id: string,
+    token: () => string | undefined,
+  ) => Writer & Pick<ReturnType<typeof openWriter>, "check">;
 };
 
 export function openSession(
@@ -249,6 +255,9 @@ export function openSession(
   // screen after it does not.
   let leftSaved = false;
   let saidSaved = false;
+  // The last trade saved: once it is asked about as missing, the screen no
+  // longer says it saved (#177, decided 2026-12-10).
+  let lastSaved: string | undefined;
   // How many times the add-a-trade screen has been shown: a save leaves only
   // the form it was pressed on.
   let forms = 0;
@@ -256,17 +265,40 @@ export function openSession(
   // to ask whether to discard it (#177).
   let unsaved = false;
   let asking = false;
+  // Saved trades watched until a read holds them (#177), and when the read
+  // whose values are shown was asked.
+  let missing: ReturnType<typeof openMissing> | undefined;
+  let askedAt: number | undefined;
   function sheetReading() {
     const id = sheetId();
     if (!id || !held) return undefined;
     if (!saver) {
       const writer = (file.write ?? openWriter)(id, token);
       const checks = (file.open ?? openSheet)(id, token);
+      const opening = signOuts;
+      const watch = openMissing({
+        sheet: id,
+        kept: openUnsaved(),
+        // "Add it again" saves anew and reads, as every save does.
+        save: (row, earlier) => saveTrade(writer, checks, row, earlier),
+        check: (ids) => writer.check(ids),
+        reread: () => {
+          if (opening === signOuts) reading?.signal("save");
+        },
+        changed: () => {
+          if (opening === signOuts) redraw();
+        },
+      });
+      missing = watch;
       saver = async (row, earlier) => {
         const asked = signOuts;
         const form = forms;
         const done = await saveTrade(writer, checks, row, earlier);
         if (asked !== signOuts) return done;
+        if (done.state === "saved") {
+          lastSaved = done.id;
+          watch.saved(row, done.id);
+        }
         // The first write's row stands: it is read too, so Home and Trades
         // show it without waiting for the next return or pull (#177).
         if (done.state === "kept") reading?.signal("save");
@@ -293,8 +325,15 @@ export function openSession(
       keep: keepZone,
       changed: redraw,
     });
+    const sheetRead = (file.open ?? openSheet)(id, token).read;
     reading ??= openReading({
-      read: (file.open ?? openSheet)(id, token).read,
+      // A read's values tell of the trades saved before it was asked.
+      read: async (names) => {
+        const at = Date.now();
+        const answer = await sheetRead(names);
+        if (answer.state === "read") askedAt = at;
+        return answer;
+      },
       // The gate is always read; Home's names with it, the add-a-trade
       // form's lists and the trades, on any screen: going to a screen reads
       // nothing, and each read replaces the values and "back" ends at Home.
@@ -303,7 +342,9 @@ export function openSession(
       // sheet of another version is asked nothing.
       changed: () => {
         if (reading?.view().other) return frame.refresh();
-        if (reading?.view().values) void zoning?.check();
+        const values = reading?.view().values;
+        if (values) void zoning?.check();
+        missing?.read(values?.owl_trades, askedAt);
         redraw();
       },
     });
@@ -375,6 +416,7 @@ export function openSession(
     failure = undefined;
     reading = undefined;
     saver = undefined;
+    missing = undefined;
     zoning?.stop();
     zoning = undefined;
     opened = false;
@@ -393,6 +435,10 @@ export function openSession(
   }
 
   function redraw() {
+    // The question about the trade says more than "saved", and outlasts it.
+    const isLast = (id: string) =>
+      id.toUpperCase() === lastSaved?.toUpperCase();
+    if (missing?.list().some(({ id }) => isLast(id))) saidSaved = false;
     const sheetZone = zoning?.zone();
     const findShown = screen === "find" ? findView() : undefined;
     draw({
@@ -429,6 +475,7 @@ export function openSession(
               },
             },
           }),
+          ...(missing?.list().length && { missing }),
           ...(saver && {
             save: saver,
             // A second tap before the step back lands takes no second step,
@@ -478,6 +525,7 @@ export function openSession(
     (next) => {
       screen = next;
       asking = false;
+      missing?.seen();
       saidSaved = leftSaved;
       leftSaved = false;
       if (next === "add") forms += 1;

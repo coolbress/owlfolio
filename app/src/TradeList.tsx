@@ -43,7 +43,13 @@ const figure = (n: Cell, language: Language, currency?: string) =>
       ? money(n, currency, language)
       : formatNumber(n, language);
 
-function Row({ trade: t, language }: { trade: Listed; language: Language }) {
+export function Row({
+  trade: t,
+  language,
+}: {
+  trade: Listed;
+  language: Language;
+}) {
   const quantity = figure(t.quantity, language);
   return (
     <li>

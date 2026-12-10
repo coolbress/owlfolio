@@ -1,5 +1,6 @@
 // What the app says of the open sheet (#164). Decided 2026-12-08: the words,
 // and that they sit under the heading.
+import type { openMissing } from "./missing";
 import type { SheetView } from "./reading";
 import type { Done } from "./saveTrade";
 import type { Value } from "./sheets";
@@ -52,6 +53,8 @@ export type SheetShown = SheetView & {
   unsaved?: (has: boolean) => void;
   // A "back" off that input was undone: leave and discard it, or stay.
   asking?: { leave: () => void; stay: () => void };
+  // Saved trades the sheet no longer holds, each asked about (#177).
+  missing?: Pick<ReturnType<typeof openMissing>, "list" | "add" | "drop">;
 };
 
 // The "other version" screen: both numbers, and what to do.

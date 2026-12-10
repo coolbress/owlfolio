@@ -85,6 +85,12 @@ const en = {
     leave: "This trade isn't saved. Leave and discard it?",
     discard: "Discard and leave",
     stay: "Keep editing",
+    // Decided 2026-12-10: a saved trade the sheet no longer holds (#177).
+    missing: "This trade you saved is no longer in the sheet. Add it again?",
+    addAgain: "Add again",
+    dontAdd: "Don't add",
+    addedAgain: "Added again.",
+    notAdded: "Couldn't add it again.",
   },
 };
 
@@ -154,6 +160,11 @@ export const tradeWords = {
       leave: "저장하지 않은 거래가 있습니다. 버리고 나갈까요?",
       discard: "버리고 나가기",
       stay: "계속 적기",
+      missing: "저장했던 이 거래가 시트에 없습니다. 다시 추가할까요?",
+      addAgain: "다시 추가",
+      dontAdd: "추가 안 함",
+      addedAgain: "다시 추가했습니다.",
+      notAdded: "다시 추가하지 못했습니다.",
     },
   } satisfies typeof en,
 };

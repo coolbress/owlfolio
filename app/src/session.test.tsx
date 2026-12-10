@@ -6,11 +6,13 @@ import type { Sheet } from "./bases";
 import type { Made } from "./create";
 import type { Found } from "./find";
 import { HOME_NAMES } from "./homeFigures";
+import { CHECK_MS } from "./missing";
 import { openSession, type SheetFile, type View } from "./session";
 import type { Read } from "./sheets";
 import type { Template } from "./templates";
 import { FORM_NAMES } from "./tradeLists";
 import { TRADE_NAMES } from "./trades";
+import type { Checked } from "./write";
 
 let kept: Map<string, string>;
 // The pages drawn, while a test records them.
@@ -503,6 +505,7 @@ test("the open sheet's save writes with the token and reads the row's check", as
     },
     find: async () => ({ state: "failed" }),
     edit: async () => ({ state: "failed" }),
+    check: async () => ({ state: "failed" }),
   });
   const app = open(answer(), undefined, 1, undefined, file);
   await settle();
@@ -521,8 +524,13 @@ test("the open sheet's save writes with the token and reads the row's check", as
 });
 
 // A sheet whose reads after opening wait to be answered, and whose save is
-// saved at row 0 of the block.
-function saving(writer?: SheetFile["write"]) {
+// saved at row 0 of the block; the check after a save answers `check`.
+function saving(
+  writer?: SheetFile["write"],
+  check: (ids: readonly string[]) => Promise<Checked> = async () => ({
+    state: "failed",
+  }),
+) {
   const waiting: ((read: Read) => void)[] = [];
   let reads = 0;
   const file: SheetFile = {
@@ -540,6 +548,7 @@ function saving(writer?: SheetFile["write"]) {
         save: async () => ({ state: "saved", id: "tA1", index: 0, retries: 0 }),
         find: async () => ({ state: "failed" }),
         edit: async () => ({ state: "failed" }),
+        check,
       })),
   };
   // Answers the oldest read still waiting.
@@ -607,6 +616,7 @@ test("a retry that keeps the first values reads the sheet, and stays on the form
     save: async () => ({ state: "found", id: "tA1", index: 0 }),
     find: async () => ({ state: "found", rows: [{ index: 0, cells: [1] }] }),
     edit: async () => ({ state: "changed", rows: [] }),
+    check: async () => ({ state: "failed" }),
   }));
   const app = open(answer(), undefined, 1, undefined, sheet.file);
   await settle();
@@ -617,6 +627,81 @@ test("a retry that keeps the first values reads the sheet, and stays on the form
   expect(app.now().sheet?.values).toEqual(AFTER.values);
   expect(app.now().screen).toBe("add");
   expect(app.gone).toEqual([]);
+});
+
+test("a saved trade a later read lacks is asked about on every screen; yes adds it, no forgets it", async () => {
+  let clock = 0;
+  vi.spyOn(Date, "now").mockImplementation(() => (clock += 1));
+  const sheet = saving();
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  app.now().go("add");
+  const trade = [46000, null, null, null, "Buy"];
+  const done = app.now().sheet?.save?.(trade);
+  await sheet.answer({ state: "read", values: {} }); // the row's check
+  // The read the save makes holds no row with its ID.
+  await sheet.answer({ state: "read", values: { owl_trades: [] } });
+  expect((await done)?.state).toBe("saved");
+  app.stepBack();
+  expect(app.now().sheet?.missing?.list()).toMatchObject([{ cells: trade }]);
+  expect(app.html()).toContain("저장했던 이 거래가 시트에 없습니다.");
+  app.now().go("settings");
+  expect(app.html()).toContain("다시 추가할까요?");
+  // Yes saves it anew, and reads.
+  const [{ key = "" } = {}] = app.now().sheet?.missing?.list() ?? [];
+  app.now().sheet?.missing?.add(key);
+  await sheet.answer({ state: "read", values: {} }); // the row's check
+  expect(app.html()).toContain("다시 추가했습니다.");
+  await sheet.answer({ state: "read", values: { owl_trades: [] } });
+  // Said until the screen changes; that read lacks it again, and asks again.
+  app.now().go("trades");
+  expect(app.now().screen).toBe("trades");
+  const [again, ...more] = app.now().sheet?.missing?.list() ?? [];
+  expect(again).toEqual({ key: again?.key, id: "tA1", cells: trade });
+  expect(more).toEqual([]);
+  // No writes nothing and forgets it, on the phone too.
+  app.now().sheet?.missing?.drop(again?.key ?? "");
+  expect(app.now().sheet?.missing).toBeUndefined();
+  expect(JSON.parse(kept.get("owlfolio.unsaved") ?? "")).toEqual([]);
+  vi.restoreAllMocks();
+});
+
+test("the check a few seconds after a save asks about it, and the screen no longer says it saved", async () => {
+  let clock = 0;
+  vi.spyOn(Date, "now").mockImplementation(() => (clock += 1));
+  // The check after a save waits here until the test runs it.
+  const later: (() => void)[] = [];
+  const timer = setTimeout;
+  vi.stubGlobal("setTimeout", (run: () => void, ms?: number) =>
+    ms === CHECK_MS ? later.push(run) : timer(run, ms),
+  );
+  const asked: (readonly string[])[] = [];
+  const sheet = saving(undefined, async (ids) => {
+    asked.push(ids);
+    return { state: "checked", missing: [...ids] };
+  });
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  app.now().go("add");
+  const done = app.now().sheet?.save?.([46000, null, null, null, "Buy"]);
+  await sheet.answer({ state: "read", values: {} }); // the row's check
+  // The read the save makes holds the trade: nothing is asked.
+  const held = [[46000, null, null, "tA1", "Buy"]];
+  await sheet.answer({ state: "read", values: { owl_trades: held } });
+  expect((await done)?.state).toBe("saved");
+  app.stepBack();
+  expect(app.now().saved).toBe(true);
+  expect(app.now().sheet?.missing).toBeUndefined();
+  // Five seconds on, the sheet no longer holds it.
+  clock += CHECK_MS;
+  later.shift()?.();
+  await settle();
+  expect(asked).toEqual([["tA1"]]);
+  expect(app.now().sheet?.missing?.list()).toMatchObject([{ id: "tA1" }]);
+  expect(app.now().saved).toBeUndefined();
+  expect(app.html()).toContain("저장했던 이 거래가 시트에 없습니다.");
+  expect(app.html()).not.toContain("저장했습니다.");
+  vi.restoreAllMocks();
 });
 
 test.each(["home", "trades"] as const)(
