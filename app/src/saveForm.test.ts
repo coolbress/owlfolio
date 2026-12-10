@@ -140,6 +140,11 @@ test("leaving loses something only when a field was typed and is not the saved t
   });
   expect(unsaved(spokenOf)).toBe(false);
   expect(unsaved(typed(spokenOf, (form) => edit(form, "fee", "1")))).toBe(true);
+  // Saved again unchanged, and that save failed: still the saved trade.
+  const again = press(spokenOf, kinds);
+  expect(unsaved(answered(again, { state: "again", why: "failed" }))).toBe(
+    false,
+  );
   // A saved trade with nothing to say empties the form.
   expect(unsaved(answered(pressed, { state: "saved", id: "t1" }))).toBe(false);
 });

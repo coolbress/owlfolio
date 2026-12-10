@@ -94,26 +94,29 @@ export function TradeForm({
   // save while one runs, should two presses come before the next draw.
   const run = () => {
     if (!save) return;
-    const pressed = press(now, lists.kinds);
-    setNow({ form: pressed.form, saving: pressed.saving });
-    if (!pressed.row) return;
-    void send(save, pressed.row, pressed.saving.earlier).then((done) =>
+    const { row, ...pressed } = press(now, lists.kinds);
+    setNow(pressed);
+    if (!row) return;
+    void send(save, row, pressed.saving.earlier).then((done) =>
       setNow((was) => answered(was, done)),
     );
   };
   // Input a leave would lose: the app's "back" asks (frame.ts), and a reload
   // or a closed tab is asked by the browser, in its own words.
+  // The session's callback is new on each draw: only a change of `has` tells.
   const has = unsaved(now);
+  const teller = useRef(tell);
+  teller.current = tell;
   useEffect(() => {
-    tell?.(has);
+    teller.current?.(has);
     if (!has) return;
     const ask = (event: Event) => event.preventDefault();
     addEventListener("beforeunload", ask);
     return () => {
       removeEventListener("beforeunload", ask);
-      tell?.(false);
+      teller.current?.(false);
     };
-  }, [has, tell]);
+  }, [has]);
   return (
     <>
       {asking && <LeaveAsk language={language} asking={asking} />}

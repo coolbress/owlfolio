@@ -34,15 +34,18 @@ export const idle: Saving = { busy: false };
 // Pressing save: the row to send, or, when the form may not be saved, every
 // part that stops it told as if it had been left.
 export function press(
-  { form, saving }: Saver,
+  now: Saver,
   kinds: readonly Offered[],
 ): Saver & { row?: Value[] } {
-  if (saving.busy) return { form, saving };
+  const { form, saving, asSaved } = now;
+  const held = asSaved && { asSaved };
+  if (saving.busy) return { form, saving, ...held };
   const { done: _, ...rest } = saving;
   const { ok, stops } = canSave(form.draft, kinds);
-  if (!ok) return { form: stops.reduce(leave, form), saving: rest };
+  if (!ok) return { form: stops.reduce(leave, form), saving: rest, ...held };
   return {
     form,
+    ...held,
     saving: { ...rest, busy: true },
     row: tradeRow(form.draft, kinds),
   };
@@ -74,10 +77,12 @@ export const typed = (
 // trade the sheet has a sentence about (#177): the person may fix it at once,
 // and the next save carries its ID, so that row is changed, not added again.
 export function answered(now: Saver, done: Done): Saver {
+  // Until a save answers saved, the sheet still holds what it held.
+  const held = now.asSaved && { asSaved: now.asSaved };
   // Another save of this writer still runs, perhaps from a form left before
   // its answer: nothing is said, and the button can be pressed again.
   if (done.state === "again" && done.why === "saving") {
-    return { form: now.form, saving: { ...now.saving, busy: false } };
+    return { form: now.form, saving: { ...now.saving, busy: false }, ...held };
   }
   if (spoken(done)) {
     return {
@@ -95,6 +100,7 @@ export function answered(now: Saver, done: Done): Saver {
   return {
     form: now.form,
     saving: { busy: false, done, ...(earlier && { earlier }) },
+    ...held,
   };
 }
 
