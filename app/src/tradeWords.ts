@@ -1,0 +1,146 @@
+// The add-a-trade form's words (#176), one table per language, kept with
+// `words.ts` as `words[language].trade`. Decided 2026-12-10: the field names
+// are the sheet's column names; a template line (`FIELD_HELP`) is the help of
+// a field, but a Buy's and a Sell's amount says it is the total before fees
+// and tax; an exchange of currencies names its two currencies by what they
+// were. A required field left empty names itself, in the tone of the number
+// message. Words the sheet wrote (the types) are shown as written.
+import type { Field, Kind, Part, Problem } from "./trade";
+
+type PerKind = Partial<Record<Kind, Partial<Record<string, string>>>>;
+
+const en = {
+  label: {
+    date: "Date",
+    account: "Account",
+    kind: "Type",
+    code: "Code",
+    currency: "Currency",
+    quantity: "Quantity",
+    amount: "Amount",
+    fee: "Fees and tax",
+    note: "Note",
+  },
+  // A field's name where the type says more than the column does.
+  renamed: {
+    fx_buy: { code: "Currency bought", currency: "Currency paid" },
+    fx_sell: { code: "Currency sold", currency: "Currency received" },
+  } as PerKind,
+  help: {
+    deposit: { amount: "Money in" },
+    withdrawal: { amount: "Money out" },
+    buy: { quantity: "Shares", amount: "Total before fees and tax" },
+    sell: { quantity: "Shares", amount: "Total before fees and tax" },
+    dividend: { amount: "Before tax", fee: "Tax withheld" },
+    interest: { amount: "Before tax", fee: "Tax withheld" },
+    fx_buy: { quantity: "How much", amount: "Paid" },
+    fx_sell: { quantity: "How much", amount: "Received" },
+    split: { quantity: "Shares added (below 0 for a reverse split)" },
+  } as PerKind,
+  // The currency field of every type that shows one.
+  blankIsBase: "Blank means the base currency.",
+  chooseKind: "Choose a type",
+  listed: {
+    account: "Accounts in the sheet",
+    currency: "Currencies in the sheet",
+  },
+  // Shown under a number field when the number read is not the text typed.
+  readAs: (plain: string) => `Read as ${plain}`,
+  notNumber: "Enter a number.",
+  need: {
+    date: "Enter a date.",
+    kind: "Choose a type.",
+    code: "Enter a code.",
+    quantity: "Enter a quantity.",
+    amount: "Enter an amount.",
+  },
+  needBy: {
+    fx_buy: { code: "Enter the currency bought." },
+    fx_sell: { code: "Enter the currency sold." },
+  } as PerKind,
+};
+
+export const tradeWords = {
+  en,
+  ko: {
+    label: {
+      date: "날짜",
+      account: "계좌",
+      kind: "구분",
+      code: "종목·외화",
+      currency: "통화",
+      quantity: "수량",
+      amount: "금액",
+      fee: "수수료·세금",
+      note: "메모",
+    },
+    renamed: {
+      fx_buy: { code: "산 외화", currency: "낸 통화" },
+      fx_sell: { code: "판 외화", currency: "받은 통화" },
+    } as PerKind,
+    help: {
+      deposit: { amount: "들어온 돈" },
+      withdrawal: { amount: "나간 돈" },
+      buy: { quantity: "주식 수", amount: "수수료·세금 빼기 전 총액" },
+      sell: { quantity: "주식 수", amount: "수수료·세금 빼기 전 총액" },
+      dividend: { amount: "세전", fee: "원천징수된 세금" },
+      interest: { amount: "세전", fee: "원천징수된 세금" },
+      fx_buy: { quantity: "산 양", amount: "낸 돈" },
+      fx_sell: { quantity: "판 양", amount: "받은 돈" },
+      split: { quantity: "늘어난 주식 수 (병합은 음수)" },
+    } as PerKind,
+    blankIsBase: "비우면 기준 통화입니다.",
+    chooseKind: "구분 고르기",
+    listed: {
+      account: "시트의 계좌",
+      currency: "시트의 통화",
+    },
+    // 으로 after a number's last digit read with a final consonant (0, 3, 6).
+    readAs: (plain: string) =>
+      `${plain}${/[036]$/.test(plain) ? "으로" : "로"} 읽음`,
+    notNumber: "숫자를 입력해 주세요.",
+    need: {
+      date: "날짜를 입력해 주세요.",
+      kind: "구분을 골라 주세요.",
+      code: "종목을 입력해 주세요.",
+      quantity: "수량을 입력해 주세요.",
+      amount: "금액을 입력해 주세요.",
+    },
+    needBy: {
+      fx_buy: { code: "산 외화를 입력해 주세요." },
+      fx_sell: { code: "판 외화를 입력해 주세요." },
+    } as PerKind,
+  } satisfies typeof en,
+};
+
+export type TradeWords = typeof en;
+
+// A field's name on the screen: the column's, or the type's own for a field it
+// names otherwise.
+export const labelOf = (
+  say: TradeWords,
+  name: keyof TradeWords["label"],
+  kind?: Kind,
+): string => (kind && say.renamed[kind]?.[name]) || say.label[name];
+
+// What a field says of itself under its name, if the type says anything.
+export const helpOf = (
+  say: TradeWords,
+  kind: Kind,
+  field: Field,
+): string | undefined =>
+  field === "currency" ? say.blankIsBase : say.help[kind]?.[field];
+
+// What a field left wrong says, once the person has left it. A date with
+// nothing readable in it is an empty one; a code, a currency and the fees are
+// never wrong, and are never asked here.
+export function problemText(
+  say: TradeWords,
+  kind: Kind | undefined,
+  part: Part,
+  problem: Problem,
+): string {
+  if (problem === "notNumber" && part !== "date") return say.notNumber;
+  const need = part as keyof TradeWords["need"];
+  return (kind && say.needBy[kind]?.[need]) || say.need[need];
+}

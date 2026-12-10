@@ -24,6 +24,7 @@ import {
   stepBack,
 } from "./signin";
 import { loadTemplates } from "./templates";
+import { FORM_NAMES } from "./tradeLists";
 import type { Language } from "./words";
 import { type Kept, openZone, openZoneAsk, type ZoneAsk } from "./zone";
 
@@ -173,9 +174,10 @@ export function openSession(
     });
     reading ??= openReading({
       read: (file.open ?? openSheet)(id, token).read,
-      // The gate is always read; Home's names with it, on any screen, for
+      // The gate is always read; Home's names with it, and the add-a-trade
+      // form's lists, on any screen: going to a screen reads nothing, and
       // each read replaces the values and "back" ends at Home.
-      names: () => HOME_NAMES,
+      names: () => [...HOME_NAMES, ...FORM_NAMES],
       // A refusal changes the screen; anything else only what it shows. A
       // sheet of another version is asked nothing.
       changed: () => {
