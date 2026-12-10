@@ -544,7 +544,9 @@ export function openWriter(
   }
 
   // Cells of any name the app writes, each sent only if a fresh read finds it
-  // blank, all in one request, then read back.
+  // blank, all in one request, then read back. #4's gap holds here too: a
+  // value typed between the fresh read and the write is overwritten, and when
+  // it equals the one sent, not even the read-back tells.
   async function fillIn(
     name: string,
     blanks: readonly Blank[],

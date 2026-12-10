@@ -726,7 +726,7 @@ test("cells that must still be blank go in one request over three rows", async (
   ]);
 });
 
-test("a cell filled between the read and the write is named after", async () => {
+test("a cell another write changes after the fill lands is named", async () => {
   const fake = new FakeSheets();
   fake.settings = [settingsRow("AAPL")];
   // The write lands, then another one over it.
