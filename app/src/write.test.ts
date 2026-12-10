@@ -189,8 +189,11 @@ class FakeSheets {
     }
     if (method === "PUT") {
       const address = decodeURIComponent(url.split("/values/")[1] ?? "");
-      const index = Number(address.match(/(\d+):/)?.[1]) - 5;
-      this.rows[index] = JSON.parse(String(init.body)).values[0];
+      // The settings start on row 4, the trades on row 5.
+      const settings = address.startsWith("'종목'");
+      const index = Number(address.match(/(\d+):/)?.[1]) - (settings ? 4 : 5);
+      const row = JSON.parse(String(init.body)).values[0];
+      (settings ? this.settings : this.rows)[index] = row;
       this.afterWrite?.(index);
       return Response.json({});
     }
@@ -790,6 +793,102 @@ test("a fill or an emptying waits for no save: one write at a time", async () =>
   const first = save.save(typed);
   expect(await save.empty("t1", trade("t1"))).toEqual({ state: "saving" });
   expect(await save.fill("owl_ticker_settings", [])).toEqual({
+    state: "saving",
+  });
+  await first;
+});
+
+test("a settings row is changed only if it still shows what was read", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [settingsRow("AAPL"), settingsRow("MSFT")];
+  // As the read module gives it: no value as null, empty cells at the end
+  // left out.
+  const shown = [..."MSFT,,주식".split(",").map((c) => c || null), 0.1];
+  const next: Value[] = ["MSFT", "Microsoft", "주식", 0.2, null];
+  expect(
+    await writer(fake).update("owl_ticker_settings", 1, shown, next),
+  ).toEqual({
+    state: "edited",
+    index: 1,
+    row: ["MSFT", "Microsoft", "주식", 0.2, null],
+    differs: [],
+  });
+  // One update of that row's A:E only: F on is the sheet's check columns.
+  expect(fake.writes).toHaveLength(1);
+  const body = JSON.parse(fake.writes[0]?.body ?? "{}");
+  expect(body.range).toBe("'종목'!A5:E5");
+  expect(body.values).toEqual([["MSFT", "Microsoft", "주식", 0.2, ""]]);
+  expect(fake.writes[0]?.url).toContain("valueInputOption=RAW");
+  expect(fake.settings[0]).toEqual(settingsRow("AAPL"));
+});
+
+test("a settings row changed since the read is not written", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [settingsRow("AAPL")];
+  // Someone types a target weight after the app read the sheet.
+  (fake.settings[0] ?? [])[3] = 0.3;
+  const shown = ["AAPL", null, "주식", 0.1, null];
+  expect(
+    await writer(fake).update("owl_ticker_settings", 0, shown, shown),
+  ).toEqual({
+    state: "changed",
+    rows: [{ index: 0, cells: ["AAPL", null, "주식", 0.3, null] }],
+  });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("a settings row read back otherwise names the cells", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [settingsRow("AAPL")];
+  fake.afterWrite = (index) => {
+    (fake.settings[index] ?? [])[4] = 999;
+  };
+  const shown = ["AAPL", null, "주식", 0.1, null];
+  expect(
+    await writer(fake).update("owl_ticker_settings", 0, shown, [
+      "AAPL",
+      null,
+      "주식",
+      0.1,
+      150,
+    ]),
+  ).toMatchObject({ state: "edited", differs: ["E4"] });
+});
+
+test("a row is updated only on a write name, inside it, never the trades", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1")];
+  const save = writer(fake);
+  const row: Value[] = ["AAPL", null, "주식", 0.1, null];
+  // The trades are found by ID: a row number holds for one read only.
+  expect(await save.update("owl_trades", 0, trade("tAAAAAAA1"), typed)).toEqual(
+    { state: "failed" },
+  );
+  expect(await save.update("owl_contract_version", 0, [8], [9])).toEqual({
+    state: "failed",
+  });
+  // Past the name's 200 rows, or past its five columns.
+  expect(await save.update("owl_ticker_settings", 200, row, row)).toEqual({
+    state: "failed",
+  });
+  expect(await save.update("owl_ticker_settings", 0, row, [...row, 1])).toEqual(
+    { state: "failed" },
+  );
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("an update of a sheet of another version is refused, and waits for no save", async () => {
+  const fake = new FakeSheets();
+  fake.version = contract.version - 1;
+  const row: Value[] = ["AAPL", null, "주식", 0.1, null];
+  expect(await writer(fake).update("owl_ticker_settings", 0, row, row)).toEqual(
+    { state: "other", sheet: contract.version - 1, app: contract.version },
+  );
+  expect(fake.writes).toHaveLength(0);
+  const busy = new FakeSheets();
+  const save = writer(busy);
+  const first = save.save(typed);
+  expect(await save.update("owl_ticker_settings", 0, row, row)).toEqual({
     state: "saving",
   });
   await first;

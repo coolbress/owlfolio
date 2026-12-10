@@ -1,7 +1,7 @@
 // The one module that writes cells (#168): every later write goes through it.
 // The rules a write is made by, then `openWriter`, which saves a new trade
-// and finds, changes and empties an existing one, and fills blank cells of any
-// name the app writes.
+// and finds, changes and empties an existing one; on any other name the app
+// writes, it fills blank cells and changes a row.
 //
 // Decided 2026-12-06, kept after #157's experiment 7: no Sheets write is
 // conditional and nothing locks a row, so a write can be lost; a new trade
@@ -180,8 +180,9 @@ export type Found =
   | { state: Trouble };
 
 export type Edited =
-  // Written, and read back: `differs` names each cell, by its column, that
-  // read back otherwise, as when another write lands in between.
+  // Written, and read back: `differs` names each cell that read back
+  // otherwise, as when another write lands in between: a trade's by its
+  // column (its row moves), another name's as the sheet names it (`E4`).
   | { state: "edited"; index: number; row: Value[]; differs: string[] }
   // No row holding the ID still shows what the app showed: nothing written.
   | { state: "changed"; rows: Row[] }
@@ -543,6 +544,56 @@ export function openWriter(
     };
   }
 
+  // A name the contract gives the app to write, and where it is; throws for
+  // any other name.
+  async function writable(name: string) {
+    if (NAMES[name]?.app !== "write") {
+      throw new Error("only a name the contract gives the app is written");
+    }
+    const { version, trades: range, title } = await locate(name);
+    if (!version) return { state: "other", app: contract.version } as const;
+    if (!range || title === undefined) return { state: "failed" } as const;
+    return { state: "located", version, range, title } as const;
+  }
+
+  // `update`'s work, run under the lock: throws a `Stop` on trouble.
+  async function rewrite(
+    name: string,
+    index: number,
+    shown: readonly Value[],
+    next: readonly Value[],
+    sending: { written: boolean },
+  ): Promise<Edited> {
+    // A sort moves the trades: they are found by ID (`edit`), never by row.
+    if (name === TRADES) throw new Error("a trade is changed by its ID");
+    const got = await writable(name);
+    if (got.state !== "located") return got;
+    const { version, range, title } = got;
+    const size = width(range);
+    const height = range.endRowIndex - range.startRowIndex;
+    if (index < 0 || index >= height || !Number.isInteger(index)) {
+      throw new Error("a row outside its name is never written");
+    }
+    if (shown.length > size || next.length !== size) {
+      throw new Error("an update gives each of the name's columns");
+    }
+    const rows = await fresh(version, range);
+    if (!Array.isArray(rows)) return rows;
+    // The read module leaves out a row's empty cells at its end.
+    const now = shownRow(rows[index] ?? [], size);
+    if (!now.every((cell, c) => cell === (shown[c] ?? null))) {
+      return { state: "changed", rows: [{ index, cells: now }] };
+    }
+    const row = next.map(sent);
+    sending.written = true;
+    await put(rowAddress({ ...range, title }, index), row);
+    const back = await rowAt(range, index);
+    const differs = row.flatMap((cell, c) =>
+      (back[c] ?? "") === cell ? [] : [cellName(range, index, c)],
+    );
+    return { state: "edited", index, row: shownRow(back, size), differs };
+  }
+
   // Cells of any name the app writes, each sent only if a fresh read finds it
   // blank, all in one request, then read back. #4's gap holds here too: a
   // value typed between the fresh read and the write is overwritten, and when
@@ -552,12 +603,9 @@ export function openWriter(
     blanks: readonly Blank[],
     sending: { written: boolean },
   ): Promise<Filled> {
-    if (NAMES[name]?.app !== "write") {
-      throw new Error("only a name the contract gives the app is written");
-    }
-    const { version, trades: range, title } = await locate(name);
-    if (!version) return { state: "other", app: contract.version };
-    if (!range || title === undefined) return { state: "failed" };
+    const got = await writable(name);
+    if (got.state !== "located") return got;
+    const { version, range, title } = got;
     const height = range.endRowIndex - range.startRowIndex;
     for (const { row, column } of blanks) {
       if (row < 0 || row >= height || column < 0 || column >= width(range)) {
@@ -624,5 +672,13 @@ export function openWriter(
       locked((sending) => change(id, shown, "empty", sending)),
     fill: (name: string, blanks: readonly Blank[]) =>
       locked((sending) => fillIn(name, blanks, sending)),
+    // Row `index` of a name the app writes, other than the trades, changed
+    // given what the app read of it: written only if each cell still matches.
+    update: (
+      name: string,
+      index: number,
+      shown: readonly Value[],
+      next: readonly Value[],
+    ) => locked((sending) => rewrite(name, index, shown, next, sending)),
   };
 }
