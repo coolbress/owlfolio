@@ -375,6 +375,10 @@ INPUT = Words("INPUT", {
     "fx_currency": "외화 코드: 종목 칸에 적기",
     "fx_base": "는 외화 아님: 산·판 외화 적기",  # after the base's code
     "same_code": "종목과 통화가 같음: 하나 고치기",
+    # A row whose currency another row of its code overrides (#293), around the one counted:
+    # `통화 다름: 다른 줄의 GBP 로 계산`.
+    "mixed_start": "통화 다름: 다른 줄의 ",
+    "mixed_end": " 로 계산",
     "guessed": "통화 추정: ",
     "need_qty": "수량 필요",
     # A value in a cell the row's type does not use (#47), one per column.

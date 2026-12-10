@@ -137,7 +137,10 @@ from its exchange whatever the base (below).
   foreign stock.
 - A name or asset class set in the ticker settings table overrides these. A
   currency written on a trade row overrides Google's; written on several rows
-  of a code, the bottom row wins.
+  of a code, the bottom row wins. The check column of each other row whose
+  written currency differs (trimmed, any case) says so in red and names the
+  one the code is counted in, `통화 다름: 다른 줄의 GBP 로 계산` /
+  `Counted in GBP (other row)` (#293); a row with none is not marked.
 - A code Google Finance does not know shows its code as its name. Its
   currency is guessed only where near certain (`money.GUESSES`, #38): `KRX:`
   and `KOSDAQ:` the won, `TYO:` the yen, `NYSE:`, `NASDAQ:`, `NYSEARCA:`,

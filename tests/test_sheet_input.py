@@ -19,7 +19,7 @@ from owlfolio import sample
 from owlfolio.sheet import labels, layout, style
 from owlfolio.sheet.context import Build, new_build
 from owlfolio.sheet.labels import INPUT, Sheet, language
-from owlfolio.sheet.layout import Check, Found, In, Set, Tx
+from owlfolio.sheet.layout import Check, Found, Hold, In, Set, Tx
 from owlfolio.sheet.sheets import inputs, settings
 from owlfolio.trades import SHEET_KINDS, Kind, Trade
 from shared_builds import Builds
@@ -238,6 +238,30 @@ def test_a_sample_trades_order_number_is_written_to_the_order_column() -> None:
     inputs._sample_trades(ctx[Sheet.INPUT], ctx)
     assert ctx[Sheet.INPUT][f"{In.ORDER}{inputs.FIRST}"].value == 7
     assert ctx[Sheet.INPUT][f"{In.AMOUNT}{inputs.FIRST}"].value == 1000
+
+
+def test_a_row_whose_currency_another_row_of_its_code_overrides_names_the_one_counted() -> None:
+    """#293: a code is counted in the currency on its bottom row that has one (the
+    holdings' written currency); a row whose own currency differs, trimmed and in any
+    case, is told the one counted, red, before the money messages it causes. A row with
+    no currency, an exchange and a corporate action (whose Currency is no money) are not."""
+    formula = _message()
+    sets = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR_SET)
+    code = f"UPPER(TRIM({inputs.box(In.CODE)}))"
+    at = layout.nth(Hold.CODE, Hold.CUR_SET)
+    counted = f'UPPER(TRIM(IFERROR(VLOOKUP({code},{sets},{at},FALSE),"")))'
+    money = f"UPPER(TRIM({inputs.box(In.CUR)}))"
+    mixed = (f'({code}<>"")*({money}<>"")*({counted}<>"")*({money}<>{counted})>0,'
+             f'"{INPUT["mixed_start"]}"&{counted}&"{INPUT["mixed_end"]}",')  # fmt: skip
+    assert formula.count(mixed) == 1
+    shown = formula.index(mixed)
+    cond = formula[formula.rindex("IF(", 0, shown) : shown]
+    assert cond == ('IF((1-((kc="fx_buy")+(kc="fx_sell")>0))'
+                    '*(1-((kc="merger")+(kc="spin_off")+(kc="demerger")>0))*')  # fmt: skip
+    assert formula.index(f'"{INPUT["sold_short"]}",{cond}') < shown
+    assert shown < formula.index(INPUT["minor_b"]) < formula.index(INPUT["converted_end"])
+    assert "mixed_start" not in inputs.NOTES
+    assert "mixed_end" not in inputs.NOTE_ENDS
 
 
 def test_a_buys_shortfall_is_noted_with_its_amount_after_every_red_message() -> None:

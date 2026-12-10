@@ -256,6 +256,13 @@ version, or reads it knowing what changed.
     the dashboard hides. It is still one fraction, or empty, so the version
     stays 8 while the template is not yet released; only the name's
     description changed. The app does not show the name today.
+  - Still version 8, `owl_trade_checks` has one more message (#293), level 1
+    in `owl_trade_check_levels`: on a row of a code whose written currency
+    differs (trimmed, any case) from the one on the code's bottom row that
+    has one, `통화 다름: 다른 줄의 <currency> 로 계산` / `Counted in
+    <currency> (other row)`, the currency the code is counted in, upper case.
+    The bottom row and a row with no currency are not marked. A name's values
+    are not changed, so the version stays 8.
 - **7** (#47, no rate is typed):
   - `owl_manual_fx` is removed, with the input sheet's manual-rate cells
     (AC8:AD13). Today's rate comes from Google, Google through the dollar,

@@ -232,6 +232,8 @@ INPUT: dict[str, str] = {
     "fx_currency": "Code: the currency, 3 letters",
     "fx_base": " is the base: not foreign",
     "same_code": "Code = Currency: fix one",
+    "mixed_start": "Counted in ",  # `Counted in GBP (other row)` (#293)
+    "mixed_end": " (other row)",
     "guessed": "Currency guessed: ",
     "need_qty": "Quantity needed",
     "no_code": "Leave the code empty",

@@ -244,6 +244,15 @@ def _check_message() -> str:
     cd = normal_code(code)
     known = f'IFERROR(VLOOKUP({cd},{curs},{layout.nth(Hold.CODE, Hold.CUR)},FALSE),"")'
     unknown = f'(1-{fx})*({cd}<>"")*({known}="")*(1-{corp})'
+    # A code is counted in the currency on its bottom row that has one (#293): a row whose
+    # own differs, compared as the holdings read it (trimmed, any case), is told that one.
+    # An exchange's and a corporate action's Currency is no code's money.
+    sets = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR_SET)
+    counted = (f"UPPER(TRIM(IFERROR(VLOOKUP({cd},{sets},"
+               f'{layout.nth(Hold.CODE, Hold.CUR_SET)},FALSE),"")))')  # fmt: skip
+    mixed = (f'IF((1-{fx})*(1-{corp})*({cd}<>"")*({money}<>"")*({counted}<>"")'
+             f'*({money}<>{counted})>0,'
+             f'"{t["mixed_start"]}"&{counted}&"{t["mixed_end"]}",')  # fmt: skip
     not_currency = f'(1-REGEXMATCH({cd}&"","^[A-Z]{{3}}$"))'
     # A Sell currency between two foreign currencies receives its amount less its fee:
     # nothing, and it is left out (`reference.between`). Text there is not this message's.
@@ -326,6 +335,7 @@ def _check_message() -> str:
         f'IF({not_held}>0,"{t["old_not_held"]}",'
         f'IF({gave_less}>0,"{t["sold_short"]}",'
         # Before the money messages: money in such a currency runs short because of it.
+        f"{mixed}"
         f'IF({minor}<>"",{minor},'
         f'IF({unrated}>0,"{t["unrated"]}",'
         f"IF({over_kind}*({over}>0)>0,{over_text},"
@@ -344,7 +354,7 @@ def _check_message() -> str:
         # calculation does.
         f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,"{t["dup_id"]}","")'
         + ")"
-        * (39 + len(NOT_HERE))
+        * (40 + len(NOT_HERE))
     )
 
 
