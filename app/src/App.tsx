@@ -4,6 +4,7 @@ import { Home } from "./Home";
 import { homeRead, readHome } from "./homeFigures";
 import { OtherVersion, SheetLines, ZoneQuestion } from "./SheetLines";
 import type { View } from "./session";
+import { TradeList } from "./TradeList";
 import { words } from "./words";
 
 // Drawn on a 24 grid, in the colour of the text beside them.
@@ -107,6 +108,13 @@ export function App({
             language={language}
             figures={readHome(sheet.values)}
             sheet={sheet}
+            add={() => go("add")}
+          />
+        )}
+        {screen === "trades" && sheet?.values && (
+          <TradeList
+            language={language}
+            values={sheet.values}
             add={() => go("add")}
           />
         )}
