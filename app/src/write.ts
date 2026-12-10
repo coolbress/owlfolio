@@ -50,6 +50,10 @@ export function newId(taken: ReadonlySet<string>, random: () => number) {
   }
 }
 
+// Whether a cell read holds this ID: an ID is read without regard to case.
+const sameId = (cell: unknown, id: string) =>
+  typeof cell === "string" && cell.toUpperCase() === id.toUpperCase();
+
 // The IDs of the trade rows read, in upper case, for `newId`.
 export function takenIds(rows: readonly RawRow[]): Set<string> {
   const taken = new Set<string>();
@@ -59,6 +63,13 @@ export function takenIds(rows: readonly RawRow[]): Set<string> {
   }
   return taken;
 }
+
+// The IDs kept on the phone that these trade rows no longer hold: for the
+// delayed check, and for the next refresh on the rows the read module gives.
+export const missingIds = (ids: readonly string[], rows: readonly RawRow[]) => {
+  const held = takenIds(rows);
+  return ids.filter((id) => !held.has(id.toUpperCase()));
+};
 
 // Rows as Google answers them, unformatted, before sheets.ts turns an error
 // such as `#REF!` into no value: a row holding only an error is not blank, and
@@ -119,15 +130,25 @@ const TRIES = 3;
 
 type Trouble = "signedOut" | "busy" | "unreachable" | "failed";
 
+// Another contract version, or none (`sheet` absent): nothing written.
+type Other = { state: "other"; sheet?: number; app: number };
+
+export type Checked =
+  | { state: "checked"; missing: string[] }
+  | Other
+  | { state: Trouble };
+
 export type Saved =
   // On the block's row `index`, after `retries` rows another write took.
   | { state: "saved"; id: string; index: number; retries: number }
+  // A retry's ID was already on row `index` (counted from the block's first
+  // row, as the sheet has it): nothing written.
+  | { state: "found"; id: string; index: number }
   // Another write took each of three rows: nothing of this trade is saved.
   | { state: "lost"; id: string }
   // The block has no blank row: nothing written (#183 grows it).
   | { state: "full" }
-  // Another contract version, or none (`sheet` absent): nothing written.
-  | { state: "other"; sheet?: number; app: number }
+  | Other
   // A save is still running on this device: nothing written.
   | { state: "saving" }
   // With `id` once an update was sent: it may have landed unseen, so a retry
@@ -240,11 +261,46 @@ export function openWriter(
     return { version: named.get(GATE[0]), trades, title };
   }
 
+  // A fresh read: the version, then every trade row to the sheet's end, so a
+  // new ID differs from one typed below the block too. Unlike the read
+  // module, no refusal is kept: every save and check reads the version again.
+  async function fresh(
+    version: Grid,
+    open: Partial<Grid>,
+  ): Promise<unknown[][] | Other> {
+    const [gate, rows = []] = await cells([version, open]);
+    const sheet = versionOf(gate?.[0]?.[0]);
+    if (sheet === contract.version) return rows;
+    return {
+      state: "other",
+      ...(typeof sheet === "number" && { sheet }),
+      app: contract.version,
+    };
+  }
+
+  // The check after a save (#168, step 5): which of these IDs the sheet no
+  // longer holds. The caller runs it a few seconds after a save; a missing
+  // trade is asked about, never written again by itself.
+  async function check(ids: readonly string[]): Promise<Checked> {
+    try {
+      const { version, trades } = await locate();
+      if (!version) return { state: "other", app: contract.version };
+      if (!trades) return { state: "failed" };
+      const { endRowIndex: _, ...open } = trades;
+      const rows = await fresh(version, open);
+      if (!Array.isArray(rows)) return rows;
+      return { state: "checked", missing: missingIds(ids, rows) };
+    } catch (error) {
+      return { state: error instanceof Stop ? error.state : "failed" };
+    }
+  }
+
   // A new trade, its twelve cells as the save screen gives them: the ID and
   // the Order are this module's (#168, steps 1 to 4).
   async function place(
     trade: readonly Value[],
     sending: { id: string },
+    earlier: string | undefined,
   ): Promise<Saved> {
     const { version, trades, title } = await locate();
     if (!version) return { state: "other", app: contract.version };
@@ -255,19 +311,19 @@ export function openWriter(
     const size = trades.endRowIndex - trades.startRowIndex;
     const { endRowIndex: _, ...open } = trades;
     const skip = new Set<number>();
-    let made = "";
+    // A retry keeps its ID, so a write that landed unseen is found by it.
+    let made = earlier ?? "";
     for (let tries = 0; tries < TRIES; tries++) {
-      // A fresh read each time: the version, then every row to the sheet's
-      // end, so the ID differs from one typed below the block too. Unlike the
-      // read module, no refusal is kept: every save checks the version again.
-      const [gate, rows = []] = await cells([version, open]);
-      const sheet = versionOf(gate?.[0]?.[0]);
-      if (sheet !== contract.version) {
-        return {
-          state: "other",
-          ...(typeof sheet === "number" && { sheet }),
-          app: contract.version,
-        };
+      const rows = await fresh(version, open);
+      if (!Array.isArray(rows)) return rows;
+      // Before a retry writes, its ID is looked for (#168, step 6): a timeout
+      // may have hidden an update that arrived.
+      if (earlier !== undefined) {
+        const at = rows.findIndex((row) => sameId(row[ID_COLUMN], earlier));
+        if (at >= 0) {
+          const id = String(rows[at]?.[ID_COLUMN]);
+          return { state: "found", id, index: at };
+        }
       }
       const taken = takenIds(rows);
       if (made === "" || taken.has(made.toUpperCase())) {
@@ -305,13 +361,18 @@ export function openWriter(
     return { state: "lost", id: made };
   }
 
-  async function save(trade: readonly Value[]): Promise<Saved> {
+  // `earlier` is the ID an earlier save of this trade answered with trouble:
+  // its update may have landed, so it is looked for before anything is written.
+  async function save(
+    trade: readonly Value[],
+    earlier?: string,
+  ): Promise<Saved> {
     if (saving) return { state: "saving" };
     saving = true;
-    // The ID of this save once an update carrying it was sent.
-    const sending = { id: "" };
+    // The ID of this save once an update carrying it may have been sent.
+    const sending = { id: earlier ?? "" };
     try {
-      return await place(trade, sending);
+      return await place(trade, sending, earlier);
     } catch (error) {
       const state = error instanceof Stop ? error.state : "failed";
       return { state, ...(sending.id !== "" && { id: sending.id }) };
@@ -320,5 +381,5 @@ export function openWriter(
     }
   }
 
-  return { save };
+  return { save, check };
 }
