@@ -237,6 +237,10 @@ class Hold:
     SET_ROW, TARGET = "AV", "AW"
     CUR_OWN = "AX"  # the code's currency before an old stock's is taken (#75)
     NO_QUOTE = HOLDING_NO_QUOTE.first_col  # the app reads it by name (#155)
+    # The rebalance sheet's (#299): the code's row in its table (held now or given a target,
+    # in holdings order; else 0), its weight in the total less its target, what it lacks of
+    # its target at the total plus the new money, and its distance from the target.
+    RB_ORDER, RB_GAP, RB_NEED, RB_DIST = "AZ", "BB", "BC", "BD"
     # fmt: on
 
 

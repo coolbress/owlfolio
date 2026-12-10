@@ -16,6 +16,7 @@ import {
   problemWith,
   readAs,
   shownFields,
+  takenAway,
   todayIn,
 } from "./trade";
 
@@ -51,7 +52,11 @@ function judge(draft: Draft, part: Part): Note {
   return {
     problem: problemWith(draft, part),
     readAs: shown
-      ? readAs(draft[field], mayBeNegative(kind, field))
+      ? readAs(
+          draft[field],
+          mayBeNegative(kind, field),
+          takenAway(draft, field),
+        )
       : undefined,
   };
 }
@@ -83,6 +88,10 @@ export const edit = (state: FormState, field: Typed, text: string) =>
 // row leaves the cells of unshown fields empty (`tradeRow`).
 export const choose = (state: FormState, kind: Kind | undefined) =>
   change(state, { kind }, "kind");
+
+// A split's shares added, or taken away (a reverse split).
+export const reverse = (state: FormState, on: boolean) =>
+  change(state, { reverse: on }, "reverse");
 
 // The person's date, from the date input.
 export const setDate = (

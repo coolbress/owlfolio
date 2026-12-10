@@ -7,7 +7,9 @@ import type { Language } from "./words";
 export const holdingWords = {
   en: {
     title: "Holdings",
-    weight: "Weight",
+    // Decided 2026-12-10: column U is a share of all holdings' value, cash
+    // left out, so the words say of what (#173).
+    weight: (percent: string) => `${percent} of holdings`,
     quantity: "Quantity",
     average: "Average cost",
     price: "Price",
@@ -21,7 +23,7 @@ export const holdingWords = {
   },
   ko: {
     title: "보유종목",
-    weight: "비중",
+    weight: (percent: string) => `보유종목 중 ${percent}`,
     quantity: "수량",
     average: "평균단가",
     price: "현재가",

@@ -812,7 +812,9 @@ REBALANCE = Words("REBALANCE", {
     "by_code": "종목별  ·  팔고 사서 맞추기와 새 돈으로만 맞추기",
     "buy": "매수",
     "sell": "매도",
-    "footer": "거래에 처음 나온 순서로 {n}종목까지 보여 줍니다. 팔고 사서 맞추기는 지금 "
+    "left_out": "종목은 표에 없지만 위의 합계와 카드에는 들어 있습니다. ",
+    "footer": "지금 보유하거나 목표 비중을 정한 종목을 거래에 처음 나온 순서로 {n}종목까지 "
+    "보여 줍니다. 팔고 사서 맞추기는 지금 "
     "총자산 기준, 새 돈으로만 맞추기는 넣을 금액을 모자란 종목에 비례해 나눕니다.",
 })  # fmt: skip
 REBALANCE_CLASS_HEADS = Words("REBALANCE_CLASS_HEADS", {
