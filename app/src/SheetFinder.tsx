@@ -5,14 +5,13 @@ import type { Found } from "./find";
 import { formatTime } from "./format";
 import { type Language, words } from "./words";
 
-// What the screen shows: the search under way, the sheets to pick from, or why
-// the search gave nothing, with a way to try again.
+// What the screen shows: the search under way, the sheets to pick from, an
+// ended sign-in, or why the search gave nothing, with a way to try again.
 export type FindView =
   | { state: "finding" }
   | { state: "pick"; sheets: Listed[]; pick: (id: string) => void }
-  | (Extract<Found, { state: "signedOut" | "busy" | "failed" }> & {
-      retry: () => void;
-    });
+  | { state: "signedOut" }
+  | (Extract<Found, { state: "busy" | "failed" }> & { retry: () => void });
 
 export function SheetFinder({
   language,

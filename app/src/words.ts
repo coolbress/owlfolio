@@ -10,7 +10,6 @@ const en = {
   // A screen's heading, and its name on the bar or the add button, is the word
   // of its own name (frame.ts).
   currency: "Base currency",
-  find: "Your sheet",
   home: "Home",
   add: "Add trade",
   trades: "Trades",
@@ -128,7 +127,6 @@ export const words = {
     updateReady: "새 버전이 준비됐습니다.",
     update: "업데이트",
     currency: "기준 통화",
-    find: "내 시트",
     home: "홈",
     add: "거래 추가",
     trades: "거래",
@@ -154,7 +152,7 @@ export const words = {
       "Drive에 이 앱이 만든 시트가 여러 개 있습니다. 어느 시트를 열까요?",
     changedAt: (time: string) => `마지막 수정 ${time}`,
     findOffline:
-      "연결이 끊겨 시트를 찾지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
+      "연결이 끊겨 시트를 찾아보지 못했습니다. 연결을 확인하고 다시 시도해 주세요.",
     making: {
       find: "이미 만든 시트를 찾는 중…",
       download: "템플릿을 받는 중…",

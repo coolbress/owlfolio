@@ -45,7 +45,7 @@ test("a search with no answer says the connection dropped, with a retry", () => 
     />,
   );
   expect(html).toBe(
-    '<p role="alert" class="problem">연결이 끊겨 시트를 찾지 못했습니다. 연결을 확인하고 다시 시도해 주세요. <button type="button">다시 시도</button></p>',
+    '<p role="alert" class="problem">연결이 끊겨 시트를 찾아보지 못했습니다. 연결을 확인하고 다시 시도해 주세요. <button type="button">다시 시도</button></p>',
   );
 });
 
@@ -53,7 +53,7 @@ test("an ended sign-in while searching asks for a sign-in, with no retry", () =>
   const html = renderToString(
     <SheetFinder
       language="ko"
-      view={{ state: "signedOut", retry }}
+      view={{ state: "signedOut" }}
       signIn={() => {}}
     />,
   );
@@ -63,11 +63,11 @@ test("an ended sign-in while searching asks for a sign-in, with no retry", () =>
 });
 
 test.each([
-  [{ state: "busy" as const }, "Google Sheets is busy."],
-  [{ state: "failed" as const }, "Couldn't search your Drive."],
-])("a search that ended %o says why, with a retry", (said, sentence) => {
+  ["busy" as const, "Google Sheets is busy."],
+  ["failed" as const, "Couldn't search your Drive."],
+])("a search that ended %s says why, with a retry", (state, sentence) => {
   const html = renderToString(
-    <SheetFinder language="en" view={{ ...said, retry }} />,
+    <SheetFinder language="en" view={{ state, retry }} />,
   );
   expect(html).toContain(sentence);
   expect(html).toContain('<button type="button">Try again</button>');
