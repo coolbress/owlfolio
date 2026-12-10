@@ -638,3 +638,13 @@ its pull request.
   assets (12 currencies at most are counted): SEK, DKK.`); both are empty with twelve or
   fewer. The slots and `owl_currencies` stay at twelve. `통화 계산` and `대시보드` and their
   stored digests change, in the three digest files.
+- #258 (decided 2026-12-10), the currencies' order in the views: `통화 계산` gains AF, `보이는
+  순서 (기준 다음 큰 순)` / `Shown order (base, then largest)`: 1 for the base whatever its
+  value, then the foreign currencies by value in the base (F), largest first, equal values in
+  list order. Its rows stay in list order, so `owl_currencies` (A:H) and the rates written
+  beside the rows by position do not move, and the contract stays version 8. `통화·환전`'s
+  by-currency table (B9:J14), exchanges table (B19:M23) and rate trend table (B28:N32), and
+  `대시보드`'s currency block (G23:J27), read each row through AF (INDEX and MATCH) instead of
+  by position. The last row's `그 밖` / `Other` holds those ranked sixth and after, so the
+  smallest, named largest first, and its sums are SUMIFs over AF. `통화 계산`, `통화·환전` and
+  `대시보드` and their stored digests change, in the three digest files.
