@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import contract from "../contract.json" with { type: "json" };
-import type { Clock } from "./request";
 import { HOME_NAMES, readHome } from "./homeFigures";
+import type { Clock } from "./request";
 import { openSheet, SPLIT_ROWS } from "./sheets";
 import { TRADE_NAMES } from "./trades";
 
