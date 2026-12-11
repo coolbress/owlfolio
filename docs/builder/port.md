@@ -753,7 +753,8 @@ its pull request.
   column. The helper columns move: the check message from Q to M (`확인` / `Check`), the
   guide from R to N (`입력 안내` / `What to type`), the name from M to O, the price per
   unit from N to P, the settled amount from O to Q and the realized gain from P to R. The
-  hidden check code stays in S and the anchor in T. Each column keeps its width.
+  hidden check code stays in S and the anchor in T. Each column keeps its width. The row-3
+  note `자동 확인` / `Automatic check` stays over the first automatic column, M.
   `owl_trade_checks` now points at M (was Q). `owl_trade_check_levels` still points at S.
   The app reads both by name, so the contract does not change. `입력` changes in the three
   digest files.

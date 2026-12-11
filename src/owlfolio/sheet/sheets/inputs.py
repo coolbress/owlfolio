@@ -390,7 +390,8 @@ def _check_code() -> str:
 
 def _trades(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, "A3", INPUT["trades"], INPUT_FG)
-    style.note(ws, f"{Check.NAME}3", INPUT["check"])
+    # Over the first automatic column, the check message's (#303).
+    style.note(ws, f"{Check.MESSAGE}3", INPUT["check"])
     style.header(ws, 4, 1, INPUT_TRADE_HEADS, height=TRADE_HEAD_HEIGHT)
     _trade_cells(ws)
     anchor = put(ws, f"{ANCHOR}{LAST}", ".", color=style.BG, border=Border())

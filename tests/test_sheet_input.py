@@ -674,6 +674,9 @@ def test_the_check_message_and_the_guide_follow_the_note_column(lang: str, build
     assert ws[f"M{row}"].value.count("ARRAYFORMULA(LET(kc,") == 1  # the message's formula
     assert ws.column_dimensions["S"].hidden
     assert not ws.column_dimensions["N"].hidden
+    # The note over the automatic columns starts them, over the check message.
+    assert [c for c in "MNOPQRS" if ws[f"{c}3"].value] == ["M"]
+    assert ws["M3"].value == ("자동 확인" if lang == "ko" else "Automatic check")
     last = layout.TRADE_LAST_ROW
     refs = {name: wb.defined_names[name].attr_text.split("!")[1]
             for name in ("owl_trade_checks", "owl_trade_check_levels")}  # fmt: skip
