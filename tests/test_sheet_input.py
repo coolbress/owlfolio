@@ -641,19 +641,58 @@ def test_the_currency_and_amount_headings_hint_at_the_corporate_actions(
     assert ws.column_dimensions[In.AMOUNT].width == {"ko": 20, "en": 25}[lang]
 
 
+#: The automatic columns after the note column (#303, decided 2026-12-10): the check
+#: message, then the guide, one scroll from the trades; the rest to their right; the hidden
+#: code last. Each with its width, Korean then English, in the won's builds.
+AFTER_NOTE = {
+    "M": (("확인", "Check"), (36, 36)),
+    "N": (("입력 안내", "What to type"), (51, 69)),
+    "O": (("종목명", "Name"), (18, 18)),
+    "P": (("단가\n(자동)", "Price per unit\n(automatic)"), (12, 13)),
+    "Q": (("정산금액\n(원)", "Settled\n(KRW)"), (13, 13)),
+    "R": (("실현손익\n(원)", "Realized gain\n(KRW)"), (12, 12)),
+    "S": (("확인 코드", "Check code"), (12, 12)),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_the_check_message_and_the_guide_follow_the_note_column(lang: str, builds: Builds) -> None:
+    """#303: M the check message and N the guide, right after the note (L); the name, the
+    price per unit, the settled amount and the realized gain after them; S the hidden code.
+    The app reads the message and its code by name, and the names point at M and S."""
+    i = 0 if lang == "ko" else 1
+    wb = builds.read(lang)
+    with language(lang):
+        ws = wb[labels.sheet_name(Sheet.INPUT)]
+    row = inputs.FIRST - 1
+    shown = {}
+    for col in AFTER_NOTE:
+        value = str(ws[f"{col}{row}"].value)
+        head = value.removeprefix('=VSTACK("').split('",', 1)[0].replace('"&CHAR(10)&"', "\n")
+        shown[col] = (head, ws.column_dimensions[col].width)
+    assert shown == {col: (heads[i], widths[i]) for col, (heads, widths) in AFTER_NOTE.items()}
+    assert ws[f"M{row}"].value.count("ARRAYFORMULA(LET(kc,") == 1  # the message's formula
+    assert ws.column_dimensions["S"].hidden
+    assert not ws.column_dimensions["N"].hidden
+    # The note over the automatic columns starts them, over the check message.
+    assert [c for c in "MNOPQRS" if ws[f"{c}3"].value] == ["M"]
+    assert ws["M3"].value == ("자동 확인" if lang == "ko" else "Automatic check")
+    last = layout.TRADE_LAST_ROW
+    refs = {name: wb.defined_names[name].attr_text.split("!")[1]
+            for name in ("owl_trade_checks", "owl_trade_check_levels")}  # fmt: skip
+    assert refs == {"owl_trade_checks": f"$M${inputs.FIRST}:$M${last}",
+                    "owl_trade_check_levels": f"$S${inputs.FIRST}:$S${last}"}  # fmt: skip
+
+
 @pytest.mark.parametrize("lang", ["ko", "en"])
 def test_the_guide_column_shows_the_line_of_the_rows_type_in_grey(lang: str) -> None:
-    """Beside the check (R, then the hidden code, the spacer and the import anchor): empty until
-    a type is chosen, then that type's line; a word not on the list shows nothing."""
+    """Right after the check message (N, #303): empty until a type is chosen, then that type's
+    line; a word not on the list shows nothing."""
     ws, lines = guide_sheet(lang)
     with language(lang):
-        heading = labels.INPUT_TRADE_HEADS[-2]  # the last is the hidden code's (#153)
+        heading = labels.INPUT_TRADE_HEADS[column_index_from_string(Check.GUIDE) - 1]
     formula = str(ws[f"{Check.GUIDE}{inputs.FIRST - 1}"].value)
     assert formula.startswith(f'=VSTACK("{heading}",ARRAYFORMULA(')
     for x, line in lines.items():
         assert f'"{x.value}","{line}"' in formula or f'kc="{x.value}","{line}"' in formula
     assert ws[f"{Check.GUIDE}{inputs.FIRST}"].font.color.rgb[-6:] == style.MUTED
-    after_code = column_index_from_string(Check.CODE) + 1
-    assert column_index_from_string(inputs.ANCHOR) == after_code
-    assert column_index_from_string(Check.CODE) == column_index_from_string(Check.GUIDE) + 1
-    assert column_index_from_string(Check.GUIDE) == column_index_from_string(Check.MESSAGE) + 1
