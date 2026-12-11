@@ -44,6 +44,13 @@ SHEET_KINDS: tuple[Kind, ...] = (
 )  # fmt: skip
 
 FX_KINDS = frozenset({Kind.FX_BUY, Kind.FX_SELL})
+#: The types whose Amount is money the totals take in (#372, decided 2026-12-11). Not a
+#: transfer, which is in no total, a split, which has no amount, nor a corporate action,
+#: whose Amount is shares or a ratio. A tuple: a formula lists them in this order.
+MONEY_KINDS: tuple[Kind, ...] = (
+    Kind.DEPOSIT, Kind.WITHDRAWAL, Kind.BUY, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST,
+    Kind.FX_BUY, Kind.FX_SELL, Kind.FEE, Kind.RETURN_OF_CAPITAL,
+)  # fmt: skip
 #: Rows whose Currency holds the old stock, not a currency, and which move no money.
 CORPORATE_KINDS = frozenset({Kind.MERGER, Kind.SPIN_OFF, Kind.DEMERGER})
 

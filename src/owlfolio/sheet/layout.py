@@ -204,6 +204,9 @@ class Tx:
     KEEP2, KEEP2_LOG, SOLD2, WEIGHTED_T, WEIGHTED_T_KRW = "CL", "CM", "CN", "CO", "CP"
     COST2_CHANGE, COST2_KRW_CHANGE = "CQ", "CR"
     WRONG_QTY = "CS"  # 1 on a buy or a sale left out for its quantity (#224)
+    # 1 on a money row the totals take in with no amount, its check showing an earlier
+    # message (#372): the warning counts it beside the rows marked for their amount.
+    NO_AMOUNT = "CT"
     # fmt: on
 
 
