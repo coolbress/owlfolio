@@ -784,3 +784,11 @@ its pull request.
   '환율이 0 으로 나온다' 항목을 보세요.` / `No rate for a currency: see 'A rate shows 0' on
   the Guide sheet.`). A single quote needs no escaping inside the formula's double-quoted
   string. `환율과 목록` changes in the three digest files.
+- #365 (decided 2026-12-11), a warning alone on the dashboard's line fits before O. The
+  currencies past the rate slots name three, then how many more (`SEK, DKK, NOK 외 2개.` /
+  `SEK, DKK, NOK and 2 more.`), in the warning's cell, so on the line, the bottom list and
+  `owl_warning`; the currency sheet's own note (A3) still names every one. The English
+  unknown-currency warning ends `(their cash too). Type the currency on the input sheet.`
+  (was `(their cash movements too). Type the currency on one row of each on the input
+  sheet.`), on the dashboard and the holdings view. `환율과 목록` changes in the three
+  digest files; the English `Holdings` too.

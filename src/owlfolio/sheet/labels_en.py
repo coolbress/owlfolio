@@ -176,8 +176,8 @@ SHORT: dict[str, str] = {
     "view": "Quantity below zero, so not in the table below or the count of holdings: ",
     "view_end": ". Check the input sheet for a missing buy row of each.",
     "unknown": "Left out of the totals, currency unknown: ",
-    "unknown_end": " (their cash movements too). Type the currency on one row of each on the "
-    "input sheet.  ",
+    # Shortened so three long codes and "and 99 more" fit the dashboard's line alone (#365).
+    "unknown_end": " (their cash too). Type the currency on the input sheet.  ",
 }
 LISTS: dict[str, str] = {
     "title": "Rates and lists",
