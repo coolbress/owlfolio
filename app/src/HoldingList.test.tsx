@@ -1,6 +1,12 @@
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
-import { Holdings, type PriceState, toggled } from "./HoldingList";
+import {
+  fieldText,
+  Holdings,
+  type PriceState,
+  pressSave,
+  toggled,
+} from "./HoldingList";
 import type { Holding } from "./holdings";
 import type { PriceDone } from "./typedPrice";
 import type { Language } from "./words";
@@ -190,6 +196,102 @@ test("an untouched field follows the sheet's price as read again; typed text sta
   // Typed since: kept as typed, even where it matches the old price.
   expect(priced(h, "en", { text: "100" })).toContain('value="100"');
   expect(priced(h, "en", { text: "150" })).toContain('value="150"');
+});
+
+// A press of Save on `state`, the sheet's price as last read being `sheet`,
+// the save answering `answer`: the state while saving, and the one after.
+async function press(state: PriceState, sheet: string, answer: PriceDone) {
+  const saving: PriceState[] = [];
+  const asked: unknown[] = [];
+  const after = await pressSave(
+    state,
+    sheet,
+    "N",
+    async (...args) => {
+      asked.push(args);
+      return answer;
+    },
+    (now) => saving.push(now),
+  );
+  return { after, saving, asked };
+}
+
+test("saved or cleared, the field shows what was saved, then the sheet's read", async () => {
+  // A code with no quote: 71,000 typed and saved.
+  const saved = await press({ text: "71,000" }, "", { state: "saved" });
+  expect(saved.asked).toEqual([["N", 71000]]);
+  expect(saved.saving).toEqual([{ text: "71,000", busy: true }]);
+  // No blank before the read, and the read's price after it.
+  expect(fieldText(saved.after, "")).toBe("71,000");
+  expect(fieldText(saved.after, "71000")).toBe("71000");
+  // Cleared: empty before the read and after it.
+  const cleared = await press({ text: "" }, "180", { state: "cleared" });
+  expect(cleared.asked).toEqual([["N", null]]);
+  expect(fieldText(cleared.after, "180")).toBe("");
+  expect(fieldText(cleared.after, "")).toBe("");
+  // Untouched and saved as it was: the sheet's price throughout.
+  const same = await press({ text: "180", from: "180" }, "180", {
+    state: "saved",
+  });
+  expect(fieldText(same.after, "180")).toBe("180");
+});
+
+test("changed on the sheet, the field shows the price now", async () => {
+  const { after } = await press({ text: "150" }, "120", {
+    state: "changed",
+    price: 200,
+  });
+  expect(fieldText(after, "120")).toBe("200");
+  expect(fieldText(after, "200")).toBe("200");
+});
+
+test("an answer that wrote nothing, or may not have, keeps the text typed", async () => {
+  const answers: PriceDone[] = [
+    { state: "signedOut" },
+    { state: "formula", cells: ["E5"] },
+    { state: "full" },
+    { state: "busy" },
+    { state: "unreachable" },
+    { state: "failed" },
+    { state: "unsure" },
+    { state: "saving" },
+    { state: "badZone", zone: "Asia/Seuol" },
+    { state: "other" },
+  ];
+  for (const answer of answers) {
+    const { after } = await press({ text: "71,000" }, "", answer);
+    expect(after).toEqual({ text: "71,000", said: answer });
+    // Typed, it stays whatever the sheet reads after.
+    expect(fieldText(after, "")).toBe("71,000");
+    expect(fieldText(after, "180")).toBe("71,000");
+  }
+  // Drawn, the failed save's line sits under the text kept.
+  const h = holding("N", { noQuote: true, price: 0, currency: "KRW" });
+  const failed = await press({ text: "71000" }, "", { state: "failed" });
+  const html = priced(h, "en", failed.after);
+  expect(html).toContain('value="71000"');
+  expect(html).toContain("Couldn't save.");
+});
+
+test("an untouched field still follows the sheet after a save that wrote nothing", async () => {
+  // The sheet's 180, never typed over, pressed and refused.
+  const { after } = await press({ text: "180", from: "180" }, "180", {
+    state: "failed",
+  });
+  expect(fieldText(after, "180")).toBe("180");
+  expect(fieldText(after, "200")).toBe("200");
+});
+
+test("a text that is not a price, or a save under way, sends nothing", async () => {
+  for (const state of [
+    { text: "abc" },
+    { text: "0" },
+    { text: "1", busy: true as const },
+  ]) {
+    const { after, asked } = await press(state, "", { state: "saved" });
+    expect(asked).toEqual([]);
+    expect(after).toBe(state);
+  }
 });
 
 test("what a save came to is said under the field", () => {
