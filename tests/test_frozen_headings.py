@@ -3,8 +3,8 @@
 Input, Settings and Check freeze the rows down to their table's heading, a band of
 four short rows, which the phone app keeps. A sheet whose long table starts far down
 (rebalance, performance), or that stacks short tables (currencies, dividends),
-freezes nothing. The holdings sheet freezes three rows, its title bar, heading row and
-totals row (#347): the phone app dropped its old eight-row band.
+freezes nothing. The holdings sheet's heading is #347's: the phone app dropped its
+eight-row band.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from owlfolio.sheet.labels import Sheet
 from shared_builds import Builds
 
 #: Rows frozen at the top of each visible sheet; a sheet not named freezes none.
-FROZEN = {Sheet.INPUT: 4, Sheet.SETTINGS: 4, Sheet.CHECK: 4, Sheet.HOLDINGS_VIEW: 3}
+FROZEN = {Sheet.INPUT: 4, Sheet.SETTINGS: 4, Sheet.CHECK: 4}
 
 #: A laptop's grid, in pixels, under the browser's bar and Google Sheets' menus,
 #: toolbar, formula bar and sheet tabs: a 900-pixel-tall screen leaves about this.

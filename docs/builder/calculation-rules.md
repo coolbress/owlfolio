@@ -106,7 +106,7 @@ from its exchange whatever the base (below).
   zero) is still in the sums of every holding's value, which is what the
   total stock value and total assets add up: with a price it lowers them,
   without one it adds nothing. The dashboard's alert line and a line under
-  the holdings view's totals row name the code (the first three and a count) and
+  the holdings view's cards name the code (the first three and a count) and
   say to look for a missing buy row on the input sheet. Short selling is not
   a supported position.
 

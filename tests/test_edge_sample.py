@@ -271,27 +271,27 @@ def test_a_code_below_zero_is_named_on_the_dashboard_alert_line(built: Workbook)
 
 def test_the_holdings_sheet_says_which_codes_it_leaves_out(built: Workbook) -> None:
     ws = built["보유종목"]
-    line = str(ws["B4"].value)  # under the totals row since #347
+    line = str(ws["B6"].value)
     assert "수량이 0보다 작아 아래 표와 보유 종목 수에 없는 종목: " in line
     assert line.startswith("=IF(COUNTIF(")
     assert '"<0")>0' in line
     assert "입력 시트에서 그 종목의 매수 줄이 빠졌는지 확인" in line
-    assert "B4:P4" in {str(r) for r in ws.merged_cells.ranges}
+    assert "B6:N6" in {str(r) for r in ws.merged_cells.ranges}
 
 
 def test_a_build_with_no_code_below_zero_says_nothing_either_way(builds: Builds) -> None:
     """The line is an empty string unless the count is above zero, so the first sample
     (no sale beyond a purchase) shows no new text."""
     ws = builds.book("ko", sample=True)["보유종목"]
-    assert str(ws["B4"].value).startswith("=IF(COUNTIF(")
-    assert str(ws["B4"].value).endswith(',"")')
+    assert str(ws["B6"].value).startswith("=IF(COUNTIF(")
+    assert str(ws["B6"].value).endswith(',"")')
 
 
 def test_an_english_build_says_it_in_english(builds: Builds) -> None:
     wb = builds.book("en", edge=True)
     assert "More was sold than bought" in str(wb["Rates and lists"]["B34"].value)
-    assert "Quantity below zero" in str(wb["Holdings"]["B4"].value)
-    assert "입력 시트" not in str(wb["Holdings"]["B4"].value)
+    assert "Quantity below zero" in str(wb["Holdings"]["B6"].value)
+    assert "입력 시트" not in str(wb["Holdings"]["B6"].value)
 
 
 def test_the_first_samples_check_sheet_names_no_account(builds: Builds) -> None:
