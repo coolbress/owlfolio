@@ -1868,6 +1868,20 @@ test("a field let go keeps no price; another sheet's stays, and sign-out forgets
   expect(kept.has("owlfolio.price")).toBe(false);
 });
 
+test("a kept price is dropped when the answer's opening has left Home before it is given back", async () => {
+  const { file } = expiring();
+  named();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  app.now().sheet?.typed?.(PRICE);
+  app.now().signIn?.();
+  const back = open(silently(), undefined, 1, undefined, file);
+  back.now().go("trades");
+  await settle();
+  expect(back.now().sheet?.restoredPrice).toBeUndefined();
+  expect(kept.has("owlfolio.price")).toBe(false);
+});
+
 // With OWLFOLIO_PREVIEW set to a file's path, the runs above are written
 // there as one page, screen after screen, in the app's own CSS.
 afterAll(() => {

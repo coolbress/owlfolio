@@ -339,11 +339,12 @@ export function Holdings({
   typed?: ((kept: PriceKept | undefined) => void) | undefined;
   restored?: PriceKept | undefined;
 }) {
-  // A kept price opens its holding's row, if that row still has a field
-  // (decided 2026-12-11: otherwise it is dropped unsaid), and starts its field
-  // with the text, until a tap on a row.
-  const [used, setUsed] = useState<PriceKept>();
-  const back = restored === used ? undefined : restored;
+  // A kept price opens its holding's row and starts its field with the text,
+  // until a tap on a row; a row the person opened first is left as it is.
+  // Decided 2026-12-11: a kept price whose row is gone or has no field is
+  // dropped unsaid.
+  const [tapped, setTapped] = useState(false);
+  const back = tapped ? undefined : restored;
   const reopen = holdings.some((h) => h.code === back?.code && hasField(h))
     ? back?.code
     : undefined;
@@ -367,7 +368,7 @@ export function Holdings({
             holding={holding}
             open={open === holding.code}
             toggle={() => {
-              setUsed(restored);
+              setTapped(true);
               setOpen(toggled(open, holding.code));
             }}
             save={save}

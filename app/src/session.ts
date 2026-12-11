@@ -538,7 +538,8 @@ export function openSession(
     if (!id || !fresh || backPending) return;
     fresh = false;
     queueMicrotask(() => {
-      if (screen !== "home" || sheetId() !== id) return;
+      // Moved on meanwhile: a kept price is not put back on a later opening.
+      if (screen !== "home" || sheetId() !== id) return dropPrice();
       restored = takeDraft(id);
       restoredPrice = takePrice(id);
       if (restored) frame.go("add");
@@ -548,7 +549,7 @@ export function openSession(
 
   // The form's input, and a holding's typed price, kept before the app leaves
   // to sign in. False when it could not be: leaving would lose it.
-  function keepForm(): boolean {
+  function keepInput(): boolean {
     const id = sheetId();
     if (!id) return true;
     if (priceNow && !keepPrice(id, priceNow)) return false;
@@ -559,7 +560,7 @@ export function openSession(
   // silent error showing the start screen's button as at opening; tapped
   // where it cannot.
   function renewForm() {
-    if (keepForm() && renewSignIn(leave) !== "leaving") signIn();
+    if (keepInput() && renewSignIn(leave) !== "leaving") signIn();
   }
 
   // With no token (#163). Offline, leaving would strand the app on the browser's
@@ -575,7 +576,9 @@ export function openSession(
   }
 
   function signIn() {
-    if (keepForm() && startSignIn(leave)) return;
+    if (keepInput() && startSignIn(leave)) return;
+    // Not leaving: the price stays in its field, and is not put back later.
+    dropPrice();
     failure = "failed";
     redraw();
   }
