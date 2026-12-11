@@ -1047,6 +1047,42 @@ test("a code typed as a number is its row; a formula showing nothing is no blank
   expect(batched(fake)[0]).toEqual(["'종목'!A6", "NEW"]);
 });
 
+test("a price or date cell holding a formula is never written over", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [
+    ["AAPL", "", "주식", 0.1, 180, TODAY - 1],
+    ["MSFT", "", "주식", 0.1, 400, TODAY - 1],
+  ];
+  // Each formula shows what the app read, so the values alone match.
+  fake.settingsFormulas.set(0, ["AAPL", "", "주식", 0.1, "=90*2", TODAY - 1]);
+  fake.settingsFormulas.set(1, ["MSFT", "", "주식", 0.1, 400, "=TODAY()-1"]);
+  const save = writer(fake);
+  const row = (code: string, price: number) => ({
+    row: [code, null, "주식", 0.1, price],
+    day: TODAY - 1,
+  });
+  expect(await save.price("AAPL", row("AAPL", 180), 200, TODAY)).toEqual({
+    state: "formula",
+    cells: ["E4"],
+  });
+  expect(await save.price("MSFT", row("MSFT", 400), null, TODAY)).toEqual({
+    state: "formula",
+    cells: ["F5"],
+  });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("a code on two settings rows has its price written on the first only", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [settingsRow("AAPL"), settingsRow("aapl ")];
+  const shown = { row: ["AAPL", null, "주식", 0.1] };
+  expect(await writer(fake).price("AAPL", shown, 150, TODAY)).toMatchObject({
+    state: "priced",
+    index: 0,
+  });
+  expect(fake.settings[1]).toEqual(settingsRow("aapl "));
+});
+
 test("a code's row changed since the read is not written, its price said", async () => {
   const fake = new FakeSheets();
   fake.settings = [["AAPL", "", "주식", 0.1, 180, TODAY - 1]];
