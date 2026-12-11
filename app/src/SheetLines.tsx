@@ -6,6 +6,7 @@ import type { openMissing } from "./missing";
 import type { SheetView } from "./reading";
 import type { Done } from "./saveTrade";
 import type { Value } from "./sheets";
+import type { PriceSave } from "./typedPrice";
 import { type Language, words } from "./words";
 import type { ZoneAsk } from "./zone";
 

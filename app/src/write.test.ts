@@ -1495,6 +1495,144 @@ test("a sheet of another version gets no ID", async () => {
   expect(fake.writes).toEqual([]);
 });
 
+// A trade row as Google gives it back: empty cells as "".
+const held = (id: string, amount = 100) =>
+  trade(id).map((cell, c) => (c === 8 ? amount : (cell ?? "")));
+
+// `splitIds` given the trades as the app showed them: by default, as they are.
+const split = (fake: FakeSheets, shown = fake.rows) =>
+  writer(fake).splitIds(shown.map((row) => shownOf(row as Value[])));
+
+test("of two rows sharing an ID the first keeps it, the second gets a new one", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [held("tAAAAAAA1", 1), held("tBBBBBBB2"), held("taaaaaaa1", 2)];
+  const done = await split(fake);
+  const id = fake.rows[2]?.[3];
+  expect(id).toMatch(ID);
+  expect(String(id).toUpperCase()).not.toBe("TAAAAAAA1");
+  expect(fake.rows.map((row) => row[3])).toEqual([
+    "tAAAAAAA1",
+    "tBBBBBBB2",
+    id,
+  ]);
+  // Only the ID cell is written, in one request; the next read finds each once.
+  expect(fake.writes).toHaveLength(1);
+  expect(fake.rows[2]).toEqual(held(String(id), 2));
+  expect(done).toEqual({
+    state: "split",
+    given: [{ index: 2, id }],
+    changed: [],
+    moved: [],
+    outside: [],
+    formulas: [],
+  });
+});
+
+test("three rows sharing an ID get two new IDs in one request", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [
+    held("tAAAAAAA1", 1),
+    held("tAAAAAAA1", 2),
+    held("tAAAAAAA1", 3),
+  ];
+  const done = await split(fake);
+  const ids = fake.rows.map((row) => String(row[3]).toUpperCase());
+  expect(ids[0]).toBe("TAAAAAAA1");
+  expect(new Set(ids).size).toBe(3);
+  expect(fake.writes).toHaveLength(1);
+  expect(done).toMatchObject({ state: "split", changed: [], moved: [] });
+  expect(done.state === "split" && done.given.map((g) => g.index)).toEqual([
+    1, 2,
+  ]);
+});
+
+test("a copy, or its first row, changed since the app's read gets nothing", async () => {
+  const fake = new FakeSheets();
+  const shown = [held("tAAAAAAA1", 1), held("tAAAAAAA1", 2)];
+  // Since the app's read, someone changed the copy's amount.
+  fake.rows = [shown[0] ?? [], held("tAAAAAAA1", 9)];
+  const done = await split(fake, shown);
+  expect(fake.writes).toEqual([]);
+  expect(fake.rows[1]?.[3]).toBe("tAAAAAAA1");
+  expect(done).toEqual({
+    state: "split",
+    given: [],
+    changed: [1],
+    moved: [],
+    outside: [],
+    formulas: [],
+  });
+  // Or the row keeping the ID: emptied, the copy would take it away.
+  fake.rows = [[], shown[1] ?? []];
+  fake.rows[0] = ["", "", "", "tAAAAAAA1"];
+  expect(await split(fake, shown)).toMatchObject({ changed: [1] });
+  expect(fake.writes).toEqual([]);
+});
+
+test("an ID landing off the copy it was made for is named, not repaired", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [held("tAAAAAAA1", 1), held("tAAAAAAA1", 2)];
+  // Once the ID is written, someone types over the copy's amount.
+  fake.afterBatch = () => {
+    fake.rows[1] = [...(fake.rows[1] ?? [])];
+    (fake.rows[1] as unknown[])[8] = 7;
+  };
+  const done = await split(fake);
+  const id = fake.rows[1]?.[3];
+  expect(done).toEqual({
+    state: "split",
+    given: [],
+    changed: [],
+    moved: [{ index: 1, id }],
+    outside: [],
+    formulas: [],
+  });
+});
+
+test("a copy below the block is named, never written", async () => {
+  const fake = new FakeSheets();
+  fake.size = 2;
+  fake.rows = [held("tAAAAAAA1", 1), [], held("tAAAAAAA1", 3)];
+  expect(await split(fake)).toEqual({
+    state: "split",
+    given: [],
+    changed: [],
+    moved: [],
+    outside: [2],
+    formulas: [],
+  });
+  expect(fake.writes).toEqual([]);
+});
+
+test("a copy whose ID cell holds a formula is named; a plain copy of one is split", async () => {
+  const fake = new FakeSheets();
+  // Row 1's formula shows row 0's ID: the read module sees it twice.
+  fake.rows = [held("tCCCCCCC3", 1), held("tCCCCCCC3", 2)];
+  fake.formulas.set(1, "=D5");
+  expect(await split(fake)).toMatchObject({ given: [], formulas: [1] });
+  expect(fake.writes).toEqual([]);
+  // The other way round: the plain row is the copy, and gets its own.
+  fake.formulas = new Map([[0, '="tCCCCCCC3"']]);
+  expect(await split(fake)).toMatchObject({ formulas: [], moved: [] });
+  expect(fake.rows[1]?.[3]).toMatch(ID);
+  expect(fake.rows[1]?.[3]).not.toBe("tCCCCCCC3");
+});
+
+test("a sheet of another version gets no copy split", async () => {
+  const fake = new FakeSheets();
+  fake.version = contract.version + 1;
+  fake.rows = [held("tAAAAAAA1", 1), held("tAAAAAAA1", 2)];
+  expect(await split(fake)).toMatchObject({ state: "other" });
+  expect(fake.writes).toEqual([]);
+});
+
+test("trouble after the new IDs were sent says they may have landed", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [held("tAAAAAAA1", 1), held("tAAAAAAA1", 2)];
+  fake.afterBatch = () => fake.statuses.push(500);
+  expect(await split(fake)).toEqual({ state: "failed", written: true });
+});
+
 test("the module has no append, insert or back-off of its own", () => {
   const text = readFileSync(new URL("./write.ts", import.meta.url), "utf8");
   for (const word of [

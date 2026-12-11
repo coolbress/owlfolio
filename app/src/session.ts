@@ -293,8 +293,8 @@ export function openSession(
   // the sheet is this app's version (#170); tried again on the next read
   // while trouble or a save kept them from being given.
   let giveIds: (() => void) | undefined;
-  // Saves a holding's typed price through the same writer, so it waits for
-  // no trade's save and no trade's for it (#174).
+  // Saves a holding's typed price through the trades' writer, whose one lock
+  // keeps a price and a trade from being written at once (#174).
   let pricer: PriceSave | undefined;
   function sheetReading() {
     const id = sheetId();
