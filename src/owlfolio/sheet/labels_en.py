@@ -277,7 +277,7 @@ INPUT: dict[str, str] = {
     "tickers": "② Code settings (only if you want: type a code and fill only the cells you need)",
     "found": "Codes in your trades (automatic)",
     "no_quote": "No price: type a manual price",
-    "not_traded": "Code not in your trades",
+    "not_traded": "Not in trades",
     "twice": "Same code twice",
     "price_date_typed": "Price is a date",
     "settings": "③ Target assets, new money (optional)",

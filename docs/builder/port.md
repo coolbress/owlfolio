@@ -766,3 +766,8 @@ its pull request.
   The bottom list's first six rows are 68 high (were 26), for the two kinds with a sentence
   per currency, which run to five lines and can only land there; the last three stay 26.
   `owl_warning` is unchanged. `대시보드` changes in the three digest files.
+- #306 (decided 2026-12-11), the English note for a settings code that is in no trade is
+  `Not in trades` (was `Code not in your trades`), so it fits the check column (G, 18 wide)
+  on rows 5 to 7; `Not in your trades` was still wider than the column. Every note of the
+  column now fits in both languages. Only the English `Settings` changes, in the English and
+  base digest files.
