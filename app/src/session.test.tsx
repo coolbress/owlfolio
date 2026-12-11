@@ -11,6 +11,7 @@ import { MERGE_MS } from "./refresh";
 import { openSession, type SheetFile, type View } from "./session";
 import type { Read } from "./sheets";
 import type { Template } from "./templates";
+import { todayIn } from "./trade";
 import { FORM_NAMES } from "./tradeLists";
 import { TRADE_NAMES } from "./trades";
 import type { Checked, Given, Ided, Split } from "./write";
@@ -522,6 +523,54 @@ test("the open sheet's save writes with the token and reads the row's check", as
   // Signed out, the sheet's writer goes with its reading.
   app.now().signOut();
   expect(app.now().sheet?.save).toBeUndefined();
+});
+
+test("a typed price is written with the sheet's today, then the sheet is read again", async () => {
+  const zone = "Pacific/Kiritimati";
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ properties: { timeZone: zone } }),
+  );
+  const settings = [["AAPL", null, "주식", 0.1, 180]];
+  const { file, tokens } = known([
+    { state: "read", values: { owl_ticker_settings: settings } },
+    { state: "read", values: {} },
+  ]);
+  const asked: unknown[] = [];
+  file.write = () => ({
+    save: async () => ({ state: "failed" }),
+    find: async () => ({ state: "failed" }),
+    edit: async () => ({ state: "failed" }),
+    check: async () => ({ state: "failed" }),
+    price: async (...args) => {
+      asked.push(args);
+      return { state: "priced", index: 0, differs: [] };
+    },
+  });
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  expect(await app.now().sheet?.price?.("AAPL", 200)).toEqual({
+    state: "saved",
+  });
+  const day = todayIn(zone, new Date());
+  expect(asked).toEqual([["AAPL", { row: settings[0] }, 200, day]]);
+  // Opening's read, and the read after the save.
+  expect(tokens).toHaveLength(2);
+  app.now().signOut();
+  expect(app.now().sheet?.price).toBeUndefined();
+});
+
+test("with no writer of typed prices, Home is given no price save", async () => {
+  const { file } = known([{ state: "read", values: {} }]);
+  file.write = () => ({
+    save: async () => ({ state: "failed" }),
+    find: async () => ({ state: "failed" }),
+    edit: async () => ({ state: "failed" }),
+    check: async () => ({ state: "failed" }),
+  });
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  expect(app.now().sheet).toBeDefined();
+  expect(app.now().sheet?.price).toBeUndefined();
 });
 
 // A sheet read at once, `read` each time, whose writer gives trades typed by

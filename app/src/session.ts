@@ -37,6 +37,7 @@ import {
 import { loadTemplates } from "./templates";
 import { FORM_NAMES } from "./tradeLists";
 import { TRADE_NAMES } from "./trades";
+import { type PriceSave, savePrice } from "./typedPrice";
 import { openUnsaved } from "./unsaved";
 import type { Language } from "./words";
 import { openWriter, sharedRows } from "./write";
@@ -140,13 +141,16 @@ export type SheetFile = {
   // that finds its first write finds and edits it too; `check` is the one a
   // few seconds after a save; `fillIds` gives trades typed by hand their IDs
   // (#170) and `splitIds` a copied row its own (#171), and without them none
-  // is given.
+  // is given; `price` writes a typed price (#174), and without it Home shows
+  // no price field.
   write?: (
     id: string,
     token: () => string | undefined,
   ) => Writer &
     Pick<ReturnType<typeof openWriter>, "check"> &
-    Partial<Pick<ReturnType<typeof openWriter>, "fillIds" | "splitIds">>;
+    Partial<
+      Pick<ReturnType<typeof openWriter>, "fillIds" | "splitIds" | "price">
+    >;
 };
 
 export function openSession(
@@ -297,6 +301,9 @@ export function openSession(
   let splitIds:
     | ((trades: Value[][] | "missing" | undefined) => void)
     | undefined;
+  // Saves a holding's typed price through the trades' writer, whose one lock
+  // keeps a price and a trade from being written at once (#174).
+  let pricer: PriceSave | undefined;
   function sheetReading() {
     const id = sheetId();
     if (!id || !held) return undefined;
@@ -369,6 +376,32 @@ export function openSession(
           if (opening === signOuts && wrote) reading?.signal("save");
         });
       };
+      const typePrice = writer.price;
+      pricer =
+        typePrice &&
+        (async (code, price) => {
+          const asked = signOuts;
+          const done = await savePrice({
+            writer: { price: typePrice },
+            values: reading?.view().values ?? {},
+            code,
+            price,
+            // The sheet's today is the price's day: its zone, read now when
+            // the question about it has not read it yet.
+            zone: async () => {
+              const known = zoning?.zone();
+              if (known !== undefined) return known;
+              const read = await openZone(id, token).read();
+              return read.state === "read" ? read.zone : read;
+            },
+            now: new Date(),
+          });
+          // Written, maybe, or changed on the sheet: Home shows it as it is.
+          if (asked === signOuts && done.state !== "saving") {
+            await reading?.signal("save").done;
+          }
+          return done;
+        });
       saver = async (row, earlier) => {
         const asked = signOuts;
         const form = forms;
@@ -541,6 +574,7 @@ export function openSession(
     failure = undefined;
     reading = undefined;
     saver = undefined;
+    pricer = undefined;
     missing = undefined;
     giveIds = undefined;
     splitIds = undefined;
@@ -612,6 +646,7 @@ export function openSession(
             },
           }),
           ...(missing?.list().length && { missing }),
+          ...(pricer && { price: pricer }),
           ...(saver && {
             save: saver,
             // A second tap before the step back lands takes no second step,
