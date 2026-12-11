@@ -7,7 +7,145 @@ import { formatDate, formatNumber, formatPercent } from "./format";
 import type { Figure, Holding } from "./holdings";
 import { holdingWords } from "./holdingWords";
 import { money, signed } from "./homeFigures";
-import type { Language } from "./words";
+import { plainForm, readAs } from "./trade";
+import { tradeWords } from "./tradeWords";
+import { type PriceDone, type PriceSave, readPrice } from "./typedPrice";
+import { type Language, words } from "./words";
+
+// The typed price's field: the text, the sheet's price it started from (the
+// text untouched since follows the sheet's), a save under way, what the last
+// said.
+export type PriceState = {
+  text: string;
+  from?: string;
+  busy?: true;
+  said?: PriceDone;
+};
+
+// What a save came to, in a sentence; none for a sheet of another version,
+// which the read after it turns to that screen. `inCode` writes a price as the
+// sentence decided says it: `71,000 KRW`, the number and the currency's code.
+function priceSaid(
+  language: Language,
+  said: PriceDone,
+  inCode: (n: number) => string,
+): string | undefined {
+  const word = holdingWords[language];
+  switch (said.state) {
+    case "changed":
+      return word.changed(
+        typeof said.price === "number" ? inCode(said.price) : undefined,
+      );
+    case "formula":
+      return word.formula(said.cells.join(", "));
+    case "badZone":
+      return word.badZone(said.zone);
+    case "saving":
+      return word.busySaving;
+    case "busy":
+    case "unreachable":
+      return words[language][said.state];
+    case "other":
+      return undefined;
+    default:
+      return word[said.state];
+  }
+}
+
+// Under the price of a holding with no quote or a typed price (#174).
+function PriceField({
+  language,
+  holding: h,
+  save,
+  start,
+}: {
+  language: Language;
+  holding: Holding;
+  save: PriceSave;
+  start?: PriceState | undefined;
+}) {
+  const word = holdingWords[language];
+  // The sheet's typed price as the field writes it; none with no quote.
+  const sheetText = h.manual && h.price !== null ? plainForm(h.price) : "";
+  const [state, setState] = useState<PriceState>(
+    start ?? { text: sheetText, from: sheetText },
+  );
+  // Untouched since it was filled (`from` is dropped once anything is typed),
+  // the field shows the sheet's price as last read: a read after a save, a
+  // pull or a change on the sheet moves it. Text typed is never replaced.
+  const text = state.from === undefined ? state.text : sheetText;
+  const read = readPrice(text);
+  const problem = typeof read === "string" ? read : undefined;
+  // How the text was read, as the add-a-trade form says it, when it differs
+  // from what was typed: `1,500` is 1500, so a price is never saved misread.
+  const readAsText = problem ? undefined : readAs(text);
+  const id = `price-${h.code}`;
+  const inCode = (n: number) =>
+    h.currency === undefined
+      ? formatNumber(n, language)
+      : `${formatNumber(n, language)} ${h.currency}`;
+  async function press() {
+    if (state.busy || problem || typeof read === "string") return;
+    setState({ ...state, text, busy: true });
+    const said = await save(h.code, read);
+    // What the field shows next: the text saved, or the sheet's price now.
+    const now =
+      said.state === "changed"
+        ? typeof said.price === "number"
+          ? plainForm(said.price)
+          : ""
+        : text;
+    setState({ text: now, from: now, said });
+  }
+  const sentence = state.said && priceSaid(language, state.said, inCode);
+  return (
+    <dd class="price-field">
+      <label for={id}>{word.field(h.currency)}</label>
+      <span>
+        <input
+          id={id}
+          type="text"
+          inputMode="decimal"
+          value={text}
+          onInput={(e) => setState({ text: e.currentTarget.value })}
+          {...(problem && {
+            "aria-invalid": true,
+            "aria-describedby": `${id}-note`,
+          })}
+          {...(readAsText && { "aria-describedby": `${id}-read` })}
+        />
+        <button
+          type="button"
+          disabled={state.busy || problem !== undefined}
+          aria-busy={state.busy}
+          onClick={press}
+        >
+          {state.busy ? word.saving : word.save}
+        </button>
+      </span>
+      {readAsText && (
+        <p class="quiet" role="status" id={`${id}-read`}>
+          {tradeWords[language].readAs(readAsText)}
+        </p>
+      )}
+      {problem ? (
+        <p class="problem" role="alert" id={`${id}-note`}>
+          {word[problem]}
+        </p>
+      ) : (
+        sentence && (
+          <p
+            {...(["saved", "cleared"].includes(state.said?.state ?? "")
+              ? { class: "quiet", role: "status" }
+              : { class: "problem", role: "alert" })}
+          >
+            {sentence}
+          </p>
+        )
+      )}
+    </dd>
+  );
+}
 
 // A tap on the open row closes it; a tap on another opens that one instead.
 export const toggled = (open: string | undefined, code: string) =>
@@ -22,12 +160,16 @@ function Row({
   holding: h,
   open,
   toggle,
+  save,
+  start,
 }: {
   language: Language;
   base: string;
   holding: Holding;
   open: boolean;
   toggle: () => void;
+  save?: PriceSave | undefined;
+  start?: PriceState | undefined;
 }) {
   const word = holdingWords[language];
   const dash = word.none;
@@ -89,6 +231,14 @@ function Row({
               </small>
             )}
           </dd>
+          {save && (h.noQuote || h.manual) && (
+            <PriceField
+              language={language}
+              holding={h}
+              save={save}
+              start={start}
+            />
+          )}
           <dt>{word.today}</dt>
           <dd class={tone(h.today)}>{percent(h.today, true)}</dd>
           <dt>{word.realised}</dt>
@@ -108,12 +258,18 @@ export function Holdings({
   base,
   holdings,
   opened,
+  save,
+  start,
 }: {
   language: Language;
   base: string;
   holdings: Holding[];
   // The row open to begin with (for a test; a person opens one by tapping).
   opened?: string;
+  // Absent while the sheet cannot be written: no price field shows.
+  save?: PriceSave | undefined;
+  // The open row's price field to begin with (for a test).
+  start?: PriceState;
 }) {
   const [open, setOpen] = useState<string | undefined>(opened);
   if (holdings.length === 0) return null;
@@ -129,6 +285,8 @@ export function Holdings({
             holding={holding}
             open={open === holding.code}
             toggle={() => setOpen(toggled(open, holding.code))}
+            save={save}
+            start={start}
           />
         ))}
       </ul>
