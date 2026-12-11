@@ -39,7 +39,8 @@ def english_words(table: dict[object, str] | tuple[str, ...]) -> list[str]:
 
 
 def test_no_label_contains_a_quote() -> None:
-    """A quote would need escaping inside formulas and sheet prefixes."""
+    """A quote would need escaping inside formulas and sheet prefixes, except a single quote
+    inside a formula's double-quoted string."""
     words = [
         *labels.SHEET_NAMES.values(),
         *labels.KIND_NAMES.values(),
