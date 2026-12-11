@@ -5,6 +5,7 @@ import type { openMissing } from "./missing";
 import type { SheetView } from "./reading";
 import type { Done } from "./saveTrade";
 import type { Value } from "./sheets";
+import type { PriceSave } from "./typedPrice";
 import { type Language, words } from "./words";
 import type { ZoneAsk } from "./zone";
 
@@ -61,6 +62,8 @@ export type SheetShown = SheetView & {
   asking?: { leave: () => void; stay: () => void };
   // Saved trades the sheet no longer holds, each asked about (#177).
   missing?: Pick<ReturnType<typeof openMissing>, "list" | "add" | "drop">;
+  // Saves a holding's typed price, then reads the sheet again (#174).
+  price?: PriceSave;
 };
 
 // The "other version" screen: both numbers, and what to do.
