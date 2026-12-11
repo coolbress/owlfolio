@@ -1,7 +1,8 @@
 // The one module that writes cells (#168): every later write goes through it.
 // The rules a write is made by, then `openWriter`, which saves a new trade
-// and finds, changes and empties an existing one; on any other name the app
-// writes, it fills blank cells and changes a row.
+// and finds, changes and empties an existing one, and gives trades typed by
+// hand an ID (#170); on any other name the app writes, it fills blank cells
+// and changes a row.
 //
 // Decided 2026-12-06, kept after #157's experiment 7: no Sheets write is
 // conditional and nothing locks a row, so a write can be lost; a new trade
@@ -212,6 +213,26 @@ export type Filled =
   | { state: "saving" }
   | { state: Trouble; written?: true };
 
+// A new ID and the trade row it was made for, counted from the block's first.
+export type Given = { index: number; id: string };
+
+export type Ided =
+  // `given` landed on the rows they were made for; `taken` are rows whose ID
+  // cell a fresh read found filled, left alone; `moved` are IDs not found
+  // after the write on a row holding what was read, reported, never repaired;
+  // `formulas` are rows whose ID cell holds a formula, kept, not the app's to
+  // edit (#170).
+  | {
+      state: "ided";
+      given: Given[];
+      taken: number[];
+      moved: Given[];
+      formulas: number[];
+    }
+  | Other
+  | { state: "saving" }
+  | { state: Trouble; written?: true };
+
 // Who may write a name: the contract's word for the app (`read` or `write`).
 const NAMES: Record<string, { app: string } | undefined> = contract.names;
 
@@ -303,8 +324,12 @@ export function openWriter(
     return response.json();
   }
 
-  // The cells of each range, unformatted, an error left as Google gives it.
-  async function cells(ranges: Partial<Grid>[]): Promise<unknown[][][]> {
+  // The cells of each range, unformatted, an error left as Google gives it;
+  // as formulas, a formula's text in place of what it shows.
+  async function cells(
+    ranges: Partial<Grid>[],
+    render: "UNFORMATTED_VALUE" | "FORMULA" = "UNFORMATTED_VALUE",
+  ): Promise<unknown[][][]> {
     const fields = "valueRanges(dataFilters,valueRange.values)";
     const answer = await ask(
       `${base}/values:batchGetByDataFilter?fields=${encodeURIComponent(fields)}`,
@@ -313,7 +338,7 @@ export function openWriter(
         body: JSON.stringify({
           dataFilters: ranges.map((gridRange) => ({ gridRange })),
           majorDimension: "ROWS",
-          valueRenderOption: "UNFORMATTED_VALUE",
+          valueRenderOption: render,
           dateTimeRenderOption: "SERIAL_NUMBER",
         }),
       },
@@ -348,11 +373,14 @@ export function openWriter(
   // A fresh read: the version, then every trade row to the sheet's end, so a
   // new ID differs from one typed below the block too. Unlike the read
   // module, no refusal is kept: every save and check reads the version again.
+  // As formulas, a formula's text shows in place of its value; the version is
+  // a number the template writes, read alike either way.
   async function fresh(
     version: Grid,
     open: Partial<Grid>,
+    render?: "FORMULA",
   ): Promise<unknown[][] | Other> {
-    const [gate, rows = []] = await cells([version, open]);
+    const [gate, rows = []] = await cells([version, open], render);
     const sheet = versionOf(gate?.[0]?.[0]);
     if (sheet === contract.version) return rows;
     return {
@@ -391,12 +419,12 @@ export function openWriter(
 
   // The trades' block with its sheet's title, and every trade row read fresh;
   // or why there are none.
-  async function readTrades() {
+  async function readTrades(render?: "FORMULA") {
     const { version, trades, title } = await locate();
     if (!version) return { state: "other", app: contract.version } as const;
     if (!trades || title === undefined) return { state: "failed" } as const;
     const { endRowIndex: _, ...open } = trades;
-    const rows = await fresh(version, open);
+    const rows = await fresh(version, open, render);
     if (!Array.isArray(rows)) return rows;
     return { state: "read", block: { ...trades, title }, rows } as const;
   }
@@ -578,6 +606,7 @@ export function openWriter(
     sending: { written: boolean },
   ): Promise<Edited> {
     // A sort moves the trades: they are found by ID (`edit`), never by row.
+    // Only `fillIds` writes a trade's cell by row, its ID, and checks after.
     if (name === TRADES) throw new Error("a trade is changed by its ID");
     const got = await writable(name);
     if (got.state !== "located") return got;
@@ -627,7 +656,9 @@ export function openWriter(
         throw new Error("a cell outside its name is never written");
       }
     }
-    const rows = await fresh(version, range);
+    // Read as formulas: a formula showing nothing is the person's cell, and
+    // is never written over (#170).
+    const rows = await fresh(version, range, "FORMULA");
     if (!Array.isArray(rows)) return rows;
     const named = ({ row, column }: Blank) => cellName(range, row, column);
     const blank = ({ row, column }: Blank) =>
@@ -654,6 +685,84 @@ export function openWriter(
       })
       .map(named);
     return { state: "filled", taken, differs };
+  }
+
+  // `fillIds`' work, run under the lock (#170): each trade row of the block
+  // holding something but no ID gets a new ID through `fillIn`, which writes
+  // only ID cells a fresh read still finds blank, in one request. The trades
+  // are then read again, and an ID counts as landed only on a row whose other
+  // cells are those its row was read with: a sort or a hand edit in between is
+  // reported, and nothing more is written for it.
+  async function giveIds(sending: { written: boolean }): Promise<Ided> {
+    // Rows are chosen, and checked after, as formulas: one read says both
+    // what a row holds and whether its ID cell is a formula, which is the
+    // person's even when it shows nothing. What IDs show is read apart, only
+    // so a new one repeats none: a sort between the two reads changes nothing.
+    const got = await readTrades("FORMULA");
+    if (got.state !== "read") return got;
+    const { block, rows } = got;
+    const size = width(block);
+    const { endRowIndex: _, ...open } = grid(block);
+    const [shown = []] = await cells([open]);
+    const named = Math.min(
+      rows.length,
+      block.endRowIndex - block.startRowIndex,
+    );
+    const formulas = rows.slice(0, named).flatMap((row, index) => {
+      const cell = row[ID_COLUMN];
+      return typeof cell === "string" && cell.startsWith("=") ? [index] : [];
+    });
+    // A row's cells but its ID, as read: an error cell counts as content.
+    const content = (row: RawRow) =>
+      Array.from({ length: size }, (_, c) =>
+        c === ID_COLUMN ? "" : (row[c] ?? ""),
+      );
+    const inUse = takenIds(shown);
+    const made: Given[] = [];
+    for (let index = 0; index < named; index++) {
+      const row = rows[index] ?? [];
+      // A formula's text is not blank: a formula ID cell gets nothing.
+      if ((row[ID_COLUMN] ?? "") !== "") continue;
+      if (content(row).every((cell) => cell === "")) continue;
+      const id = newId(inUse, clock.random);
+      inUse.add(id.toUpperCase());
+      made.push({ index, id });
+    }
+    if (made.length === 0) {
+      return { state: "ided", given: [], taken: [], moved: [], formulas };
+    }
+    const filled = await fillIn(
+      TRADES,
+      made.map(({ index, id }) => ({
+        row: index,
+        column: ID_COLUMN,
+        value: id,
+      })),
+      sending,
+    );
+    if (filled.state !== "filled") return filled;
+    const left = new Set(filled.taken);
+    const isLeft = ({ index }: Given) =>
+      left.has(cellName(block, index, ID_COLUMN));
+    // `fillIn`'s own read-back sees only the cells written: a row that moved
+    // carries its ID elsewhere, so the trades are read whole.
+    const [after = []] = await cells([open], "FORMULA");
+    const meant = ({ index, id }: Given) => {
+      const read = content(rows[index] ?? []);
+      return after.some(
+        (row) =>
+          sameId(row[ID_COLUMN], id) &&
+          content(row).every((cell, c) => cell === read[c]),
+      );
+    };
+    const sent = made.filter((given) => !isLeft(given));
+    return {
+      state: "ided",
+      given: sent.filter(meant),
+      taken: made.filter(isLeft).map(({ index }) => index),
+      moved: sent.filter((given) => !meant(given)),
+      formulas,
+    };
   }
 
   // One write at a time, a save's lock shared: `written` once a write was
@@ -687,6 +796,8 @@ export function openWriter(
       locked((sending) => change(id, shown, "empty", sending)),
     fill: (name: string, blanks: readonly Blank[]) =>
       locked((sending) => fillIn(name, blanks, sending)),
+    // Every trade row typed without an ID given one, once a sheet is opened.
+    fillIds: () => locked(giveIds),
     // Row `index` of a name the app writes, other than the trades, changed
     // given what the app read of it: written only if each cell still matches.
     update: (

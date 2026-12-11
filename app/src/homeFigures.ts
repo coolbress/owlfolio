@@ -3,6 +3,7 @@
 import { formatMoney, formatNumber } from "./format";
 import { HOLDING_NAMES, type Holding, readHoldings } from "./holdings";
 import type { Read, Value } from "./sheets";
+import { readTrades } from "./trades";
 import type { Language } from "./words";
 
 export const HOME_NAMES = [
@@ -61,6 +62,17 @@ export function homeRead(values: Values): boolean {
   return HOME_NAMES.every((name) => name in values);
 }
 
+// No trade row with content (#324): rows the totals leave out still count, as
+// they leave `owl_first_day` empty. The trades list comes in Home's read with
+// TRADE_NAMES (session.ts); without it, that day decides. A row counts as the
+// trade list counts it; its order and language do not change the count.
+function noTrades(values: Values): boolean {
+  const listed = readTrades(values, "newest", "en");
+  return Array.isArray(listed)
+    ? listed.length === 0
+    : cell(values, "owl_first_day") === null;
+}
+
 export function readHome(values: Values): Home {
   const base = text(cell(values, "owl_base_currency")) ?? "";
   const signals = values.owl_signals;
@@ -86,7 +98,7 @@ export function readHome(values: Values): Home {
   const gain = amount(cell(values, "owl_total_gain"));
   return {
     base,
-    empty: cell(values, "owl_first_day") === null,
+    empty: noTrades(values),
     warnings,
     ...(total !== undefined && { total }),
     ...(netIn !== undefined && { netIn }),
