@@ -56,6 +56,8 @@ export type View = {
   waiting?: true;
   // On the base-currency screen only.
   currency?: CurrencyView;
+  // There too, when the sheet this phone remembered is in Drive's bin (#328).
+  binned?: true;
   // What the app knows of the open sheet (#164), with a way to read it again.
   sheet?: SheetShown;
   // On the find screen only (#184).
@@ -511,6 +513,9 @@ export function openSession(
       ...(waiting && { waiting }),
       ...(saidSaved && { saved: true as const }),
       ...(screen === "currency" && { currency: currency.view(language) }),
+      ...(screen === "currency" &&
+        search?.state === "none" &&
+        search.binned && { binned: true as const }),
       ...(findShown && { find: findShown }),
       ...(reading && {
         sheet: {

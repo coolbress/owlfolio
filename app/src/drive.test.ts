@@ -195,9 +195,9 @@ test("a remembered sheet opens unless it is in the bin or gone, which Drive answ
     marked("s1", SPREADSHEET),
     marked("binned", SPREADSHEET, { trashed: true }),
   );
-  expect(await drive.usable("s1")).toBe(true);
-  expect(await drive.usable("binned")).toBe(false);
-  expect(await drive.usable("deleted")).toBe(false);
+  expect(await drive.stateOf("s1")).toBe("usable");
+  expect(await drive.stateOf("binned")).toBe("binned");
+  expect(await drive.stateOf("deleted")).toBe("gone");
   expect(fake.asked.map((a) => a.url)).toContain(
     "https://www.googleapis.com/drive/v3/files/s1?fields=trashed",
   );
