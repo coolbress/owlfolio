@@ -7,12 +7,12 @@ import type { Made } from "./create";
 import type { Found } from "./find";
 import { HOME_NAMES } from "./homeFigures";
 import { CHECK_MS } from "./missing";
+import { MERGE_MS } from "./refresh";
 import { openSession, type SheetFile, type View } from "./session";
 import type { Read } from "./sheets";
 import type { Template } from "./templates";
 import { FORM_NAMES } from "./tradeLists";
 import { TRADE_NAMES } from "./trades";
-import { MERGE_MS } from "./refresh";
 import type { Checked, Given, Ided } from "./write";
 
 let kept: Map<string, string>;
