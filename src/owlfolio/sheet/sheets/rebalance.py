@@ -54,6 +54,7 @@ def build(ctx: Build) -> None:
     ws, t = ctx[Sheet.REBALANCE], REBALANCE
     ui = Ui(ws)
     paint(ws, 80, 18)
+    # Nothing frozen: the code table's heading is at row 22, too far down (#302).
     ws.freeze_panes = None
     sizes = [2, 24] + [12] * 12 + [2, 12, 12]
     widths(ws, changed(sizes, WIDTHS_EN) if english() else sizes)
