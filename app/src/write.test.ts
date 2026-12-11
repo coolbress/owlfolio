@@ -289,6 +289,14 @@ class FakeSheets {
       (r) => r.method === "PUT" || r.url.includes("values:batchUpdate"),
     );
   }
+
+  // The spreadsheet's own updates: a format, never a value.
+  get formats() {
+    return this.requests.filter(
+      (r) =>
+        r.method === "POST" && /\/spreadsheets\/[^/]+:batchUpdate/.test(r.url),
+    );
+  }
 }
 
 // A clock that waits no time, keeping each wait asked in `slept`.
@@ -1144,6 +1152,106 @@ test("a sheet before the date's name takes the price alone", async () => {
     differs: [],
   });
   expect(batched(fake)).toEqual([["'종목'!E4", 150]]);
+  expect(fake.formats).toHaveLength(0);
+});
+
+test("a date written takes its cell's date format first, and nothing else's", async () => {
+  // Decided 2026-12-11: a sheet was seen holding the date column "Automatic".
+  const fake = new FakeSheets();
+  fake.settings = [settingsRow("AAPL"), settingsRow("MSFT")];
+  const shown = { row: ["MSFT", null, "주식", 0.1] };
+  await writer(fake).price("MSFT", shown, 150, TODAY);
+  expect(fake.formats).toHaveLength(1);
+  expect(JSON.parse(fake.formats[0]?.body ?? "{}")).toEqual({
+    requests: [
+      {
+        repeatCell: {
+          // F5 alone: the price's E5 keeps its own format.
+          range: {
+            sheetId: 2,
+            startRowIndex: 4,
+            endRowIndex: 5,
+            startColumnIndex: 5,
+            endColumnIndex: 6,
+          },
+          cell: {
+            userEnteredFormat: {
+              numberFormat: { type: "DATE", pattern: "yyyy-mm-dd" },
+            },
+          },
+          fields: "userEnteredFormat.numberFormat",
+        },
+      },
+    ],
+  });
+  // Before the values.
+  const order = fake.requests.map((r) =>
+    r.url.includes("values:batchUpdate")
+      ? "values"
+      : fake.formats.includes(r)
+        ? "format"
+        : "",
+  );
+  expect(order.filter(Boolean)).toEqual(["format", "values"]);
+});
+
+test("a cleared date, and a save that writes nothing, send no format", async () => {
+  const clear = new FakeSheets();
+  clear.settings = [["AAPL", "", "주식", 0.1, 150, 46000]];
+  await writer(clear).price(
+    "AAPL",
+    { row: ["AAPL", null, "주식", 0.1, 150], day: 46000 },
+    null,
+    TODAY,
+  );
+  expect(clear.writes).toHaveLength(1);
+  expect(clear.formats).toHaveLength(0);
+  // Changed on the sheet since it was shown.
+  const changed = new FakeSheets();
+  changed.settings = [["AAPL", "", "주식", 0.1, 200]];
+  expect(
+    await writer(changed).price(
+      "AAPL",
+      { row: ["AAPL", null, "주식", 0.1, 150] },
+      180,
+      TODAY,
+    ),
+  ).toMatchObject({ state: "changed" });
+  // A formula in the date cell.
+  const formula = new FakeSheets();
+  formula.settings = [["AAPL", "", "주식", 0.1, 150, 46000]];
+  formula.settingsFormulas.set(0, ["AAPL", "", "주식", 0.1, 150, "=TODAY()"]);
+  expect(
+    await writer(formula).price(
+      "AAPL",
+      { row: ["AAPL", null, "주식", 0.1, 150], day: 46000 },
+      180,
+      TODAY,
+    ),
+  ).toMatchObject({ state: "formula" });
+  for (const fake of [changed, formula]) {
+    expect(fake.formats).toHaveLength(0);
+    expect(fake.writes).toHaveLength(0);
+  }
+});
+
+test("a format refused writes no price, and says nothing was sent", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [settingsRow("AAPL")];
+  const fetch = fake.fetch;
+  fake.fetch = async (url, init) =>
+    /\/spreadsheets\/[^/]+:batchUpdate/.test(url)
+      ? new Response("{}", { status: 403 })
+      : fetch(url, init);
+  const said = await writer(fake).price(
+    "AAPL",
+    { row: ["AAPL", null, "주식", 0.1] },
+    150,
+    TODAY,
+  );
+  expect(said).not.toHaveProperty("written");
+  expect(["priced", "changed", "formula"]).not.toContain(said.state);
+  expect(fake.writes).toHaveLength(0);
 });
 
 test("a price is read back, and with no blank row none is written", async () => {
