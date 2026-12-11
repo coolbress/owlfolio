@@ -146,6 +146,8 @@ export function Home({
         base={base}
         holdings={figures.holdings}
         save={sheet.price}
+        typed={sheet.typed}
+        restored={sheet.restoredPrice}
       />
       <Foot language={language} sheet={sheet} />
     </>

@@ -6,6 +6,7 @@ import {
   type PriceState,
   pressSave,
   toggled,
+  typedKept,
 } from "./HoldingList";
 import type { Holding } from "./holdings";
 import type { PriceDone } from "./typedPrice";
@@ -326,6 +327,67 @@ test("what a save came to is said under the field", () => {
     "시트의 시간대(Asia/Seuol)를 이 기기가 알지 못해 날짜를 정하지 못했고, 저장하지 않았습니다.",
   );
   expect(said({ state: "other" })).not.toContain('role="alert"');
+  // Signed out, the text typed is promised kept over the sign-in (#375).
+  expect(said({ state: "signedOut" })).toContain(
+    "저장하려면 다시 로그인해 주세요. 입력한 값은 남겨 둡니다.",
+  );
+  expect(said({ state: "signedOut" }, "en")).toContain(
+    "Sign in again to save. What you typed is kept.",
+  );
+});
+
+// Back from a sign-in with a price typed for a holding (#375).
+const back = (holdings: Holding[], code: string, language: Language = "en") =>
+  renderToString(
+    <Holdings
+      language={language}
+      base="KRW"
+      holdings={holdings}
+      save={async () => ({ state: "saved" })}
+      restored={{ code, text: "1,500" }}
+    />,
+  );
+
+test("a price kept over a sign-in opens its holding's row with the text as typed", () => {
+  const rows = [holding("A"), holding("N", { noQuote: true, price: 0 })];
+  const html = back(rows, "N");
+  expect(html.match(/<dl/g)).toHaveLength(1);
+  expect(html).toContain('id="price-N"');
+  expect(html).toContain('value="1,500"');
+  expect(html).toContain("Read as 1500");
+  expect(html).toContain("Signed in again. Press Save to save it.");
+  expect(back(rows, "N", "ko")).toContain(
+    "다시 로그인했습니다. 저장을 눌러 주세요.",
+  );
+  // Its holding gone, or now with no field: nothing opens.
+  expect(back(rows, "GONE")).not.toContain("<dl");
+  expect(back(rows, "A")).not.toContain("<dl");
+});
+
+test("the restored sentence goes at the next press of Save", async () => {
+  const state: PriceState = { text: "1,500", restored: true };
+  const after = await pressSave(
+    state,
+    "",
+    "N",
+    async () => ({ state: "busy" }),
+    () => {},
+  );
+  expect(after.restored).toBeUndefined();
+});
+
+test("only text typed and not saved is kept over a sign-in", () => {
+  expect(typedKept("N", { text: "1,500" })).toEqual({
+    code: "N",
+    text: "1,500",
+  });
+  // Kept after a save that wrote nothing: still the person's text.
+  expect(
+    typedKept("N", { text: "1,500", said: { state: "signedOut" } }),
+  ).toEqual({ code: "N", text: "1,500" });
+  // Saved, cleared, or set by the app: the sheet's, nothing to keep.
+  expect(typedKept("N", { text: "1500", from: "" })).toBeUndefined();
+  expect(typedKept("N", { text: "" })).toBeUndefined();
 });
 
 test("no holdings draw nothing; 200 draw 200 rows", () => {

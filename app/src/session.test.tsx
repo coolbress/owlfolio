@@ -1826,6 +1826,62 @@ test.each([
   },
 );
 
+const PRICE = { code: "005930", text: "1,500" };
+
+test("Home's sign-in keeps a holding's typed price; the answer's opening gives it back on Home, once", async () => {
+  const { google, file } = expiring();
+  named();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  app.now().sheet?.typed?.(PRICE);
+  app.now().signIn?.();
+  expect(app.how).toEqual(["assign"]);
+  google.valid = "ya29.new";
+  const back = open(silently(), undefined, 1, undefined, file);
+  await settle();
+  await settle();
+  expect(back.now().screen).toBe("home");
+  expect(back.now().sheet?.restoredPrice).toEqual(PRICE);
+  expect(kept.has("owlfolio.price")).toBe(false);
+  // The trip itself writes nothing.
+  expect(google.writes).toEqual([]);
+  back.now().go("trades");
+  back.stepBack();
+  expect(back.now().sheet?.restoredPrice).toBeUndefined();
+});
+
+test("a field let go keeps no price; another sheet's stays, and sign-out forgets it", async () => {
+  const { file } = expiring();
+  named();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  app.now().sheet?.typed?.(PRICE);
+  app.now().sheet?.typed?.(undefined);
+  app.now().signIn?.();
+  expect(kept.has("owlfolio.price")).toBe(false);
+  kept.set("owlfolio.price", JSON.stringify({ sheet: "other", typed: PRICE }));
+  const again = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  expect(again.now().sheet?.restoredPrice).toBeUndefined();
+  expect(kept.has("owlfolio.price")).toBe(true);
+  again.now().signOut();
+  expect(kept.has("owlfolio.price")).toBe(false);
+});
+
+test("a kept price is dropped when the answer's opening has left Home before it is given back", async () => {
+  const { file } = expiring();
+  named();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  app.now().sheet?.typed?.(PRICE);
+  app.now().signIn?.();
+  const back = open(silently(), undefined, 1, undefined, file);
+  back.now().go("trades");
+  await settle();
+  expect(back.now().sheet?.restoredPrice).toBeUndefined();
+  expect(kept.has("owlfolio.price")).toBe(false);
+});
+
 // With OWLFOLIO_PREVIEW set to a file's path, the runs above are written
 // there as one page, screen after screen, in the app's own CSS.
 afterAll(() => {

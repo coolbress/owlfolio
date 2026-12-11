@@ -7,6 +7,7 @@ import { formatDate, formatNumber, formatPercent } from "./format";
 import type { Figure, Holding } from "./holdings";
 import { holdingWords } from "./holdingWords";
 import { money, signed } from "./homeFigures";
+import type { PriceKept } from "./priceKept";
 import { plainForm, readAs } from "./trade";
 import { tradeWords } from "./tradeWords";
 import { type PriceDone, type PriceSave, readPrice } from "./typedPrice";
@@ -21,7 +22,17 @@ export type PriceState = {
   from?: string;
   busy?: true;
   said?: PriceDone;
+  // Put back after a sign-in (#375): said so until typing or a press of Save.
+  restored?: true;
 };
+
+// The text to keep over a sign-in (#375): typed and not saved, as typed. A
+// field set by the app, saved or cleared holds the sheet's: nothing to keep.
+export const typedKept = (
+  code: string,
+  { text, from }: PriceState,
+): PriceKept | undefined =>
+  from === undefined && text !== "" ? { code, text } : undefined;
 
 // What the field shows, the sheet's price as last read being `sheetText`.
 export const fieldText = (state: PriceState, sheetText: string) =>
@@ -98,11 +109,13 @@ function PriceField({
   holding: h,
   save,
   start,
+  typed,
 }: {
   language: Language;
   holding: Holding;
   save: PriceSave;
   start?: PriceState | undefined;
+  typed?: ((kept: PriceKept | undefined) => void) | undefined;
 }) {
   const word = holdingWords[language];
   // The sheet's typed price as the field writes it; none with no quote.
@@ -121,6 +134,11 @@ function PriceField({
         : now,
     );
   }, [sheetText, state.from, state.busy]);
+  // The text typed and not saved, told the app while the field is open.
+  useEffect(() => {
+    typed?.(typedKept(h.code, state));
+    return () => typed?.(undefined);
+  }, [typed, h.code, state]);
   const read = readPrice(text);
   const problem = typeof read === "string" ? read : undefined;
   // How the text was read, as the add-a-trade form says it, when it differs
@@ -134,7 +152,9 @@ function PriceField({
   async function press() {
     setState(await pressSave(state, sheetText, h.code, save, setState));
   }
-  const sentence = state.said && priceSaid(language, state.said, inCode);
+  const sentence = state.said
+    ? priceSaid(language, state.said, inCode)
+    : state.restored && !state.busy && word.restored;
   return (
     <dd class="price-field">
       <label for={id}>{word.field(h.currency)}</label>
@@ -172,7 +192,7 @@ function PriceField({
       ) : (
         sentence && (
           <p
-            {...(["saved", "cleared"].includes(state.said?.state ?? "")
+            {...(["saved", "cleared", undefined].includes(state.said?.state)
               ? { class: "quiet", role: "status" }
               : { class: "problem", role: "alert" })}
           >
@@ -188,6 +208,9 @@ function PriceField({
 export const toggled = (open: string | undefined, code: string) =>
   open === code ? undefined : code;
 
+// A holding with no quote or a typed price takes a price (#174).
+const hasField = (h: Holding) => h.noQuote || !!h.manual;
+
 const tone = (n: Figure) =>
   n === null || n === 0 ? undefined : n > 0 ? "up" : "down";
 
@@ -199,6 +222,7 @@ function Row({
   toggle,
   save,
   start,
+  typed,
 }: {
   language: Language;
   base: string;
@@ -207,6 +231,7 @@ function Row({
   toggle: () => void;
   save?: PriceSave | undefined;
   start?: PriceState | undefined;
+  typed?: ((kept: PriceKept | undefined) => void) | undefined;
 }) {
   const word = holdingWords[language];
   const dash = word.none;
@@ -268,12 +293,13 @@ function Row({
               </small>
             )}
           </dd>
-          {save && (h.noQuote || h.manual) && (
+          {save && hasField(h) && (
             <PriceField
               language={language}
               holding={h}
               save={save}
               start={start}
+              typed={typed}
             />
           )}
           <dt>{word.today}</dt>
@@ -297,6 +323,8 @@ export function Holdings({
   opened,
   save,
   start,
+  typed,
+  restored,
 }: {
   language: Language;
   base: string;
@@ -307,8 +335,26 @@ export function Holdings({
   save?: PriceSave | undefined;
   // The open row's price field to begin with (for a test).
   start?: PriceState;
+  // Told the text typed and not saved; a price kept over a sign-in (#375).
+  typed?: ((kept: PriceKept | undefined) => void) | undefined;
+  restored?: PriceKept | undefined;
 }) {
-  const [open, setOpen] = useState<string | undefined>(opened);
+  // A kept price opens its holding's row and starts its field with the text,
+  // until a tap on a row; a row the person opened first is left as it is.
+  // Decided 2026-12-11: a kept price whose row is gone or has no field is
+  // dropped unsaid.
+  const [tapped, setTapped] = useState(false);
+  const back = tapped ? undefined : restored;
+  const reopen = holdings.some((h) => h.code === back?.code && hasField(h))
+    ? back?.code
+    : undefined;
+  const [open, setOpen] = useState<string | undefined>(
+    opened ?? (save && reopen),
+  );
+  // Given after the list showed, as when the step back was not taken.
+  useEffect(() => {
+    if (save && reopen) setOpen(reopen);
+  }, [save, reopen]);
   if (holdings.length === 0) return null;
   return (
     <section>
@@ -321,9 +367,17 @@ export function Holdings({
             base={base}
             holding={holding}
             open={open === holding.code}
-            toggle={() => setOpen(toggled(open, holding.code))}
+            toggle={() => {
+              setTapped(true);
+              setOpen(toggled(open, holding.code));
+            }}
             save={save}
-            start={start}
+            start={
+              reopen === holding.code && back
+                ? { text: back.text, restored: true }
+                : start
+            }
+            typed={typed}
           />
         ))}
       </ul>

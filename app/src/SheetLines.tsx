@@ -2,6 +2,7 @@
 // and that they sit under the heading.
 import type { FormKept } from "./draftKept";
 import type { openMissing } from "./missing";
+import type { PriceKept } from "./priceKept";
 import type { SheetView } from "./reading";
 import type { Done } from "./saveTrade";
 import type { Value } from "./sheets";
@@ -64,6 +65,10 @@ export type SheetShown = SheetView & {
   missing?: Pick<ReturnType<typeof openMissing>, "list" | "add" | "drop">;
   // Saves a holding's typed price, then reads the sheet again (#174).
   price?: PriceSave;
+  // Told by Home's price field the text typed and not saved, if any, to keep
+  // it over a sign-in; and the one kept, given back on Home once (#375).
+  typed?: (kept: PriceKept | undefined) => void;
+  restoredPrice?: PriceKept;
 };
 
 // The "other version" screen: both numbers, and what to do.
