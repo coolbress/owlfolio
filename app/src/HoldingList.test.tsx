@@ -172,6 +172,15 @@ test("a text that is not a price is said, and Save cannot be pressed", () => {
   expect(priced(h, "en", { text: "1", busy: true })).toContain("Saving…");
 });
 
+test("a price typed otherwise than its plain form says how it was read", () => {
+  const h = holding("N", { noQuote: true, price: 0 });
+  expect(priced(h, "ko", { text: "1,500" })).toContain("1500으로 읽음");
+  expect(priced(h, "en", { text: "71000,5" })).toContain("Read as 71000.5");
+  // Typed in plain form, or not a price: nothing is said of the reading.
+  expect(priced(h, "en", { text: "1500" })).not.toContain("Read as");
+  expect(priced(h, "en", { text: "abc" })).not.toContain("Read as");
+});
+
 test("what a save came to is said under the field", () => {
   const h = holding("N", { noQuote: true, price: 0, currency: "KRW" });
   const said = (done: PriceDone, language: Language = "ko") =>
@@ -194,6 +203,9 @@ test("what a save came to is said under the field", () => {
   expect(said({ state: "busy" })).toContain("Google 시트가 바쁩니다");
   expect(said({ state: "unsure" }, "en")).toContain(
     "Couldn't confirm it was saved. The sheet was read again.",
+  );
+  expect(said({ state: "badZone", zone: "Asia/Seuol" })).toContain(
+    "시트의 시간대(Asia/Seuol)를 이 기기가 알지 못해 날짜를 정하지 못했고, 저장하지 않았습니다.",
   );
   expect(said({ state: "other" })).not.toContain('role="alert"');
 });

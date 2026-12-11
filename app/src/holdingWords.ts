@@ -39,6 +39,8 @@ export const holdingWords = {
     signedOut: "Sign in again to save.",
     failed: "Couldn't save.",
     unsure: "Couldn't confirm it was saved. The sheet was read again.",
+    badZone: (zone: string) =>
+      `This device doesn't know the sheet's time zone (${zone}), so the date couldn't be set and nothing was saved. Fix the time zone in the sheet's settings.`,
   },
   ko: {
     title: "보유종목",
@@ -70,5 +72,7 @@ export const holdingWords = {
     signedOut: "저장하려면 다시 로그인해 주세요.",
     failed: "저장하지 못했습니다.",
     unsure: "저장됐는지 확인하지 못했습니다. 시트를 다시 읽었습니다.",
+    badZone: (zone: string) =>
+      `시트의 시간대(${zone})를 이 기기가 알지 못해 날짜를 정하지 못했고, 저장하지 않았습니다. 시트의 설정에서 시간대를 고쳐 주세요.`,
   },
 } satisfies Record<Language, unknown>;

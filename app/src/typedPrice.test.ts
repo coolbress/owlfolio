@@ -127,3 +127,11 @@ test("a sheet zone that cannot be read writes nothing", async () => {
   });
   expect(asked).toHaveLength(0);
 });
+
+test("a sheet zone this device does not know writes nothing, never the phone's day", async () => {
+  const { writer, asked } = writing({ state: "priced", differs: [] });
+  for (const zone of ["Asia/Seuol", ""]) {
+    expect(await save(writer, 5, zone)).toEqual({ state: "badZone", zone });
+  }
+  expect(asked).toHaveLength(0);
+});

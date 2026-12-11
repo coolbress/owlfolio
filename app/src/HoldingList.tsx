@@ -7,7 +7,8 @@ import { formatDate, formatNumber, formatPercent } from "./format";
 import type { Figure, Holding } from "./holdings";
 import { holdingWords } from "./holdingWords";
 import { money, signed } from "./homeFigures";
-import { plainForm } from "./trade";
+import { plainForm, readAs } from "./trade";
+import { tradeWords } from "./tradeWords";
 import { type PriceDone, type PriceSave, readPrice } from "./typedPrice";
 import { type Language, words } from "./words";
 
@@ -29,6 +30,8 @@ function priceSaid(
       );
     case "formula":
       return word.formula(said.cells.join(", "));
+    case "badZone":
+      return word.badZone(said.zone);
     case "saving":
       return word.busySaving;
     case "busy":
@@ -63,6 +66,9 @@ function PriceField({
   );
   const read = readPrice(state.text);
   const problem = typeof read === "string" ? read : undefined;
+  // How the text was read, as the add-a-trade form says it, when it differs
+  // from what was typed: `1,500` is 1500, so a price is never saved misread.
+  const readAsText = problem ? undefined : readAs(state.text);
   const id = `price-${h.code}`;
   async function press() {
     if (state.busy || problem || typeof read === "string") return;
@@ -91,6 +97,7 @@ function PriceField({
             "aria-invalid": true,
             "aria-describedby": `${id}-note`,
           })}
+          {...(readAsText && { "aria-describedby": `${id}-read` })}
         />
         <button
           type="button"
@@ -101,6 +108,11 @@ function PriceField({
           {state.busy ? word.saving : word.save}
         </button>
       </span>
+      {readAsText && (
+        <p class="quiet" role="status" id={`${id}-read`}>
+          {tradeWords[language].readAs(readAsText)}
+        </p>
+      )}
       {problem ? (
         <p class="problem" role="alert" id={`${id}-note`}>
           {word[problem]}
