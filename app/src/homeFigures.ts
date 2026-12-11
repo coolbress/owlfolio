@@ -62,7 +62,7 @@ export function homeRead(values: Values): boolean {
   return HOME_NAMES.every((name) => name in values);
 }
 
-// No trade row with content (#324): rows the totals leave out still count, as
+// No trade row (#324, #354): rows the totals leave out still count, as
 // they leave `owl_first_day` empty. The trades list comes in Home's read with
 // TRADE_NAMES (session.ts); without it, that day decides. A row counts as the
 // trade list counts it; its order and language do not change the count.

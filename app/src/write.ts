@@ -2,7 +2,7 @@
 // The rules a write is made by, then `openWriter`, which saves a new trade
 // and finds, changes and empties an existing one, and gives trades typed by
 // hand an ID (#170); on any other name the app writes, it fills blank cells
-// and changes a row.
+// and changes a row, and it writes a code's typed price with its day (#174).
 //
 // Decided 2026-12-06, kept after #157's experiment 7: no Sheets write is
 // conditional and nothing locks a row, so a write can be lost; a new trade
@@ -233,6 +233,44 @@ export type Ided =
   | { state: "saving" }
   | { state: Trouble; written?: true };
 
+// A typed price's place (#154, #174): column E of the code's settings row, and
+// its day on that row of the date's name, which a sheet before #154 lacks.
+const SETTINGS = "owl_ticker_settings";
+const DATES = "owl_manual_price_dates";
+export const PRICE_COLUMN = 4;
+
+// The first row whose column A holds this code, matched as the sheet matches
+// it: trimmed, without regard to case, a code typed as a number (`7203`)
+// included; -1 when none does.
+export const codeRow = (rows: readonly RawRow[], code: string) =>
+  rows.findIndex((row) => {
+    const cell = row[0];
+    if (typeof cell !== "string" && typeof cell !== "number") return false;
+    const text = String(cell).trim();
+    return text !== "" && text.toUpperCase() === code.trim().toUpperCase();
+  });
+
+// What the app showed of a code's typed price, as its last read gave them: the
+// code's settings row and that row's day, or no row when the read had none.
+export type PriceShown = { row?: readonly Value[]; day?: Value };
+
+export type Priced =
+  // Written to the settings' row `index` and read back; `differs` names each
+  // cell that read back otherwise. No index: no price and no row, nothing to
+  // write.
+  | { state: "priced"; index?: number; differs: string[] }
+  // The code's row is not what the app showed, or a row for it came or went:
+  // nothing written. `price` is the code's typed price now, none without one.
+  | { state: "changed"; price: Value }
+  // The code's price or date cell, named in `cells` (`E5`), holds a formula:
+  // the person's, nothing written (#170's stance on a formula ID cell).
+  | { state: "formula"; cells: string[] }
+  // No row for the code and no blank row: nothing written.
+  | { state: "full" }
+  | Other
+  | { state: "saving" }
+  | { state: Trouble; written?: true };
+
 // Who may write a name: the contract's word for the app (`read` or `write`).
 const NAMES: Record<string, { app: string } | undefined> = contract.names;
 
@@ -352,9 +390,8 @@ export function openWriter(
     return ranges.map((range) => got.get(start(range)) ?? []);
   }
 
-  // Where a name (the trades, unless another is given) and the version are,
-  // with the name's sheet title.
-  async function locate(name: string = TRADES) {
+  // Every name's grid, and each sheet's title by its ID.
+  async function located() {
     const fields = "namedRanges(name,range),sheets.properties(sheetId,title)";
     const answer = await ask(`${base}?fields=${encodeURIComponent(fields)}`);
     const named = new Map<string, Grid>();
@@ -365,29 +402,46 @@ export function openWriter(
     for (const { properties } of answer.sheets ?? []) {
       titles.set(properties?.sheetId ?? 0, properties?.title);
     }
+    return { named, titles };
+  }
+
+  // Where a name (the trades, unless another is given) and the version are,
+  // with the name's sheet title.
+  async function locate(name: string = TRADES) {
+    const { named, titles } = await located();
     const trades = named.get(name);
     const title = trades && titles.get(trades.sheetId);
     return { version: named.get(GATE[0]), trades, title };
   }
 
-  // A fresh read: the version, then every trade row to the sheet's end, so a
-  // new ID differs from one typed below the block too. Unlike the read
-  // module, no refusal is kept: every save and check reads the version again.
-  // As formulas, a formula's text shows in place of its value; the version is
-  // a number the template writes, read alike either way.
-  async function fresh(
+  // A fresh read of the version, then of each range. Unlike the read module,
+  // no refusal is kept: every save and check reads the version again. As
+  // formulas, a formula's text shows in place of its value; the version is a
+  // number the template writes, read alike either way.
+  async function freshAll(
     version: Grid,
-    open: Partial<Grid>,
+    ranges: Partial<Grid>[],
     render?: "FORMULA",
-  ): Promise<unknown[][] | Other> {
-    const [gate, rows = []] = await cells([version, open], render);
+  ): Promise<unknown[][][] | Other> {
+    const [gate, ...got] = await cells([version, ...ranges], render);
     const sheet = versionOf(gate?.[0]?.[0]);
-    if (sheet === contract.version) return rows;
+    if (sheet === contract.version) return ranges.map((_, i) => got[i] ?? []);
     return {
       state: "other",
       ...(typeof sheet === "number" && { sheet }),
       app: contract.version,
     };
+  }
+
+  // One range read fresh: for the trades, every row to the sheet's end, so a
+  // new ID differs from one typed below the block too.
+  async function fresh(
+    version: Grid,
+    open: Partial<Grid>,
+    render?: "FORMULA",
+  ): Promise<unknown[][] | Other> {
+    const got = await freshAll(version, [open], render);
+    return Array.isArray(got) ? (got[0] ?? []) : got;
   }
 
   // One row's cells, sent `RAW` in one `values.update`.
@@ -765,6 +819,125 @@ export function openWriter(
     };
   }
 
+  // `price`'s work, run under the lock (#174): the table and the dates are read
+  // fresh, the code's row is written only if it still shows what the app
+  // showed, and a new code takes the topmost row blank in both. Its cells go
+  // in one request and are read back; #4's gap holds here as for `update`.
+  async function typePrice(
+    code: string,
+    shown: PriceShown,
+    price: number | null,
+    day: number,
+    sending: { written: boolean },
+  ): Promise<Priced> {
+    if (price !== null && !(Number.isFinite(price) && price > 0)) {
+      throw new Error("a typed price is a finite number above 0");
+    }
+    if (!Number.isInteger(day) || day <= 0) {
+      throw new Error("a typed price's day is a day number");
+    }
+    if (code.trim() === "") throw new Error("a typed price has a code");
+    if ([SETTINGS, DATES].some((name) => NAMES[name]?.app !== "write")) {
+      throw new Error("only a name the contract gives the app is written");
+    }
+    const { named, titles } = await located();
+    const version = named.get(GATE[0]);
+    if (!version) return { state: "other", app: contract.version };
+    const table = named.get(SETTINGS);
+    const title = table && titles.get(table.sheetId);
+    if (!table || title === undefined) return { state: "failed" };
+    const dates = named.get(DATES);
+    const datesTitle = dates && titles.get(dates.sheetId);
+    const dated = dates !== undefined && datesTitle !== undefined;
+    const got = await freshAll(version, dated ? [table, dates] : [table]);
+    if (!Array.isArray(got)) return got;
+    const [rows = [], days = []] = got;
+    const at = codeRow(rows, code);
+    const still =
+      at < 0
+        ? shown.row === undefined
+        : shown.row !== undefined &&
+          stillShows(rows[at] ?? [], shown.row, width(table)) &&
+          (!dated || stillShows(days[at] ?? [], [shown.day ?? null], 1));
+    if (!still) {
+      const now = at < 0 ? "" : (rows[at]?.[PRICE_COLUMN] ?? "");
+      return { state: "changed", price: shownAs(now) };
+    }
+    if (at < 0 && price === null) return { state: "priced", differs: [] };
+    // Read as formulas too: a formula is the person's cell, never written
+    // over, even where what it shows is what the app read (#170). A new code
+    // never takes a row holding one, even one showing nothing.
+    const [asTyped = [], daysTyped = []] = await cells(
+      dated ? [table, dates] : [table],
+      "FORMULA",
+    );
+    const isFormula = (cell: unknown) =>
+      typeof cell === "string" && cell.startsWith("=");
+    if (at >= 0) {
+      const kept = [
+        ...(isFormula(asTyped[at]?.[PRICE_COLUMN])
+          ? [cellName(table, at, PRICE_COLUMN)]
+          : []),
+        ...(dated && isFormula(daysTyped[at]?.[0])
+          ? [cellName(dates, at, 0)]
+          : []),
+      ];
+      if (kept.length > 0) return { state: "formula", cells: kept };
+    }
+    let index = at;
+    if (index < 0) {
+      const height = table.endRowIndex - table.startRowIndex;
+      index =
+        Array.from({ length: height }, (_, r) => r).find(
+          (r) =>
+            blank(rows[r]) &&
+            blank(asTyped[r]) &&
+            (!dated || (blank(days[r]) && blank(daysTyped[r]))),
+        ) ?? -1;
+      if (index < 0) return { state: "full" };
+    }
+    const row = index;
+    // Each cell with the range it lies in (0 the table, 1 the dates).
+    const writes = [
+      // A text, sent `RAW`: `005930` keeps its zeros.
+      ...(at < 0 ? [{ range: 0, column: 0, value: code }] : []),
+      { range: 0, column: PRICE_COLUMN, value: price },
+      ...(dated
+        ? [{ range: 1, column: 0, value: price === null ? null : day }]
+        : []),
+    ];
+    const where = [
+      { grid: table, title },
+      { grid: dates ?? table, title: datesTitle ?? title },
+    ] as const;
+    const placeOf = (cell: (typeof writes)[number]) =>
+      where[cell.range] ?? where[0];
+    const short = (cell: (typeof writes)[number]) =>
+      cellName(placeOf(cell).grid, row, cell.column);
+    const address = (cell: (typeof writes)[number]) =>
+      `${quoted(placeOf(cell).title)}!${short(cell)}`;
+    sending.written = true;
+    await ask(`${base}/values:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({
+        valueInputOption: "RAW",
+        data: writes.map((cell) => ({
+          range: address(cell),
+          majorDimension: "ROWS",
+          values: [[sent(cell.value)]],
+        })),
+      }),
+    });
+    const back = await cells(dated ? [table, dates] : [table]);
+    const differs = writes
+      .filter(
+        ({ range, column, value }) =>
+          (back[range]?.[row]?.[column] ?? "") !== sent(value),
+      )
+      .map(short);
+    return { state: "priced", index: row, differs };
+  }
+
   // One write at a time, a save's lock shared: `written` once a write was
   // sent, since trouble after it may hide a write that landed.
   async function locked<T>(
@@ -806,5 +979,13 @@ export function openWriter(
       shown: readonly Value[],
       next: readonly Value[],
     ) => locked((sending) => rewrite(name, index, shown, next, sending)),
+    // A code's typed price, `null` to clear it, with `day` (the sheet's today)
+    // beside it, given what the app showed of the code's row (#174).
+    price: (
+      code: string,
+      shown: PriceShown,
+      price: number | null,
+      day: number,
+    ) => locked((sending) => typePrice(code, shown, price, day, sending)),
   };
 }
