@@ -779,3 +779,8 @@ its pull request.
   on rows 5 to 7; `Not in your trades` was still wider than the column. Every note of the
   column now fits in both languages. Only the English `Settings` changes, in the English and
   base digest files.
+- #366 (decided 2026-12-11), the no-rate warning sets the Guide row's title between single
+  quotes, and the Korean adds 항목 (`환율을 못 가져온 통화가 있습니다. 사용법 시트의
+  '환율이 0 으로 나온다' 항목을 보세요.` / `No rate for a currency: see 'A rate shows 0' on
+  the Guide sheet.`). A single quote needs no escaping inside the formula's double-quoted
+  string. `환율과 목록` changes in the three digest files.

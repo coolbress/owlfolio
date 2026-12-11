@@ -469,7 +469,9 @@ DASHBOARD = Words("DASHBOARD", {
     "no_amount_end": "줄. 입력 시트에서 금액 필요 줄의 금액을 적으세요.  ",
     "no_price": "시세를 못 가져온 종목이 ",
     "no_price_end": "개 있어 합계가 실제보다 작습니다. 설정 시트 ② 의 확인 칸을 보세요.  ",
-    "no_rate": "환율을 못 가져온 통화가 있습니다. 사용법의 환율이 0 으로 나온다 를 보세요.  ",
+    # #366: the Guide row's title between single quotes (no escaping inside the formula).
+    "no_rate": "환율을 못 가져온 통화가 있습니다. 사용법 시트의 '환율이 0 으로 나온다' "
+    "항목을 보세요.  ",
     # "총자산에 넣지 못한 통화 (통화는 12개까지 계산합니다): SEK, DKK.  " (#259)
     "uncounted": "총자산에 넣지 못한 통화 (통화는 12개까지 계산합니다): ",
     "uncounted_end": ".  ",
