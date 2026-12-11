@@ -94,8 +94,9 @@ test("a row holding only a date, an ID or an Order is not listed, either way", (
 });
 
 test("a row with any one other cell is still listed", () => {
-  // Type, code, quantity, amount; and account, currency or memo alone.
-  for (const c of [4, 5, 7, 8, 2, 6, 11]) {
+  // Type, code, quantity, amount; and account, currency, fee, to account or
+  // memo alone.
+  for (const c of [4, 5, 7, 8, 2, 6, 9, 10, 11]) {
     const got = listed([only({ 0: 46000, 3: "t1", [c]: "x" })], "newest");
     expect(got).toHaveLength(1);
   }

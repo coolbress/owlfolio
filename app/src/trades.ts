@@ -72,8 +72,8 @@ const CORPORATE = new Set([
 const NOT_ENOUGH = new Set<number>([COL.date, COL.order, COL.id]);
 
 // A row is a trade when a cell besides these holds something. Decided
-// 2026-12-11: a row with only an account, a currency or a memo still counts,
-// as the person may be in the middle of typing the trade.
+// 2026-12-11: a row with only an account, a currency, a fee, a to account or a
+// memo still counts, as the person may be in the middle of typing the trade.
 const isTrade = (row: Value[]) =>
   row.some((value, c) => !NOT_ENOUGH.has(c) && cell(value) !== null);
 
