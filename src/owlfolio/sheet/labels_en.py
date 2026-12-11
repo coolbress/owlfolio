@@ -336,6 +336,8 @@ DASHBOARD: dict[str, str] = {
     "wrong_qty": "Left out of the totals, wrong quantity: ",
     "wrong_qty_end": " Buy/Sell row(s) (their cash movements too). Fix the rows marked "
     "Quantity needed on the input sheet.  ",
+    "no_amount": "Short in the totals, no amount: ",
+    "no_amount_end": " row(s). Fill in the rows marked Amount needed on the input sheet.  ",
     "no_price": "No price for ",
     "no_price_end": " code(s), so the total is too low. See the check column of ② on the "
     "Settings sheet.  ",

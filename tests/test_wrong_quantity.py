@@ -102,7 +102,7 @@ def test_the_dashboards_warning_begins_by_counting_the_rows_left_out(
         flags = layout.column(Sheet.TRADES, Tx.WRONG_QTY, layout.TRADE_FIRST_ROW)
     # Each kind has a cell of its own, in the line's order (#300).
     kinds = layout.WARNING_KINDS
-    first, second = (str(lists[f"{kinds.first_col}{kinds.first_row + i}"].value) for i in (0, 1))
+    first, third = (str(lists[f"{kinds.first_col}{kinds.first_row + i}"].value) for i in (0, 2))
     assert first == f'=LET(n,SUM({flags}),IF(n>0,"{start}"&n&"{end}",""))'
-    # The currencies left out of the total follow (#259).
-    assert second.startswith("=IFERROR(")
+    # The rows with no amount follow (#360), then the currencies left out of the total (#259).
+    assert third.startswith("=IFERROR(")

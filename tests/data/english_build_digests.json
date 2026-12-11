@@ -17,7 +17,7 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "933b0e45bb84cbbeff0036b35def48de39bdf4cfa877cb4d6368149c99596ed8",
+      "Dashboard": "d33b9419a9836bf1b6917dba33647bc1bbf32202c3772dd063160c41da867d2b",
       "Input": "1fb0f215149858bb6af5831f4c9407a6609e87042c22251e92d8d51faf39d003",
       "Settings": "9c772788800fd44df505d7b009ec81714f1e1c1e580e39812f3e24b70f5bdf71",
       "Holdings": "265793d308092b4a6560d59f94761a8c79c1f6b9a50bc351e0ae9e28409f9e07",
@@ -29,7 +29,7 @@
       "Trade calc": "0793f8f580c27887331e7f0f7af3341b1e8a106b421a83f15c89005fb8df41cd",
       "Holding calc": "40d84a39ed09d306dcb3b47be5b532708707c9d641208656ea6f4d276b2ab07f",
       "Currency calc": "536d88fb8158ae6ac732ddceb70cf4dec25d0b948636fe8ce46f98e7a860f7d4",
-      "Rates and lists": "82e4508a730f6d497b047c5255a5f314f9027233428697b9ee126b60471c1436",
+      "Rates and lists": "a70456f954448bb62ebd85d3d2cd692c225f4f28b60e333176ccde80781f6e00",
       "App contract": "8a6838339959893bfc5ce022aa172af5ac966d41c6f7d4a679cf78613f86b817"
     }
   },
@@ -52,7 +52,7 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "933b0e45bb84cbbeff0036b35def48de39bdf4cfa877cb4d6368149c99596ed8",
+      "Dashboard": "d33b9419a9836bf1b6917dba33647bc1bbf32202c3772dd063160c41da867d2b",
       "Input": "5463dfd2279dcb31283fd1eee9641dae0a99237e2f0fa5bc2d36c986aba75cda",
       "Settings": "1641b500a50e449b750be340d825588a980c5135164e705a292da3f26d178c56",
       "Holdings": "265793d308092b4a6560d59f94761a8c79c1f6b9a50bc351e0ae9e28409f9e07",
@@ -65,7 +65,7 @@
       "Trade calc": "0793f8f580c27887331e7f0f7af3341b1e8a106b421a83f15c89005fb8df41cd",
       "Holding calc": "40d84a39ed09d306dcb3b47be5b532708707c9d641208656ea6f4d276b2ab07f",
       "Currency calc": "536d88fb8158ae6ac732ddceb70cf4dec25d0b948636fe8ce46f98e7a860f7d4",
-      "Rates and lists": "82e4508a730f6d497b047c5255a5f314f9027233428697b9ee126b60471c1436",
+      "Rates and lists": "a70456f954448bb62ebd85d3d2cd692c225f4f28b60e333176ccde80781f6e00",
       "App contract": "8a6838339959893bfc5ce022aa172af5ac966d41c6f7d4a679cf78613f86b817"
     }
   }

@@ -1,5 +1,6 @@
 // The trade list (#178): every `owl_trades` row that is a trade, by date. It only
-// sorts and names; nothing here is worked out from two cells.
+// sorts and names; nothing here is worked out from two cells, but for the mark
+// on trades whose ID another row holds (#171).
 import type { Values } from "./homeFigures";
 import type { Value } from "./sheets";
 import { kindOf, kindWord } from "./trade";
@@ -38,6 +39,10 @@ export type Listed = {
   // sheet names no base.
   currency?: string;
   account?: string;
+  // Another row holds its ID, as a copied row leaves (#171): not editable
+  // until a read finds one row per ID, since an edit by that ID could change
+  // the wrong trade.
+  shared?: true;
 };
 
 const text = (value: Value | undefined) =>
@@ -77,6 +82,76 @@ const NOT_ENOUGH = new Set<number>([COL.date, COL.order, COL.id]);
 const isTrade = (row: Value[]) =>
   row.some((value, c) => !NOT_ENOUGH.has(c) && cell(value) !== null);
 
+// A row's ID as write.ts matches it: a text, case aside, spaces kept.
+const idOf = (row: Value[]) => {
+  const id = row[COL.id];
+  return typeof id === "string" && id !== "" ? id.toUpperCase() : undefined;
+};
+
+// The IDs two or more trades hold, in upper case. A row that is not a trade
+// is left out, so a sentence never names a trade alone.
+function sharedIds(rows: readonly Value[][]): Set<string> {
+  const seen = new Set<string>();
+  const twice = new Set<string>();
+  for (const row of rows) {
+    const id = isTrade(row) ? idOf(row) : undefined;
+    if (id === undefined) continue;
+    if (seen.has(id)) twice.add(id);
+    seen.add(id);
+  }
+  return twice;
+}
+
+// A trade row as the list names it; `base` is the sheet's base currency.
+function listedRow(
+  row: Value[],
+  base: string | undefined,
+  shared: ReadonlySet<string>,
+  language: Language,
+): Listed {
+  const date = row[COL.date];
+  const word = text(row[COL.kind]) ?? "";
+  const kind = kindOf(word);
+  const code = named(row[COL.code]);
+  const currency = CORPORATE.has(word)
+    ? undefined
+    : (text(row[COL.currency]) ?? base);
+  const account = named(row[COL.account]);
+  const id = idOf(row);
+  return {
+    date: typeof date === "number" ? date : String(date ?? "").trim(),
+    kind: kind ? kindWord(kind, language) : word,
+    ...(code !== undefined && { code }),
+    quantity: cell(row[COL.quantity]),
+    amount: cell(row[COL.amount]),
+    ...(currency !== undefined && { currency }),
+    ...(account !== undefined && { account }),
+    ...(id !== undefined && shared.has(id) && { shared: true as const }),
+  };
+}
+
+const baseOf = (values: Values) => {
+  const gate = values.owl_base_currency;
+  return Array.isArray(gate) ? text(gate[0]?.[0]) : undefined;
+};
+
+// The trades whose ID another trade holds, in row order, and how many IDs
+// they share (#171): what the screens say until a read finds one row per ID.
+export function sharedTrades(
+  values: Values,
+  language: Language,
+): { trades: Listed[]; ids: number } {
+  const rows = values.owl_trades;
+  const shared = Array.isArray(rows) ? sharedIds(rows) : new Set<string>();
+  if (!Array.isArray(rows) || shared.size === 0) return { trades: [], ids: 0 };
+  const base = baseOf(values);
+  const trades = rows
+    .filter(isTrade)
+    .map((row) => listedRow(row, base, shared, language))
+    .filter((trade) => trade.shared);
+  return { trades, ids: shared.size };
+}
+
 // Each trade row, by date: a row's place in its day as the sheet's
 // order puts it, newest first reversing the whole. Rows whose date cell is not
 // a date come last, in row order, either way. `undefined` before the trades are
@@ -88,8 +163,8 @@ export function readTrades(
 ): Listed[] | "missing" | undefined {
   const rows = values.owl_trades;
   if (rows === undefined || rows === "missing") return rows;
-  const gate = values.owl_base_currency;
-  const base = Array.isArray(gate) ? text(gate[0]?.[0]) : undefined;
+  const base = baseOf(values);
+  const shared = sharedIds(rows);
   const dated: { trade: Listed; day: number; place: number; row: number }[] =
     [];
   // A date the sheet cannot count: last, in row order, whichever way.
@@ -97,22 +172,7 @@ export function readTrades(
   rows.forEach((row, i) => {
     if (!isTrade(row)) return;
     const date = row[COL.date];
-    const word = text(row[COL.kind]) ?? "";
-    const kind = kindOf(word);
-    const code = named(row[COL.code]);
-    const currency = CORPORATE.has(word)
-      ? undefined
-      : (text(row[COL.currency]) ?? base);
-    const account = named(row[COL.account]);
-    const trade: Listed = {
-      date: typeof date === "number" ? date : String(date ?? "").trim(),
-      kind: kind ? kindWord(kind, language) : word,
-      ...(code !== undefined && { code }),
-      quantity: cell(row[COL.quantity]),
-      amount: cell(row[COL.amount]),
-      ...(currency !== undefined && { currency }),
-      ...(account !== undefined && { account }),
-    };
+    const trade = listedRow(row, base, shared, language);
     if (typeof date !== "number") undated.push(trade);
     else {
       // INT drops a time of day, as the sheet's order does.
