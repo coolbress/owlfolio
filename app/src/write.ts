@@ -13,7 +13,8 @@
 // from a fresh read, never a row added or inserted per trade (an inserted row
 // moves the rows below, #3); an empty cell goes as "", never `null`; one write
 // at a time; Google's "too many requests" is request.ts' to wait out (#164),
-// never this module's.
+// never this module's. Values only, with one exception: a typed price's date
+// cell also takes its date format (#174, decided 2026-12-11).
 //
 // A change to an existing row (#169) is made only if a fresh read still shows
 // what the app showed, and is read back. Measured in #4: a gap between check
@@ -259,6 +260,8 @@ export type Split =
 const SETTINGS = "owl_ticker_settings";
 const DATES = "owl_manual_price_dates";
 export const PRICE_COLUMN = 4;
+// The typed price's date as the template formats it (#154).
+const DATE_FORMAT = { type: "DATE", pattern: "yyyy-mm-dd" } as const;
 
 // The first row whose column A holds this code, matched as the sheet matches
 // it: trimmed, without regard to case, a code typed as a number (`7203`)
@@ -1034,6 +1037,35 @@ export function openWriter(
       cellName(placeOf(cell).grid, row, cell.column);
     const address = (cell: (typeof writes)[number]) =>
       `${quoted(placeOf(cell).title)}!${short(cell)}`;
+    // Decided 2026-12-11, the one exception to #168's "values only": a date
+    // written takes its cell's date format too, since a sheet made from the
+    // template was seen holding that column as "Automatic", 46367 shown as a
+    // number. Only that cell's number format is sent; the price cell's, and a
+    // cleared date's, are left as they are. Sent first: refused, nothing of
+    // the price is written.
+    if (dated && dates && price !== null) {
+      const line = dates.startRowIndex + row;
+      await ask(`${base}:batchUpdate`, {
+        method: "POST",
+        body: JSON.stringify({
+          requests: [
+            {
+              repeatCell: {
+                range: {
+                  sheetId: dates.sheetId,
+                  startRowIndex: line,
+                  endRowIndex: line + 1,
+                  startColumnIndex: dates.startColumnIndex,
+                  endColumnIndex: dates.startColumnIndex + 1,
+                },
+                cell: { userEnteredFormat: { numberFormat: DATE_FORMAT } },
+                fields: "userEnteredFormat.numberFormat",
+              },
+            },
+          ],
+        }),
+      });
+    }
     sending.written = true;
     await ask(`${base}/values:batchUpdate`, {
       method: "POST",
