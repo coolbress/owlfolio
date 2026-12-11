@@ -141,7 +141,12 @@ export function Home({
           )}
         </p>
       )}
-      <Holdings language={language} base={base} holdings={figures.holdings} />
+      <Holdings
+        language={language}
+        base={base}
+        holdings={figures.holdings}
+        save={sheet.price}
+      />
       <Foot language={language} sheet={sheet} />
     </>
   );

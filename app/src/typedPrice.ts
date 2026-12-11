@@ -15,7 +15,20 @@ export type PriceDone =
   // The row changed on the sheet: `price` is the code's typed price now.
   | { state: "changed"; price: Value }
   // A formula is in these cells (`E5`): nothing written.
-  | { state: "formula"; cells: string[] };
+  | { state: "formula"; cells: string[] }
+  // The sheet's time zone is not one this device knows: nothing written.
+  | { state: "badZone"; zone: string };
+
+// Whether this device can tell the day in a time zone of this name.
+function knownZone(zone: string): boolean {
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: zone });
+    return true;
+  } catch (error) {
+    if (error instanceof RangeError) return false;
+    throw error;
+  }
+}
 
 // The text typed, as a price: `null` clears it. Read as the add-a-trade form
 // reads a number, so `71000,5` is 71000.5 where a comma is the decimal mark.
@@ -67,6 +80,10 @@ export async function savePrice({
 }): Promise<PriceDone> {
   const sheetZone = await zone();
   if (typeof sheetZone !== "string") return sheetZone;
+  // A zone this device does not know would give `todayIn` the phone's own
+  // day, written as the sheet's with no word of it: nothing is written.
+  // Decided 2026-12-11.
+  if (!knownZone(sheetZone)) return { state: "badZone", zone: sheetZone };
   const day = todayIn(sheetZone, now);
   const done = await writer.price(code, shownPrice(values, code), price, day);
   switch (done.state) {

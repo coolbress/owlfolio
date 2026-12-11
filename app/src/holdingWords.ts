@@ -20,6 +20,27 @@ export const holdingWords = {
     manual: (day: string | undefined) =>
       day === undefined ? "Manual price" : `Manual price ${day}`,
     none: "–",
+    // The typed price's field and what a save of it came to (#174). Decided
+    // 2026-12-11, each.
+    field: (currency: string | undefined) =>
+      currency === undefined ? "Manual price" : `Manual price (${currency})`,
+    save: "Save",
+    saving: "Saving…",
+    saved: "Saved.",
+    cleared: "Manual price cleared.",
+    notNumber: "Enter a number.",
+    notAbove0: "Enter a number above 0.",
+    changed: (price: string | undefined) =>
+      `This code's settings changed on the sheet, so nothing was saved. Manual price now: ${price ?? "none"}`,
+    formula: (cells: string) =>
+      `The sheet has a formula in this cell (${cells}), so nothing was saved. Change it on the sheet.`,
+    full: "The ticker settings have no empty row, so nothing was saved. Empty an unused row on the sheet.",
+    busySaving: "Another save is still running. Press Save again in a moment.",
+    signedOut: "Sign in again to save.",
+    failed: "Couldn't save.",
+    unsure: "Couldn't confirm it was saved. The sheet was read again.",
+    badZone: (zone: string) =>
+      `This device doesn't know the sheet's time zone (${zone}), so the date couldn't be set and nothing was saved. Fix the time zone in the sheet's settings.`,
   },
   ko: {
     title: "보유종목",
@@ -34,5 +55,24 @@ export const holdingWords = {
     manual: (day: string | undefined) =>
       day === undefined ? "수동 현재가" : `수동 현재가 ${day}`,
     none: "–",
+    field: (currency: string | undefined) =>
+      currency === undefined ? "수동 현재가" : `수동 현재가 (${currency})`,
+    save: "저장",
+    saving: "저장 중…",
+    saved: "저장했습니다.",
+    cleared: "수동 현재가를 지웠습니다.",
+    notNumber: "숫자를 입력해 주세요.",
+    notAbove0: "0보다 큰 숫자를 입력해 주세요.",
+    changed: (price: string | undefined) =>
+      `시트에서 이 종목의 설정이 바뀌어 저장하지 않았습니다. 지금 수동 현재가: ${price ?? "없음"}`,
+    formula: (cells: string) =>
+      `시트의 이 칸(${cells})에 수식이 있어 저장하지 않았습니다. 시트에서 고쳐 주세요.`,
+    full: "종목 설정에 빈 줄이 없어 저장하지 않았습니다. 시트에서 안 쓰는 줄을 비워 주세요.",
+    busySaving: "다른 저장이 아직 끝나지 않았습니다. 잠시 뒤 다시 눌러 주세요.",
+    signedOut: "저장하려면 다시 로그인해 주세요.",
+    failed: "저장하지 못했습니다.",
+    unsure: "저장됐는지 확인하지 못했습니다. 시트를 다시 읽었습니다.",
+    badZone: (zone: string) =>
+      `시트의 시간대(${zone})를 이 기기가 알지 못해 날짜를 정하지 못했고, 저장하지 않았습니다. 시트의 설정에서 시간대를 고쳐 주세요.`,
   },
 } satisfies Record<Language, unknown>;

@@ -1,7 +1,8 @@
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
-import { Holdings, toggled } from "./HoldingList";
+import { Holdings, type PriceState, toggled } from "./HoldingList";
 import type { Holding } from "./holdings";
+import type { PriceDone } from "./typedPrice";
 import type { Language } from "./words";
 
 const holding = (code: string, more: Partial<Holding> = {}): Holding => ({
@@ -129,6 +130,100 @@ test("a column changed moves its figure only", () => {
   const after = show([holding("A", { quantity: 4 })], "en", "A");
   expect(after).toContain("<dd>4</dd>");
   expect(after.replace("<dd>4</dd>", "<dd>3</dd>")).toBe(before);
+});
+
+// One holding opened, with a way to save its typed price.
+const priced = (h: Holding, language: Language = "en", start?: PriceState) =>
+  renderToString(
+    <Holdings
+      language={language}
+      base="KRW"
+      holdings={[h]}
+      opened={h.code}
+      save={async () => ({ state: "saved" })}
+      {...(start && { start })}
+    />,
+  );
+
+test("the price field shows only with no quote or a typed price, under the price", () => {
+  const none = holding("N", { noQuote: true, price: 0, currency: "KRW" });
+  const html = priced(none, "ko");
+  expect(html).toContain("수동 현재가 (KRW)");
+  expect(html.indexOf("현재가</dt>")).toBeLessThan(html.indexOf("price-field"));
+  expect(html.indexOf("price-field")).toBeLessThan(html.indexOf("오늘 등락"));
+  // An empty value is drawn as a bare `value`.
+  expect(html).not.toContain('value="');
+  // A typed price starts in the field, in plain form.
+  const typed = priced(holding("A", { manual: { day: 46000 }, price: 1500.5 }));
+  expect(typed).toContain('value="1500.5"');
+  expect(typed).toContain("Manual price (USD)");
+  // Google's price: no field; nor while the sheet cannot be written.
+  expect(priced(holding("A"))).not.toContain("price-field");
+  expect(show([none], "en", "N")).not.toContain("price-field");
+});
+
+test("a text that is not a price is said, and Save cannot be pressed", () => {
+  const h = holding("N", { noQuote: true, price: 0 });
+  const word = priced(h, "ko", { text: "abc" });
+  expect(word).toContain("숫자를 입력해 주세요.");
+  expect(word).toMatch(/<button[^>]*disabled[^>]*>저장</);
+  expect(priced(h, "en", { text: "0" })).toContain("Enter a number above 0.");
+  expect(priced(h, "en", { text: "" })).not.toMatch(/<button[^>]*disabled/);
+  expect(priced(h, "en", { text: "1", busy: true })).toContain("Saving…");
+});
+
+test("a price typed otherwise than its plain form says how it was read", () => {
+  const h = holding("N", { noQuote: true, price: 0 });
+  expect(priced(h, "ko", { text: "1,500" })).toContain("1500으로 읽음");
+  expect(priced(h, "en", { text: "71000,5" })).toContain("Read as 71000.5");
+  // Typed in plain form, or not a price: nothing is said of the reading.
+  expect(priced(h, "en", { text: "1500" })).not.toContain("Read as");
+  expect(priced(h, "en", { text: "abc" })).not.toContain("Read as");
+});
+
+test("an untouched field follows the sheet's price as read again; typed text stays", () => {
+  const h = holding("A", { manual: { day: 46000 }, price: 120 });
+  // Filled with 100, and the sheet read since with 120.
+  expect(priced(h, "en", { text: "100", from: "100" })).toContain(
+    'value="120"',
+  );
+  // Typed since: kept as typed, even where it matches the old price.
+  expect(priced(h, "en", { text: "100" })).toContain('value="100"');
+  expect(priced(h, "en", { text: "150" })).toContain('value="150"');
+});
+
+test("what a save came to is said under the field", () => {
+  const h = holding("N", { noQuote: true, price: 0, currency: "KRW" });
+  const said = (done: PriceDone, language: Language = "ko") =>
+    priced(h, language, { text: "", said: done });
+  expect(said({ state: "saved" })).toContain("저장했습니다.");
+  expect(said({ state: "cleared" }, "en")).toContain("Manual price cleared.");
+  expect(said({ state: "changed", price: 71000 })).toContain(
+    "시트에서 이 종목의 설정이 바뀌어 저장하지 않았습니다. 지금 수동 현재가: 71,000 KRW",
+  );
+  // The number and the currency's code, never its sign as well.
+  expect(said({ state: "changed", price: 71000 })).not.toContain("₩71,000");
+  expect(said({ state: "changed", price: 71000.5 }, "en")).toContain(
+    "This code's settings changed on the sheet, so nothing was saved. Manual price now: 71,000.5 KRW",
+  );
+  expect(said({ state: "changed", price: null })).toContain(
+    "지금 수동 현재가: 없음",
+  );
+  expect(said({ state: "formula", cells: ["E5"] }, "en")).toContain(
+    "The sheet has a formula in this cell (E5), so nothing was saved.",
+  );
+  expect(said({ state: "full" })).toContain("빈 줄이 없어");
+  expect(said({ state: "saving" }, "en")).toContain(
+    "Another save is still running.",
+  );
+  expect(said({ state: "busy" })).toContain("Google 시트가 바쁩니다");
+  expect(said({ state: "unsure" }, "en")).toContain(
+    "Couldn't confirm it was saved. The sheet was read again.",
+  );
+  expect(said({ state: "badZone", zone: "Asia/Seuol" })).toContain(
+    "시트의 시간대(Asia/Seuol)를 이 기기가 알지 못해 날짜를 정하지 못했고, 저장하지 않았습니다.",
+  );
+  expect(said({ state: "other" })).not.toContain('role="alert"');
 });
 
 test("no holdings draw nothing; 200 draw 200 rows", () => {
