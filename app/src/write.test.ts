@@ -1459,6 +1459,128 @@ test("a sheet of another version gets no ID", async () => {
   expect(fake.writes).toEqual([]);
 });
 
+// A trade row as Google gives it back: empty cells as "".
+const held = (id: string, amount = 100) =>
+  trade(id).map((cell, c) => (c === 8 ? amount : (cell ?? "")));
+
+test("of two rows sharing an ID the first keeps it, the second gets a new one", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [held("tAAAAAAA1", 1), held("tBBBBBBB2"), held("taaaaaaa1", 2)];
+  const done = await writer(fake).splitIds();
+  const id = fake.rows[2]?.[3];
+  expect(id).toMatch(ID);
+  expect(String(id).toUpperCase()).not.toBe("TAAAAAAA1");
+  expect(fake.rows.map((row) => row[3])).toEqual([
+    "tAAAAAAA1",
+    "tBBBBBBB2",
+    id,
+  ]);
+  // Only the ID cell is written, in one request; the next read finds each once.
+  expect(fake.writes).toHaveLength(1);
+  expect(fake.rows[2]).toEqual(held(String(id), 2));
+  expect(done).toEqual({
+    state: "split",
+    given: [{ index: 2, id }],
+    changed: [],
+    moved: [],
+    outside: [],
+  });
+});
+
+test("three rows sharing an ID get two new IDs in one request", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [
+    held("tAAAAAAA1", 1),
+    held("tAAAAAAA1", 2),
+    held("tAAAAAAA1", 3),
+  ];
+  const done = await writer(fake).splitIds();
+  const ids = fake.rows.map((row) => String(row[3]).toUpperCase());
+  expect(ids[0]).toBe("TAAAAAAA1");
+  expect(new Set(ids).size).toBe(3);
+  expect(fake.writes).toHaveLength(1);
+  expect(done).toMatchObject({ state: "split", changed: [], moved: [] });
+  expect(done.state === "split" && done.given.map((g) => g.index)).toEqual([
+    1, 2,
+  ]);
+});
+
+test("a copy changed between the read and the write gets nothing", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [held("tAAAAAAA1", 1), held("tAAAAAAA1", 2)];
+  // After the first read, someone changes the copy's amount.
+  fake.afterRead = (n) => {
+    if (n === 1) fake.rows[1] = held("tAAAAAAA1", 9);
+  };
+  const done = await writer(fake).splitIds();
+  expect(fake.writes).toEqual([]);
+  expect(fake.rows[1]?.[3]).toBe("tAAAAAAA1");
+  expect(done).toEqual({
+    state: "split",
+    given: [],
+    changed: [1],
+    moved: [],
+    outside: [],
+  });
+});
+
+test("an ID landing off the copy it was made for is named, not repaired", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [held("tAAAAAAA1", 1), held("tAAAAAAA1", 2)];
+  // Once the ID is written, someone types over the copy's amount.
+  fake.afterBatch = () => {
+    fake.rows[1] = [...(fake.rows[1] ?? [])];
+    (fake.rows[1] as unknown[])[8] = 7;
+  };
+  const done = await writer(fake).splitIds();
+  const id = fake.rows[1]?.[3];
+  expect(done).toEqual({
+    state: "split",
+    given: [],
+    changed: [],
+    moved: [{ index: 1, id }],
+    outside: [],
+  });
+});
+
+test("a copy below the block is named, never written", async () => {
+  const fake = new FakeSheets();
+  fake.size = 2;
+  fake.rows = [held("tAAAAAAA1", 1), [], held("tAAAAAAA1", 3)];
+  expect(await writer(fake).splitIds()).toEqual({
+    state: "split",
+    given: [],
+    changed: [],
+    moved: [],
+    outside: [2],
+  });
+  expect(fake.writes).toEqual([]);
+});
+
+test("a copied ID cell holding a formula is the person's: nothing written", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [held("tCCCCCCC3", 1), held("tCCCCCCC3", 2)];
+  fake.formulas.set(0, '="tCCCCCCC3"');
+  fake.formulas.set(1, '="tCCCCCCC3"');
+  expect(await writer(fake).splitIds()).toMatchObject({ given: [] });
+  expect(fake.writes).toEqual([]);
+});
+
+test("a sheet of another version gets no ID, and trouble after the write says so", async () => {
+  const other = new FakeSheets();
+  other.version = contract.version + 1;
+  other.rows = [held("tAAAAAAA1", 1), held("tAAAAAAA1", 2)];
+  expect(await writer(other).splitIds()).toMatchObject({ state: "other" });
+  expect(other.writes).toEqual([]);
+  const fake = new FakeSheets();
+  fake.rows = [held("tAAAAAAA1", 1), held("tAAAAAAA1", 2)];
+  fake.afterBatch = () => fake.statuses.push(500);
+  expect(await writer(fake).splitIds()).toEqual({
+    state: "failed",
+    written: true,
+  });
+});
+
 test("the module has no append, insert or back-off of its own", () => {
   const text = readFileSync(new URL("./write.ts", import.meta.url), "utf8");
   for (const word of [
