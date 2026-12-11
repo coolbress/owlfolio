@@ -207,6 +207,24 @@ nav button[aria-current="page"] {
   text-align: end;
 }
 
+/* The typed price's field (#174), across the row under the price. */
+.opened .price-field {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 4px;
+  text-align: start;
+}
+
+.price-field span {
+  display: flex;
+  gap: 8px;
+}
+
+.price-field input {
+  flex: 1;
+  min-width: 0;
+}
+
 .up {
   color: #22c55e;
 }
