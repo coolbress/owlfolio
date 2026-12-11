@@ -49,10 +49,11 @@ WIDTHS = (13, 8, 10, 12, 15, 19, 17, 13, 20, 16, 14, 18, 18, 12, 13, 12, 36, 51,
 #: heading with the filter button beside it (#47: C, G, H and K); the heading row is
 #: taller for its lines (`TRADE_HEAD_HEIGHT_EN`). The guide's longest line, 59 characters,
 #: needs 69 by the pixels measured in Google Sheets: at 62 it ran past the column
-#: (2026-12-05). I is 24 for "(buy, sell: before" beside the button (#285). G is 20 for
-#: "(of the money;" on one line, so the Currency heading takes four (#303, decided
-#: 2026-12-11).
-WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 23, In.CUR: 20, In.QTY: 16, In.AMOUNT: 24,
+#: (2026-12-05). I is 25 for "(buy, sell: before" on one line beside the button (#285):
+#: at 24 it broke there, and the Amount heading took six lines (seen in Google Sheets,
+#: 2026-12-11). G is 20 for "(of the money;" on one line, so the Currency heading takes
+#: four (#303, decided 2026-12-11).
+WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 23, In.CUR: 20, In.QTY: 16, In.AMOUNT: 25,
              In.TO_ACCOUNT: 16, Check.UNIT: 13, Check.GUIDE: 69}  # fmt: skip
 #: The trade heading row: the Currency and Amount headings hint that a merger, a spin-off
 #: and a demerger use them otherwise (#303, decided 2026-12-11), four lines in Korean (56

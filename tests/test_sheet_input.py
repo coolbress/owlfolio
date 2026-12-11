@@ -636,6 +636,9 @@ def test_the_currency_and_amount_headings_hint_at_the_corporate_actions(
     assert shown == HINTED[lang]
     assert "분할" not in "".join(map(str, shown))
     assert ws.row_dimensions[row].height == {"ko": 71, "en": 75}[lang]
+    # Seen in Google Sheets on 2026-12-11: at 24 "(buy, sell: before" broke beside the
+    # button, and English Amount took six lines.
+    assert ws.column_dimensions[In.AMOUNT].width == {"ko": 20, "en": 25}[lang]
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
