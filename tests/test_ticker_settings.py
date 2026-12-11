@@ -174,15 +174,12 @@ def test_every_ticker_check_note_fits_its_column_without_running_over(
 ) -> None:
     """#263 (seen in Google Sheets 2026-12-10): on rows 5 to 7 the ③ labels sit two columns to
     the right, so a note cannot run over into empty cells and was cut at the column's width.
-    Each note fits the check column's own width, measured as Google Sheets shows it. English
-    `Code not in your trades` (23 characters) is left out: it was longer than the column before
-    this and shortening it is a change of text the issue did not decide."""
+    Each note fits the check column's own width, measured as Google Sheets shows it. #306
+    (decided 2026-12-11): English `Not in trades`, shortened to fit, is measured with the rest."""
     with labels.language(lang):
         ws = builds.read(lang)[sheet_name(Sheet.SETTINGS)]
         t = labels.INPUT
-        notes = [t[k] for k in ("need_code", "twice", "price_date_typed")]
-        if lang == "ko":
-            notes.append(t["not_traded"])
+        notes = [t[k] for k in ("need_code", "twice", "price_date_typed", "not_traded")]
     room = float(ws.column_dimensions[Set.CHECK].width) * WIDTH_PX - PAD_PX
     assert [n for n in notes if pixels(n) > room] == []
 
