@@ -37,11 +37,11 @@ import {
 } from "./signin";
 import { loadTemplates } from "./templates";
 import { FORM_NAMES } from "./tradeLists";
-import { TRADE_NAMES, type Unsplit } from "./trades";
+import { idOf, TRADE_NAMES, type Unsplit } from "./trades";
 import { type PriceSave, savePrice } from "./typedPrice";
 import { openUnsaved } from "./unsaved";
 import type { Language } from "./words";
-import { ID_COLUMN, openWriter, sharedRows } from "./write";
+import { openWriter, sharedRows } from "./write";
 import { type Kept, openZone, openZoneAsk, type ZoneAsk } from "./zone";
 
 export type View = {
@@ -377,7 +377,7 @@ export function openSession(
           if (opening === signOuts && split) {
             unsplitRows = [...done.outside, ...done.formulas].map((index) => ({
               index,
-              id: String(trades[index]?.[ID_COLUMN] ?? "").toUpperCase(),
+              id: idOf(trades[index] ?? []) ?? "",
               row: done.first + index,
             }));
             redraw();

@@ -83,7 +83,7 @@ const isTrade = (row: Value[]) =>
   row.some((value, c) => !NOT_ENOUGH.has(c) && cell(value) !== null);
 
 // A row's ID as write.ts matches it: a text, case aside, spaces kept.
-const idOf = (row: Value[]) => {
+export const idOf = (row: readonly Value[]) => {
   const id = row[COL.id];
   return typeof id === "string" && id !== "" ? id.toUpperCase() : undefined;
 };

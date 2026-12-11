@@ -71,7 +71,7 @@ export type SheetShown = SheetView & {
   typed?: (kept: PriceKept | undefined) => void;
   restoredPrice?: PriceKept;
   // Copies the last split could not give a new ID, with their sheet rows (#373).
-  unsplit?: Unsplit[];
+  unsplit?: readonly Unsplit[];
 };
 
 // The "other version" screen: both numbers, and what to do.
