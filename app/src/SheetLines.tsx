@@ -6,6 +6,7 @@ import type { PriceKept } from "./priceKept";
 import type { SheetView } from "./reading";
 import type { Done } from "./saveTrade";
 import type { Value } from "./sheets";
+import type { Unsplit } from "./trades";
 import type { PriceSave } from "./typedPrice";
 import { type Language, words } from "./words";
 import type { ZoneAsk } from "./zone";
@@ -69,6 +70,8 @@ export type SheetShown = SheetView & {
   // it over a sign-in; and the one kept, given back on Home once (#375).
   typed?: (kept: PriceKept | undefined) => void;
   restoredPrice?: PriceKept;
+  // Copies the last split could not give a new ID, with their sheet rows (#373).
+  unsplit?: Unsplit[];
 };
 
 // The "other version" screen: both numbers, and what to do.

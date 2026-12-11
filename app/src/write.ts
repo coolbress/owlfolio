@@ -242,7 +242,8 @@ export type Split =
   // app showed, or whose first row it did, nothing written; `moved` are IDs
   // not found after the write on a row holding what was read; `outside` are
   // copies below the block (#168) and `formulas` copies whose ID cell holds a
-  // formula, never written.
+  // formula, never written. `first` is the block's first row as the sheet
+  // numbers it, so a copy's row is `first` plus its index (#373).
   | {
       state: "split";
       given: Given[];
@@ -250,6 +251,7 @@ export type Split =
       moved: Given[];
       outside: number[];
       formulas: number[];
+      first: number;
     }
   | Other
   | { state: "saving" }
@@ -902,6 +904,7 @@ export function openWriter(
       moved: [] as Given[],
       outside: [] as number[],
       formulas: [] as number[],
+      first: block.startRowIndex + 1,
     };
     const inUse = takenIds(rows);
     const made: Given[] = [];

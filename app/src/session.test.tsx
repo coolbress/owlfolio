@@ -729,6 +729,7 @@ const split = (given: Given[], changed: number[] = []): Split => ({
   moved: [],
   outside: [],
   formulas: [],
+  first: 5,
 });
 
 test("a read showing a shared ID splits it with the trades read, then reads again", async () => {
@@ -742,6 +743,16 @@ test("a read showing a shared ID splits it with the trades read, then reads agai
   const trades = (COPIED.state === "read" && COPIED.values.owl_trades) || [];
   // The read after the split shows the same rows here: it splits no more.
   expect(sheet.calls).toEqual({ reads: 2, splits: [trades] });
+});
+
+test("a copy the split cannot give a new ID is shown with its sheet row", async () => {
+  // Row 1 of the block, which starts on the sheet's row 5, is below it.
+  const sheet = copied(async () => ({ ...split([]), outside: [1] }));
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(app.now().sheet?.unsplit).toEqual([
+    { index: 1, id: "TAAAAAAA1", row: 6 },
+  ]);
 });
 
 test("nothing written, or no ID shared, reads nothing more", async () => {

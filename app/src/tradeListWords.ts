@@ -12,6 +12,9 @@ export const tradeListWords = {
       count === 2
         ? `2 trades share one ID, so the copied row gets a new one: ${names}.`
         : `${count} trades share ${ids === 1 ? "one ID" : `${ids} IDs`}, so each copied row gets a new one: ${names}.`,
+    // A copy the app cannot give a new ID (#373): its sheet row and trade.
+    unsplit: (row: number, name: string) =>
+      `The app cannot give this row a new ID: input sheet row ${row} (${name}). Clear its ID cell (hidden column D) in the sheet.`,
   },
   ko: {
     newest: "최신순",
@@ -19,5 +22,7 @@ export const tradeListWords = {
     missing: "시트에 거래 목록이 없습니다.",
     shared: (count: number, _ids: number, names: string) =>
       `거래 ${count}건이 같은 ID를 함께 쓰고 있어 복사된 줄에 새 ID를 붙입니다: ${names}.`,
+    unsplit: (row: number, name: string) =>
+      `앱이 새 ID를 붙일 수 없는 줄이 있습니다: 입력 시트 ${row}행 (${name}). 시트에서 그 줄의 ID 칸(숨은 D열)을 비워 주세요.`,
   },
 } satisfies Record<Language, unknown>;
