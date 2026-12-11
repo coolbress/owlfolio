@@ -61,14 +61,16 @@ def _totals(ui: Ui) -> None:
     end, one = t["total_end"], t["total_end_one"]
     tail = f'"{end}"' if end == one else f'IF({count}=1,"{one}","{end}")'
     ui.td(f"B{r}", f'="{t["total"]}"&{count}&{tail}', bold=True)
-    for col, value, fmt in (("C", f"=SUM({hc(Hold.VALUE_KRW)})", F_KRW),
-                            ("D", f'=IF(N(N{r})=0,"",E{r}/N{r})', SIGNED_PCT),
-                            ("E", f"=C{r}-N{r}", SIGNED_0),
-                            ("F", f"=SUM({hc(Hold.TODAY_KRW)})", SIGNED_0),
-                            ("N", f"=SUM({hc(Hold.COST_KRW)})", F_KRW)):  # fmt: skip
-        ui.td(f"{col}{r}", value, fmt, align="right", bold=True)
-    for col in "GHIJKLMOP":
-        ui.td(f"{col}{r}")
+    sums = {"C": (f"=SUM({hc(Hold.VALUE_KRW)})", F_KRW),
+            "D": (f'=IF(N(N{r})=0,"",E{r}/N{r})', SIGNED_PCT),
+            "E": (f"=C{r}-N{r}", SIGNED_0),
+            "F": (f"=SUM({hc(Hold.TODAY_KRW)})", SIGNED_0),
+            "N": (f"=SUM({hc(Hold.COST_KRW)})", F_KRW)}  # fmt: skip
+    for col in "CDEFGHIJKLMNOP":  # every column under a heading but the name
+        if col in sums:
+            ui.td(f"{col}{r}", *sums[col], align="right", bold=True)
+        else:
+            ui.td(f"{col}{r}")
     updown(ui.ws, f"D{r}:F{r}")
     ui.ws.row_dimensions[r].height = 22
 

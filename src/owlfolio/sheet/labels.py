@@ -679,7 +679,7 @@ HOLDINGS_VIEW = Words("HOLDINGS_VIEW", {
     "total_end": "종목",
     "total_end_one": "종목",
     "helper": "계산 줄",
-    # Beside a price that is not a live quote, the app's words (#301, #173).
+    # In the "today" column for a price that is not a live quote, the app's words (#301, #173).
     "manual": "수동 현재가",
     "saved": "저장 시세",
     "held_note": "{n}종목까지 보여 줍니다. 평균단가와 현재가는 그 종목의 통화 기준, 평가금액과 "
