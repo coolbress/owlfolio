@@ -21,15 +21,15 @@ def test_the_column_has_its_heading_and_a_line_for_every_held_row(lang: str, hea
         ctx = new_build()
         holdings_view.build(ctx)
         ws = ctx[Sheet.HOLDINGS_VIEW]
-        assert ws[f"O{FIRST - 1}"].value == head
+        assert ws[f"P{holdings_view.HEAD}"].value == head
         for r in (FIRST, LAST):
-            assert str(ws[f"O{r}"].value).startswith(f'=IF($Q{r}=0,"",')
+            assert str(ws[f"P{r}"].value).startswith(f'=IF($R{r}=0,"",')
 
 
 def test_a_line_sums_each_accounts_quantity_changes_of_the_rows_code() -> None:
     ctx = new_build()
     holdings_view.build(ctx)
-    formula = str(ctx[Sheet.HOLDINGS_VIEW][f"O{FIRST}"].value)
+    formula = str(ctx[Sheet.HOLDINGS_VIEW][f"P{FIRST}"].value)
     assert f"SUMIFS({layout.trades(Tx.QTY_CHANGE)},{layout.trades(Tx.CODE)}," in formula
     assert f",{layout.trades(Tx.ACCOUNT)},a)" in formula
     assert 'IF(q=0,"",a&" "&q)' in formula  # an account holding none is left out
@@ -40,6 +40,6 @@ def test_it_stays_empty_while_the_file_names_one_account() -> None:
     ctx = new_build()
     holdings_view.build(ctx)
     # Every name counts, a number too: COUNTIF with "?*" would count words only.
-    formula = str(ctx[Sheet.HOLDINGS_VIEW][f"O{FIRST}"].value)
+    formula = str(ctx[Sheet.HOLDINGS_VIEW][f"P{FIRST}"].value)
     assert '<>"")*1)<2,"",' in formula
     assert "?*" not in formula

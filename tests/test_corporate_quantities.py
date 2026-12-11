@@ -67,7 +67,8 @@ def test_the_holdings_and_the_line_by_account_count_what_was_taken() -> None:
     assert f",{layout.trades(Tx.CHANGE2)})" in qty
     ctx = new_build()
     holdings_view.build(ctx)
-    line = str(ctx[Sheet.HOLDINGS_VIEW][f"O{layout.HV_HELD.first_row}"].value)
+    at = f"{holdings_view.BY_ACCOUNT}{layout.HV_HELD.first_row}"
+    line = str(ctx[Sheet.HOLDINGS_VIEW][at].value)
     assert f"+SUMIFS({layout.trades(Tx.CHANGE2)},{layout.trades(Tx.CODE2)}," in line
 
 

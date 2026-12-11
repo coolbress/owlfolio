@@ -77,11 +77,11 @@ RATE_CELLS = [
     # up to eight decimals for a corporate action's ratio (#75, `test_offering_corporate`).
     (Sheet.SETTINGS, f"{Set.MANUAL}{layout.TICKER_SETTINGS.first_row}"),
     (Sheet.HOLDINGS, f"{Hold.MANUAL}5"), (Sheet.HOLDINGS, f"{Hold.PRICE}5"),
-    (Sheet.HOLDINGS_VIEW, f"F{layout.HV_HELD.first_row}"),
+    (Sheet.HOLDINGS_VIEW, f"O{layout.HV_HELD.first_row}"),
     # A price worked out from amounts takes the same rule (#47 piece 14, decided 2026-12-06):
-    # a row's price per unit, and the average price beside today's on the holdings view.
+    # a row's price per unit, and the average price on the holdings view.
     (Sheet.INPUT, f"{Check.UNIT}5"),
-    (Sheet.HOLDINGS, f"{Hold.AVG}5"), (Sheet.HOLDINGS_VIEW, f"E{layout.HV_HELD.first_row}"),
+    (Sheet.HOLDINGS, f"{Hold.AVG}5"), (Sheet.HOLDINGS_VIEW, f"M{layout.HV_HELD.first_row}"),
 ]  # fmt: skip
 
 

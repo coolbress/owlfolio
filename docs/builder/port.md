@@ -711,3 +711,15 @@ its pull request.
   `old_guide_prefix.json`'s `before_row` 102. The manual price's date is read by that mark
   only, as words (#154's "stored and shown only" holds). `보유종목` and `사용법` change in
   the three digest files and `old_guide_prefix.json`.
+- #347, first part (decided 2026-12-11), `보유종목` is laid out for a phone. The seven
+  cards and the table title go; row 2 is the heading row and row 3 a totals row:
+  `합계 · N종목` / `Total · N codes` (B3), then the cards' sums of `보유 계산`: value (C3),
+  return (D3), unrealized gain (E3), today's change (F3) and cost (N3). Rows 1 to 3 are
+  frozen. The columns are B name, C value, D return, E gain, F today (or the #301 mark),
+  G share bar, H gain bar, I 52-week position, J last three months, K class and currency,
+  L quantity, M average cost, N cost (new), O price, P by account; the helper column is R
+  (was Q). The name column is 18 wide (was 24). The warning line is row 4 (B4:P4, was
+  B6:N6), outside the frozen band; the 40 held rows are 5 to 44 (were 9 to 48) and the
+  sold-out table, still at a fixed place below them, 49 to 58 (was 53 to 62), so the
+  sheet is trimmed below row 58, beside column R. Largest code, realized gain and
+  dividends stay on the dashboard. `보유종목` changes in the three digest files.

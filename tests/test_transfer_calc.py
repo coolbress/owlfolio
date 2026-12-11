@@ -99,6 +99,7 @@ def test_an_accounts_money_in_gains_what_arrives_and_loses_what_leaves() -> None
 def test_an_accounts_shares_count_what_transfers_bring_and_take() -> None:
     ctx = new_build()
     holdings_view.build(ctx)
-    line = str(ctx[Sheet.HOLDINGS_VIEW][f"O{layout.HV_HELD.first_row}"].value)
+    at = f"{holdings_view.BY_ACCOUNT}{layout.HV_HELD.first_row}"
+    line = str(ctx[Sheet.HOLDINGS_VIEW][at].value)
     assert f"{layout.trades(Tx.MOVED_TO)},a)-SUMIFS({SHARES}," in line
     assert f"+SUMIFS({SHARES}," in line

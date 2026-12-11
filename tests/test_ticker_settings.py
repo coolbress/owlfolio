@@ -129,7 +129,7 @@ def test_nothing_reads_the_manual_price_date_but_the_holdings_views_mark(builds:
     held = layout.HV_HELD
     view = sheet_name(Sheet.HOLDINGS_VIEW)
     rows = range(held.first_row, held.last_row + 1)
-    assert set(readers) == {(view, f"G{r}") for r in rows}
+    assert set(readers) == {(view, f"F{r}") for r in rows}  # "today", fifth since #347
     for f in readers.values():
         assert f.count(column) == 1
         # Read into d, which is only tested and shown.

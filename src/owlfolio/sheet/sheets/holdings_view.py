@@ -21,8 +21,7 @@ from ..labels import (
     english,
 )
 from ..layout import Hold, Set, Tx
-from ..refs import Later
-from ..style import ACCENT, ALERT, BG, DOWN, F_KRW, F_PRICE, F_QTY, MUTED, UNDER, UP, updown, when
+from ..style import ALERT, BG, DOWN, F_KRW, F_PRICE, F_QTY, MUTED, UNDER, UP, updown, when
 from ..ui import Ui
 
 t = HOLDINGS_VIEW
@@ -30,89 +29,60 @@ tc, hc = layout.trades, layout.holdings
 SIGNED = '+#,##0;-#,##0;"-"'
 SIGNED_PCT = '+0.0%;-0.0%;"-"'
 SIGNED_0 = "+#,##0;-#,##0;0"
-STOCK = Later(lambda: f"SUM({hc(Hold.VALUE_KRW)})")
-COST = Later(lambda: f"SUM({hc(Hold.COST_KRW)})")
-HELPER = "Q"  # each row's holdings-sheet row, black on black (not hidden)
-BY_ACCOUNT = "O"  # where a held code's shares are, one line of text (#75)
-#: In English, `Foreign stocks · KRW` (C) and the heading `Quantity` (D) need room (#36).
-#: G holds `Manual price 2026-12-31` beside the price, in place of today's change (#301).
-WIDTHS_EN = {"C": 22, "D": 11, "G": 30}
+HELPER = "R"  # each row's holdings-sheet row, black on black (not hidden)
+BY_ACCOUNT = "P"  # where a held code's shares are, one line of text (#75)
+#: The rows above the table (#347): the title bar, the headings and the totals row are
+#: frozen; the warning line is not.
+HEAD, TOTAL, WARNING = 2, 3, 4
+#: In English, `Foreign stocks · KRW` (K) and the heading `Quantity` (L) need room (#36).
+#: F holds `Manual price 2026-12-31` in place of today's change (#301).
+WIDTHS_EN = {"K": 22, "L": 11, "F": 30}
 
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.HOLDINGS_VIEW]
     ui = Ui(ws)
-    style.paint(ws, 70, 19)
-    widths = [2, 24, 13, 9, 14, 16, 27, 12, 14, 12, 14, 10, 12, 12, 28, 2, 8]
+    style.paint(ws, 70, 20)
+    widths = [2, 18, 14, 10, 14, 27, 12, 12, 12, 12, 13, 9, 14, 14, 16, 28, 2, 8]
     style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
-    first = layout.HV_HELD.first_row
     ui.bar(t["bar"], t["bar_right"], c2=BY_ACCOUNT)
-    ui.kpi(
-        "B",
-        "B",
-        t["count"],
-        f'=COUNTIF({hc(Hold.QTY)},">0")',
-        "0",
-        f'="{t["count_sub"]}"',
-        color=ACCENT,
-        size=17,
-    )
-    ui.kpi(
-        "C",
-        "D",
-        t["value"],
-        f"={STOCK}",
-        F_KRW,
-        f'="{t["base_is"]}"&{layout.BASE.ref()}',
-    )
-    ui.kpi("E", "F", t["cost"], f"={COST}", F_KRW, f'="{t["cost_sub"]}"')
-    ui.kpi(
-        "G",
-        "H",
-        t["pl"],
-        f"={STOCK}-{COST}",
-        SIGNED_0,
-        f'=IF({COST}=0,"",({STOCK}-{COST})/{COST})',
-        t["pl_fmt"],
-        colored=True,
-    )
-    ui.kpi(
-        "I",
-        "J",
-        t["today"],
-        f"=SUM({hc(Hold.TODAY_KRW)})",
-        SIGNED_0,
-        f'="{t["today_sub"]}"',
-        colored=True,
-    )
-    ui.kpi(
-        "K",
-        "L",
-        t["largest"],
-        f"=B{first}",
-        None,
-        f'=IF(N(I{first})=0,"",I{first}/{STOCK})',
-        t["largest_fmt"],
-        size=12,
-    )
-    ui.kpi("M", "N", t["locked"], f"=SUM({tc(Tx.REALIZED_KRW)})+SUM({tc(Tx.INCOME_KRW)})",
-           SIGNED_0, f'="{t["locked_sub"]}"', colored=True)  # fmt: skip
-    updown(ws, "G5")
-    _short(ui)
     _held(ui)
+    _totals(ui)
+    _short(ui)
+    ws.freeze_panes = f"A{WARNING}"  # the bar, headings and totals stay in view (#347)
     _closed(ui)
 
 
+def _totals(ui: Ui) -> None:
+    """Under the headings, each column's total for the codes held (#347): the sums the
+    cards made, of the holdings sheet, so a code past the table's rows still counts."""
+    r = TOTAL
+    count = f'COUNTIF({hc(Hold.QTY)},">0")'
+    end, one = t["total_end"], t["total_end_one"]
+    tail = f'"{end}"' if end == one else f'IF({count}=1,"{one}","{end}")'
+    ui.td(f"B{r}", f'="{t["total"]}"&{count}&{tail}', bold=True)
+    for col, value, fmt in (("C", f"=SUM({hc(Hold.VALUE_KRW)})", F_KRW),
+                            ("D", f'=IF(N(N{r})=0,"",E{r}/N{r})', SIGNED_PCT),
+                            ("E", f"=C{r}-N{r}", SIGNED_0),
+                            ("F", f"=SUM({hc(Hold.TODAY_KRW)})", SIGNED_0),
+                            ("N", f"=SUM({hc(Hold.COST_KRW)})", F_KRW)):  # fmt: skip
+        ui.td(f"{col}{r}", value, fmt, align="right", bold=True)
+    for col in "GHIJKLMOP":
+        ui.td(f"{col}{r}")
+    updown(ui.ws, f"D{r}:F{r}")
+    ui.ws.row_dimensions[r].height = 22
+
+
 def _short(ui: Ui) -> None:
-    """One line under the cards naming the codes sold beyond what was bought, which the
+    """One line under the totals naming the codes sold beyond what was bought, which the
     table below and the count leave out, then those whose currency is unknown, left out of
     every total (#38); empty when there are none."""
     t = SHORT
     line = (f'={short.line(t["view"], t["view_end"], t["more"], t["more_end"])}'
             f'&{short.line(t["unknown"], t["unknown_end"], t["more"], t["more_end"],
                            unknown=True)}')  # fmt: skip
-    ui.span("B6:N6", size=9, color=ALERT, bold=True, value=line)
-    ui.ws.row_dimensions[6].height = 18
+    ui.span(f"B{WARNING}:{BY_ACCOUNT}{WARNING}", size=9, color=ALERT, bold=True, value=line)
+    ui.ws.row_dimensions[WARNING].height = 18
 
 
 def account_quantity(code: str, account: str) -> str:
@@ -150,10 +120,9 @@ def _mark(pick: Callable[[str], str]) -> str:
 
 def _held(ui: Ui) -> None:
     first, last = layout.HV_HELD.first_row, layout.HV_HELD.last_row
-    ui.section(first - 2, t["held"], "B", BY_ACCOUNT)
-    ui.head(first - 1, list(HOLDINGS_VIEW_HEADS.items()))
-    ui.cell(f"{HELPER}{first - 1}", t["helper"], size=8, color=BG, align="center")
-    biggest_pl = f"MAX(MAX($K${first}:$K${last}),-MIN($K${first}:$K${last}),1)"
+    ui.head(HEAD, list(HOLDINGS_VIEW_HEADS.items()))
+    ui.cell(f"{HELPER}{HEAD}", t["helper"], size=8, color=BG, align="center")
+    biggest_pl = f"MAX(MAX($E${first}:$E${last}),-MIN($E${first}:$E${last}),1)"
     spark = {k: layout.SPARK[k].ref() for k in ("muted", "acc", "up", "down", "line")}
     for k in range(1, last - first + 2):
         r = first + k - 1
@@ -165,38 +134,40 @@ def _held(ui: Ui) -> None:
         # Which holdings row is the k-th largest held code.
         ui.cell(f"{HELPER}{r}", f"=IFERROR(MATCH({k},{hc(Hold.HELD_ORDER)},0),0)", "0", size=8,
                 color=BG, align="center")  # fmt: skip
+        # What says how a holding is doing first (#347): value, return, gain, today.
         ui.td(f"B{r}", f'=IF({off},"",{pick(Hold.NAME)})', bold=True)
-        ui.td(f"C{r}", f'=IF({off},"",{pick(Hold.CLASS)}&" · "&{pick(Hold.CUR)})', size=9,
-              color=MUTED, align="center")  # fmt: skip
-        ui.td(f"D{r}", f'=IF({off},"",{pick(Hold.QTY)})', F_QTY, align="right")
-        ui.td(f"E{r}", f'=IF({off},"",{pick(Hold.AVG)})', F_PRICE, align="right", color=MUTED)
-        ui.td(f"F{r}", f'=IF({off},"",{pick(Hold.PRICE)})', F_PRICE, align="right")
-        ui.td(f"G{r}", f'=IF({off},"",{_mark(pick)})', SIGNED_PCT, align="right")
+        ui.td(f"C{r}", f'=IF({off},"",{pick(Hold.VALUE_KRW)})', F_KRW, align="right", bold=True)
+        ui.td(f"D{r}", f'=IF({off},"",{pick(Hold.RET_KRW)})', SIGNED_PCT, align="right")
+        ui.td(f"E{r}", f'=IF({off},"",{pick(Hold.PL_KRW)})', SIGNED, align="right")
+        ui.td(f"F{r}", f'=IF({off},"",{_mark(pick)})', SIGNED_PCT, align="right")
+        share = f"SPARKLINE(N(C{r})/MAX($C${first}:$C${last},1),{spark['acc']})"
+        ui.td(f"G{r}", f'=IF({off},"",IFERROR({share},""))')
         ui.td(
-            f"H{r}", f'=IF({off},"",IFERROR(SPARKLINE(N({pick(Hold.POS52)}),{spark["muted"]}),""))'
+            f"H{r}",
+            f"=IFERROR(IF(N(E{r})>0,SPARKLINE(E{r}/{biggest_pl},{spark['up']}),"
+            f'IF(N(E{r})<0,SPARKLINE(-E{r}/{biggest_pl},{spark["down"]}),"")),"")',
         )
-        ui.td(f"I{r}", f'=IF({off},"",{pick(Hold.VALUE_KRW)})', F_KRW, align="right", bold=True)
-        share = f"SPARKLINE(N(I{r})/MAX($I${first}:$I${last},1),{spark['acc']})"
-        ui.td(f"J{r}", f'=IF({off},"",IFERROR({share},""))')
-        ui.td(f"K{r}", f'=IF({off},"",{pick(Hold.PL_KRW)})', SIGNED, align="right")
-        ui.td(f"L{r}", f'=IF({off},"",{pick(Hold.RET_KRW)})', SIGNED_PCT, align="right")
         ui.td(
-            f"M{r}",
-            f"=IFERROR(IF(N(K{r})>0,SPARKLINE(K{r}/{biggest_pl},{spark['up']}),"
-            f'IF(N(K{r})<0,SPARKLINE(-K{r}/{biggest_pl},{spark["down"]}),"")),"")',
+            f"I{r}", f'=IF({off},"",IFERROR(SPARKLINE(N({pick(Hold.POS52)}),{spark["muted"]}),""))'
         )
         history = f'GOOGLEFINANCE({pick(Hold.QUOTE)},"price",TODAY()-90,TODAY())'
-        ui.td(f"N{r}", f'=IF({off},"",IFERROR(SPARKLINE({history},{spark["line"]}),""))')
+        ui.td(f"J{r}", f'=IF({off},"",IFERROR(SPARKLINE({history},{spark["line"]}),""))')
+        ui.td(f"K{r}", f'=IF({off},"",{pick(Hold.CLASS)}&" · "&{pick(Hold.CUR)})', size=9,
+              color=MUTED, align="center")  # fmt: skip
+        ui.td(f"L{r}", f'=IF({off},"",{pick(Hold.QTY)})', F_QTY, align="right")
+        ui.td(f"M{r}", f'=IF({off},"",{pick(Hold.AVG)})', F_PRICE, align="right", color=MUTED)
+        ui.td(f"N{r}", f'=IF({off},"",{pick(Hold.COST_KRW)})', F_KRW, align="right")
+        ui.td(f"O{r}", f'=IF({off},"",{pick(Hold.PRICE)})', F_PRICE, align="right")
         ui.td(f"{BY_ACCOUNT}{r}", f'=IF({off},"",{_by_account(pick(Hold.CODE))})', size=9,
               color=MUTED)  # fmt: skip
         ui.ws.row_dimensions[r].height = 22
     # The mark is muted words; only today's change, a number, is coloured as a rise or fall.
-    g = f"G{first}"
-    for rule, color in ((f"ISTEXT({g})", MUTED), (f"AND(ISNUMBER({g}),{g}>0)", UP),
-                        (f"AND(ISNUMBER({g}),{g}<0)", DOWN)):  # fmt: skip
-        ui.ws.conditional_formatting.add(f"{g}:G{last}", when(rule, Font(color=color)))
-    updown(ui.ws, f"K{first}:L{last}")
-    ui.span(f"B{last + 1}:N{last + 1}", size=8, color=MUTED,
+    f = f"F{first}"
+    for rule, color in ((f"ISTEXT({f})", MUTED), (f"AND(ISNUMBER({f}),{f}>0)", UP),
+                        (f"AND(ISNUMBER({f}),{f}<0)", DOWN)):  # fmt: skip
+        ui.ws.conditional_formatting.add(f"{f}:F{last}", when(rule, Font(color=color)))
+    updown(ui.ws, f"D{first}:E{last}")
+    ui.span(f"B{last + 1}:{BY_ACCOUNT}{last + 1}", size=8, color=MUTED,
             value=t["held_note"].format(n=last - first + 1))  # fmt: skip
 
 

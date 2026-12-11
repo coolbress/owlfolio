@@ -674,21 +674,10 @@ SHORT = Words("SHORT", {
 HOLDINGS_VIEW = Words("HOLDINGS_VIEW", {
     "bar": "HOLDINGS  보유종목",
     "bar_right": "평가금액 큰 순서  ",
-    "count": "보유 종목 수",
-    "count_sub": "지금 들고 있는 종목",
-    "value": "주식 평가금액",
-    "base_is": "기준 통화 ",
-    "cost": "매입원가",
-    "cost_sub": "들고 있는 종목 원가",
-    "pl": "평가손익",
-    "pl_fmt": '"수익률 "+0.0%;"수익률 "-0.0%;"수익률 0.0%"',
-    "today": "오늘 변동",
-    "today_sub": "오늘 주가 변동",
-    "largest": "가장 큰 종목",
-    "largest_fmt": '"주식의 "0.0%',
-    "locked": "확정한 돈 (누적)",
-    "locked_sub": "실현손익 + 배당·이자",
-    "held": "지금 들고 있는 종목",
+    # The totals row's label: `합계 · 12종목` (#347).
+    "total": "합계 · ",
+    "total_end": "종목",
+    "total_end_one": "종목",
     "helper": "계산 줄",
     # Beside a price that is not a live quote, the app's words (#301, #173).
     "manual": "수동 현재가",
@@ -698,9 +687,10 @@ HOLDINGS_VIEW = Words("HOLDINGS_VIEW", {
     "closed": "다 판 종목  ·  지금은 없지만 거래가 있었던 종목",
 })  # fmt: skip
 HOLDINGS_VIEW_HEADS = Words("HOLDINGS_VIEW_HEADS", {
-    "B": "종목", "C": "자산군 · 통화", "D": "수량", "E": "평균단가", "F": "현재가",
-    "G": "오늘", "H": "52주 위치\n(저점 ← → 고점)", "I": "평가금액 (¤)", "J": "비중",
-    "K": "평가손익 (¤)", "L": "수익률", "M": "손익", "N": "최근 3개월", "O": "계좌별 수량",
+    "B": "종목", "C": "평가금액 (¤)", "D": "수익률", "E": "평가손익 (¤)", "F": "오늘",
+    "G": "비중", "H": "손익", "I": "52주 위치\n(저점 ← → 고점)", "J": "최근 3개월",
+    "K": "자산군 · 통화", "L": "수량", "M": "평균단가", "N": "매입원가 (¤)", "O": "현재가",
+    "P": "계좌별 수량",
 })  # fmt: skip
 HOLDINGS_VIEW_CLOSED_HEADS = Words("HOLDINGS_VIEW_CLOSED_HEADS", {
     "B": "종목", "C:D": "실현손익 (¤)", "E:F": "받은 배당 (¤)", "G:H": "합계 (¤)", "I:N": "",
