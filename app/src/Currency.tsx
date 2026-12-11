@@ -6,18 +6,24 @@ import { type Language, words } from "./words";
 export function Currency({
   language,
   view,
+  binned,
   signIn,
 }: {
   language: Language;
   view: CurrencyView;
+  // The sheet this phone remembered is in Drive's bin (#328): said first,
+  // before the offer of a new one.
+  binned?: true | undefined;
   // Absent while the app has no client ID: the button cannot be pressed.
   signIn?: (() => void) | undefined;
 }) {
   const word = words[language];
   if (view.state === "loading") return null;
+  const bin = binned && <p>{word.binned}</p>;
   if (view.state === "failed") {
     return (
       <>
+        {bin}
         <p role="alert">{word.noList}</p>
         <button type="button" onClick={view.retry}>
           {word.retry}
@@ -29,6 +35,7 @@ export function Currency({
   const without = !view.bases.some((base) => /^(EUR|JPY)$/.test(base));
   return (
     <>
+      {bin}
       <p>{word.ask}</p>
       <p>{word.forever}</p>
       {without && <p class="quiet">{word.noEuroYen}</p>}

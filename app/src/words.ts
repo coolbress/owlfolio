@@ -24,6 +24,8 @@ const en = {
   failed: "Sign-in failed. Please try again.",
   again: "Please sign in again.",
   // The base-currency screen (#165).
+  binned:
+    "Your sheet is in Google Drive's bin. To get it back, restore it in Drive.",
   ask: "Which currency should totals be in?",
   forever: "It can't be changed later.",
   noEuroYen:
@@ -140,6 +142,8 @@ export const words = {
     cancelled: "로그인을 취소했습니다.",
     failed: "로그인하지 못했습니다. 다시 시도해 주세요.",
     again: "다시 로그인해 주세요.",
+    binned:
+      "쓰던 시트가 구글 드라이브 휴지통에 있습니다. 되살리려면 드라이브에서 복원해 주세요.",
     ask: "합계를 어느 통화로 볼까요?",
     forever: "나중에 바꿀 수 없습니다.",
     noEuroYen:

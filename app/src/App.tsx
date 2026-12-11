@@ -45,6 +45,7 @@ export function App({
   failure,
   waiting,
   currency,
+  binned,
   find,
   sheet,
   zone,
@@ -137,7 +138,12 @@ export function App({
           <SheetFinder language={language} view={find} signIn={signIn} />
         )}
         {screen === "currency" && currency && (
-          <Currency language={language} view={currency} signIn={signIn} />
+          <Currency
+            language={language}
+            view={currency}
+            binned={binned}
+            signIn={signIn}
+          />
         )}
         {screen === "settings" && (
           <button type="button" onClick={signOut}>

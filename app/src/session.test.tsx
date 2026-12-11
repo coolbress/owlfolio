@@ -1309,9 +1309,46 @@ test("a kept sheet in the bin is not opened: the search runs as if none were kep
   await until(() => app.now().currency?.state === "ready");
   expect(google.searches()).toHaveLength(1);
   expect(kept.has("owlfolio.sheet")).toBe(false);
-  // With no marked sheet, the only offer is making one.
-  expect(app.html()).toContain("시트 만들기</button>");
+  // With no marked sheet, the offer of a new one says where the old one is,
+  // first (#328).
+  const html = app.html();
+  expect(html).toContain(`<p>${BINNED}</p><p>합계를 어느 통화로 볼까요?</p>`);
+  expect(html).toContain("시트 만들기</button>");
 });
+
+const BINNED =
+  "쓰던 시트가 구글 드라이브 휴지통에 있습니다. 되살리려면 드라이브에서 복원해 주세요.";
+
+test("a kept sheet restored from the bin is found by the search at the next opening, with no base asked", async () => {
+  const google = new FakeGoogle();
+  google.made("s9", { trashed: true });
+  kept.set("owlfolio.sheet", "s9");
+  const binned = signedIn("Kept sheet in the bin, then restored", google);
+  await until(() => binned.now().currency?.state === "ready");
+  expect(binned.html()).toContain(BINNED);
+  expect(kept.has("owlfolio.sheet")).toBe(false);
+  const [sheet] = google.sheets();
+  if (sheet) sheet.trashed = false;
+  const app = signedIn("Restored: the next opening finds it", google);
+  await until(() => app.now().screen === "home");
+  expect(kept.get("owlfolio.sheet")).toBe("s9");
+  expect(drawn?.some((page) => page.includes("기준 통화"))).toBe(false);
+});
+
+test.each([
+  ["none kept", undefined],
+  ["the kept one gone", "deleted"],
+])(
+  "with %s and no marked sheet, the base is asked with nothing said of a bin",
+  async (said, id) => {
+    const google = new FakeGoogle();
+    if (id) kept.set("owlfolio.sheet", id);
+    const app = signedIn(`No sheet, ${said}: the base is asked`, google);
+    await until(() => app.now().currency?.state === "ready");
+    expect(app.html()).not.toContain("휴지통");
+    expect(app.html()).toContain("<p>합계를 어느 통화로 볼까요?</p>");
+  },
+);
 
 test("a search that failed says so with a retry, and the retry can open Home", async () => {
   const google = new FakeGoogle();
