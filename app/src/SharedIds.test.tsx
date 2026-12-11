@@ -28,6 +28,55 @@ test("trades sharing an ID are named in one quiet sentence, in the screen's lang
   );
 });
 
+test("a copy the app cannot give a new ID gets its own sentence, naming its sheet row", () => {
+  const rows = [row("tA", "", "입금"), row("tA", "", "입금")];
+  const unsplit = [{ index: 1, id: "TA", row: 212 }];
+  const said = (language: "ko" | "en") =>
+    renderToString(
+      <SharedIds language={language} values={sheet(rows)} unsplit={unsplit} />,
+    );
+  expect(said("ko")).toBe(
+    '<p role="status" class="quiet">앱이 새 ID를 붙일 수 없는 줄이 있습니다: ' +
+      "입력 시트 212행 (2025-12-09 입금). 시트에서 그 줄의 ID 칸(숨은 D열)을 " +
+      "비워 주세요.</p>",
+  );
+  expect(said("en")).toBe(
+    '<p role="status" class="quiet">The app cannot give this row a new ID: ' +
+      "input sheet row 212 (2025-12-09 Deposit). Clear its ID cell (hidden " +
+      "column D) in the sheet.</p>",
+  );
+});
+
+test("a copy the app can fix keeps today's sentence beside one it cannot", () => {
+  const rows = [row("tA", "A"), row("tB", "B"), row("tA", "A"), row("tB", "B")];
+  const html = renderToString(
+    <SharedIds
+      language="en"
+      values={sheet(rows)}
+      unsplit={[{ index: 2, id: "TA", row: 7 }]}
+    />,
+  );
+  expect(html).toBe(
+    '<p role="status" class="quiet">2 trades share one ID, so the copied ' +
+      "row gets a new one: 2025-12-09 Buy B, 2025-12-09 Buy B.</p>" +
+      '<p role="status" class="quiet">The app cannot give this row a new ID: ' +
+      "input sheet row 7 (2025-12-09 Buy A). Clear its ID cell (hidden " +
+      "column D) in the sheet.</p>",
+  );
+});
+
+test("once the copy's ID cell is cleared, neither sentence shows", () => {
+  const rows = [row("tA", "A"), row("", "A")];
+  const html = renderToString(
+    <SharedIds
+      language="en"
+      values={sheet(rows)}
+      unsplit={[{ index: 1, id: "TA", row: 6 }]}
+    />,
+  );
+  expect(html).toBe("");
+});
+
 test("trades are counted with the IDs they share; with one row per ID nothing shows", () => {
   const said = (rows: Value[][]) =>
     renderToString(<SharedIds language="en" values={sheet(rows)} />);

@@ -123,6 +123,20 @@ test("trades sharing an ID are said on every screen of the sheet, not elsewhere"
     expect(at(screen)).toContain(said);
   }
   expect(at("start")).not.toContain(said);
+  // A copy the split could not give a new ID is said in its place (#373).
+  const unsplit = [{ index: 1, id: "TAAAAAAA1", row: 6 }];
+  const shown = renderToString(
+    <App
+      language="en"
+      screen="trades"
+      go={() => {}}
+      choose={() => {}}
+      signOut={() => {}}
+      sheet={{ values, retry: () => {}, unsplit }}
+    />,
+  );
+  expect(shown).not.toContain(said);
+  expect(shown).toContain("input sheet row 6 (2025-12-09 Buy 005930)");
 });
 
 test("a trade saved with nothing to say is announced under the heading", () => {

@@ -83,7 +83,7 @@ const isTrade = (row: Value[]) =>
   row.some((value, c) => !NOT_ENOUGH.has(c) && cell(value) !== null);
 
 // A row's ID as write.ts matches it: a text, case aside, spaces kept.
-const idOf = (row: Value[]) => {
+export const idOf = (row: readonly Value[]) => {
   const id = row[COL.id];
   return typeof id === "string" && id !== "" ? id.toUpperCase() : undefined;
 };
@@ -135,21 +135,50 @@ const baseOf = (values: Values) => {
   return Array.isArray(gate) ? text(gate[0]?.[0]) : undefined;
 };
 
+// A copy the app's split left sharing its ID, below the block or with a
+// formula in its ID cell (#373): its index among the trade rows, the ID it
+// held then, in upper case, and its row as the sheet numbers it.
+export type Unsplit = { index: number; id: string; row: number };
+
 // The trades whose ID another trade holds, in row order, and how many IDs
 // they share (#171): what the screens say until a read finds one row per ID.
+// A copy in `unsplit` that still shares its ID is said apart, with its row
+// (#373); an ID left with one other trade is then not counted.
 export function sharedTrades(
   values: Values,
   language: Language,
-): { trades: Listed[]; ids: number } {
+  unsplit: readonly Unsplit[] = [],
+): {
+  trades: Listed[];
+  ids: number;
+  unsplit: (Listed & { row: number })[];
+} {
   const rows = values.owl_trades;
   const shared = Array.isArray(rows) ? sharedIds(rows) : new Set<string>();
-  if (!Array.isArray(rows) || shared.size === 0) return { trades: [], ids: 0 };
+  if (!Array.isArray(rows) || shared.size === 0) {
+    return { trades: [], ids: 0, unsplit: [] };
+  }
   const base = baseOf(values);
-  const trades = rows
-    .filter(isTrade)
-    .map((row) => listedRow(row, base, shared, language))
-    .filter((trade) => trade.shared);
-  return { trades, ids: shared.size };
+  const listed = (row: Value[]) => listedRow(row, base, shared, language);
+  // A copy the split named, still holding its shared ID on a trade row.
+  const stuck = unsplit.filter(({ index, id }) => {
+    const row = rows[index];
+    return row && isTrade(row) && idOf(row) === id && shared.has(id);
+  });
+  const apart = new Set(stuck.map(({ index }) => index));
+  const left = rows.flatMap((row, index) =>
+    isTrade(row) && !apart.has(index) ? [row] : [],
+  );
+  const still = sharedIds(left);
+  const trades = left.filter((row) => still.has(idOf(row) ?? "")).map(listed);
+  return {
+    trades,
+    ids: still.size,
+    unsplit: stuck.map(({ index, row }) => ({
+      ...listed(rows[index] ?? []),
+      row,
+    })),
+  };
 }
 
 // Each trade row, by date: a row's place in its day as the sheet's

@@ -115,7 +115,11 @@ export function App({
           <MissingTrades language={language} sheet={sheet} />
         )}
         {OPEN_SHEET.includes(screen) && sheet?.values && (
-          <SharedIds language={language} values={sheet.values} />
+          <SharedIds
+            language={language}
+            values={sheet.values}
+            {...(sheet.unsplit && { unsplit: sheet.unsplit })}
+          />
         )}
         {screen === "home" && sheet?.values && homeRead(sheet.values) && (
           <Home

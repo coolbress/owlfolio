@@ -37,7 +37,7 @@ import {
 } from "./signin";
 import { loadTemplates } from "./templates";
 import { FORM_NAMES } from "./tradeLists";
-import { TRADE_NAMES } from "./trades";
+import { idOf, TRADE_NAMES, type Unsplit } from "./trades";
 import { type PriceSave, savePrice } from "./typedPrice";
 import { openUnsaved } from "./unsaved";
 import type { Language } from "./words";
@@ -306,6 +306,9 @@ export function openSession(
   let splitIds:
     | ((trades: Value[][] | "missing" | undefined) => void)
     | undefined;
+  // The copies the last split left below the block or with a formula ID,
+  // which the app cannot give a new ID: said with their sheet rows (#373).
+  let unsplitRows: Unsplit[] = [];
   // Saves a holding's typed price through the trades' writer, whose one lock
   // keeps a price and a trade from being written at once (#174).
   let pricer: PriceSave | undefined;
@@ -371,6 +374,14 @@ export function openSession(
         splitting = "splitting";
         void writer.splitIds(trades).then((done) => {
           const split = done.state === "split";
+          if (opening === signOuts && split) {
+            unsplitRows = [...done.outside, ...done.formulas].map((index) => ({
+              index,
+              id: idOf(trades[index] ?? []) ?? "",
+              row: done.first + index,
+            }));
+            redraw();
+          }
           const moved = split && done.given.length + done.moved.length > 0;
           // Trouble after the IDs were sent: they may have landed unseen.
           const wrote = moved || "written" in done;
@@ -592,6 +603,7 @@ export function openSession(
     missing = undefined;
     giveIds = undefined;
     splitIds = undefined;
+    unsplitRows = [];
     zoning?.stop();
     zoning = undefined;
     opened = false;
@@ -667,6 +679,7 @@ export function openSession(
             },
           }),
           ...(missing?.list().length && { missing }),
+          ...(unsplitRows.length > 0 && { unsplit: unsplitRows }),
           ...(pricer && { price: pricer }),
           ...(saver && {
             save: saver,

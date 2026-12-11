@@ -82,7 +82,7 @@ test("the trades sharing an ID are named in row order, by date, type and code", 
     [46020, "Buy", "A"],
   ]);
   expect(named("ko")[0]).toEqual([46010, "매수", "B"]);
-  const none = { trades: [], ids: 0 };
+  const none = { trades: [], ids: 0, unsplit: [] };
   expect(sharedTrades({ owl_trades: [rows[0] ?? []] }, "en")).toEqual(none);
   expect(sharedTrades({ owl_trades: "missing" }, "en")).toEqual(none);
 });

@@ -1633,6 +1633,7 @@ test("of two rows sharing an ID the first keeps it, the second gets a new one", 
     moved: [],
     outside: [],
     formulas: [],
+    first: 5,
   });
 });
 
@@ -1669,6 +1670,7 @@ test("a copy, or its first row, changed since the app's read gets nothing", asyn
     moved: [],
     outside: [],
     formulas: [],
+    first: 5,
   });
   // Or the row keeping the ID: emptied, the copy would take it away.
   fake.rows = [[], shown[1] ?? []];
@@ -1694,13 +1696,15 @@ test("an ID landing off the copy it was made for is named, not repaired", async 
     moved: [{ index: 1, id }],
     outside: [],
     formulas: [],
+    first: 5,
   });
 });
 
-test("a copy below the block is named, never written", async () => {
+test("a copy below the block is named, never written, with the block's first row", async () => {
   const fake = new FakeSheets();
   fake.size = 2;
   fake.rows = [held("tAAAAAAA1", 1), [], held("tAAAAAAA1", 3)];
+  // The block starts on the sheet's row 5, so the copy is on its row 7.
   expect(await split(fake)).toEqual({
     state: "split",
     given: [],
@@ -1708,6 +1712,7 @@ test("a copy below the block is named, never written", async () => {
     moved: [],
     outside: [2],
     formulas: [],
+    first: 5,
   });
   expect(fake.writes).toEqual([]);
 });
