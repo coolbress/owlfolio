@@ -742,3 +742,10 @@ its pull request.
   bars scale over the held rows only. The note on row 58 (B58:P58) ends with what sold
   out means. The sheet is trimmed below row 58 and beside column S. `보유종목` changes in
   the three digest files.
+- #303, first part (decided 2026-12-11), `입력`'s Currency and Amount headings say that a
+  merger, a spin-off and a demerger use them otherwise: `통화 (돈의 통화; 합병 등: 옛
+  종목)`, `금액 (매매: 수수료·세금 전; 합병 등: 주식 수·비율)` / `Currency (of the money;
+  mergers etc.: old stock)`, `Amount (buy, sell: before fees and tax; mergers etc.:
+  shares, ratio)`. The heading row is 71 high (was 56), 75 in English (was 60), and the
+  English Currency column is 20 wide (was 17). No column moves. `입력` changes in the
+  three digest files.

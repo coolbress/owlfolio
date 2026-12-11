@@ -608,8 +608,34 @@ def test_a_buys_amount_is_the_total_before_fees_and_tax_like_a_sells(lang: str) 
     words = {"ko": "수수료·세금 빼기 전 총액", "en": "total before fees and tax"}
     assert buy == sell == words[lang]
     rows = heading.split("\n")
-    assert len(rows) == 3
-    assert "tax" in rows[-1] if lang == "en" else "세금" in rows[-1]
+    assert "tax" in rows[2] if lang == "en" else "세금" in rows[2]
+
+
+#: The Currency and Amount headings with the hint that a merger, a spin-off and a demerger
+#: use them otherwise (#303, decided 2026-12-11); the guide column says how.
+HINTED = {
+    "ko": ("통화\n(돈의 통화;\n합병 등: 옛 종목)",
+           "금액\n(매매: 수수료·\n세금 전; 합병 등:\n주식 수·비율)"),
+    "en": ("Currency\n(of the money;\nmergers etc.:\nold stock)",
+           "Amount\n(buy, sell: before\nfees and tax;\nmergers etc.:\nshares, ratio)"),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_the_currency_and_amount_headings_hint_at_the_corporate_actions(
+    lang: str, builds: Builds
+) -> None:
+    """#303: the trade columns fill a window about 1280 pixels wide, so the hint is in the
+    headings, in view without scrolling; never "분할", the stock split's own type. A heading
+    takes four lines at most, English Amount five, and the row is as tall as that: 71 in
+    Korean, 75 in English (15 a line); English Currency is 20 wide for its four."""
+    with language(lang):
+        ws = builds.read(lang)[labels.sheet_name(Sheet.INPUT)]
+    row = inputs.FIRST - 1
+    assert (ws[f"{In.CUR}{row}"].value, ws[f"{In.AMOUNT}{row}"].value) == HINTED[lang]
+    assert "분할" not in "".join(HINTED["ko"])
+    assert ws.row_dimensions[row].height == {"ko": 71, "en": 75}[lang]
+    assert ws.column_dimensions[In.CUR].width == {"ko": 17, "en": 20}[lang]
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])

@@ -49,10 +49,16 @@ WIDTHS = (13, 8, 10, 12, 15, 19, 17, 13, 20, 16, 14, 18, 18, 12, 13, 12, 36, 51,
 #: heading with the filter button beside it (#47: C, G, H and K); the heading row is
 #: taller for its four lines. The guide's longest line, 59 characters, needs 69 by the
 #: pixels measured in Google Sheets: at 62 it ran past the column (2026-12-05). I is 24 for
-#: "(buy, sell: before" beside the button (#285).
-WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 23, In.QTY: 16, In.AMOUNT: 24,
+#: "(buy, sell: before" beside the button (#285). G is 20 for "(of the money;" on one line,
+#: so the Currency heading takes four (#303, decided 2026-12-11).
+WIDTHS_EN = {In.ACCOUNT: 13, In.KIND: 23, In.CUR: 20, In.QTY: 16, In.AMOUNT: 24,
              In.TO_ACCOUNT: 16, Check.UNIT: 13, Check.GUIDE: 69}  # fmt: skip
 HEAD_HEIGHT_EN = 60
+#: The trade heading row: the Currency and Amount headings hint that a merger, a spin-off
+#: and a demerger use them otherwise (#303, decided 2026-12-11), four lines in Korean (56
+#: held three) and five in English Amount, 15 a line more.
+TRADE_HEAD_HEIGHT = 71
+TRADE_HEAD_HEIGHT_EN = 75
 #: Input formats; the code is text so 005930 keeps its zeros, and so is an account name.
 FORMATS = {In.DAY: "yyyy-mm-dd", In.CODE: "@", In.QTY: F_QTY, In.AMOUNT: F_AMOUNT,
            In.FEE: F_LOCAL, In.TO_ACCOUNT: "@"}  # fmt: skip
@@ -382,7 +388,7 @@ def _check_code() -> str:
 def _trades(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, "A3", INPUT["trades"], INPUT_FG)
     style.note(ws, f"{Check.NAME}3", INPUT["check"])
-    style.header(ws, 4, 1, INPUT_TRADE_HEADS, height=56)
+    style.header(ws, 4, 1, INPUT_TRADE_HEADS, height=TRADE_HEAD_HEIGHT)
     _trade_cells(ws)
     anchor = put(ws, f"{ANCHOR}{LAST}", ".", color=style.BG, border=Border())
     anchor.fill = style.fill(style.BG)
@@ -503,7 +509,7 @@ def build(ctx: Build) -> None:
     _trades(ws, ctx)
     style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
     if english():
-        ws.row_dimensions[4].height = HEAD_HEIGHT_EN
+        ws.row_dimensions[4].height = TRADE_HEAD_HEIGHT_EN
     # The order a person may type (#72), the ID the app writes (#70), and the check's code,
     # which the app reads by name (#153).
     for col in (*In.HIDDEN, Check.CODE):
