@@ -181,6 +181,17 @@ test("a price typed otherwise than its plain form says how it was read", () => {
   expect(priced(h, "en", { text: "abc" })).not.toContain("Read as");
 });
 
+test("an untouched field follows the sheet's price as read again; typed text stays", () => {
+  const h = holding("A", { manual: { day: 46000 }, price: 120 });
+  // Filled with 100, and the sheet read since with 120.
+  expect(priced(h, "en", { text: "100", from: "100" })).toContain(
+    'value="120"',
+  );
+  // Typed since: kept as typed, even where it matches the old price.
+  expect(priced(h, "en", { text: "100" })).toContain('value="100"');
+  expect(priced(h, "en", { text: "150" })).toContain('value="150"');
+});
+
 test("what a save came to is said under the field", () => {
   const h = holding("N", { noQuote: true, price: 0, currency: "KRW" });
   const said = (done: PriceDone, language: Language = "ko") =>
@@ -188,7 +199,12 @@ test("what a save came to is said under the field", () => {
   expect(said({ state: "saved" })).toContain("저장했습니다.");
   expect(said({ state: "cleared" }, "en")).toContain("Manual price cleared.");
   expect(said({ state: "changed", price: 71000 })).toContain(
-    "시트에서 이 종목의 설정이 바뀌어 저장하지 않았습니다. 지금 수동 현재가: ₩71,000 KRW",
+    "시트에서 이 종목의 설정이 바뀌어 저장하지 않았습니다. 지금 수동 현재가: 71,000 KRW",
+  );
+  // The number and the currency's code, never its sign as well.
+  expect(said({ state: "changed", price: 71000 })).not.toContain("₩71,000");
+  expect(said({ state: "changed", price: 71000.5 }, "en")).toContain(
+    "This code's settings changed on the sheet, so nothing was saved. Manual price now: 71,000.5 KRW",
   );
   expect(said({ state: "changed", price: null })).toContain(
     "지금 수동 현재가: 없음",

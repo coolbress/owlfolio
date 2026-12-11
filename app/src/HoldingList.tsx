@@ -12,21 +12,29 @@ import { tradeWords } from "./tradeWords";
 import { type PriceDone, type PriceSave, readPrice } from "./typedPrice";
 import { type Language, words } from "./words";
 
-// The typed price's field: the text, a save under way, what the last said.
-export type PriceState = { text: string; busy?: true; said?: PriceDone };
+// The typed price's field: the text, the sheet's price it started from (the
+// text untouched since follows the sheet's), a save under way, what the last
+// said.
+export type PriceState = {
+  text: string;
+  from?: string;
+  busy?: true;
+  said?: PriceDone;
+};
 
 // What a save came to, in a sentence; none for a sheet of another version,
-// which the read after it turns to that screen.
+// which the read after it turns to that screen. `inCode` writes a price as the
+// sentence decided says it: `71,000 KRW`, the number and the currency's code.
 function priceSaid(
   language: Language,
   said: PriceDone,
-  own: (n: Figure) => string,
+  inCode: (n: number) => string,
 ): string | undefined {
   const word = holdingWords[language];
   switch (said.state) {
     case "changed":
       return word.changed(
-        typeof said.price === "number" ? own(said.price) : undefined,
+        typeof said.price === "number" ? inCode(said.price) : undefined,
       );
     case "formula":
       return word.formula(said.cells.join(", "));
@@ -49,40 +57,47 @@ function PriceField({
   language,
   holding: h,
   save,
-  own,
   start,
 }: {
   language: Language;
   holding: Holding;
   save: PriceSave;
-  own: (n: Figure) => string;
   start?: PriceState | undefined;
 }) {
   const word = holdingWords[language];
+  // The sheet's typed price as the field writes it; none with no quote.
+  const sheetText = h.manual && h.price !== null ? plainForm(h.price) : "";
   const [state, setState] = useState<PriceState>(
-    start ?? {
-      text: h.manual && h.price !== null ? plainForm(h.price) : "",
-    },
+    start ?? { text: sheetText, from: sheetText },
   );
-  const read = readPrice(state.text);
+  // Untouched since it was filled (`from` is dropped once anything is typed),
+  // the field shows the sheet's price as last read: a read after a save, a
+  // pull or a change on the sheet moves it. Text typed is never replaced.
+  const text = state.from === undefined ? state.text : sheetText;
+  const read = readPrice(text);
   const problem = typeof read === "string" ? read : undefined;
   // How the text was read, as the add-a-trade form says it, when it differs
   // from what was typed: `1,500` is 1500, so a price is never saved misread.
-  const readAsText = problem ? undefined : readAs(state.text);
+  const readAsText = problem ? undefined : readAs(text);
   const id = `price-${h.code}`;
+  const inCode = (n: number) =>
+    h.currency === undefined
+      ? formatNumber(n, language)
+      : `${formatNumber(n, language)} ${h.currency}`;
   async function press() {
     if (state.busy || problem || typeof read === "string") return;
-    setState({ text: state.text, busy: true });
+    setState({ ...state, text, busy: true });
     const said = await save(h.code, read);
+    // What the field shows next: the text saved, or the sheet's price now.
     const now =
       said.state === "changed"
         ? typeof said.price === "number"
           ? plainForm(said.price)
           : ""
-        : state.text;
-    setState({ text: now, said });
+        : text;
+    setState({ text: now, from: now, said });
   }
-  const sentence = state.said && priceSaid(language, state.said, own);
+  const sentence = state.said && priceSaid(language, state.said, inCode);
   return (
     <dd class="price-field">
       <label for={id}>{word.field(h.currency)}</label>
@@ -91,7 +106,7 @@ function PriceField({
           id={id}
           type="text"
           inputMode="decimal"
-          value={state.text}
+          value={text}
           onInput={(e) => setState({ text: e.currentTarget.value })}
           {...(problem && {
             "aria-invalid": true,
@@ -221,7 +236,6 @@ function Row({
               language={language}
               holding={h}
               save={save}
-              own={own}
               start={start}
             />
           )}
