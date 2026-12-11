@@ -262,6 +262,9 @@ export type Priced =
   // The code's row is not what the app showed, or a row for it came or went:
   // nothing written. `price` is the code's typed price now, none without one.
   | { state: "changed"; price: Value }
+  // The code's price or date cell, named in `cells` (`E5`), holds a formula:
+  // the person's, nothing written (#170's stance on a formula ID cell).
+  | { state: "formula"; cells: string[] }
   // No row for the code and no blank row: nothing written.
   | { state: "full" }
   | Other
@@ -860,15 +863,29 @@ export function openWriter(
       const now = at < 0 ? "" : (rows[at]?.[PRICE_COLUMN] ?? "");
       return { state: "changed", price: shownAs(now) };
     }
+    if (at < 0 && price === null) return { state: "priced", differs: [] };
+    // Read as formulas too: a formula is the person's cell, never written
+    // over, even where what it shows is what the app read (#170). A new code
+    // never takes a row holding one, even one showing nothing.
+    const [asTyped = [], daysTyped = []] = await cells(
+      dated ? [table, dates] : [table],
+      "FORMULA",
+    );
+    const isFormula = (cell: unknown) =>
+      typeof cell === "string" && cell.startsWith("=");
+    if (at >= 0) {
+      const kept = [
+        ...(isFormula(asTyped[at]?.[PRICE_COLUMN])
+          ? [cellName(table, at, PRICE_COLUMN)]
+          : []),
+        ...(dated && isFormula(daysTyped[at]?.[0])
+          ? [cellName(dates, at, 0)]
+          : []),
+      ];
+      if (kept.length > 0) return { state: "formula", cells: kept };
+    }
     let index = at;
     if (index < 0) {
-      if (price === null) return { state: "priced", differs: [] };
-      // Read as formulas: a formula showing nothing is the person's cell, and
-      // its row is never taken (#170).
-      const [asTyped = [], daysTyped = []] = await cells(
-        dated ? [table, dates] : [table],
-        "FORMULA",
-      );
       const height = table.endRowIndex - table.startRowIndex;
       index =
         Array.from({ length: height }, (_, r) => r).find(
