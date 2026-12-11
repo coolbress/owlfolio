@@ -31,7 +31,7 @@ def _sheet(builds: Builds, lang: str):  # type: ignore[no-untyped-def]
 @pytest.mark.parametrize("lang", ["ko", "en"])
 def test_the_headings_put_what_a_holding_is_doing_first(builds: Builds, lang: str) -> None:
     ws = _sheet(builds, lang)
-    assert [ws[f"{c}{FIRST - 1}"].value for c in "BCDEFGHIJKLMNOP"] == HEADS[lang]
+    assert [ws[f"{c}2"].value for c in "BCDEFGHIJKLMNOP"] == HEADS[lang]  # row 2 since #347
 
 
 def test_a_cost_column_shows_each_held_codes_cost(builds: Builds) -> None:
@@ -46,10 +46,3 @@ def test_a_cost_column_shows_each_held_codes_cost(builds: Builds) -> None:
 def test_return_and_gain_are_coloured_as_a_rise_or_fall(builds: Builds) -> None:
     ws = _sheet(builds, "ko")
     assert f"D{FIRST}:E{LAST}" in {str(cf.sqref) for cf in ws.conditional_formatting}
-
-
-def test_the_largest_card_reads_the_value_column(builds: Builds) -> None:
-    """The largest code's share of the stock value reads the first row's value, now in C."""
-    ws = _sheet(builds, "ko")
-    share = [str(c.value) for row in ws.iter_rows(min_row=3, max_row=5) for c in row]
-    assert any(f'=IF(N(C{FIRST})=0,"",C{FIRST}/SUM(' in s for s in share)

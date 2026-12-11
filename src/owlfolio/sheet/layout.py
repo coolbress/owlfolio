@@ -455,8 +455,9 @@ WARNING_LIST: Final = Area(Sheet.DASHBOARD, "B", PARTS_TOTAL_ROW + 3, "O",
 DASH_LAST_ROW: Final = WARNING_LIST.last_row  # the finalize step trims below it
 DIV_PAYERS: Final = Area(Sheet.DIVIDENDS, "B", 15, "U", 29)  # 15 codes, largest income first
 DIV_LAST_ROW: Final = DIV_PAYERS.last_row + 2  # interest row, then the footnote
-HV_HELD: Final = Area(Sheet.HOLDINGS_VIEW, "B", 9, "P", 48)  # 40 held codes, largest first
-HV_CLOSED: Final = Area(Sheet.HOLDINGS_VIEW, "B", 53, "N", 62)  # 10 codes sold out
+#: 40 held codes, largest first, under the title bar, headings, totals and warning line (#347).
+HV_HELD: Final = Area(Sheet.HOLDINGS_VIEW, "B", 5, "P", 44)
+HV_CLOSED: Final = Area(Sheet.HOLDINGS_VIEW, "B", 49, "N", 58)  # 10 codes sold out
 HV_LAST_ROW: Final = HV_CLOSED.last_row
 #: The currency view's by-currency rows, the base and five more, apart from the app's
 #: `CURRENCY_LIST`; the last one sums what the rows above do not show (#150).

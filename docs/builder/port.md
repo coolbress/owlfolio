@@ -718,3 +718,12 @@ its pull request.
   P by account; the helper column is R (was Q). The name column is 18 wide (was 24). The
   cards, the warning line and the rows stay; the largest-code card reads the value in C.
   The sheet is trimmed beside column R. `보유종목` changes in the three digest files.
+- #347, first part continued (decided 2026-12-11), `보유종목`'s seven cards and its table
+  title go; row 2 is the heading row and row 3 a totals row: `합계 · N종목` /
+  `Total · N codes` (B3), then the cards' sums of `보유 계산`: value (C3), return (D3),
+  unrealized gain (E3), today's change (F3) and cost (N3), in bold, return to today
+  coloured as a rise or fall. Rows 1 to 3 are frozen. The warning line is row 4 (B4:P4,
+  was B6:N6), outside the frozen band; the 40 held rows are 5 to 44 (were 9 to 48) and
+  the sold-out table, still at a fixed place below them, 49 to 58 (was 53 to 62), so the
+  sheet is trimmed below row 58. Largest code, realized gain and dividends stay on the
+  dashboard. `보유종목` changes in the three digest files.
