@@ -39,7 +39,7 @@ import { FORM_NAMES } from "./tradeLists";
 import { TRADE_NAMES } from "./trades";
 import { openUnsaved } from "./unsaved";
 import type { Language } from "./words";
-import { openWriter, sharesAnId } from "./write";
+import { openWriter, sharedRows } from "./write";
 import { type Kept, openZone, openZoneAsk, type ZoneAsk } from "./zone";
 
 export type View = {
@@ -340,6 +340,10 @@ export function openSession(
       // "reread": the read after a split's write, which splits no more, so a
       // copy the sheet keeps sharing is tried on the next read, not at once.
       let splitting: "idle" | "splitting" | "reread" = "idle";
+      // The shared rows a split left as they were (a copy changed since the
+      // read, below the block, or with a formula ID): not tried again until
+      // they change, so the writer's lock stays free for a save.
+      let unsplit: string | undefined;
       splitIds = (trades) => {
         lastTrades = trades;
         if (splitting === "reread") {
@@ -350,11 +354,15 @@ export function openSession(
         // none was written, splits.
         const given = !writer.fillIds || ids === "done";
         if (splitting !== "idle" || !given || !writer.splitIds) return;
-        if (!Array.isArray(trades) || !sharesAnId(trades)) return;
+        const shared = Array.isArray(trades) ? sharedRows(trades) : undefined;
+        if (!Array.isArray(trades) || !shared || shared === unsplit) return;
         splitting = "splitting";
         void writer.splitIds(trades).then((done) => {
-          const wrote =
-            done.state === "split" && done.given.length + done.moved.length > 0;
+          const split = done.state === "split";
+          const moved = split && done.given.length + done.moved.length > 0;
+          // Trouble after the IDs were sent: they may have landed unseen.
+          const wrote = moved || "written" in done;
+          if (split && !moved) unsplit = shared;
           splitting = wrote ? "reread" : "idle";
           // Written: read, so the screens hold the new IDs and the sentence
           // goes.
@@ -535,6 +543,7 @@ export function openSession(
     saver = undefined;
     missing = undefined;
     giveIds = undefined;
+    splitIds = undefined;
     zoning?.stop();
     zoning = undefined;
     opened = false;

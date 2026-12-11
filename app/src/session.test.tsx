@@ -721,6 +721,51 @@ test("a shared ID left for a running save is split on the next read", async () =
   expect(sheet.calls.splits).toHaveLength(2);
 });
 
+test("rows that split to nothing are not tried again until they change", async () => {
+  const sheet = copied(async () => split([], [1]));
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  const clock = later();
+  app.now().sheet?.retry();
+  await settle();
+  clock.mockRestore();
+  // Two reads of the same rows: one split, and the writer's lock left free.
+  expect(sheet.calls.reads).toBe(2);
+  expect(sheet.calls.splits).toHaveLength(1);
+});
+
+test("trouble after the new IDs were sent reads again, as they may have landed", async () => {
+  const sheet = copied(async () =>
+    sheet.calls.splits.length === 1
+      ? { state: "failed", written: true }
+      : split([]),
+  );
+  open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(sheet.calls).toMatchObject({ reads: 2 });
+  expect(sheet.calls.splits).toHaveLength(1);
+});
+
+test("once typed trades are given IDs, the read after them splits", async () => {
+  const sheet = copied(async () => split([]));
+  const write = sheet.file.write;
+  let fills = 0;
+  sheet.file.write = (id, token) => ({
+    ...(write?.(id, token) as ReturnType<NonNullable<typeof write>>),
+    fillIds: async () => {
+      fills += 1;
+      // While the IDs are given, the opening's read splits nothing.
+      expect(sheet.calls.splits).toEqual([]);
+      return ided([{ index: 0, id: "tA1" }]);
+    },
+  });
+  open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(fills).toBe(1);
+  expect(sheet.calls).toMatchObject({ reads: 2 });
+  expect(sheet.calls.splits).toHaveLength(1);
+});
+
 test("a sheet of another version gets no split", async () => {
   const sheet = copied(async () => split([]), {
     state: "other",
