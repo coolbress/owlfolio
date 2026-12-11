@@ -13,9 +13,9 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from ...money import BRIDGE
 from ...trades import Kind
-from .. import layout
+from .. import layout, short
 from ..context import Build
-from ..labels import CURRENCY_CALC, CURRENCY_CALC_HEADS, DASHBOARD, Sheet
+from ..labels import CURRENCY_CALC, CURRENCY_CALC_HEADS, DASHBOARD, SHORT, Sheet
 from ..layout import Cur, Hold, Tx
 from ..refs import down
 from ..style import ALERT, F_FX, F_KRW, F_LOCAL, F_PCT, heads, note, paint, put, put_arr, title
@@ -29,13 +29,20 @@ def u(col: str) -> str:
     return down(col, FIRST)
 
 
-def uncounted(on: str = "") -> str:
+def uncounted(on: str = "", *, named: bool = False) -> str:
     """The line naming the codes listed past the last rate slot (#259), "" when there are
     none: they have no rate, so they count as 0. `on` is this sheet's prefix when read from
-    another sheet."""
+    another sheet. With `named`, the first `short.NAMED` codes, then how many more, so the
+    dashboard's one-row line holds it whole (#365); this sheet's own note names every one."""
     past = down(Cur.CODE, layout.CURRENCY_LAST_ROW + 1, on)
-    return (f'IFERROR("{DASHBOARD["uncounted"]}"&TEXTJOIN(", ",TRUE,FILTER({past},{past}<>""))'
-            f'&"{DASHBOARD["uncounted_end"]}","")')  # fmt: skip
+    words, end = DASHBOARD["uncounted"], DASHBOARD["uncounted_end"]
+    if not named:
+        return (f'IFERROR("{words}"&TEXTJOIN(", ",TRUE,FILTER({past},{past}<>""))'
+                f'&"{end}","")')  # fmt: skip
+    k, more, more_end = short.NAMED, SHORT["more"], SHORT["more_end"]
+    return (f'IFERROR(LET(c,FILTER({past},{past}<>""),n,ROWS(c),"{words}"'
+            f'&TEXTJOIN(", ",TRUE,CHOOSEROWS(c,SEQUENCE(MIN({k},n))))'
+            f'&IF(n>{k},"{more}"&(n-{k})&"{more_end}","")&"{end}"),"")')  # fmt: skip
 
 
 def nth(col: str, k: int, on: str) -> str:

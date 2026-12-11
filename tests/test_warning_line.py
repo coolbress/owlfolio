@@ -94,11 +94,13 @@ FOREIGN = layout.CURRENCY_SLOTS - 1
 
 def _longest(lang: str, currencies: int) -> list[str]:
     """Each kind's longest text, in the line's order (`dashboard.warning_kinds`), trimmed as
-    the line trims it: counts at 999, three long codes named and 99 more, and `currencies`
-    named by the kinds with a sentence per currency (past the slots for the uncounted)."""
+    the line trims it: counts at 999, three codes named and 99 more (long codes; currency
+    codes past the rate slots for the uncounted, #365), and `currencies` named by the kinds
+    with a sentence per currency."""
     with language(lang):
         d, s = dict(DASHBOARD), dict(SHORT)
-    named = ", ".join([LONG_CODE] * 3) + s["more"] + "99" + s["more_end"]
+    more = s["more"] + "99" + s["more_end"]
+    named = ", ".join([LONG_CODE] * 3) + more
     day = "2026-12-11"
     traded = d["trade_rate"] + "GBP" + d["trade_rate_mid"] + day + d["trade_rate_end"]
     saved = d["saved_rate"] + "GBP" + d["saved_rate_mid"] + day + d["saved_rate_end"]
@@ -107,7 +109,7 @@ def _longest(lang: str, currencies: int) -> list[str]:
         for t in (
             d["wrong_qty"] + "999" + d["wrong_qty_end"],
             d["no_amount"] + "999" + d["no_amount_end"],
-            d["uncounted"] + ", ".join(["SEK"] * layout.CURRENCY_SLOTS) + d["uncounted_end"],
+            d["uncounted"] + "SEK, DKK, NOK" + more + d["uncounted_end"],
             d["no_price"] + "999" + d["no_price_end"],
             d["no_rate"],
             traded * currencies,
@@ -140,6 +142,19 @@ def test_the_count_shows_and_a_bounded_first_warning_fits_after_it(
     assert len(firsts) == layout.WARNING_KINDS.rows - 1
     for first in firsts:
         assert _pixels(nine + first, 9) <= room, first
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_each_kind_alone_fits_whole_on_the_line(builds: Builds, lang: str) -> None:
+    """A warning alone on the line has no count before it, and the line does not wrap
+    (#365): each kind, at its longest with one currency sentence, ends before O. Before
+    #365 the English unknown-currency kind ran to about 1,310 px of 1,212, and the codes
+    past the rate slots, every one named, ran past O from about 22 in English."""
+    with language(lang):
+        ws = builds.read(lang)[sheet_name(Sheet.DASHBOARD)]
+    room = _width(ws) * WIDTH_PX - PAD_PX
+    for alone in _longest(lang, 1):
+        assert _pixels(alone, 9) <= room, alone
 
 
 #: Lines a bottom row of a given height shows at 9 points (26 held two in #300).
