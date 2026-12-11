@@ -237,15 +237,18 @@ export type Ided =
 export type Split =
   // Rows sharing an ID (#171): the first in row order keeps it, and each other
   // one inside the block was given a new ID. `given` landed on the rows they
-  // were made for; `changed` are rows a second read found otherwise, nothing
-  // written; `moved` are IDs not found after the write on a row holding what
-  // was read; `outside` are rows below the block, never written (#168).
+  // were made for; `changed` are copies a fresh read found otherwise than the
+  // app showed, or whose first row it did, nothing written; `moved` are IDs
+  // not found after the write on a row holding what was read; `outside` are
+  // copies below the block (#168) and `formulas` copies whose ID cell holds a
+  // formula, never written.
   | {
       state: "split";
       given: Given[];
       changed: number[];
       moved: Given[];
       outside: number[];
+      formulas: number[];
     }
   | Other
   | { state: "saving" }
@@ -336,23 +339,30 @@ const contentOf = (row: RawRow, size: number) =>
     c === ID_COLUMN ? "" : (row[c] ?? ""),
   );
 
-// Whether two rows read hold the same cells.
-const sameRow = (a: RawRow, b: RawRow, size: number) =>
-  Array.from({ length: size }, (_, c) => c).every(
-    (c) => (a[c] ?? "") === (b[c] ?? ""),
-  );
+// Whether a new ID is found, after the write, on a row whose other cells are
+// those its row was read with: a sort or a hand edit in between is not.
+const landed =
+  (before: readonly RawRow[], after: readonly RawRow[], size: number) =>
+  ({ index, id }: Given) => {
+    const read = contentOf(before[index] ?? [], size);
+    return after.some(
+      (row) =>
+        sameId(row[ID_COLUMN], id) &&
+        contentOf(row, size).every((cell, c) => cell === read[c]),
+    );
+  };
 
-// The rows of each ID two or more rows hold, case aside, in row order. Read
-// as formulas: an ID cell holding a formula is the person's, never counted.
+// The rows of each ID two or more rows show, case aside, in row order: as the
+// read module sees them, a formula's ID included.
 function sharing(rows: readonly RawRow[]): number[][] {
   const by = new Map<string, number[]>();
   rows.forEach((row, index) => {
     const cell = row[ID_COLUMN];
-    if (typeof cell !== "string" || cell === "" || cell.startsWith("=")) return;
+    if (typeof cell !== "string" || cell === "") return;
     const key = cell.toUpperCase();
     by.set(key, [...(by.get(key) ?? []), index]);
   });
-  return [...by.values()].filter((rows) => rows.length > 1);
+  return [...by.values()].filter((held) => held.length > 1);
 }
 
 // Ends a save with the trouble it met.
@@ -837,14 +847,7 @@ export function openWriter(
     // `fillIn`'s own read-back sees only the cells written: a row that moved
     // carries its ID elsewhere, so the trades are read whole.
     const [after = []] = await cells([open], "FORMULA");
-    const meant = ({ index, id }: Given) => {
-      const read = content(rows[index] ?? []);
-      return after.some(
-        (row) =>
-          sameId(row[ID_COLUMN], id) &&
-          content(row).every((cell, c) => cell === read[c]),
-      );
-    };
+    const meant = landed(rows, after, size);
     const sent = made.filter((given) => !isLeft(given));
     return {
       state: "ided",
@@ -857,33 +860,49 @@ export function openWriter(
 
   // `splitIds`' work, run under the lock (#171): of rows sharing an ID, as a
   // copied row leaves, each but the first in row order gets a new ID. As #169
-  // changes a row, a copy is written only if a second read still finds it as
-  // the first read did, and only its ID cell goes, all in one request. The
+  // changes a row, a copy is written only if a fresh read still shows it, and
+  // the row keeping the ID, as the app showed them (`shown`, the trades as the
+  // read module gave them); only its ID cell goes, all in one request. The
   // trades are then read again, as `giveIds` does.
-  async function separate(sending: { written: boolean }): Promise<Split> {
-    const got = await readTrades("FORMULA");
+  async function separate(
+    shown: readonly (readonly Value[])[],
+    sending: { written: boolean },
+  ): Promise<Split> {
+    const got = await readTrades();
     if (got.state !== "read") return got;
     const { block, rows } = got;
     const size = width(block);
     const named = block.endRowIndex - block.startRowIndex;
-    const copies = sharing(rows).flatMap(([, ...rest]) => rest);
-    const outside = copies.filter((index) => index >= named);
-    const inside = copies.filter((index) => index < named);
-    const none = { given: [], changed: [], moved: [], outside };
-    if (inside.length === 0) return { state: "split", ...none };
     const { endRowIndex: _, ...open } = grid(block);
-    const [now = []] = await cells([open], "FORMULA");
+    // An ID cell holding a formula is the person's: never written. A sort
+    // between the two reads shows as an ID cell that reads otherwise.
+    const [typed = []] = await cells([open], "FORMULA");
+    const plain = (index: number) =>
+      (typed[index]?.[ID_COLUMN] ?? "") === (rows[index]?.[ID_COLUMN] ?? "");
     const still = (index: number) =>
-      sameRow(now[index] ?? [], rows[index] ?? [], size);
-    const inUse = takenIds([...rows, ...now]);
+      stillShows(rows[index] ?? [], shown[index] ?? [], size);
+    const split = {
+      given: [] as Given[],
+      changed: [] as number[],
+      moved: [] as Given[],
+      outside: [] as number[],
+      formulas: [] as number[],
+    };
+    const inUse = takenIds(rows);
     const made: Given[] = [];
-    for (const index of inside.filter(still)) {
-      const id = newId(inUse, clock.random);
-      inUse.add(id.toUpperCase());
-      made.push({ index, id });
+    for (const [keep = 0, ...copies] of sharing(rows)) {
+      for (const index of copies) {
+        if (index >= named) split.outside.push(index);
+        else if (!plain(index)) split.formulas.push(index);
+        else if (!still(keep) || !still(index)) split.changed.push(index);
+        else {
+          const id = newId(inUse, clock.random);
+          inUse.add(id.toUpperCase());
+          made.push({ index, id });
+        }
+      }
     }
-    const changed = inside.filter((index) => !still(index));
-    if (made.length === 0) return { state: "split", ...none, changed };
+    if (made.length === 0) return { state: "split", ...split };
     sending.written = true;
     await ask(`${base}/values:batchUpdate`, {
       method: "POST",
@@ -896,21 +915,13 @@ export function openWriter(
         })),
       }),
     });
-    const [after = []] = await cells([open], "FORMULA");
-    const meant = ({ index, id }: Given) => {
-      const read = contentOf(rows[index] ?? [], size);
-      return after.some(
-        (row) =>
-          sameId(row[ID_COLUMN], id) &&
-          contentOf(row, size).every((cell, c) => cell === read[c]),
-      );
-    };
+    const [after = []] = await cells([open]);
+    const meant = landed(rows, after, size);
     return {
       state: "split",
+      ...split,
       given: made.filter(meant),
-      changed,
       moved: made.filter((given) => !meant(given)),
-      outside,
     };
   }
 
@@ -1053,7 +1064,9 @@ export function openWriter(
     // Every trade row typed without an ID given one, once a sheet is opened.
     fillIds: () => locked(giveIds),
     // Each row but the first sharing an ID given a new one (#171).
-    splitIds: () => locked(separate),
+    // `shown` is the trades as the app read them.
+    splitIds: (shown: readonly (readonly Value[])[]) =>
+      locked((sending) => separate(shown, sending)),
     // Row `index` of a name the app writes, other than the trades, changed
     // given what the app read of it: written only if each cell still matches.
     update: (
