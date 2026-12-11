@@ -31,7 +31,8 @@ export const fieldText = (state: PriceState, sheetText: string) =>
 // told the state while it saves. Saved or cleared, the field shows what was
 // saved until the read after it brings the sheet's: no blank in between.
 // Changed on the sheet, it shows the price now. Any other answer wrote
-// nothing, or may not have: the text typed stays, to press again.
+// nothing, or may not have: the text typed stays, to press again, and a
+// field never typed in still follows the sheet.
 export async function pressSave(
   state: PriceState,
   sheetText: string,
@@ -53,7 +54,11 @@ export async function pressSave(
       return { text: now, from: sheetText, said };
     }
     default:
-      return { text, said };
+      // A field the app had set keeps following the sheet: only text typed
+      // stays put.
+      return state.from === undefined
+        ? { text, said }
+        : { text, from: sheetText, said };
   }
 }
 

@@ -273,6 +273,15 @@ test("an answer that wrote nothing, or may not have, keeps the text typed", asyn
   expect(html).toContain("Couldn't save.");
 });
 
+test("an untouched field still follows the sheet after a save that wrote nothing", async () => {
+  // The sheet's 180, never typed over, pressed and refused.
+  const { after } = await press({ text: "180", from: "180" }, "180", {
+    state: "failed",
+  });
+  expect(fieldText(after, "180")).toBe("180");
+  expect(fieldText(after, "200")).toBe("200");
+});
+
 test("a text that is not a price, or a save under way, sends nothing", async () => {
   for (const state of [
     { text: "abc" },
