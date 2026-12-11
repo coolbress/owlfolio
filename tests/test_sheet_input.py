@@ -628,14 +628,14 @@ def test_the_currency_and_amount_headings_hint_at_the_corporate_actions(
     """#303: the trade columns fill a window about 1280 pixels wide, so the hint is in the
     headings, in view without scrolling; never "분할", the stock split's own type. A heading
     takes four lines at most, English Amount five, and the row is as tall as that: 71 in
-    Korean, 75 in English (15 a line); English Currency is 20 wide for its four."""
+    Korean, 75 in English (15 a line); English Currency's width is `test_offering_corporate`'s."""
     with language(lang):
         ws = builds.read(lang)[labels.sheet_name(Sheet.INPUT)]
     row = inputs.FIRST - 1
-    assert (ws[f"{In.CUR}{row}"].value, ws[f"{In.AMOUNT}{row}"].value) == HINTED[lang]
-    assert "분할" not in "".join(HINTED["ko"])
+    shown = (ws[f"{In.CUR}{row}"].value, ws[f"{In.AMOUNT}{row}"].value)
+    assert shown == HINTED[lang]
+    assert "분할" not in "".join(map(str, shown))
     assert ws.row_dimensions[row].height == {"ko": 71, "en": 75}[lang]
-    assert ws.column_dimensions[In.CUR].width == {"ko": 17, "en": 20}[lang]
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])

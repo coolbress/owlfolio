@@ -45,7 +45,9 @@ def test_a_corporate_action_needs_its_four_cells() -> None:
         assert set(CORPORATE) <= set(inputs.unused(col))
 
 
-def test_the_currency_cell_has_no_list_and_keeps_its_width(sheet: tuple[str, Worksheet]) -> None:
+def test_the_currency_cell_has_no_list_and_is_17_wide_20_in_english(
+    sheet: tuple[str, Worksheet],
+) -> None:
     """17 wide; 20 in English, for its heading's four lines (#303, decided 2026-12-11)."""
     lang, ws = sheet
     cell = f"{In.CUR}{inputs.FIRST}"
