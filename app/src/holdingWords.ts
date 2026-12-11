@@ -36,7 +36,10 @@ export const holdingWords = {
       `The sheet has a formula in this cell (${cells}), so nothing was saved. Change it on the sheet.`,
     full: "The ticker settings have no empty row, so nothing was saved. Empty an unused row on the sheet.",
     busySaving: "Another save is still running. Press Save again in a moment.",
-    signedOut: "Sign in again to save.",
+    // Decided 2026-12-11 (#375): the text typed is promised kept, and said
+    // put back, as the add-a-trade form says.
+    signedOut: "Sign in again to save. What you typed is kept.",
+    restored: "Signed in again. Press Save to save it.",
     failed: "Couldn't save.",
     unsure: "Couldn't confirm it was saved. The sheet was read again.",
     badZone: (zone: string) =>
@@ -69,7 +72,8 @@ export const holdingWords = {
       `시트의 이 칸(${cells})에 수식이 있어 저장하지 않았습니다. 시트에서 고쳐 주세요.`,
     full: "종목 설정에 빈 줄이 없어 저장하지 않았습니다. 시트에서 안 쓰는 줄을 비워 주세요.",
     busySaving: "다른 저장이 아직 끝나지 않았습니다. 잠시 뒤 다시 눌러 주세요.",
-    signedOut: "저장하려면 다시 로그인해 주세요.",
+    signedOut: "저장하려면 다시 로그인해 주세요. 입력한 값은 남겨 둡니다.",
+    restored: "다시 로그인했습니다. 저장을 눌러 주세요.",
     failed: "저장하지 못했습니다.",
     unsure: "저장됐는지 확인하지 못했습니다. 시트를 다시 읽었습니다.",
     badZone: (zone: string) =>

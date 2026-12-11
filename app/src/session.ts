@@ -18,6 +18,7 @@ import { type Browser, type Facts, openFrame, type Screen } from "./frame";
 import { HOME_NAMES } from "./homeFigures";
 import { chooseLanguage, showLanguage } from "./language";
 import { openMissing } from "./missing";
+import { dropPrice, keepPrice, type PriceKept, takePrice } from "./priceKept";
 import { openReading } from "./reading";
 import type { FindView } from "./SheetFinder";
 import type { Save, SheetShown } from "./SheetLines";
@@ -288,6 +289,10 @@ export function openSession(
   let restored: FormKept | undefined;
   let backPending = false;
   let fresh = false;
+  // A holding's price typed on Home and not saved, as its field tells it, and
+  // one kept over a sign-in, given back to Home (#375).
+  let priceNow: PriceKept | undefined;
+  let restoredPrice: PriceKept | undefined;
   // Saved trades watched until a read holds them (#177), and when the read
   // whose values are shown was asked.
   let missing: ReturnType<typeof openMissing> | undefined;
@@ -396,6 +401,8 @@ export function openSession(
             },
             now: new Date(),
           });
+          // A price kept for a sign-in and saved since is never put back.
+          if (done.state === "saved" || done.state === "cleared") dropPrice();
           // Written, maybe, or changed on the sheet: Home shows it as it is.
           if (asked === signOuts && done.state !== "saving") {
             await reading?.signal("save").done;
@@ -533,15 +540,19 @@ export function openSession(
     queueMicrotask(() => {
       if (screen !== "home" || sheetId() !== id) return;
       restored = takeDraft(id);
+      restoredPrice = takePrice(id);
       if (restored) frame.go("add");
+      else if (restoredPrice) redraw();
     });
   }
 
-  // The form's input, kept before the app leaves to sign in. False when it
-  // could not be: leaving would lose it.
+  // The form's input, and a holding's typed price, kept before the app leaves
+  // to sign in. False when it could not be: leaving would lose it.
   function keepForm(): boolean {
     const id = sheetId();
-    return !formNow || !id || keepDraft(id, formNow());
+    if (!id) return true;
+    if (priceNow && !keepPrice(id, priceNow)) return false;
+    return !formNow || keepDraft(id, formNow());
   }
 
   // Asked for by the save's sign-in button (#177): silent where it can be, a
@@ -587,7 +598,10 @@ export function openSession(
     keepSheet(undefined);
     keepZone(undefined);
     dropDraft();
+    dropPrice();
     restored = undefined;
+    priceNow = undefined;
+    restoredPrice = undefined;
     forgetAccount();
     frame.refresh();
   }
@@ -632,6 +646,10 @@ export function openSession(
           },
           ...(hasClientId && { renew: renewForm }),
           ...(screen === "add" && restored && { restored }),
+          typed: (kept: PriceKept | undefined) => {
+            priceNow = kept;
+          },
+          ...(screen === "home" && restoredPrice && { restoredPrice }),
           ...(asking && {
             asking: {
               leave: () => {
@@ -697,6 +715,7 @@ export function openSession(
       screen = next;
       asking = false;
       if (next !== "add") restored = undefined;
+      if (next !== "home") restoredPrice = undefined;
       missing?.seen();
       saidSaved = leftSaved;
       leftSaved = false;
