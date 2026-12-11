@@ -368,6 +368,15 @@ function sharing(rows: readonly RawRow[]): number[][] {
   return [...by.values()].filter((held) => held.length > 1);
 }
 
+// The rows of a read that share IDs, as `splitIds` counts them, as one text
+// that changes when any of their cells or places does; none when no two rows
+// share one.
+export function sharedRows(rows: readonly RawRow[]): string | undefined {
+  const groups = sharing(rows);
+  if (groups.length === 0) return undefined;
+  return JSON.stringify(groups.map((held) => held.map((i) => [i, rows[i]])));
+}
+
 // Ends a save with the trouble it met.
 class Stop {
   constructor(readonly state: Trouble) {}

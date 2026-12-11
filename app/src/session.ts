@@ -22,7 +22,7 @@ import { openReading } from "./reading";
 import type { FindView } from "./SheetFinder";
 import type { Save, SheetShown } from "./SheetLines";
 import { saveTrade, type Writer } from "./saveTrade";
-import { openSheet, type Read } from "./sheets";
+import { openSheet, type Read, type Value } from "./sheets";
 import {
   arrivedBack,
   type Failure,
@@ -40,7 +40,7 @@ import { TRADE_NAMES } from "./trades";
 import { type PriceSave, savePrice } from "./typedPrice";
 import { openUnsaved } from "./unsaved";
 import type { Language } from "./words";
-import { openWriter } from "./write";
+import { openWriter, sharedRows } from "./write";
 import { type Kept, openZone, openZoneAsk, type ZoneAsk } from "./zone";
 
 export type View = {
@@ -140,14 +140,17 @@ export type SheetFile = {
   // How a new trade is written (#177): write.ts' writer unless given. A retry
   // that finds its first write finds and edits it too; `check` is the one a
   // few seconds after a save; `fillIds` gives trades typed by hand their IDs
-  // (#170), and without it none is given; `price` writes a typed price (#174),
-  // and without it Home shows no price field.
+  // (#170) and `splitIds` a copied row its own (#171), and without them none
+  // is given; `price` writes a typed price (#174), and without it Home shows
+  // no price field.
   write?: (
     id: string,
     token: () => string | undefined,
   ) => Writer &
     Pick<ReturnType<typeof openWriter>, "check"> &
-    Partial<Pick<ReturnType<typeof openWriter>, "fillIds" | "price">>;
+    Partial<
+      Pick<ReturnType<typeof openWriter>, "fillIds" | "splitIds" | "price">
+    >;
 };
 
 export function openSession(
@@ -293,6 +296,11 @@ export function openSession(
   // the sheet is this app's version (#170); tried again on the next read
   // while trouble or a save kept them from being given.
   let giveIds: (() => void) | undefined;
+  // Rows sharing an ID, as a copied row leaves, are split on a read showing
+  // them (#171), once the IDs above are given: one write at a time.
+  let splitIds:
+    | ((trades: Value[][] | "missing" | undefined) => void)
+    | undefined;
   // Saves a holding's typed price through the trades' writer, whose one lock
   // keeps a price and a trade from being written at once (#174).
   let pricer: PriceSave | undefined;
@@ -320,6 +328,8 @@ export function openSession(
       let ids: "waiting" | "giving" | "done" = "waiting";
       // Trouble came after IDs were sent: they may have landed unseen.
       let sentUnseen = false;
+      // The trades of the last read, for a split once the IDs are given.
+      let lastTrades: Value[][] | "missing" | undefined;
       giveIds = () => {
         if (ids !== "waiting" || !writer.fillIds) return;
         ids = "giving";
@@ -331,7 +341,39 @@ export function openSession(
           // Written, on its row or off it: read, so the screens hold the IDs.
           if (sentUnseen || done.given.length + done.moved.length > 0) {
             reading?.signal("save");
-          }
+          } else splitIds?.(lastTrades);
+        });
+      };
+      // "reread": the read after a split's write, which splits no more, so a
+      // copy the sheet keeps sharing is tried on the next read, not at once.
+      let splitting: "idle" | "splitting" | "reread" = "idle";
+      // The shared rows a split left as they were (a copy changed since the
+      // read, below the block, or with a formula ID): not tried again until
+      // they change, so the writer's lock stays free for a save.
+      let unsplit: string | undefined;
+      splitIds = (trades) => {
+        lastTrades = trades;
+        if (splitting === "reread") {
+          splitting = "idle";
+          return;
+        }
+        // Until the IDs are given, the read after them, or their end when
+        // none was written, splits.
+        const given = !writer.fillIds || ids === "done";
+        if (splitting !== "idle" || !given || !writer.splitIds) return;
+        const shared = Array.isArray(trades) ? sharedRows(trades) : undefined;
+        if (!Array.isArray(trades) || !shared || shared === unsplit) return;
+        splitting = "splitting";
+        void writer.splitIds(trades).then((done) => {
+          const split = done.state === "split";
+          const moved = split && done.given.length + done.moved.length > 0;
+          // Trouble after the IDs were sent: they may have landed unseen.
+          const wrote = moved || "written" in done;
+          if (split && !moved) unsplit = shared;
+          splitting = wrote ? "reread" : "idle";
+          // Written: read, so the screens hold the new IDs and the sentence
+          // goes.
+          if (opening === signOuts && wrote) reading?.signal("save");
         });
       };
       const typePrice = writer.price;
@@ -408,6 +450,7 @@ export function openSession(
         // Only a read that gave values: a pull's spinner, or a failed read
         // keeping the last values, gives no IDs (#170).
         giveIds?.();
+        splitIds?.(answer.values.owl_trades);
         return answer;
       },
       // The gate is always read; Home's names with it, the add-a-trade
@@ -534,6 +577,7 @@ export function openSession(
     pricer = undefined;
     missing = undefined;
     giveIds = undefined;
+    splitIds = undefined;
     zoning?.stop();
     zoning = undefined;
     opened = false;

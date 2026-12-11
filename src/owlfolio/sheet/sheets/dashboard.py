@@ -86,9 +86,9 @@ def _all_warnings(ui: Ui) -> None:
     for k in range(1, rows.rows + 1):
         r = rows.first_row + k - 1
         ui.span(f"B{r}:O{r}", value=f"={_applying(k)}", size=9, color=ALERT, wrap=True)
-        # The k-th row holds a kind from the k-th on. The 5th and 6th kinds add a sentence
+        # The k-th row holds a kind from the k-th on. The 6th and 7th kinds add a sentence
         # per currency and run to five lines, so the rows they can reach are that tall (#342).
-        ui.ws.row_dimensions[r].height = 68 if k <= 6 else 26
+        ui.ws.row_dimensions[r].height = 68 if k <= 7 else 26
 
 
 def warning_kinds() -> list[str]:
@@ -116,9 +116,11 @@ def warning_kinds() -> list[str]:
                   f'&IFERROR(TEXTJOIN("",TRUE,FILTER({pre}"{t["saved_rate_unknown"]}",'
                   f'ISNUMBER({sunknown}))),"")')  # fmt: skip
     # The rows left out come first (#224, decided): the line shows the first kind only.
-    # The currencies past the rate slots, also left out of the total, follow them (#259).
+    # The rows counted as 0 for a missing amount follow them (#360, decided), then the
+    # currencies past the rate slots, also left out of the total (#259).
     return [
         short.wrong_quantity_line(t["wrong_qty"], t["wrong_qty_end"]),
+        short.missing_amount_line(t["no_amount"], t["no_amount_end"]),
         uncounted(cur),
         f'IF({no_px}>0,"{t["no_price"]}"&{no_px}&"{t["no_price_end"]}","")',
         f'IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")',

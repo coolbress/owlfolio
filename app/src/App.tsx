@@ -3,6 +3,7 @@ import { Currency } from "./Currency";
 import { Home } from "./Home";
 import { homeRead, readHome } from "./homeFigures";
 import { MissingTrades } from "./MissingTrades";
+import { SharedIds } from "./SharedIds";
 import { SheetFinder } from "./SheetFinder";
 import { OtherVersion, SheetLines, ZoneQuestion } from "./SheetLines";
 import type { View } from "./session";
@@ -112,6 +113,9 @@ export function App({
         )}
         {OPEN_SHEET.includes(screen) && sheet && (
           <MissingTrades language={language} sheet={sheet} />
+        )}
+        {OPEN_SHEET.includes(screen) && sheet?.values && (
+          <SharedIds language={language} values={sheet.values} />
         )}
         {screen === "home" && sheet?.values && homeRead(sheet.values) && (
           <Home
