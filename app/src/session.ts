@@ -136,11 +136,14 @@ export type SheetFile = {
   };
   // How a new trade is written (#177): write.ts' writer unless given. A retry
   // that finds its first write finds and edits it too; `check` is the one a
-  // few seconds after a save.
+  // few seconds after a save; `fillIds` gives trades typed by hand their IDs
+  // (#170), and without it none is given.
   write?: (
     id: string,
     token: () => string | undefined,
-  ) => Writer & Pick<ReturnType<typeof openWriter>, "check">;
+  ) => Writer &
+    Pick<ReturnType<typeof openWriter>, "check"> &
+    Partial<Pick<ReturnType<typeof openWriter>, "fillIds">>;
 };
 
 export function openSession(
@@ -282,6 +285,10 @@ export function openSession(
   // whose values are shown was asked.
   let missing: ReturnType<typeof openMissing> | undefined;
   let askedAt: number | undefined;
+  // Trades typed by hand get their IDs once each opening, after a read shows
+  // the sheet is this app's version (#170); tried again on the next read
+  // while trouble or a save kept them from being given.
+  let giveIds: (() => void) | undefined;
   function sheetReading() {
     const id = sheetId();
     if (!id || !held) return undefined;
@@ -303,6 +310,23 @@ export function openSession(
         },
       });
       missing = watch;
+      let ids: "waiting" | "giving" | "done" = "waiting";
+      // Trouble came after IDs were sent: they may have landed unseen.
+      let sentUnseen = false;
+      giveIds = () => {
+        if (ids !== "waiting" || !writer.fillIds) return;
+        ids = "giving";
+        void writer.fillIds().then((done) => {
+          const given = done.state === "ided" || done.state === "other";
+          ids = given ? "done" : "waiting";
+          if ("written" in done) sentUnseen = true;
+          if (opening !== signOuts || done.state !== "ided") return;
+          // Written, on its row or off it: read, so the screens hold the IDs.
+          if (sentUnseen || done.given.length + done.moved.length > 0) {
+            reading?.signal("save");
+          }
+        });
+      };
       saver = async (row, earlier) => {
         const asked = signOuts;
         const form = forms;
@@ -346,7 +370,11 @@ export function openSession(
       read: async (names) => {
         const at = Date.now();
         const answer = await sheetRead(names);
-        if (answer.state === "read") askedAt = at;
+        if (answer.state !== "read") return answer;
+        askedAt = at;
+        // Only a read that gave values: a pull's spinner, or a failed read
+        // keeping the last values, gives no IDs (#170).
+        giveIds?.();
         return answer;
       },
       // The gate is always read; Home's names with it, the add-a-trade
@@ -471,6 +499,7 @@ export function openSession(
     reading = undefined;
     saver = undefined;
     missing = undefined;
+    giveIds = undefined;
     zoning?.stop();
     zoning = undefined;
     opened = false;
