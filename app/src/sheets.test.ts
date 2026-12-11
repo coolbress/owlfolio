@@ -2,7 +2,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import contract from "../contract.json" with { type: "json" };
 import type { Clock } from "./request";
+import { HOME_NAMES, readHome } from "./homeFigures";
 import { openSheet, SPLIT_ROWS } from "./sheets";
+import { TRADE_NAMES } from "./trades";
 
 type Range = {
   sheetId: number;
@@ -234,6 +236,26 @@ test("trades typed below the name's 1,000 rows are read; trailing empty rows are
 test("no trades at all are no rows", async () => {
   const read = await open(sheet()).read(["owl_trades"]);
   expect(read).toMatchObject({ values: { owl_trades: [] } });
+});
+
+// Home through the read (#324): an empty first trade day with trade rows the
+// totals leave out is not "no trades"; with no trade rows, it is.
+test("Home's 'no trades' comes from the trade rows the read gives", async () => {
+  const leftOut = [46000, null, "Main", "t1", "Buy", "AAPL", "USD", null, 360];
+  const home = async (rows: unknown[][]) => {
+    const fake = sheet();
+    fake.name("owl_first_day", one(0, 4), [[""]]);
+    fake.name("owl_warning", one(0, 7), [["1개 행이 빠졌습니다."]]);
+    fake.name("owl_trades", TRADES, rows);
+    const read = await open(fake).read([...HOME_NAMES, ...TRADE_NAMES]);
+    if (read.state !== "read") throw new Error(read.state);
+    return readHome(read.values);
+  };
+  expect(await home([leftOut])).toMatchObject({
+    empty: false,
+    warnings: ["1개 행이 빠졌습니다."],
+  });
+  expect(await home([])).toMatchObject({ empty: true });
 });
 
 test("trades on the first sheet, split, echoed with their last row filled in", async () => {

@@ -63,7 +63,9 @@ export function homeRead(values: Values): boolean {
 }
 
 // No trade row with content (#324): rows the totals leave out still count, as
-// they leave `owl_first_day` empty. Without the trades list, that day decides.
+// they leave `owl_first_day` empty. The trades list comes in Home's read with
+// TRADE_NAMES (session.ts); without it, that day decides. A row counts as the
+// trade list counts it; its order and language do not change the count.
 function noTrades(values: Values): boolean {
   const listed = readTrades(values, "newest", "en");
   return Array.isArray(listed)

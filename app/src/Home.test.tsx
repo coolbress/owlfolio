@@ -115,7 +115,7 @@ test("trades all left out of the totals are not 'no trades': the warning shows",
 });
 
 test("no trade rows at all are 'no trades'", () => {
-  // The read gives a sheet with no trades no rows, or only empty ones.
+  // No rows, or only empty rows: an empty row is not a trade.
   for (const rows of [[], [BLANK]]) {
     const values = { ...trades(), owl_first_day: [[null]], owl_trades: rows };
     expect(readHome(values).empty).toBe(true);
