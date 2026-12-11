@@ -749,3 +749,11 @@ its pull request.
   shares, ratio)`. The heading row is 71 high (was 56), 75 in English (was 60), and in
   English the Currency column is 20 wide (was 17) and the Amount column 25 (was 24). No
   column moves. `입력` changes in the three digest files.
+- #303, second part (decided 2026-12-10), `입력`'s check message and guide follow the note
+  column. The helper columns move: the check message from Q to M (`확인` / `Check`), the
+  guide from R to N (`입력 안내` / `What to type`), the name from M to O, the price per
+  unit from N to P, the settled amount from O to Q and the realized gain from P to R. The
+  hidden check code stays in S and the anchor in T. Each column keeps its width.
+  `owl_trade_checks` now points at M (was Q). `owl_trade_check_levels` still points at S.
+  The app reads both by name, so the contract does not change. `입력` changes in the three
+  digest files.

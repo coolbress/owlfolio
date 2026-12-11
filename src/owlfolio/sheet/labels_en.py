@@ -293,8 +293,8 @@ INPUT_TRADE_HEADS: tuple[str, ...] = (
     "Date", "Order", "Account", "ID", "Type", "Code\n(exchange:\nthe currency)",
     "Currency\n(of the money;\nmergers etc.:\nold stock)", "Quantity\n(exchange:\nforeign amount)",
     "Amount\n(buy, sell: before\nfees and tax;\nmergers etc.:\nshares, ratio)", "Fees and tax",
-    "To account\n(Transfer)", "Note", "Name", "Price per unit\n(automatic)",
-    "Settled\n(¤)", "Realized gain\n(¤)", "Check", "What to type", "Check code",
+    "To account\n(Transfer)", "Note", "Check", "What to type", "Name",
+    "Price per unit\n(automatic)", "Settled\n(¤)", "Realized gain\n(¤)", "Check code",
 )  # fmt: skip
 INPUT_TICKER_HEADS: tuple[str, ...] = (
     "Code", "Name\n(to change it)", "Asset class\n(to change it)", "Target weight\n(optional)",
