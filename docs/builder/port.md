@@ -766,3 +766,11 @@ its pull request.
   The bottom list's first six rows are 68 high (were 26), for the two kinds with a sentence
   per currency, which run to five lines and can only land there; the last three stay 26.
   `owl_warning` is unchanged. `대시보드` changes in the three digest files.
+- #360 (decided 2026-12-11), the warning gains a second kind, right after the rows left out
+  for their quantity: the input rows whose check says `금액 필요` / `Amount needed`,
+  counted from the check column (`금액이 없어 합계가 모자란 거래: 2줄. 입력 시트에서 금액
+  필요 줄의 금액을 적으세요.` / `Short in the totals, no amount: 2 row(s). Fill in the rows
+  marked Amount needed on the input sheet.`). Such a row still counts, as 0. The kinds'
+  cells on the lists sheet run to B36 (were B35), the dashboard's bottom list gains a row
+  (it ends at 54), and its first seven rows are 68 high (the per-currency kinds are now 6th
+  and 7th). `대시보드` and `환율과 목록` change in the three digest files.
