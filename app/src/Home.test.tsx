@@ -83,6 +83,52 @@ test("with no first trade day: 0, one sentence and the button, nothing else", ()
   expect(show(values, "en")).toContain(">Add the first trade</button>");
 });
 
+// A trade row the totals leave out: a buy with no quantity (#324).
+const LEFT_OUT: Value[] = [
+  46000,
+  null,
+  "Main",
+  "tAAAAAAA1",
+  "Buy",
+  "AAPL",
+  "USD",
+  null,
+  360,
+  null,
+  null,
+  null,
+];
+const BLANK: Value[] = Array.from({ length: 12 }, () => null);
+
+test("trades all left out of the totals are not 'no trades': the warning shows", () => {
+  const values = {
+    ...trades(),
+    owl_first_day: [[null]],
+    owl_warning: [["1개 행이 합계에서 빠졌습니다."]],
+    owl_trades: [LEFT_OUT, BLANK],
+  };
+  expect(readHome(values).empty).toBe(false);
+  const html = show(values);
+  expect(html).not.toContain("아직 거래가 없습니다.");
+  expect(html).not.toContain("첫 거래 추가");
+  expect(html).toContain("1개 행이 합계에서 빠졌습니다.");
+});
+
+test("no trade rows at all are 'no trades'", () => {
+  // No rows, or only empty rows: an empty row is not a trade.
+  for (const rows of [[], [BLANK]]) {
+    const values = { ...trades(), owl_first_day: [[null]], owl_trades: rows };
+    expect(readHome(values).empty).toBe(true);
+    expect(show(values)).toContain("아직 거래가 없습니다.");
+  }
+});
+
+test("a sheet without a trades list decides by its first trade day", () => {
+  const none = { ...trades(), owl_first_day: [[null]] };
+  expect(readHome({ ...none, owl_trades: "missing" }).empty).toBe(true);
+  expect(readHome({ ...trades(), owl_trades: "missing" }).empty).toBe(false);
+});
+
 test("the empty state's button opens add-a-trade", () => {
   const add = vi.fn();
   const figures = readHome({ ...trades(), owl_first_day: [[null]] });
