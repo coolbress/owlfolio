@@ -39,11 +39,15 @@ def english_words(table: dict[object, str] | tuple[str, ...]) -> list[str]:
 
 
 def test_no_label_contains_a_quote() -> None:
-    """A quote would need escaping inside formulas and sheet prefixes."""
+    """A quote would need escaping inside formulas and sheet prefixes, except a single quote
+    inside a formula's double-quoted string."""
     words = [
         *labels.SHEET_NAMES.values(),
         *labels.KIND_NAMES.values(),
         *labels.ASSET_CLASSES.values(),
         *(w for name in ENGLISH for w in english_words(getattr(labels_en, name))),
     ]
-    assert not [w for w in words if "'" in w or '"' in w]
+    # #366: the no-rate warning names a Guide row between single quotes. It enters a
+    # formula only inside a double-quoted string, where a single quote needs no escaping.
+    quoted = labels_en.DASHBOARD["no_rate"]
+    assert not [w for w in words if ("'" in w and w != quoted) or '"' in w]

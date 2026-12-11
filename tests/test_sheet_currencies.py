@@ -101,8 +101,11 @@ def test_no_rate_is_typed_on_the_input_sheet() -> None:
     for table, rows in ((DASHBOARD.korean, GUIDE_STUCK_ROWS.korean),
                         (labels_en.DASHBOARD, labels_en.GUIDE_STUCK_ROWS)):  # fmt: skip
         assert "③" not in table["no_rate"]
-        # It names the guide row that says what to do; renaming that row breaks this.
-        assert [title for title, _ in rows if title in table["no_rate"]] != []
+        # #366: it names, between single quotes, the guide row that says what to do;
+        # renaming that row, or the name in the sentence, breaks this.
+        quoted = table["no_rate"].split("'")
+        assert len(quoted) == 3
+        assert quoted[1] in [title for title, _ in rows]
     for rows in (GUIDE_STUCK_ROWS.korean, labels_en.GUIDE_STUCK_ROWS):
         assert [fix for _, fix in rows if "수동 환율" in fix or "manual rate" in fix] == []
 
