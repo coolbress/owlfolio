@@ -129,13 +129,15 @@ test("a row's address is its sheet's quoted title and its cells", () => {
 });
 
 // A fake Sheets API holding `owl_trades` (sheet 0, rows 5 on, A:L), the
-// version (sheet 1) and `owl_ticker_settings` (sheet 2, rows 4 to 203, A:E),
+// version (sheet 1), `owl_ticker_settings` (sheet 2, rows 4 to 203, A:E) and
+// `owl_manual_price_dates` beside it (F, kept in `settings` as a sixth cell),
 // answering as Google does: zero indexes and trailing empty cells and rows
 // left out. It keeps every request, and stores what a `RAW` write sends
 // unchanged.
 class FakeSheets {
   version: unknown = contract.version;
   named = true; // whether the sheet has the version's name
+  dated = true; // whether it has the typed price's date name (#154)
   size = 1000;
   rows: unknown[][] = [];
   settings: unknown[][] = [];
@@ -151,6 +153,9 @@ class FakeSheets {
   // A trade row's ID cell holding a formula, by row: its text, read only when
   // formulas are asked for; `rows` holds what it shows.
   formulas = new Map<number, string>();
+  // A settings row as formulas, by row, read only when formulas are asked
+  // for; `settings` holds what it shows.
+  settingsFormulas = new Map<number, unknown[]>();
 
   fetch = async (url: string, init: RequestInit): Promise<Response> => {
     const method = init.method ?? "GET";
@@ -175,6 +180,20 @@ class FakeSheets {
               endColumnIndex: 5,
             },
           },
+          ...(this.dated
+            ? [
+                {
+                  name: "owl_manual_price_dates",
+                  range: {
+                    sheetId: 2,
+                    startRowIndex: 3,
+                    endRowIndex: 203,
+                    startColumnIndex: 5,
+                    endColumnIndex: 6,
+                  },
+                },
+              ]
+            : []),
         ],
         sheets: [
           { properties: { title: "거래" } },
@@ -234,7 +253,13 @@ class FakeSheets {
         const values =
           g.sheetId === 2
             ? this.settings
+                .map((row, r) =>
+                  formulas ? (this.settingsFormulas.get(r) ?? row) : row,
+                )
                 .slice((g.startRowIndex ?? 0) - 3, (g.endRowIndex ?? 0) - 3)
+                .map((row) =>
+                  row.slice(g.startColumnIndex ?? 0, g.endColumnIndex),
+                )
                 .map(trim)
             : g.sheetId
               ? [[this.version]]
@@ -945,6 +970,184 @@ test("an update of a sheet of another version is refused, and waits for no save"
   expect(await save.update("owl_ticker_settings", 0, row, row)).toEqual({
     state: "saving",
   });
+  await first;
+});
+
+// The ranges and values of the one batched write sent.
+const batched = (fake: FakeSheets) => {
+  expect(fake.writes).toHaveLength(1);
+  const { data } = JSON.parse(fake.writes[0]?.body ?? "{}");
+  return data.map((d: { range: string; values: unknown[][] }) => [
+    d.range,
+    d.values[0]?.[0],
+  ]);
+};
+
+const TODAY = 46367; // 2026-12-11
+
+test("a typed price goes to its code's row, the day beside it, nothing else", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [settingsRow("AAPL"), [" samsung ", "삼성", "주식", 0.2]];
+  // As the last read showed it, the code typed otherwise than on Home.
+  const shown = { row: [" samsung ", "삼성", "주식", 0.2] };
+  expect(await writer(fake).price("SAMSUNG", shown, 71000, TODAY)).toEqual({
+    state: "priced",
+    index: 1,
+    differs: [],
+  });
+  expect(batched(fake)).toEqual([
+    ["'종목'!E5", 71000],
+    ["'종목'!F5", TODAY],
+  ]);
+  expect(fake.settings[1]).toEqual([
+    " samsung ",
+    "삼성",
+    "주식",
+    0.2,
+    71000,
+    TODAY,
+  ]);
+  expect(fake.settings[0]).toEqual(settingsRow("AAPL"));
+});
+
+test("a code with no row takes the topmost row blank to its date, as text", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [
+    settingsRow("AAPL"),
+    // A target weight left on a row with no code, then a date alone.
+    ["", "", "", 0.3],
+    ["", "", "", "", "", 46000],
+  ];
+  expect(await writer(fake).price("005930", {}, 71000.5, TODAY)).toEqual({
+    state: "priced",
+    index: 3,
+    differs: [],
+  });
+  expect(batched(fake)).toEqual([
+    ["'종목'!A7", "005930"],
+    ["'종목'!E7", 71000.5],
+    ["'종목'!F7", TODAY],
+  ]);
+});
+
+test("a code typed as a number is its row; a formula showing nothing is no blank row", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [[7203, "", "주식"], ["", "", "", ""], []];
+  // Row 2 shows nothing, but its name cell is the person's formula.
+  fake.settingsFormulas.set(1, ["", '=IF(A5="","",A5)']);
+  const save = writer(fake);
+  expect(
+    await save.price("7203", { row: [7203, null, "주식"] }, 2500, TODAY),
+  ).toMatchObject({ state: "priced", index: 0 });
+  fake.requests = [];
+  expect(await save.price("NEW", {}, 10, TODAY)).toMatchObject({
+    state: "priced",
+    index: 2,
+  });
+  expect(batched(fake)[0]).toEqual(["'종목'!A6", "NEW"]);
+});
+
+test("a code's row changed since the read is not written, its price said", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [["AAPL", "", "주식", 0.1, 180, TODAY - 1]];
+  const save = writer(fake);
+  const row = ["AAPL", null, "주식", 0.1, 150];
+  // Another price typed on the sheet, or only its day changed.
+  expect(await save.price("AAPL", { row, day: TODAY - 1 }, 200, TODAY)).toEqual(
+    { state: "changed", price: 180 },
+  );
+  expect(
+    await save.price(
+      "AAPL",
+      { row: [...row.slice(0, 4), 180], day: TODAY - 2 },
+      200,
+      TODAY,
+    ),
+  ).toEqual({ state: "changed", price: 180 });
+  // A row for the code came since the read, or the one read went.
+  expect(await save.price("AAPL", {}, 200, TODAY)).toEqual({
+    state: "changed",
+    price: 180,
+  });
+  expect(await save.price("MSFT", { row: ["MSFT"] }, 200, TODAY)).toEqual({
+    state: "changed",
+    price: null,
+  });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("clearing empties the price and its day; with no row nothing is sent", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [["AAPL", "", "주식", 0.1, 180, TODAY]];
+  const shown = { row: ["AAPL", null, "주식", 0.1, 180], day: TODAY };
+  expect(await writer(fake).price("AAPL", shown, null, TODAY)).toMatchObject({
+    state: "priced",
+    index: 0,
+  });
+  expect(batched(fake)).toEqual([
+    ["'종목'!E4", ""],
+    ["'종목'!F4", ""],
+  ]);
+  expect(fake.settings[0]).toEqual(["AAPL", "", "주식", 0.1, "", ""]);
+  const none = new FakeSheets();
+  expect(await writer(none).price("MSFT", {}, null, TODAY)).toEqual({
+    state: "priced",
+    differs: [],
+  });
+  expect(none.writes).toHaveLength(0);
+});
+
+test("a sheet before the date's name takes the price alone", async () => {
+  const fake = new FakeSheets();
+  fake.dated = false;
+  fake.settings = [settingsRow("AAPL")];
+  const shown = { row: ["AAPL", null, "주식", 0.1] };
+  expect(await writer(fake).price("AAPL", shown, 150, TODAY)).toEqual({
+    state: "priced",
+    index: 0,
+    differs: [],
+  });
+  expect(batched(fake)).toEqual([["'종목'!E4", 150]]);
+});
+
+test("a price is read back, and with no blank row none is written", async () => {
+  const fake = new FakeSheets();
+  fake.settings = [settingsRow("AAPL")];
+  fake.afterBatch = () => {
+    (fake.settings[0] ?? [])[4] = 999;
+  };
+  const shown = { row: ["AAPL", null, "주식", 0.1] };
+  expect(await writer(fake).price("AAPL", shown, 150, TODAY)).toEqual({
+    state: "priced",
+    index: 0,
+    differs: ["E4"],
+  });
+  const full = new FakeSheets();
+  full.settings = Array.from({ length: 200 }, (_, r) => settingsRow(`C${r}`));
+  expect(await writer(full).price("NEW", {}, 150, TODAY)).toEqual({
+    state: "full",
+  });
+  expect(full.writes).toHaveLength(0);
+});
+
+test("no price at or below 0, nor of another version, is written", async () => {
+  const fake = new FakeSheets();
+  const save = writer(fake);
+  expect(await save.price("AAPL", {}, 0, TODAY)).toEqual({ state: "failed" });
+  expect(await save.price("AAPL", {}, -5, TODAY)).toEqual({ state: "failed" });
+  expect(await save.price("AAPL", {}, 5, 0)).toEqual({ state: "failed" });
+  expect(await save.price("AAPL", {}, Number.POSITIVE_INFINITY, TODAY)).toEqual(
+    { state: "failed" },
+  );
+  expect(await save.price(" ", {}, 5, TODAY)).toEqual({ state: "failed" });
+  fake.version = contract.version + 1;
+  expect(await save.price("AAPL", {}, 5, TODAY)).toMatchObject({
+    state: "other",
+  });
+  expect(fake.writes).toHaveLength(0);
+  const busy = writer(new FakeSheets());
+  const first = busy.save(typed);
+  expect(await busy.price("AAPL", {}, 5, TODAY)).toEqual({ state: "saving" });
   await first;
 });
 

@@ -1,11 +1,12 @@
 """The input sheet ("입력"): where a person writes the trades.
 
-① trades (A:L, B and D hidden) with an automatic check beside each row (M:Q) and a
-line on what its type takes (R) and the message's code (S, hidden), and
-nothing else, so that a filter by value hides only trades; ② and ③ are on the
-settings sheet (#47). Picking a row's type colours the cells it needs or may take, and a
-value in a cell it does not use turns red (`ROLES`). The automatic columns (M:S) fill
-from their heading cell, so a sort of the data rows leaves their formulas in place.
+① trades (A:L, B and D hidden), then each row's check message (M) and a line on what its
+type takes (N), one scroll from the trades (#303), then the other automatic columns (O:R)
+and the message's code (S, hidden), and nothing else, so that a filter by value hides
+only trades; ② and ③ are on the settings sheet (#47). Picking a row's type colours the
+cells it needs or may take, and a value in a cell it does not use turns red (`ROLES`). The
+automatic columns (M:S) fill from their heading cell, so a sort of the data rows leaves
+their formulas in place.
 """
 
 from __future__ import annotations
@@ -42,8 +43,9 @@ FIRST, LAST = layout.TRADE_FIRST_ROW, layout.TRADE_LAST_ROW
 #: characters of the cell (seen in Google Sheets, #47): F, G, H, J and K. J's one word,
 #: 수수료·세금, broke at 13 beside the button. I is 20 for its middle line, "(매매: 수수료·",
 #: beside the button (#285): at 17 the heading took a fourth line.
-#: R, the guide column, holds its longest line with the headings' margin (decided 2026-12-05).
-WIDTHS = (13, 8, 10, 12, 15, 19, 17, 13, 20, 16, 14, 18, 18, 12, 13, 12, 36, 51, 12, 2)
+#: N, the guide column, holds its longest line with the headings' margin (decided 2026-12-05),
+#: after M, the check message (#303).
+WIDTHS = (13, 8, 10, 12, 15, 19, 17, 13, 20, 16, 14, 18, 36, 51, 18, 12, 13, 12, 12, 2)
 #: Wider columns in English, so that a heading's words and a drop-down's choice
 #: (`Sell currency`, `Domestic stocks`) with its arrow show whole (#36, #47), each trade
 #: heading with the filter button beside it (#47: C, G, H and K); the heading row is
@@ -388,7 +390,8 @@ def _check_code() -> str:
 
 def _trades(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, "A3", INPUT["trades"], INPUT_FG)
-    style.note(ws, f"{Check.NAME}3", INPUT["check"])
+    # Over the first automatic column, the check message's (#303).
+    style.note(ws, f"{Check.MESSAGE}3", INPUT["check"])
     style.header(ws, 4, 1, INPUT_TRADE_HEADS, height=TRADE_HEAD_HEIGHT)
     _trade_cells(ws)
     anchor = put(ws, f"{ANCHOR}{LAST}", ".", color=style.BG, border=Border())
