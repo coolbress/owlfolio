@@ -115,8 +115,11 @@ test("trades all left out of the totals are not 'no trades': the warning shows",
 });
 
 test("no trade rows at all are 'no trades'", () => {
-  // No rows, or only empty rows: an empty row is not a trade.
-  for (const rows of [[], [BLANK]]) {
+  // No rows, or only empty rows: an empty row is not a trade. Nor is a row
+  // holding only a date, an ID or an Order (#354).
+  const dateOnly = BLANK.map((v, c) => (c === 0 ? 46000 : v));
+  const idOnly = BLANK.map((v, c) => (c === 1 ? 1 : c === 3 ? "t1" : v));
+  for (const rows of [[], [BLANK], [dateOnly, idOnly]]) {
     const values = { ...trades(), owl_first_day: [[null]], owl_trades: rows };
     expect(readHome(values).empty).toBe(true);
     expect(show(values)).toContain("아직 거래가 없습니다.");

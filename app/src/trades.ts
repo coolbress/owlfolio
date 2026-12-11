@@ -1,4 +1,4 @@
-// The trade list (#178): every `owl_trades` row with content, by date. It only
+// The trade list (#178): every `owl_trades` row that is a trade, by date. It only
 // sorts and names; nothing here is worked out from two cells.
 import type { Values } from "./homeFigures";
 import type { Value } from "./sheets";
@@ -13,6 +13,7 @@ const COL = {
   date: 0, // A
   order: 1, // B, hidden
   account: 2, // C
+  id: 3, // D, hidden
   kind: 4, // E
   code: 5, // F
   currency: 6, // G
@@ -66,7 +67,17 @@ const CORPORATE = new Set([
   "인적분할",
 ]);
 
-// Each row with content, by date: a row's place in its day as the sheet's
+// The cells that alone do not make a trade (#354): a trade cleared in the sheet
+// can keep its date, and the app gives a row its ID and Order.
+const NOT_ENOUGH = new Set<number>([COL.date, COL.order, COL.id]);
+
+// A row is a trade when a cell besides these holds something. Decided
+// 2026-12-11: a row with only an account, a currency or a memo still counts,
+// as the person may be in the middle of typing the trade.
+const isTrade = (row: Value[]) =>
+  row.some((value, c) => !NOT_ENOUGH.has(c) && cell(value) !== null);
+
+// Each trade row, by date: a row's place in its day as the sheet's
 // order puts it, newest first reversing the whole. Rows whose date cell is not
 // a date come last, in row order, either way. `undefined` before the trades are
 // read; "missing" when the sheet lacks their name, which is not "no trades".
@@ -84,7 +95,7 @@ export function readTrades(
   // A date the sheet cannot count: last, in row order, whichever way.
   const undated: Listed[] = [];
   rows.forEach((row, i) => {
-    if (row.every((value) => cell(value) === null)) return;
+    if (!isTrade(row)) return;
     const date = row[COL.date];
     const word = text(row[COL.kind]) ?? "";
     const kind = kindOf(word);

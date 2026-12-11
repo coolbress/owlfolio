@@ -76,6 +76,31 @@ test("an empty row between trades is not listed", () => {
   expect(codes(rows, "oldest")).toEqual(["A", "B"]);
 });
 
+// A row with only these cells, the rest empty (#354).
+const only = (cells: Record<number, Value>): Value[] =>
+  EMPTY.map((empty, c) => cells[c] ?? empty);
+
+test("a row holding only a date, an ID or an Order is not listed, either way", () => {
+  const rows = [
+    trade(46000, "A"),
+    only({ 0: 46000 }),
+    only({ 3: "tAAAAAAA1" }),
+    only({ 0: 46001, 1: 2, 3: "tAAAAAAA2" }),
+    only({ 0: "next Monday" }),
+    trade(46001, "B"),
+  ];
+  expect(codes(rows, "newest")).toEqual(["B", "A"]);
+  expect(codes(rows, "oldest")).toEqual(["A", "B"]);
+});
+
+test("a row with any one other cell is still listed", () => {
+  // Type, code, quantity, amount; and account, currency or memo alone.
+  for (const c of [4, 5, 7, 8, 2, 6, 11]) {
+    const got = listed([only({ 0: 46000, 3: "t1", [c]: "x" })], "newest");
+    expect(got).toHaveLength(1);
+  }
+});
+
 test("a date cell holding text is listed last, with its text, either way", () => {
   const rows = [
     trade("next Monday", "text"),
