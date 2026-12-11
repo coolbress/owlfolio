@@ -24,7 +24,7 @@ GOOGLE_ROWS = 1000  # Google Sheets makes this many rows; the rest are hidden to
 #: Each visible sheet's last row and column in use.
 IN_USE: dict[Sheet, tuple[int, int]] = {
     Sheet.DASHBOARD: (layout.DASH_LAST_ROW, 16),
-    Sheet.HOLDINGS_VIEW: (layout.HV_LAST_ROW, 17),
+    Sheet.HOLDINGS_VIEW: (layout.HV_LAST_ROW, 18),
     Sheet.CURRENCY_VIEW: (layout.CV_LAST_ROW, 14),
     Sheet.DIVIDENDS: (layout.DIV_LAST_ROW, 24),
     Sheet.REBALANCE: (layout.RB_LAST_ROW, 17),

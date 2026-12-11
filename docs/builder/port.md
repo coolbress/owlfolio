@@ -711,3 +711,10 @@ its pull request.
   `old_guide_prefix.json`'s `before_row` 102. The manual price's date is read by that mark
   only, as words (#154's "stored and shown only" holds). `보유종목` and `사용법` change in
   the three digest files and `old_guide_prefix.json`.
+- #347, first part (decided 2026-12-11), `보유종목`'s columns put what says how a holding
+  is doing first: B name, C value, D return, E gain, F today (or the #301 mark), G share
+  bar, H gain bar, I 52-week position, J last three months, K class and currency,
+  L quantity, M average cost, N cost (new, `매입원가 (¤)` / `Cost (¤)`), O price,
+  P by account; the helper column is R (was Q). The name column is 18 wide (was 24). The
+  cards, the warning line and the rows stay; the largest-code card reads the value in C.
+  The sheet is trimmed beside column R. `보유종목` changes in the three digest files.

@@ -690,7 +690,7 @@ HOLDINGS_VIEW = Words("HOLDINGS_VIEW", {
     "locked_sub": "실현손익 + 배당·이자",
     "held": "지금 들고 있는 종목",
     "helper": "계산 줄",
-    # Beside a price that is not a live quote, the app's words (#301, #173).
+    # In the "today" column for a price that is not a live quote, the app's words (#301, #173).
     "manual": "수동 현재가",
     "saved": "저장 시세",
     "held_note": "{n}종목까지 보여 줍니다. 평균단가와 현재가는 그 종목의 통화 기준, 평가금액과 "
@@ -698,9 +698,10 @@ HOLDINGS_VIEW = Words("HOLDINGS_VIEW", {
     "closed": "다 판 종목  ·  지금은 없지만 거래가 있었던 종목",
 })  # fmt: skip
 HOLDINGS_VIEW_HEADS = Words("HOLDINGS_VIEW_HEADS", {
-    "B": "종목", "C": "자산군 · 통화", "D": "수량", "E": "평균단가", "F": "현재가",
-    "G": "오늘", "H": "52주 위치\n(저점 ← → 고점)", "I": "평가금액 (¤)", "J": "비중",
-    "K": "평가손익 (¤)", "L": "수익률", "M": "손익", "N": "최근 3개월", "O": "계좌별 수량",
+    "B": "종목", "C": "평가금액 (¤)", "D": "수익률", "E": "평가손익 (¤)", "F": "오늘",
+    "G": "비중", "H": "손익", "I": "52주 위치\n(저점 ← → 고점)", "J": "최근 3개월",
+    "K": "자산군 · 통화", "L": "수량", "M": "평균단가", "N": "매입원가 (¤)", "O": "현재가",
+    "P": "계좌별 수량",
 })  # fmt: skip
 HOLDINGS_VIEW_CLOSED_HEADS = Words("HOLDINGS_VIEW_CLOSED_HEADS", {
     "B": "종목", "C:D": "실현손익 (¤)", "E:F": "받은 배당 (¤)", "G:H": "합계 (¤)", "I:N": "",
