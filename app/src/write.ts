@@ -368,6 +368,9 @@ function sharing(rows: readonly RawRow[]): number[][] {
   return [...by.values()].filter((held) => held.length > 1);
 }
 
+// Whether two rows of a read show one ID, as `splitIds` counts them.
+export const sharesAnId = (rows: readonly RawRow[]) => sharing(rows).length > 0;
+
 // Ends a save with the trouble it met.
 class Stop {
   constructor(readonly state: Trouble) {}
