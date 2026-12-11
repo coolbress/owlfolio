@@ -74,7 +74,7 @@ test("the trades sharing an ID are named in row order, by date, type and code", 
     sharedTrades(
       { owl_base_currency: [["KRW"]], owl_trades: rows },
       language,
-    ).map(({ date, kind, code }) => [date, kind, code]);
+    ).trades.map(({ date, kind, code }) => [date, kind, code]);
   expect(named("en")).toEqual([
     [46010, "Buy", "B"],
     [46020, "Buy", "A"],
@@ -82,8 +82,18 @@ test("the trades sharing an ID are named in row order, by date, type and code", 
     [46020, "Buy", "A"],
   ]);
   expect(named("ko")[0]).toEqual([46010, "매수", "B"]);
-  expect(sharedTrades({ owl_trades: [rows[0] ?? []] }, "en")).toEqual([]);
-  expect(sharedTrades({ owl_trades: "missing" }, "en")).toEqual([]);
+  const none = { trades: [], ids: 0 };
+  expect(sharedTrades({ owl_trades: [rows[0] ?? []] }, "en")).toEqual(none);
+  expect(sharedTrades({ owl_trades: "missing" }, "en")).toEqual(none);
+});
+
+test("an ID is matched as the writer matches it: spaces count, rows that are not trades do not", () => {
+  const spaced = [withId("tAAAAAAA1", "A"), withId("tAAAAAAA1 ", "B")];
+  const idOnly = [withId("tAAAAAAA1", "A"), [46000, null, null, "tAAAAAAA1"]];
+  for (const rows of [spaced, idOnly]) {
+    expect(listed(rows, "oldest").some((t) => t.shared)).toBe(false);
+    expect(sharedTrades({ owl_trades: rows }, "en").trades).toEqual([]);
+  }
 });
 
 test("a sheet without the trades' name says so, apart from no trades and no read", () => {

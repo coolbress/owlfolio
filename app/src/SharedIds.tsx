@@ -16,7 +16,7 @@ export function SharedIds({
   language: Language;
   values: Values;
 }) {
-  const trades = sharedTrades(values, language);
+  const { trades, ids } = sharedTrades(values, language);
   if (trades.length === 0) return null;
   const names = trades.map(({ date, kind, code }) =>
     [typeof date === "number" ? formatDate(date) : date, kind, code]
@@ -25,7 +25,7 @@ export function SharedIds({
   );
   return (
     <p role="status" class="quiet">
-      {tradeListWords[language].shared(trades.length, names.join(", "))}
+      {tradeListWords[language].shared(trades.length, ids, names.join(", "))}
     </p>
   );
 }

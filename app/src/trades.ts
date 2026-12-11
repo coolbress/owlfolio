@@ -82,13 +82,19 @@ const NOT_ENOUGH = new Set<number>([COL.date, COL.order, COL.id]);
 const isTrade = (row: Value[]) =>
   row.some((value, c) => !NOT_ENOUGH.has(c) && cell(value) !== null);
 
-// The IDs, in upper case, two or more rows hold: an ID is read without regard
-// to case (write.ts).
+// A row's ID as write.ts matches it: a text, case aside, spaces kept.
+const idOf = (row: Value[]) => {
+  const id = row[COL.id];
+  return typeof id === "string" && id !== "" ? id.toUpperCase() : undefined;
+};
+
+// The IDs two or more trades hold, in upper case. A row that is not a trade
+// is left out, so a sentence never names a trade alone.
 function sharedIds(rows: readonly Value[][]): Set<string> {
   const seen = new Set<string>();
   const twice = new Set<string>();
   for (const row of rows) {
-    const id = text(row[COL.id])?.toUpperCase();
+    const id = isTrade(row) ? idOf(row) : undefined;
     if (id === undefined) continue;
     if (seen.has(id)) twice.add(id);
     seen.add(id);
@@ -111,7 +117,7 @@ function listedRow(
     ? undefined
     : (text(row[COL.currency]) ?? base);
   const account = named(row[COL.account]);
-  const id = text(row[COL.id])?.toUpperCase();
+  const id = idOf(row);
   return {
     date: typeof date === "number" ? date : String(date ?? "").trim(),
     kind: kind ? kindWord(kind, language) : word,
@@ -129,18 +135,21 @@ const baseOf = (values: Values) => {
   return Array.isArray(gate) ? text(gate[0]?.[0]) : undefined;
 };
 
-// The trades whose ID another row holds, in row order (#171): what the sheet
-// says until a read finds one row per ID.
-export function sharedTrades(values: Values, language: Language): Listed[] {
+// The trades whose ID another trade holds, in row order, and how many IDs
+// they share (#171): what the screens say until a read finds one row per ID.
+export function sharedTrades(
+  values: Values,
+  language: Language,
+): { trades: Listed[]; ids: number } {
   const rows = values.owl_trades;
-  if (!Array.isArray(rows)) return [];
-  const shared = sharedIds(rows);
-  if (shared.size === 0) return [];
+  const shared = Array.isArray(rows) ? sharedIds(rows) : new Set<string>();
+  if (!Array.isArray(rows) || shared.size === 0) return { trades: [], ids: 0 };
   const base = baseOf(values);
-  return rows
+  const trades = rows
     .filter(isTrade)
     .map((row) => listedRow(row, base, shared, language))
     .filter((trade) => trade.shared);
+  return { trades, ids: shared.size };
 }
 
 // Each trade row, by date: a row's place in its day as the sheet's

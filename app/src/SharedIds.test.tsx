@@ -28,11 +28,17 @@ test("trades sharing an ID are named in one quiet sentence, in the screen's lang
   );
 });
 
-test("three trades sharing IDs are counted; with one row per ID nothing shows", () => {
-  const rows = [row("tA", "A"), row("ta", "B"), row("tA", "C")];
-  expect(
-    renderToString(<SharedIds language="en" values={sheet(rows)} />),
-  ).toContain("3 trades share IDs, so each copied row gets a new one: ");
+test("trades are counted with the IDs they share; with one row per ID nothing shows", () => {
+  const said = (rows: Value[][]) =>
+    renderToString(<SharedIds language="en" values={sheet(rows)} />);
+  const one = [row("tA", "A"), row("ta", "B"), row("tA", "C")];
+  expect(said(one)).toContain(
+    "3 trades share one ID, so each copied row gets a new one: ",
+  );
+  const two = [row("tA", "A"), row("tB", "B"), row("tA", "C"), row("tB", "D")];
+  expect(said(two)).toContain(
+    "4 trades share 2 IDs, so each copied row gets a new one: ",
+  );
   const apart = [row("tA", "A"), row("tB", "B")];
   expect(
     renderToString(<SharedIds language="en" values={sheet(apart)} />),
