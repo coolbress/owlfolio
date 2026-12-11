@@ -145,8 +145,9 @@ def test_only_the_trade_calculation_and_the_app_read_the_input_sheet(
     lang: str, builds: Builds
 ) -> None:
     """The input sheet holds only trades since ② and ③ left it (#119). Every other sheet
-    reads the trades through the trade calculation, so no formula, conditional format or
-    name outside the input sheet names it but that sheet's, `owl_trades` and the two
+    reads the trades through the trade calculation, but for one cell named below, so no
+    formula, conditional format or name outside the input sheet names it but that sheet's,
+    `owl_trades` and the two
     names of the checks beside the trades (#153). The alert on
     codes whose currency is unknown read the codes found at their old place, the input
     sheet's K:L, which are To account and Note now. One cell of the lists sheet counts the

@@ -6,6 +6,7 @@ A code whose currency is unknown (none written, Google has none, no near-certain
 #38): every one of its trade rows is left out of every total until a currency is typed.
 The dashboard and the holdings view name both kinds.
 A buy or a sale with a wrong quantity is left out too (#224): the dashboard counts such rows.
+A trade with no amount is not left out but counts as 0 (#360): the dashboard counts those too.
 """
 
 from __future__ import annotations
@@ -39,7 +40,9 @@ def wrong_quantity_line(words: str, end: str) -> str:
 def missing_amount_line(words: str, end: str) -> str:
     """`words`, the number of input rows whose check asks for the amount, then `end`; "" when
     there are none (#360). Such a row is not left out: it counts as 0, so the totals are
-    short. A row the check marks for an earlier reason is counted by that reason's kind."""
+    short. The check shows a row's first problem only: a buy or a sale marked for its quantity
+    is counted by `wrong_quantity_line`, and a row marked for another earlier reason (its
+    date, its code) is counted here only once that is fixed (decided 2026-12-11)."""
     return (f'LET(n,COUNTIF({layout.TRADE_CHECKS.ref()},"{INPUT["need_amount"]}"),'
             f'IF(n>0,"{words}"&n&"{end}",""))')  # fmt: skip
 
