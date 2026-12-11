@@ -291,8 +291,8 @@ INPUT: dict[str, str] = {
 }
 INPUT_TRADE_HEADS: tuple[str, ...] = (
     "Date", "Order", "Account", "ID", "Type", "Code\n(exchange:\nthe currency)",
-    "Currency\n(of the money)", "Quantity\n(exchange:\nforeign amount)",
-    "Amount\n(buy, sell: before\nfees and tax)", "Fees and tax",
+    "Currency\n(of the money;\nmergers etc.:\nold stock)", "Quantity\n(exchange:\nforeign amount)",
+    "Amount\n(buy, sell: before\nfees and tax;\nmergers etc.:\nshares, ratio)", "Fees and tax",
     "To account\n(Transfer)", "Note", "Name", "Price per unit\n(automatic)",
     "Settled\n(¤)", "Realized gain\n(¤)", "Check", "What to type", "Check code",
 )  # fmt: skip
