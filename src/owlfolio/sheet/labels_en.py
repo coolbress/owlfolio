@@ -353,10 +353,10 @@ DASHBOARD: dict[str, str] = {
     "saved_rate_unknown": "; using the saved rate (day unknown).  ",
     "saved": "Saved prices are used instead of live ones for ",
     "saved_end": " code(s).",
-    # "… on the input sheet.  2 more below." (#300): the shortest words that fit after the
-    # longest first warning; the list at the bottom is headed All warnings.
-    "more_warnings": "  ",
-    "more_warnings_end": " more below.",
+    # "2 warnings · Left out of …": the count before the first warning (#342); with
+    # "(below)" the longest first warning ran past O, so the pointer is dropped.
+    "more_warnings": "",
+    "more_warnings_end": " warnings · ",
     "all_warnings": "All warnings",
     "market": "Market, last 3 months",
     "total": "Total assets (¤)",

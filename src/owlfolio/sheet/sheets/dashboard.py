@@ -86,7 +86,9 @@ def _all_warnings(ui: Ui) -> None:
     for k in range(1, rows.rows + 1):
         r = rows.first_row + k - 1
         ui.span(f"B{r}:O{r}", value=f"={_applying(k)}", size=9, color=ALERT, wrap=True)
-        ui.ws.row_dimensions[r].height = 26
+        # The k-th row holds a kind from the k-th on. The 5th and 6th kinds add a sentence
+        # per currency and run to five lines, so the rows they can reach are that tall (#342).
+        ui.ws.row_dimensions[r].height = 68 if k <= 6 else 26
 
 
 def warning_kinds() -> list[str]:
@@ -145,9 +147,10 @@ def _top(ui: Ui) -> None:
     ui.cell("O1", '=TEXT(TODAY(),"yyyy-mm-dd")&"  "', size=10, color="000000", bold=True,
             bg=ACCENT, align="right")  # fmt: skip
     ws.row_dimensions[1].height = 24
-    # One row, no wrap: the first warning whole, then how many more and where (#300).
-    rest = f'IF(n>1,"{t["more_warnings"]}"&(n-1)&"{t["more_warnings_end"]}","")'
-    warning = f'=IFNA(LET(w,{_applying()},n,ROWS(w),TRIM(INDEX(w,1))&{rest}),"")'
+    # One row, no wrap: how many there are, when more than one, then the first warning
+    # (#342). The count comes first so a long first warning cannot cut it off at O.
+    count = f'IF(n>1,"{t["more_warnings"]}"&n&"{t["more_warnings_end"]}","")'
+    warning = f'=IFNA(LET(w,{_applying()},n,ROWS(w),{count}&TRIM(INDEX(w,1))),"")'
     w = layout.WARNING
     ui.span(f"{w.a1}:O{w.row}", size=9, color=ALERT, bold=True, value=warning)
     ws.row_dimensions[2].height = 18
