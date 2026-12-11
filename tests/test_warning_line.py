@@ -2,20 +2,22 @@
 
 The line (B2:O2) is one row high and does not wrap, so several warnings joined ran past
 its end unseen. Each kind of warning now has a cell of its own on the lists sheet; the
-line shows the first that applies and "외 N건" / "and N more", pointing to the list at the
-bottom of the dashboard, which shows every one. `owl_warning`, which the app reads, keeps
-every warning in full, joined in the same order as before.
+line shows the first that applies, after "경고 N건 (맨 아래) · " / "N warnings · " when
+there is more than one (#342), and the list at the bottom of the dashboard shows every
+one. `owl_warning`, which the app reads, keeps every warning in full, joined in the same
+order as before.
 """
 
 from __future__ import annotations
 
 import pytest
+from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import DASHBOARD, SHORT, Sheet, language, sheet_name
 from owlfolio.sheet.sheets import dashboard
 from owlfolio.sheet.sheets.contract import ENTRIES
-from owlfolio.sheet.sheets.guide import PAD_PX, WIDTH_PX, _pixels
+from owlfolio.sheet.sheets.guide import PAD_PX, WIDTH_PX, _lines, _pixels
 from shared_builds import Builds
 
 
@@ -40,17 +42,23 @@ def test_owl_warning_carries_every_warning_in_full(builds: Builds, lang: str) ->
     assert [lists[c].value for c in _kind_cells()] == [f"={k}" for k in kinds]
 
 
+#: The count before the first warning when there is more than one (#342, decided
+#: 2026-12-11); English drops "(below)", which pushed a long first warning past O.
+PREFIX = {"ko": "경고 2건 (맨 아래) · ", "en": "2 warnings · "}
+
+
 @pytest.mark.parametrize("lang", ["ko", "en"])
-def test_the_line_shows_the_first_warning_and_counts_the_rest(builds: Builds, lang: str) -> None:
+def test_the_line_counts_the_warnings_before_the_first(builds: Builds, lang: str) -> None:
     wb = builds.read(lang)
     with language(lang):
         ws = wb[sheet_name(Sheet.DASHBOARD)]
         line = str(ws[layout.WARNING.a1].value)
         kinds = layout.WARNING_KINDS.ref()
         more, more_end = DASHBOARD["more_warnings"], DASHBOARD["more_warnings_end"]
+    assert more + "2" + more_end == PREFIX[lang]
     assert line == (
         f'=IFNA(LET(w,FILTER({kinds},IFERROR({kinds}<>"",TRUE)),n,ROWS(w),'
-        f'TRIM(INDEX(w,1))&IF(n>1,"{more}"&(n-1)&"{more_end}","")),"")'
+        f'IF(n>1,"{more}"&n&"{more_end}","")&TRIM(INDEX(w,1))),"")'
     )
     assert ws.row_dimensions[layout.WARNING.row].height == 18  # the row keeps its height
     assert not ws[layout.WARNING.a1].alignment.wrap_text
@@ -59,12 +67,12 @@ def test_the_line_shows_the_first_warning_and_counts_the_rest(builds: Builds, la
 @pytest.mark.parametrize("lang", ["ko", "en"])
 def test_the_bottom_of_the_dashboard_lists_every_warning(builds: Builds, lang: str) -> None:
     """The warnings that apply, one a row from the top, under a heading shown only when
-    there is one; the line's pointer names this place, not a sheet."""
+    there is one."""
     wb = builds.read(lang)
     with language(lang):
         ws = wb[sheet_name(Sheet.DASHBOARD)]
         kinds = layout.WARNING_KINDS.ref()
-        heading, end = DASHBOARD["all_warnings"], DASHBOARD["more_warnings_end"]
+        heading = DASHBOARD["all_warnings"]
         full = layout.WARNING_FULL.ref()
     rows = layout.WARNING_LIST
     assert rows.rows == layout.WARNING_KINDS.rows
@@ -76,31 +84,85 @@ def test_the_bottom_of_the_dashboard_lists_every_warning(builds: Builds, lang: s
         found = f'FILTER({kinds},IFERROR({kinds}<>"",TRUE))'
         assert cell.value == f'=IF({k}>IFNA(ROWS({found}),0),"",INDEX({found},{k}))'
         assert cell.alignment.wrap_text
-    # The pointer names this place; English, short of room, says only that it is below.
-    assert heading in end if lang == "ko" else end == " more below."
 
 
 #: The longest code the samples use (`NYSEARCA:SCHD`), named three times on a line.
 LONG_CODE = "NYSEARCA:SCHD"
+#: The foreign currencies there can be at most: every rate slot but the base's.
+FOREIGN = layout.CURRENCY_SLOTS - 1
 
 
-def test_the_english_count_shows_whole_after_the_longest_first_warning(builds: Builds) -> None:
-    """Seen in Google Sheets (2026-12-11): "… on the input sheet.  And 2 more: see All
-    warnin" was cut at O; the width estimate puts that cut at the same place. The count
-    follows only a kind that is not the last, and at most 8 more follow. The longest such
-    first warning is "sold more than bought" naming three long codes and 99 more, or the
-    wrong-quantity rows (999 of them); with the most the count can say, it fits B:O."""
-    wb = builds.read("en")
-    with language("en"):
-        ws = wb[sheet_name(Sheet.DASHBOARD)]
+def _longest(lang: str, currencies: int) -> list[str]:
+    """Each kind's longest text, in the line's order (`dashboard.warning_kinds`), trimmed as
+    the line trims it: counts at 999, three long codes named and 99 more, and `currencies`
+    named by the kinds with a sentence per currency (past the slots for the uncounted)."""
+    with language(lang):
         d, s = dict(DASHBOARD), dict(SHORT)
-    room = sum(ws.column_dimensions[c].width for c in "BCDEFGHIJKLMNO") * WIDTH_PX - PAD_PX
     named = ", ".join([LONG_CODE] * 3) + s["more"] + "99" + s["more_end"]
-    firsts = (s["dash"] + named + s["dash_end"], d["wrong_qty"] + "999" + d["wrong_qty_end"])
-    tail = d["more_warnings"] + str(layout.WARNING_KINDS.rows - 1) + d["more_warnings_end"]
+    day = "2026-12-11"
+    traded = d["trade_rate"] + "GBP" + d["trade_rate_mid"] + day + d["trade_rate_end"]
+    saved = d["saved_rate"] + "GBP" + d["saved_rate_mid"] + day + d["saved_rate_end"]
+    return [
+        t.strip()
+        for t in (
+            d["wrong_qty"] + "999" + d["wrong_qty_end"],
+            d["uncounted"] + ", ".join(["SEK"] * layout.CURRENCY_SLOTS) + d["uncounted_end"],
+            d["no_price"] + "999" + d["no_price_end"],
+            d["no_rate"],
+            traded * currencies,
+            saved * currencies,
+            d["saved"] + "999" + d["saved_end"],
+            s["dash"] + named + s["dash_end"],
+            s["unknown"] + named + s["unknown_end"],
+        )
+    ]
+
+
+def _width(ws: Worksheet) -> float:
+    return float(sum(ws.column_dimensions[c].width for c in "BCDEFGHIJKLMNO"))
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_the_count_shows_and_a_bounded_first_warning_fits_after_it(
+    builds: Builds, lang: str
+) -> None:
+    """The count comes first, so it shows whatever the first warning (#342). A first
+    warning has more after it only when it is not the last kind; each such kind, with one
+    currency sentence at most, fits whole after the count. Before #342 the count followed
+    the first warning and was cut at O after the longest (about 1,245 px of 1,170)."""
+    with language(lang):
+        ws = builds.read(lang)[sheet_name(Sheet.DASHBOARD)]
+    room = _width(ws) * WIDTH_PX - PAD_PX
+    nine = PREFIX[lang].replace("2", str(layout.WARNING_KINDS.rows))
+    assert _pixels(nine, 9) <= room
+    firsts = _longest(lang, 1)[:-1]
+    assert len(firsts) == layout.WARNING_KINDS.rows - 1
     for first in firsts:
-        shown = first.strip() + tail  # the line trims the first warning
-        assert _pixels(shown, 9) <= room, shown
+        assert _pixels(nine + first, 9) <= room, first
+
+
+#: Lines a bottom row of a given height shows at 9 points (26 held two in #300).
+LINE_PX = 13
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_no_bottom_row_is_cut(builds: Builds, lang: str) -> None:
+    """The k-th row of the bottom list holds the k-th kind that applies, so any kind from
+    the k-th on (#342). A kind naming a sentence per currency runs to five lines with every
+    foreign currency named; the rows it can reach are tall enough for it."""
+    with language(lang):
+        ws = builds.read(lang)[sheet_name(Sheet.DASHBOARD)]
+        kinds, d = dashboard.warning_kinds(), dict(DASHBOARD)
+    # `_longest` follows the line's order: the per-currency kinds are where it puts them.
+    assert f'"{d["trade_rate_end"]}"' in kinds[4]
+    assert f'"{d["saved_rate_end"]}"' in kinds[5]
+    longest = _longest(lang, FOREIGN)
+    rows = layout.WARNING_LIST
+    for k in range(1, rows.rows + 1):
+        height = ws.row_dimensions[rows.first_row + k - 1].height
+        lines = max(_lines(text, _width(ws), 9) for text in longest[k - 1 :])
+        assert lines * LINE_PX <= height, (k, lines, height)
+        assert height <= 68  # no taller than the longest needs
 
 
 def test_the_parts_total_stays_where_it_was() -> None:
