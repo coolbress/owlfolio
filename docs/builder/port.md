@@ -758,3 +758,11 @@ its pull request.
   `owl_trade_checks` now points at M (was Q). `owl_trade_check_levels` still points at S.
   The app reads both by name, so the contract does not change. `입력` changes in the three
   digest files.
+- #342 (decided 2026-12-11), the dashboard's warning line puts the count before the first
+  warning when there is more than one: `경고 2건 (맨 아래) · ` / `2 warnings · `, then the
+  first warning whole. The trailing `외 N건: 맨 아래 경고 전체에 모두 있습니다.` / `N more
+  below.` goes. English drops the pointer: with `(below)` the longest first warning that
+  can have more after it ("More was sold than bought" naming three long codes) ran past O.
+  The bottom list's first six rows are 68 high (were 26), for the two kinds with a sentence
+  per currency, which run to five lines and can only land there; the last three stay 26.
+  `owl_warning` is unchanged. `대시보드` changes in the three digest files.
