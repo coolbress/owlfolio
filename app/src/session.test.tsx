@@ -1722,7 +1722,10 @@ test("a sign-in keeps the form's input; the silent answer's opening puts it back
   expect(back.now().screen).toBe("home");
   expect(back.now().sheet?.restored).toBeUndefined();
   // Once each opening: input kept again is not put back by a later Home.
-  kept.set("owlfolio.draft", JSON.stringify({ sheet: "sheet-1", form: TYPED }));
+  kept.set(
+    "owlfolio.draft",
+    JSON.stringify({ sheet: "sheet-1", form: TYPED, at: Date.now() }),
+  );
   back.now().go("add");
   back.stepBack();
   await settle();
@@ -1768,14 +1771,20 @@ test("a silent renewal never leaves a form holding input; with that input kept, 
   app.shown(true);
   expect(app.left).toEqual([]);
   // The page a sign-in from the form left, brought back as it was.
-  kept.set("owlfolio.draft", JSON.stringify({ sheet: "sheet-1", form: TYPED }));
+  kept.set(
+    "owlfolio.draft",
+    JSON.stringify({ sheet: "sheet-1", form: TYPED, at: Date.now() }),
+  );
   kept.set("owlfolio.signin.back", "going");
   app.shown(true);
   expect(app.how).toEqual(["replace"]);
 });
 
 test("kept input goes back only to its sheet, and sign-out forgets it", async () => {
-  kept.set("owlfolio.draft", JSON.stringify({ sheet: "other", form: TYPED }));
+  kept.set(
+    "owlfolio.draft",
+    JSON.stringify({ sheet: "other", form: TYPED, at: Date.now() }),
+  );
   const { file } = expiring();
   const app = open(answer(), undefined, 1, undefined, file);
   await settle();
@@ -1788,7 +1797,11 @@ test("kept input goes back only to its sheet, and sign-out forgets it", async ()
 // Back from Google's page to this page as it was, the input saved or
 // discarded there: the next opening must not offer it again (a second row).
 test("kept input saved or discarded since is never put back", async () => {
-  const draft = JSON.stringify({ sheet: "sheet-1", form: TYPED });
+  const draft = JSON.stringify({
+    sheet: "sheet-1",
+    form: TYPED,
+    at: Date.now(),
+  });
   const { file } = expiring();
   const app = open(answer(), undefined, 1, undefined, file);
   await settle();
@@ -1861,6 +1874,35 @@ test("Home's sign-in keeps a holding's typed price; the answer's opening gives i
   expect(back.now().sheet?.restoredPrice).toBeUndefined();
 });
 
+test("input kept over an hour ago is not given back, and is dropped without a word (#381)", async () => {
+  const { google, file } = expiring();
+  named();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  app.now().sheet?.typed?.(PRICE);
+  app.now().signIn?.();
+  // Given up at Google; the next opening comes over an hour later.
+  const at = Date.now() - 60 * 60 * 1000 - 1;
+  kept.set(
+    "owlfolio.draft",
+    JSON.stringify({ sheet: "sheet-1", form: TYPED, at }),
+  );
+  kept.set(
+    "owlfolio.price",
+    JSON.stringify({ sheet: "sheet-1", typed: PRICE, at }),
+  );
+  google.valid = "ya29.new";
+  const back = open(silently(), undefined, 1, undefined, file);
+  await settle();
+  await settle();
+  expect(back.now().screen).toBe("home");
+  expect(back.now().sheet?.restored).toBeUndefined();
+  expect(back.now().sheet?.restoredPrice).toBeUndefined();
+  expect(back.now().failure).toBeUndefined();
+  expect(kept.has("owlfolio.draft")).toBe(false);
+  expect(kept.has("owlfolio.price")).toBe(false);
+});
+
 test("a field let go keeps no price; another sheet's stays, and sign-out forgets it", async () => {
   const { file } = expiring();
   named();
@@ -1870,7 +1912,10 @@ test("a field let go keeps no price; another sheet's stays, and sign-out forgets
   app.now().sheet?.typed?.(undefined);
   app.now().signIn?.();
   expect(kept.has("owlfolio.price")).toBe(false);
-  kept.set("owlfolio.price", JSON.stringify({ sheet: "other", typed: PRICE }));
+  kept.set(
+    "owlfolio.price",
+    JSON.stringify({ sheet: "other", typed: PRICE, at: Date.now() }),
+  );
   const again = open(answer(), undefined, 1, undefined, file);
   await settle();
   expect(again.now().sheet?.restoredPrice).toBeUndefined();
