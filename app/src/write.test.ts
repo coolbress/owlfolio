@@ -145,6 +145,12 @@ class FakeSheets {
   afterWrite?: (index: number) => void;
   // Runs after a batched write lands, before the read-back: another writer.
   afterBatch?: () => void;
+  // Runs after the `n`th read of values is answered: another writer.
+  afterRead?: (n: number) => void;
+  reads = 0;
+  // A trade row's ID cell holding a formula, by row: its text, read only when
+  // formulas are asked for; `rows` holds what it shows.
+  formulas = new Map<number, string>();
 
   fetch = async (url: string, init: RequestInit): Promise<Response> => {
     const method = init.method ?? "GET";
@@ -182,10 +188,13 @@ class FakeSheets {
       if (valueInputOption !== "RAW") throw new Error(valueInputOption);
       for (const { range, values } of data) {
         const [, column = "", row = ""] = range.match(/!([A-Z]+)(\d+)$/) ?? [];
-        const index = Number(row) - 4;
-        const cells = this.settings[index] ?? [];
+        // The settings start on row 4, the trades on row 5.
+        const trades = range.startsWith("'거래'");
+        const index = Number(row) - (trades ? 5 : 4);
+        const sheet = trades ? this.rows : this.settings;
+        const cells = sheet[index] ?? [];
         cells[column.charCodeAt(0) - 65] = values[0][0];
-        this.settings[index] = cells;
+        sheet[index] = Array.from(cells, (cell) => cell ?? "");
       }
       this.afterBatch?.();
       return Response.json({});
@@ -200,7 +209,8 @@ class FakeSheets {
       this.afterWrite?.(index);
       return Response.json({});
     }
-    const { dataFilters } = JSON.parse(String(init.body));
+    const { dataFilters, valueRenderOption } = JSON.parse(String(init.body));
+    const formulas = valueRenderOption === "FORMULA";
     // Google refuses a grid range with a field it does not know (400).
     const known = new Set([
       "sheetId",
@@ -229,6 +239,11 @@ class FakeSheets {
             : g.sheetId
               ? [[this.version]]
               : this.rows
+                  .map((row, r) => {
+                    const formula = formulas ? this.formulas.get(r) : undefined;
+                    if (formula === undefined) return row;
+                    return Object.assign([...row], { 3: formula });
+                  })
                   .slice(
                     (g.startRowIndex ?? 0) - 4,
                     g.endRowIndex && g.endRowIndex - 4,
@@ -238,7 +253,10 @@ class FakeSheets {
         return { dataFilters: [{ gridRange: g }], valueRange: { values } };
       },
     );
-    return Response.json({ valueRanges });
+    this.reads += 1;
+    const answer = Response.json({ valueRanges });
+    this.afterRead?.(this.reads);
+    return answer;
   };
 
   get writes() {
@@ -1097,6 +1115,134 @@ test("no Sheets cell write outside this module", () => {
       expect(source).not.toContain("batchUpdate");
     }
   }
+});
+
+// A trade typed into the sheet by hand: no ID, empty cells as Google gives them.
+const byHand = (amount: number) =>
+  trade("").map((cell, c) => (c === 8 ? amount : (cell ?? "")));
+
+test("trades typed by hand get distinct new IDs in one request", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [byHand(1), [], byHand(2), byHand(3), trade("tAAAAAAA5")];
+  const before = fake.rows.map((row) => [...row]);
+  const done = await writer(fake).fillIds();
+  expect(fake.writes).toHaveLength(1);
+  expect(fake.writes[0]?.url).toContain("values:batchUpdate");
+  const ids = [0, 2, 3].map((r) => fake.rows[r]?.[3]);
+  for (const id of ids) expect(id).toMatch(ID);
+  expect(new Set([...ids, "tAAAAAAA5"]).size).toBe(4);
+  // Every other cell is as it was, and the empty row stays empty.
+  for (const r of [0, 2, 3]) {
+    expect(fake.rows[r]?.filter((_, c) => c !== 3)).toEqual(
+      before[r]?.filter((_, c) => c !== 3),
+    );
+  }
+  expect(fake.rows[1]).toEqual([]);
+  expect(fake.rows[4]).toEqual(before[4]);
+  expect(done).toEqual({
+    state: "ided",
+    given: [0, 2, 3].map((index, i) => ({ index, id: ids[i] })),
+    taken: [],
+    moved: [],
+    formulas: [],
+  });
+});
+
+test("a new ID repeats none in the sheet, case aside, nor one just made", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("T00000000"), byHand(1), byHand(2)];
+  const at = (n: number) => Array(8).fill(n / 32);
+  const clock = {
+    ...clockOf(),
+    random: draws(...at(0), ...at(1), ...at(1), ...at(2)),
+  };
+  const done = await writer(fake, clock).fillIds();
+  expect(fake.rows.map((row) => row[3])).toEqual([
+    "T00000000",
+    "t11111111",
+    "t22222222",
+  ]);
+  expect(done).toMatchObject({ state: "ided", moved: [] });
+});
+
+test("an ID cell filled between the read and the write keeps its value", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [byHand(1), byHand(2)];
+  // Read 1 is the trades, 2 their formulas: then someone types an ID.
+  fake.afterRead = (n) => {
+    if (n === 2) fake.rows[0] = trade("tTYPED000").map((c) => c ?? "");
+  };
+  const done = await writer(fake).fillIds();
+  expect(fake.rows[0]?.[3]).toBe("tTYPED000");
+  expect(fake.rows[1]?.[3]).toMatch(ID);
+  expect(done).toEqual({
+    state: "ided",
+    given: [{ index: 1, id: fake.rows[1]?.[3] }],
+    taken: [0],
+    moved: [],
+    formulas: [],
+  });
+});
+
+test("an ID landing off the row it was made for is named, not repaired", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [byHand(1), []];
+  // After the write's own fresh read, a sort moves the trade down a row.
+  fake.afterRead = (n) => {
+    if (n === 3) fake.rows = [[], byHand(1)];
+  };
+  const done = await writer(fake).fillIds();
+  const id = fake.rows[0]?.[3];
+  expect(id).toMatch(ID);
+  expect(fake.rows[1]?.[3]).toBe("");
+  expect(fake.writes).toHaveLength(1);
+  expect(done).toEqual({
+    state: "ided",
+    given: [],
+    taken: [],
+    moved: [{ index: 0, id }],
+    formulas: [],
+  });
+});
+
+test("an ID cell holding a formula is kept and named", async () => {
+  const fake = new FakeSheets();
+  // One formula shows nothing, one shows an ID.
+  fake.rows = [byHand(1), trade("tFORMULA1").map((c) => c ?? ""), byHand(3)];
+  fake.formulas.set(0, '=""');
+  fake.formulas.set(1, '=UPPER("tformula1")');
+  const done = await writer(fake).fillIds();
+  expect(fake.rows[0]?.[3]).toBe("");
+  expect(fake.rows[2]?.[3]).toMatch(ID);
+  expect(done).toMatchObject({ state: "ided", formulas: [0, 1], moved: [] });
+});
+
+test("a formula sorted onto a chosen row before the write is kept", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [byHand(1), byHand(2)];
+  fake.formulas.set(0, '=""');
+  // After the first read, a sort swaps the rows: the formula is on row 1 now.
+  fake.afterRead = (n) => {
+    if (n !== 1) return;
+    fake.rows = [byHand(2), byHand(1)];
+    fake.formulas = new Map([[1, '=""']]);
+  };
+  const done = await writer(fake).fillIds();
+  expect(fake.rows[1]?.[3]).toBe("");
+  expect(fake.writes).toEqual([]);
+  expect(done).toMatchObject({ state: "ided", given: [], taken: [1] });
+});
+
+test("a sheet of another version gets no ID", async () => {
+  const fake = new FakeSheets();
+  fake.version = contract.version + 1;
+  fake.rows = [byHand(1)];
+  expect(await writer(fake).fillIds()).toEqual({
+    state: "other",
+    sheet: contract.version + 1,
+    app: contract.version,
+  });
+  expect(fake.writes).toEqual([]);
 });
 
 test("the module has no append, insert or back-off of its own", () => {
