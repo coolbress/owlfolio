@@ -105,14 +105,15 @@ export function openDrive(
   // The sheets the app made, by their mark: none, one, or several.
   const sheets = () => markedIds(SPREADSHEET);
 
-  // Whether a remembered sheet can be opened (#184). A binned file still
-  // opens through the API with no error (#157, experiment 9), so its
-  // `trashed` is read; one deleted for good, or never this app's, is gone.
-  // Only `trashed: false` opens it.
-  async function usable(id: string): Promise<boolean> {
+  // Whether a remembered sheet can be opened (#184), or is in the bin (#328).
+  // A binned file still opens through the API with no error (#157, experiment
+  // 9), so its `trashed` is read; one deleted for good, or never this app's,
+  // is gone. Only `trashed: false` opens it.
+  async function stateOf(id: string): Promise<"usable" | "binned" | "gone"> {
     const url = `${FILES}/${encodeURIComponent(id)}?fields=trashed`;
     const file = await ask(url, {}, true);
-    return file?.trashed === false;
+    if (file?.trashed === false) return "usable";
+    return file?.trashed === true ? "binned" : "gone";
   }
 
   // The same sheets, with what the person tells them apart by (#184).
@@ -150,5 +151,5 @@ export function openDrive(
     return idOf(made);
   }
 
-  return { folder, sheets, listed, usable, upload };
+  return { folder, sheets, listed, stateOf, upload };
 }

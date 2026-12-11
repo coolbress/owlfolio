@@ -1233,6 +1233,17 @@ test("a formula sorted onto a chosen row before the write is kept", async () => 
   expect(done).toMatchObject({ state: "ided", given: [], taken: [1] });
 });
 
+test("a trade typed under the last one gets an ID; one under the block none", async () => {
+  const fake = new FakeSheets();
+  fake.size = 3;
+  // Row 1 is under the last trade, inside the block; row 3 is past its end.
+  fake.rows = [trade("tAAAAAAA1"), byHand(2), [], byHand(4)];
+  const done = await writer(fake).fillIds();
+  expect(fake.rows[1]?.[3]).toMatch(ID);
+  expect(fake.rows[3]?.[3]).toBe("");
+  expect(done).toMatchObject({ state: "ided", moved: [] });
+});
+
 test("a sheet of another version gets no ID", async () => {
   const fake = new FakeSheets();
   fake.version = contract.version + 1;

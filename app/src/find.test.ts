@@ -3,7 +3,8 @@ import { DriveError, type Listed } from "./drive";
 import { findSheet } from "./find";
 
 // Drive as the finder sees it: the sheets the mark's search lists (out of the
-// bin), and which remembered IDs still open. It records what was asked.
+// bin), and which remembered IDs still open; an ID that starts "binned" is in
+// the bin, any other is gone. It records what was asked.
 function fakeDrive(listed: Listed[], usable: string[] = []) {
   const asked: string[] = [];
   return {
@@ -12,9 +13,10 @@ function fakeDrive(listed: Listed[], usable: string[] = []) {
       asked.push("listed");
       return listed;
     },
-    usable: async (id: string) => {
-      asked.push(`usable ${id}`);
-      return usable.includes(id);
+    stateOf: async (id: string) => {
+      asked.push(`stateOf ${id}`);
+      if (usable.includes(id)) return "usable" as const;
+      return id.startsWith("binned") ? ("binned" as const) : ("gone" as const);
     },
   };
 }
@@ -47,19 +49,32 @@ test("with none remembered and two marked sheets, both are listed with name and 
 test("a remembered sheet that still opens is opened without a search", async () => {
   const drive = fakeDrive([sheet("s1"), sheet("s2")], ["s2"]);
   expect(await findSheet("s2", drive)).toEqual({ state: "open", id: "s2" });
-  expect(drive.asked).toEqual(["usable s2"]);
+  expect(drive.asked).toEqual(["stateOf s2"]);
 });
 
 test("a remembered sheet in the bin is not opened: the search runs as if none were remembered", async () => {
   // The search leaves the binned one out; the other is found.
   const drive = fakeDrive([sheet("s2")]);
   expect(await findSheet("binned", drive)).toEqual({ state: "open", id: "s2" });
-  expect(drive.asked).toEqual(["usable binned", "listed"]);
+  expect(drive.asked).toEqual(["stateOf binned", "listed"]);
 });
 
-test("with no marked sheet the only offer is making one", async () => {
-  expect(await findSheet("binned", fakeDrive([]))).toEqual({ state: "none" });
+test("with no marked sheet and the remembered one in the bin, the offer of a new one says so (#328)", async () => {
+  expect(await findSheet("binned", fakeDrive([]))).toEqual({
+    state: "none",
+    binned: true,
+  });
 });
+
+test.each([
+  ["none remembered", undefined],
+  ["the remembered one gone", "deleted"],
+])(
+  "with no marked sheet and %s, the only offer is making one",
+  async (_, kept) => {
+    expect(await findSheet(kept, fakeDrive([]))).toEqual({ state: "none" });
+  },
+);
 
 test.each([
   [new DriveError("signedOut"), { state: "signedOut" }],
@@ -70,7 +85,7 @@ test.each([
   "a search that fails with %o says %o, and opens nothing",
   async (error, said) => {
     const drive = {
-      usable: async () => false,
+      stateOf: async () => "gone" as const,
       listed: async () => Promise.reject(error),
     };
     expect(await findSheet(undefined, drive)).toEqual(said);

@@ -7,12 +7,13 @@ import type { Made } from "./create";
 import type { Found } from "./find";
 import { HOME_NAMES } from "./homeFigures";
 import { CHECK_MS } from "./missing";
+import { MERGE_MS } from "./refresh";
 import { openSession, type SheetFile, type View } from "./session";
 import type { Read } from "./sheets";
 import type { Template } from "./templates";
 import { FORM_NAMES } from "./tradeLists";
 import { TRADE_NAMES } from "./trades";
-import type { Checked } from "./write";
+import type { Checked, Given, Ided } from "./write";
 
 let kept: Map<string, string>;
 // The pages drawn, while a test records them.
@@ -521,6 +522,117 @@ test("the open sheet's save writes with the token and reads the row's check", as
   // Signed out, the sheet's writer goes with its reading.
   app.now().signOut();
   expect(app.now().sheet?.save).toBeUndefined();
+});
+
+// A sheet read at once, `read` each time, whose writer gives trades typed by
+// hand their IDs as `ided` answers, counting reads and calls (#170).
+function typedByHand(
+  ided: () => Promise<Ided>,
+  read: Read = { state: "read", values: {} },
+) {
+  const calls = { reads: 0, fills: 0 };
+  const file: SheetFile = {
+    id: () => "sheet-1",
+    open: () => ({
+      read: async () => {
+        calls.reads += 1;
+        return read;
+      },
+    }),
+    write: () => ({
+      save: async () => ({ state: "failed" }),
+      find: async () => ({ state: "failed" }),
+      edit: async () => ({ state: "failed" }),
+      check: async () => ({ state: "failed" }),
+      fillIds: async () => {
+        calls.fills += 1;
+        return ided();
+      },
+    }),
+  };
+  return { file, calls };
+}
+
+const ided = (given: Given[], moved: Given[] = []): Ided => ({
+  state: "ided",
+  given,
+  taken: [],
+  moved,
+  formulas: [],
+});
+
+// The next pull reads: the last read started longer ago than a refresh lasts.
+function later() {
+  const at = performance.now() + MERGE_MS;
+  return vi.spyOn(performance, "now").mockReturnValue(at);
+}
+
+test("an opening gives typed trades their IDs once, then reads again", async () => {
+  const sheet = typedByHand(async () => ided([{ index: 0, id: "tA1" }]));
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(sheet.calls).toEqual({ reads: 2, fills: 1 });
+  const clock = later();
+  app.now().sheet?.retry();
+  await settle();
+  clock.mockRestore();
+  expect(sheet.calls).toEqual({ reads: 3, fills: 1 });
+});
+
+test("an ID landing off its row is written too: the sheet is read again", async () => {
+  const sheet = typedByHand(async () => ided([], [{ index: 0, id: "tA1" }]));
+  open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(sheet.calls).toEqual({ reads: 2, fills: 1 });
+});
+
+test("with no ID written, the opening's read is the only one", async () => {
+  const sheet = typedByHand(async () => ided([]));
+  open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(sheet.calls).toEqual({ reads: 1, fills: 1 });
+});
+
+test("a sheet of another version is given no ID", async () => {
+  const sheet = typedByHand(async () => ided([]), {
+    state: "other",
+    sheet: 3,
+    app: 8,
+  });
+  open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(sheet.calls.fills).toBe(0);
+});
+
+test.each(["busy", "saving"] as const)(
+  "IDs not given for %s are tried again on the next read",
+  async (trouble) => {
+    const answers: Ided[] = [{ state: trouble }, ided([])];
+    const sheet = typedByHand(async () => answers.shift() ?? ided([]));
+    const app = open(answer(), undefined, 1, undefined, sheet.file);
+    await settle();
+    expect(sheet.calls).toEqual({ reads: 1, fills: 1 });
+    const clock = later();
+    app.now().sheet?.retry();
+    await settle();
+    app.now().sheet?.retry();
+    await settle();
+    clock.mockRestore();
+    expect(sheet.calls.fills).toBe(2);
+  },
+);
+
+test("IDs sent before trouble are read for once a later try ends", async () => {
+  const answers: Ided[] = [{ state: "failed", written: true }, ided([])];
+  const sheet = typedByHand(async () => answers.shift() ?? ided([]));
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  const clock = later();
+  app.now().sheet?.retry();
+  await settle();
+  clock.mockRestore();
+  // The opening's read, the pull's, and one for IDs that may have landed.
+  expect(sheet.calls).toEqual({ reads: 3, fills: 2 });
 });
 
 // A sheet whose reads after opening wait to be answered, and whose save is
@@ -1197,9 +1309,46 @@ test("a kept sheet in the bin is not opened: the search runs as if none were kep
   await until(() => app.now().currency?.state === "ready");
   expect(google.searches()).toHaveLength(1);
   expect(kept.has("owlfolio.sheet")).toBe(false);
-  // With no marked sheet, the only offer is making one.
-  expect(app.html()).toContain("시트 만들기</button>");
+  // With no marked sheet, the offer of a new one says where the old one is,
+  // first (#328).
+  const html = app.html();
+  expect(html).toContain(`<p>${BINNED}</p><p>합계를 어느 통화로 볼까요?</p>`);
+  expect(html).toContain("시트 만들기</button>");
 });
+
+const BINNED =
+  "쓰던 시트가 구글 드라이브 휴지통에 있습니다. 되살리려면 드라이브에서 복원해 주세요.";
+
+test("a kept sheet restored from the bin is found by the search at the next opening, with no base asked", async () => {
+  const google = new FakeGoogle();
+  google.made("s9", { trashed: true });
+  kept.set("owlfolio.sheet", "s9");
+  const binned = signedIn("Kept sheet in the bin, then restored", google);
+  await until(() => binned.now().currency?.state === "ready");
+  expect(binned.html()).toContain(BINNED);
+  expect(kept.has("owlfolio.sheet")).toBe(false);
+  const [sheet] = google.sheets();
+  if (sheet) sheet.trashed = false;
+  const app = signedIn("Restored: the next opening finds it", google);
+  await until(() => app.now().screen === "home");
+  expect(kept.get("owlfolio.sheet")).toBe("s9");
+  expect(drawn?.some((page) => page.includes("기준 통화"))).toBe(false);
+});
+
+test.each([
+  ["none kept", undefined],
+  ["the kept one gone", "deleted"],
+])(
+  "with %s and no marked sheet, the base is asked with nothing said of a bin",
+  async (said, id) => {
+    const google = new FakeGoogle();
+    if (id) kept.set("owlfolio.sheet", id);
+    const app = signedIn(`No sheet, ${said}: the base is asked`, google);
+    await until(() => app.now().currency?.state === "ready");
+    expect(app.html()).not.toContain("휴지통");
+    expect(app.html()).toContain("<p>합계를 어느 통화로 볼까요?</p>");
+  },
+);
 
 test("a search that failed says so with a retry, and the retry can open Home", async () => {
   const google = new FakeGoogle();
