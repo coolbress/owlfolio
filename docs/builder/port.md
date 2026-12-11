@@ -727,3 +727,18 @@ its pull request.
   the sold-out table, still at a fixed place below them, 49 to 58 (was 53 to 62), so the
   sheet is trimmed below row 58. Largest code, realized gain and dividends stay on the
   dashboard. `보유종목` changes in the three digest files.
+- #347, second part (decided 2026-12-11), `보유종목`'s sold-out table starts right under
+  the last held code. Rows 5 to 57 are one block: each row's role is in column S (black
+  on black, like R; S2 holds the held codes shown, at most 40, S3 the sold-out ones, at
+  most 10). With N held codes, rows 1 to N of the block are the held codes, row N+1 is
+  blank, N+2 the title `다 판 종목` / `Sold out`, N+3 its headings, then the sold-out
+  codes; with none sold out the title and headings show nothing. A sold-out row shows
+  B name, C total (realized gain plus dividends, a number), E realized gain (a number),
+  F dividends (words, as `#,##0` or `-`); its headings are `종목 · 합계 · 실현손익 · 받은
+  배당` / `Code · Total · Realized · Dividends`, without `(¤)`. The title and heading
+  rows are coloured by conditional formats on S (title orange and bold; headings grey
+  and bold on the heading colour), which come before the sign rules; a sold-out row's C
+  and E take the held table's rise and fall colours, F stays white. The share and gain
+  bars scale over the held rows only. The note on row 58 (B58:P58) ends with what sold
+  out means. The sheet is trimmed below row 58 and beside column S. `보유종목` changes in
+  the three digest files.

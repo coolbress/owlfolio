@@ -684,7 +684,9 @@ HOLDINGS_VIEW = Words("HOLDINGS_VIEW", {
     "saved": "저장 시세",
     "held_note": "{n}종목까지 보여 줍니다. 평균단가와 현재가는 그 종목의 통화 기준, 평가금액과 "
     "손익은 ¤화 기준(환율 변동 포함)입니다.",
-    "closed": "다 판 종목  ·  지금은 없지만 거래가 있었던 종목",
+    # The sold-out table's title; what it means is in the note under the block (#347).
+    "closed": "다 판 종목",
+    "closed_note": " 다 판 종목은 지금은 없지만 거래가 있었던 종목입니다.",
 })  # fmt: skip
 HOLDINGS_VIEW_HEADS = Words("HOLDINGS_VIEW_HEADS", {
     "B": "종목", "C": "평가금액 (¤)", "D": "수익률", "E": "평가손익 (¤)", "F": "오늘",
@@ -692,8 +694,9 @@ HOLDINGS_VIEW_HEADS = Words("HOLDINGS_VIEW_HEADS", {
     "K": "자산군 · 통화", "L": "수량", "M": "평균단가", "N": "매입원가 (¤)", "O": "현재가",
     "P": "계좌별 수량",
 })  # fmt: skip
+#: Over the sold-out codes, in the held table's columns (#347).
 HOLDINGS_VIEW_CLOSED_HEADS = Words("HOLDINGS_VIEW_CLOSED_HEADS", {
-    "B": "종목", "C:D": "실현손익 (¤)", "E:F": "받은 배당 (¤)", "G:H": "합계 (¤)", "I:N": "",
+    "B": "종목", "C": "합계", "E": "실현손익", "F": "받은 배당",
 })  # fmt: skip
 
 
