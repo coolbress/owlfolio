@@ -118,10 +118,12 @@ class Found:
 class Check:
     """The input sheet's automatic check columns beside each trade."""
 
+    #: The check message, then what the row's type takes in each coloured cell, one line
+    #: (#47), right after the note column, one scroll from the trades (#303, decided
+    #: 2026-12-10; they were Q and R).
+    MESSAGE, GUIDE = "M", "N"
     #: UNIT: a buy's or a sale's price per unit, its gross amount over its quantity (#47).
-    NAME, UNIT, NET_KRW, REALIZED_KRW, MESSAGE = "M", "N", "O", "P", "Q"
-    #: What the row's type takes in each coloured cell, one line (#47, decided 2026-12-05).
-    GUIDE = "R"
+    NAME, UNIT, NET_KRW, REALIZED_KRW = "O", "P", "Q", "R"
     #: The message's code for the app (#153), hidden: 1 a problem, 2 a note, empty with none.
     CODE = "S"
 

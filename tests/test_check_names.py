@@ -57,11 +57,13 @@ def test_the_names_lie_on_the_input_sheet_over_the_trade_rows(builds: Builds, la
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
-def test_the_code_is_a_hidden_column_after_the_guide_and_the_anchor_after_it(
+def test_the_code_is_the_last_automatic_column_hidden_and_the_anchor_after_it(
     builds: Builds, lang: str
 ) -> None:
+    """After the realized gain, the last of the automatic columns since the message and the
+    guide moved next to the note column (#303)."""
     ws = builds.read(lang, sample=True)["입력" if lang == "ko" else "Input"]
-    assert (after(Check.GUIDE), after(Check.CODE)) == (Check.CODE, inputs.ANCHOR)
+    assert (after(Check.REALIZED_KRW), after(Check.CODE)) == (Check.CODE, inputs.ANCHOR)
     assert ws.column_dimensions[Check.CODE].hidden
     assert ws[f"{inputs.ANCHOR}{LAST}"].value == "."
     formula = str(ws[f"{Check.CODE}{HEAD_ROW}"].value)
