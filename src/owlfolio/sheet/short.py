@@ -36,6 +36,14 @@ def wrong_quantity_line(words: str, end: str) -> str:
     return f'LET(n,SUM({flags}),IF(n>0,"{words}"&n&"{end}",""))'
 
 
+def missing_amount_line(words: str, end: str) -> str:
+    """`words`, the number of input rows whose check asks for the amount, then `end`; "" when
+    there are none (#360). Such a row is not left out: it counts as 0, so the totals are
+    short. A row the check marks for an earlier reason is counted by that reason's kind."""
+    return (f'LET(n,COUNTIF({layout.TRADE_CHECKS.ref()},"{INPUT["need_amount"]}"),'
+            f'IF(n>0,"{words}"&n&"{end}",""))')  # fmt: skip
+
+
 def count(*, unknown: bool = False) -> str:
     """The number of codes below zero, or with `unknown` of codes whose currency is unknown:
     those the settings sheet's list of codes found marks so."""

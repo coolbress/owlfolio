@@ -149,12 +149,17 @@ def test_only_the_trade_calculation_and_the_app_read_the_input_sheet(
     name outside the input sheet names it but that sheet's, `owl_trades` and the two
     names of the checks beside the trades (#153). The alert on
     codes whose currency is unknown read the codes found at their old place, the input
-    sheet's K:L, which are To account and Note now."""
+    sheet's K:L, which are To account and Note now. One cell of the lists sheet counts the
+    checks asking for an amount (#360), so the warning's count is the red marks' count."""
     wb = builds.read(lang, sample=True)
     name = input_sheet(builds, lang).title
     with labels.language(lang):
-        trades = labels.sheet_name(Sheet.TRADES)
-    texts = [(ws.title, str(getattr(c.value, "text", c.value)))
+        trades, lists = labels.sheet_name(Sheet.TRADES), labels.sheet_name(Sheet.LISTS)
+    kinds = layout.WARNING_KINDS
+    no_amount = f"{lists}!{kinds.first_col}{kinds.first_row + 1}"
+    # A lists-sheet cell is named by its address, so no other cell there can name the input.
+    texts = [(f"{ws.title}!{c.coordinate}" if ws.title == lists else ws.title,
+              str(getattr(c.value, "text", c.value)))
              for ws in wb.worksheets if ws.title != name for row in ws.iter_rows() for c in row
              if c.data_type == "f"]  # fmt: skip
     texts += [(ws.title, f) for ws in wb.worksheets if ws.title != name
@@ -162,7 +167,7 @@ def test_only_the_trade_calculation_and_the_app_read_the_input_sheet(
               for f in rule.formula]  # fmt: skip
     texts += [(n, str(d.attr_text)) for n, d in wb.defined_names.items()]
     assert len(texts) > 100
-    allowed = {trades, "owl_trades", "owl_trade_checks", "owl_trade_check_levels"}
+    allowed = {trades, no_amount, "owl_trades", "owl_trade_checks", "owl_trade_check_levels"}
     assert {at for at, text in texts if f"'{name}'!" in text} == allowed
 
 

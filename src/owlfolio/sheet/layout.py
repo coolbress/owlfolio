@@ -437,7 +437,7 @@ RB_LAST_ROW: Final = RB_VERDICT.last_row + 1  # the footnote; the finalize step 
 WARNING: Final = Cell(Sheet.DASHBOARD, "B", 2)
 #: Each kind of warning in a cell of its own, in the line's order (#224); "" when it does not
 #: apply. B25 above stays empty (#38).
-WARNING_KINDS: Final = Area(Sheet.LISTS, "B", 27, "B", 35)
+WARNING_KINDS: Final = Area(Sheet.LISTS, "B", 27, "B", 36)
 #: Every warning in full, the kinds joined in order: what the app reads as `owl_warning`.
 WARNING_FULL: Final = Cell(Sheet.LISTS, "B", 26)
 MADE: Final = Cell(Sheet.DASHBOARD, "H", 7)  # "what was made": total assets less money put in

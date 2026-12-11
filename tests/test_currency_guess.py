@@ -186,7 +186,7 @@ def test_a_row_whose_currency_is_unknown_has_no_type_in_the_calculation(built: B
         (Sheet.SETTINGS, f"{Found.CHECK}4", INPUT, "need_currency"),
         (Sheet.SETTINGS, f"{Found.CHECK}4", INPUT, "guessed"),
         # The dashboard's last kind of warning has a cell of its own (#300).
-        (Sheet.LISTS, "B35", SHORT, "unknown"), (Sheet.HOLDINGS_VIEW, "B4", SHORT, "unknown"),
+        (Sheet.LISTS, "B36", SHORT, "unknown"), (Sheet.HOLDINGS_VIEW, "B4", SHORT, "unknown"),
     ],
 )  # fmt: skip
 def test_the_rows_codes_and_alert_lines_ask_for_the_currency(
@@ -205,7 +205,7 @@ def test_the_alert_lines_count_and_name_the_codes_the_settings_sheet_marks(
     Note, so the line never named a code."""
     at = {Sheet.DASHBOARD: "B2", Sheet.HOLDINGS_VIEW: "B4"}[which]
     if which is Sheet.DASHBOARD:  # its kinds of warning have cells of their own (#300)
-        which, at = Sheet.LISTS, "B35"
+        which, at = Sheet.LISTS, "B36"
     with language(built.lang):
         on = f"'{sheet_name(Sheet.SETTINGS)}'!"
         needs = f'"{INPUT["need_currency"]}"'
