@@ -774,3 +774,8 @@ its pull request.
   cells on the lists sheet run to B36 (were B35), the dashboard's bottom list gains a row
   (it ends at 54), and its first seven rows are 68 high (the per-currency kinds are now 6th
   and 7th). `대시보드` and `환율과 목록` change in the three digest files.
+- #306 (decided 2026-12-11), the English note for a settings code that is in no trade is
+  `Not in trades` (was `Code not in your trades`), so it fits the check column (G, 18 wide)
+  on rows 5 to 7; `Not in your trades` was still wider than the column. Every note of the
+  column now fits in both languages. Only the English `Settings` changes, in the English and
+  base digest files.
