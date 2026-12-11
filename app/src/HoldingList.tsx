@@ -2,7 +2,7 @@
 // value, gain with its rate and weight; tapped, it opens in place with the
 // figures the sheet already has. One row is open at a time. Every figure is one
 // cell of the block; a cell with no value is a dash, never 0.
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { formatDate, formatNumber, formatPercent } from "./format";
 import type { Figure, Holding } from "./holdings";
 import { holdingWords } from "./holdingWords";
@@ -12,15 +12,50 @@ import { tradeWords } from "./tradeWords";
 import { type PriceDone, type PriceSave, readPrice } from "./typedPrice";
 import { type Language, words } from "./words";
 
-// The typed price's field: the text, the sheet's price it started from (the
-// text untouched since follows the sheet's), a save under way, what the last
-// said.
+// The typed price's field: the text, a save under way, what the last said,
+// and `from`, the sheet's price (as the field writes it) when the text was
+// set by the app: once the sheet reads otherwise, the field follows it. Text
+// typed, or kept after a save that wrote nothing, has no `from`.
 export type PriceState = {
   text: string;
   from?: string;
   busy?: true;
   said?: PriceDone;
 };
+
+// What the field shows, the sheet's price as last read being `sheetText`.
+export const fieldText = (state: PriceState, sheetText: string) =>
+  state.from !== undefined && sheetText !== state.from ? sheetText : state.text;
+
+// A press of Save, from the field's state to the one after it; `busy` is
+// told the state while it saves. Saved or cleared, the field shows what was
+// saved until the read after it brings the sheet's: no blank in between.
+// Changed on the sheet, it shows the price now. Any other answer wrote
+// nothing, or may not have: the text typed stays, to press again.
+export async function pressSave(
+  state: PriceState,
+  sheetText: string,
+  code: string,
+  save: PriceSave,
+  busy: (state: PriceState) => void,
+): Promise<PriceState> {
+  const text = fieldText(state, sheetText);
+  const price = readPrice(text);
+  if (state.busy || typeof price === "string") return state;
+  busy({ ...state, text, busy: true });
+  const said = await save(code, price);
+  switch (said.state) {
+    case "saved":
+    case "cleared":
+      return { text, from: sheetText, said };
+    case "changed": {
+      const now = typeof said.price === "number" ? plainForm(said.price) : "";
+      return { text: now, from: sheetText, said };
+    }
+    default:
+      return { text, said };
+  }
+}
 
 // What a save came to, in a sentence; none for a sheet of another version,
 // which the read after it turns to that screen. `inCode` writes a price as the
@@ -70,10 +105,17 @@ function PriceField({
   const [state, setState] = useState<PriceState>(
     start ?? { text: sheetText, from: sheetText },
   );
-  // Untouched since it was filled (`from` is dropped once anything is typed),
-  // the field shows the sheet's price as last read: a read after a save, a
-  // pull or a change on the sheet moves it. Text typed is never replaced.
-  const text = state.from === undefined ? state.text : sheetText;
+  // Set by the app, the field follows the sheet's price as last read: a read
+  // after a save, a pull or a change on the sheet moves it, and it takes that
+  // price as its own. Text typed is never replaced.
+  const text = fieldText(state, sheetText);
+  useEffect(() => {
+    setState((now) =>
+      now.from !== undefined && now.from !== sheetText && !now.busy
+        ? { ...now, text: sheetText, from: sheetText }
+        : now,
+    );
+  }, [sheetText, state.from, state.busy]);
   const read = readPrice(text);
   const problem = typeof read === "string" ? read : undefined;
   // How the text was read, as the add-a-trade form says it, when it differs
@@ -85,17 +127,7 @@ function PriceField({
       ? formatNumber(n, language)
       : `${formatNumber(n, language)} ${h.currency}`;
   async function press() {
-    if (state.busy || problem || typeof read === "string") return;
-    setState({ ...state, text, busy: true });
-    const said = await save(h.code, read);
-    // What the field shows next: the text saved, or the sheet's price now.
-    const now =
-      said.state === "changed"
-        ? typeof said.price === "number"
-          ? plainForm(said.price)
-          : ""
-        : text;
-    setState({ text: now, from: now, said });
+    setState(await pressSave(state, sheetText, h.code, save, setState));
   }
   const sentence = state.said && priceSaid(language, state.said, inCode);
   return (
