@@ -14,6 +14,7 @@ from owlfolio.sheet.labels import (
     CURRENCY_VIEW,
     DASHBOARD,
     GUIDE_STUCK_ROWS,
+    SHORT,
     Sheet,
     sheet_name,
 )
@@ -175,11 +176,17 @@ def test_the_currencies_past_the_twelfth_slot_are_named_on_both_sheets() -> None
     warning = "&".join(dashboard.warning_kinds())  # every kind of warning (#300)
     assert layout.UNCOUNTED_CURRENCIES.on is Sheet.CURRENCIES
     assert own.startswith("=IFERROR(")  # no code past the slots: FILTER finds none, ""
-    for formula, codes in ((own, down(Cur.CODE, first)), (warning, down(Cur.CODE, first, cur))):
-        assert f'"{DASHBOARD["uncounted"]}"&TEXTJOIN(", ",TRUE,FILTER({codes},{codes}<>""))' in (
-            formula
-        )
-        assert f'&"{DASHBOARD["uncounted_end"]}","")' in formula
+    codes = down(Cur.CODE, first)
+    assert f'"{DASHBOARD["uncounted"]}"&TEXTJOIN(", ",TRUE,FILTER({codes},{codes}<>""))' in own
+    assert f'&"{DASHBOARD["uncounted_end"]}","")' in own
+    # The dashboard's line names three, then how many more (#365, decided 2026-12-11).
+    codes = down(Cur.CODE, first, cur)
+    assert (
+        f'IFERROR(LET(c,FILTER({codes},{codes}<>""),n,ROWS(c),"{DASHBOARD["uncounted"]}"'
+        f'&TEXTJOIN(", ",TRUE,CHOOSEROWS(c,SEQUENCE(MIN(3,n))))'
+        f'&IF(n>3,"{SHORT["more"]}"&(n-3)&"{SHORT["more_end"]}","")'
+        f'&"{DASHBOARD["uncounted_end"]}"),"")'
+    ) in warning
     # Money left out of the total comes first: right after the rows with a wrong quantity.
     assert warning.index(DASHBOARD["uncounted"]) < warning.index(DASHBOARD["no_price"])
     for table in (DASHBOARD.korean, labels_en.DASHBOARD):

@@ -121,7 +121,7 @@ def warning_kinds() -> list[str]:
     return [
         short.wrong_quantity_line(t["wrong_qty"], t["wrong_qty_end"]),
         short.missing_amount_line(t["no_amount"], t["no_amount_end"]),
-        uncounted(cur),
+        uncounted(cur, named=True),
         f'IF({no_px}>0,"{t["no_price"]}"&{no_px}&"{t["no_price_end"]}","")',
         f'IF(SUMPRODUCT(({sums}<>0)*({rates}=0))>0,"{t["no_rate"]}","")',
         traded,
