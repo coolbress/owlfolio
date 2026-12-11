@@ -6,12 +6,13 @@ A code whose currency is unknown (none written, Google has none, no near-certain
 #38): every one of its trade rows is left out of every total until a currency is typed.
 The dashboard and the holdings view name both kinds.
 A buy or a sale with a wrong quantity is left out too (#224): the dashboard counts such rows.
-A trade with no amount is not left out but counts as 0 (#360): the dashboard counts those too.
+A trade with no amount is not left out but counts as 0 (#360): the dashboard counts those too,
+whatever its check shows first (#372).
 """
 
 from __future__ import annotations
 
-from ..trades import Kind
+from ..trades import MONEY_KINDS, Kind
 from . import layout
 from .labels import INPUT, Sheet
 from .layout import Found, Hold, Tx
@@ -37,14 +38,28 @@ def wrong_quantity_line(words: str, end: str) -> str:
     return f'LET(n,SUM({flags}),IF(n>0,"{words}"&n&"{end}",""))'
 
 
+def missing_amount(kc: str, taken: str, amount: str, check: str) -> str:
+    """1 on a row of a money type with a blank Amount that the totals take in (`taken`, the
+    calculation's type, is not blank) and whose check does not ask for the amount, as it
+    shows an earlier message (no code, a wrong Order number, a value in a cell its type does
+    not use, #372). Such a row counts as 0, as one marked for its amount does. A row with
+    no date, an unknown currency or a wrong quantity is left out, so its amount changes
+    nothing. An error in the check is no message asking for the amount."""
+    money = any_of(kc, *(x.value for x in MONEY_KINDS))
+    return (f'{money}*({taken}<>"")*({amount}="")'
+            f'*IFERROR({check}<>"{INPUT["need_amount"]}",1)')  # fmt: skip
+
+
 def missing_amount_line(words: str, end: str) -> str:
-    """`words`, the number of input rows whose check asks for the amount, then `end`; "" when
-    there are none (#360). Such a row is not left out: it counts as 0, so the totals are
-    short. The check shows a row's first problem only: a buy or a sale marked for its quantity
-    is counted by `wrong_quantity_line`, and a row marked for another earlier reason (its
-    date, its code) is counted here only once that is fixed (decided 2026-12-11)."""
-    return (f'LET(n,COUNTIF({layout.TRADE_CHECKS.ref()},"{INPUT["need_amount"]}"),'
-            f'IF(n>0,"{words}"&n&"{end}",""))')  # fmt: skip
+    """`words`, the number of trades whose amount is missing, then `end`; "" when there are
+    none (#360). Such a row is not left out: it counts as 0, so the totals are short. Counted:
+    the input rows whose check asks for the amount, and those the trade calculation flags
+    (`Tx.NO_AMOUNT`, `missing_amount`) because their check shows an earlier message, so no
+    row is counted twice (#372). A buy or a sale marked for its quantity is left out and
+    counted by `wrong_quantity_line` alone."""
+    flags = layout.column(Sheet.TRADES, Tx.NO_AMOUNT, layout.TRADE_FIRST_ROW)
+    n = f'COUNTIF({layout.TRADE_CHECKS.ref()},"{INPUT["need_amount"]}")+SUM({flags})'
+    return f'LET(n,{n},IF(n>0,"{words}"&n&"{end}",""))'
 
 
 def count(*, unknown: bool = False) -> str:

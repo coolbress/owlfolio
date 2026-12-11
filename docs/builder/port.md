@@ -792,3 +792,11 @@ its pull request.
   (was `(their cash movements too). Type the currency on one row of each on the input
   sheet.`), on the dashboard and the holdings view. `환율과 목록` changes in the three
   digest files; the English `Holdings` too.
+- #372 (decided 2026-12-11), the no-amount warning also counts a money row the totals take
+  in with a blank Amount whose check shows an earlier message (no code, a wrong Order number,
+  a value in a cell its type does not use). The trade calculation flags such a row in a new
+  column, CT (`금액 없는\n앞선 줄` / `No amount,\nearlier check`), and the warning adds its
+  sum to the count of `금액 필요` marks, so no row is counted twice. The money types are
+  Deposit, Withdrawal, Buy, Sell, Dividend, Interest, Buy currency, Sell currency, Fee and
+  Return of capital; a transfer, a split and a corporate action are not flagged. The words do
+  not change. `거래 계산` and `환율과 목록` change in the three digest files.
