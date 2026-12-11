@@ -91,6 +91,18 @@ test("with 2,000 trades the first screenful is drawn before the rest", () => {
   expect(html).toContain(">C1999<");
 });
 
+test("rows holding only a date or an ID are no trades (#354)", () => {
+  const rows = [
+    [46000, null, null, null, null, null, null, null, null],
+    [null, 1, null, "t1", null, null, null, null, null],
+  ];
+  for (const sorting of ["newest", "oldest"] as const) {
+    const html = show(sheet(rows), sorting, "ko");
+    expect(html).toContain("아직 거래가 없습니다.");
+    expect(html).toContain("첫 거래 추가");
+  }
+});
+
 test("with no trades: one sentence and the add button, in the screen's language", () => {
   const html = show(sheet([]), "newest", "ko");
   expect(html).toContain("아직 거래가 없습니다.");
