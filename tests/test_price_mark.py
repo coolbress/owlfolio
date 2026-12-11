@@ -40,7 +40,8 @@ def _assert_marks(ws, manual: str, saved: str) -> None:  # type: ignore[no-untyp
     for r in (FIRST, LAST):
         formula = str(ws[f"F{r}"].value)  # "today", fifth since #347
         pick = f"INDEX({layout.holdings(Hold.MANUAL)},$R{r})"
-        assert formula.startswith(f'=IF($R{r}=0,"",IF({pick}<>"","{manual}"'), formula
+        # A held row's (#347: a sold-out row shows its dividends there).
+        assert formula.startswith(f'=IF($S{r}=1,IF({pick}<>"","{manual}"'), formula
         assert (
             f"INDEX({layout.settings(Set.PRICE_DATE)},INDEX({layout.holdings(Hold.SET_ROW)}"
             in formula
@@ -48,7 +49,7 @@ def _assert_marks(ws, manual: str, saved: str) -> None:  # type: ignore[no-untyp
         assert 'IF(ISNUMBER(d)," "&TEXT(d,"yyyy-mm-dd"),"")' in formula  # a date only
         assert f'IF(INDEX({layout.holdings(Hold.USING_SAVED)},$R{r})=1,"{saved}"' in formula
         # A live quote's row shows today's change as before.
-        assert formula.endswith(f"INDEX({layout.holdings(Hold.CHANGE)},$R{r}))))")
+        assert f'"{saved}",INDEX({layout.holdings(Hold.CHANGE)},$R{r}))),IF($S{r}=4,' in formula
 
 
 def test_a_live_quotes_cell_keeps_its_look() -> None:
@@ -70,8 +71,8 @@ def test_the_longest_mark_fits_the_column(lang: str) -> None:
 def test_the_mark_is_muted_and_not_coloured_as_a_rise_or_fall() -> None:
     ws = _view("ko")
     rules = {str(cf.sqref): cf.rules for cf in ws.conditional_formatting}
-    g = rules[f"F{FIRST}:F{LAST}"]
-    assert [r.formula for r in g] == [[f"ISTEXT(F{FIRST})"],
+    g = rules[f"F{FIRST}:F{layout.HV_BLOCK.last_row}"]  # held or sold out (#347)
+    assert [r.formula for r in g] == [[f"AND($S{FIRST}=1,ISTEXT(F{FIRST}))"],
                                       [f"AND(ISNUMBER(F{FIRST}),F{FIRST}>0)"],
                                       [f"AND(ISNUMBER(F{FIRST}),F{FIRST}<0)"]]  # fmt: skip
     assert [r.dxf.font.color.rgb[-6:] for r in g] == [MUTED, UP, DOWN]

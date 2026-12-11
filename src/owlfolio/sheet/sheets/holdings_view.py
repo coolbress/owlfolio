@@ -21,7 +21,22 @@ from ..labels import (
     english,
 )
 from ..layout import Hold, Set, Tx
-from ..style import ALERT, BG, DOWN, F_KRW, F_PRICE, F_QTY, MUTED, UNDER, UP, updown, when
+from ..style import (
+    ACCENT,
+    ALERT,
+    AMOUNT,
+    BG,
+    DOWN,
+    F_KRW,
+    F_PRICE,
+    F_QTY,
+    MUTED,
+    PANEL,
+    UP,
+    fill,
+    updown,
+    when,
+)
 from ..ui import Ui
 
 t = HOLDINGS_VIEW
@@ -34,6 +49,12 @@ BY_ACCOUNT = "P"  # where a held code's shares are, one line of text (#75)
 #: The rows above the table (#347): the title bar, the headings and the totals row are
 #: frozen; the warning line is not.
 HEAD, TOTAL, WARNING = 2, 3, 4
+#: Each block row's role, black on black like the helper: held code, sold-out title, its
+#: headings, sold-out code; 0 shows nothing. Rows 2 and 3 of the column hold the counts.
+KIND, N_HELD, N_SOLD = "S", 2, 3
+ROLE_HELD, ROLE_TITLE, ROLE_HEAD, ROLE_SOLD = 1, 2, 3, 4
+HELD_ROWS, SOLD_ROWS = layout.HV_HELD_ROWS, layout.HV_SOLD_ROWS
+CLOSED_HEADS = HOLDINGS_VIEW_CLOSED_HEADS
 #: In English, `Foreign stocks · KRW` (K) and the heading `Quantity` (L) need room (#36).
 #: F holds `Manual price 2026-12-31` in place of today's change (#301).
 WIDTHS_EN = {"K": 22, "L": 11, "F": 30}
@@ -43,14 +64,13 @@ def build(ctx: Build) -> None:
     ws = ctx[Sheet.HOLDINGS_VIEW]
     ui = Ui(ws)
     style.paint(ws, 70, 20)
-    widths = [2, 18, 14, 10, 14, 27, 12, 12, 12, 12, 13, 9, 14, 14, 16, 28, 2, 8]
+    widths = [2, 18, 14, 10, 14, 27, 12, 12, 12, 12, 13, 9, 14, 14, 16, 28, 2, 8, 8]
     style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
     ui.bar(t["bar"], t["bar_right"], c2=BY_ACCOUNT)
     _held(ui)
     _totals(ui)
     _short(ui)
     ws.freeze_panes = f"A{WARNING}"  # the bar, headings and totals stay in view (#347)
-    _closed(ui)
 
 
 def _totals(ui: Ui) -> None:
@@ -120,34 +140,71 @@ def _mark(pick: Callable[[str], str]) -> str:
             f'IF({pick(Hold.USING_SAVED)}=1,"{t["saved"]}",{pick(Hold.CHANGE)}))')  # fmt: skip
 
 
+def _counts(ui: Ui) -> None:
+    """How many held and sold-out codes the block shows, each capped at its rows."""
+    for row, order, cap in ((N_HELD, Hold.HELD_ORDER, HELD_ROWS), (N_SOLD, Hold.CLOSED_ORDER,
+                                                                    SOLD_ROWS)):  # fmt: skip
+        ui.cell(f"{KIND}{row}", f'=MIN({cap},COUNTIF({hc(order)},">0"))', "0", size=8, color=BG,
+                align="center")  # fmt: skip
+
+
+def _role(k: int) -> str:
+    """The k-th row's role in the block (#347): the held codes, a blank row, the sold-out
+    title, its headings and the sold-out codes; 0 for a row that shows nothing."""
+    n, c = f"${KIND}${N_HELD}", f"${KIND}${N_SOLD}"
+    return (f"=IF({k}<={n},{ROLE_HELD},IF({c}=0,0,IF({k}={n}+1,0,IF({k}={n}+2,{ROLE_TITLE},"
+            f"IF({k}={n}+3,{ROLE_HEAD},IF({k}<={n}+3+{c},{ROLE_SOLD},0))))))")  # fmt: skip
+
+
 def _held(ui: Ui) -> None:
-    first, last = layout.HV_HELD.first_row, layout.HV_HELD.last_row
+    """The held codes, largest first, then right under them the codes sold out, with their
+    own title and headings (#347): every row of the block can be either, by its role."""
+    first, last = layout.HV_BLOCK.first_row, layout.HV_BLOCK.last_row
     ui.head(HEAD, list(HOLDINGS_VIEW_HEADS.items()))
     ui.cell(f"{HELPER}{HEAD}", t["helper"], size=8, color=BG, align="center")
-    biggest_pl = f"MAX(MAX($E${first}:$E${last}),-MIN($E${first}:$E${last}),1)"
+    _counts(ui)
+    kinds = f"${KIND}${first}:${KIND}${last}"
+    biggest_pl = (f"MAX(MAXIFS($E${first}:$E${last},{kinds},1),"
+                  f"-MINIFS($E${first}:$E${last},{kinds},1),1)")  # fmt: skip
     spark = {k: layout.SPARK[k].ref() for k in ("muted", "acc", "up", "down", "line")}
+    sold_heads = CLOSED_HEADS
     for k in range(1, last - first + 2):
         r = first + k - 1
-        off = f"${HELPER}{r}=0"
+        role = f"${KIND}{r}"
+        off = f"{role}<>{ROLE_HELD}"
 
         def pick(col: str, r: int = r) -> str:
             return f"INDEX({hc(col)},${HELPER}{r})"
 
-        # Which holdings row is the k-th largest held code.
-        ui.cell(f"{HELPER}{r}", f"=IFERROR(MATCH({k},{hc(Hold.HELD_ORDER)},0),0)", "0", size=8,
-                color=BG, align="center")  # fmt: skip
+        def held_or(value: str, sold: str, head: str, role: str = role) -> str:
+            return (f'=IF({role}={ROLE_HELD},{value},IF({role}={ROLE_SOLD},{sold},'
+                    f'IF({role}={ROLE_HEAD},"{head}","")))')  # fmt: skip
+
+        ui.cell(f"{KIND}{r}", _role(k), "0", size=8, color=BG, align="center")
+        # Which holdings row the row shows: the k-th largest held code, or a sold-out one.
+        ui.cell(f"{HELPER}{r}", f"=IF({role}={ROLE_HELD},IFERROR(MATCH({k},"
+                f"{hc(Hold.HELD_ORDER)},0),0),IF({role}={ROLE_SOLD},IFERROR(MATCH({k}-"
+                f"${KIND}${N_HELD}-3,{hc(Hold.CLOSED_ORDER)},0),0),0))", "0", size=8, color=BG,
+                align="center")  # fmt: skip
+        realized, div = pick(Hold.REALIZED), pick(Hold.DIV)
         # What says how a holding is doing first (#347): value, return, gain, today.
-        ui.td(f"B{r}", f'=IF({off},"",{pick(Hold.NAME)})', bold=True)
-        ui.td(f"C{r}", f'=IF({off},"",{pick(Hold.VALUE_KRW)})', F_KRW, align="right", bold=True)
+        name = f'IF(${HELPER}{r}=0,"",{pick(Hold.NAME)})'
+        ui.td(f"B{r}", f'=IF({role}={ROLE_TITLE},"{t["closed"]}",IF({role}={ROLE_HEAD},'
+              f'"{sold_heads["B"]}",{name}))', bold=True)  # fmt: skip
+        ui.td(f"C{r}", held_or(pick(Hold.VALUE_KRW), f"N({realized})+N({div})", sold_heads["C"]),
+              F_KRW, align="right", bold=True)  # fmt: skip
         ui.td(f"D{r}", f'=IF({off},"",{pick(Hold.RET_KRW)})', SIGNED_PCT, align="right")
-        ui.td(f"E{r}", f'=IF({off},"",{pick(Hold.PL_KRW)})', SIGNED, align="right")
-        ui.td(f"F{r}", f'=IF({off},"",{_mark(pick)})', SIGNED_PCT, align="right")
-        share = f"SPARKLINE(N(C{r})/MAX($C${first}:$C${last},1),{spark['acc']})"
+        ui.td(f"E{r}", held_or(pick(Hold.PL_KRW), realized, sold_heads["E"]), SIGNED,
+              align="right")  # fmt: skip
+        dividends = f'IF(N({div})=0,"-",TEXT({div},"{AMOUNT}"))'
+        ui.td(f"F{r}", held_or(_mark(pick), dividends, sold_heads["F"]), SIGNED_PCT,
+              align="right")  # fmt: skip
+        share = f"SPARKLINE(N(C{r})/MAX(MAXIFS($C${first}:$C${last},{kinds},1),1),{spark['acc']})"
         ui.td(f"G{r}", f'=IF({off},"",IFERROR({share},""))')
         ui.td(
             f"H{r}",
-            f"=IFERROR(IF(N(E{r})>0,SPARKLINE(E{r}/{biggest_pl},{spark['up']}),"
-            f'IF(N(E{r})<0,SPARKLINE(-E{r}/{biggest_pl},{spark["down"]}),"")),"")',
+            f'=IF({off},"",IFERROR(IF(N(E{r})>0,SPARKLINE(E{r}/{biggest_pl},{spark["up"]}),'
+            f'IF(N(E{r})<0,SPARKLINE(-E{r}/{biggest_pl},{spark["down"]}),"")),""))',
         )
         ui.td(
             f"I{r}", f'=IF({off},"",IFERROR(SPARKLINE(N({pick(Hold.POS52)}),{spark["muted"]}),""))'
@@ -163,36 +220,27 @@ def _held(ui: Ui) -> None:
         ui.td(f"{BY_ACCOUNT}{r}", f'=IF({off},"",{_by_account(pick(Hold.CODE))})', size=9,
               color=MUTED)  # fmt: skip
         ui.ws.row_dimensions[r].height = 22
+    _colours(ui, first, last)
+    note = t["held_note"].format(n=HELD_ROWS) + t["closed_note"]
+    ui.span(f"B{last + 1}:{BY_ACCOUNT}{last + 1}", size=8, color=MUTED, value=note)
+
+
+def _colours(ui: Ui, first: int, last: int) -> None:
+    """The sold-out title and headings take their look from the row's role, as the fixed
+    ones did; then the signs. Google Sheets applies the first rule that holds, so the role
+    rules come first and a heading is never red or blue (#347)."""
+    k, add = f"${KIND}{first}", ui.ws.conditional_formatting.add
+    add(f"B{first}:{BY_ACCOUNT}{last}", when(f"{k}={ROLE_TITLE}", Font(color=ACCENT, bold=True)))
+    add(f"B{first}:{BY_ACCOUNT}{last}",
+        when(f"{k}={ROLE_HEAD}", Font(color=MUTED, bold=True), fill(PANEL)))  # fmt: skip
     # The mark is muted words; only today's change, a number, is coloured as a rise or fall.
+    # A sold-out row's dividends, words too, stay white.
     f = f"F{first}"
-    for rule, color in ((f"ISTEXT({f})", MUTED), (f"AND(ISNUMBER({f}),{f}>0)", UP),
+    for rule, color in ((f"AND({k}={ROLE_HELD},ISTEXT({f}))", MUTED),
+                        (f"AND(ISNUMBER({f}),{f}>0)", UP),
                         (f"AND(ISNUMBER({f}),{f}<0)", DOWN)):  # fmt: skip
-        ui.ws.conditional_formatting.add(f"{f}:F{last}", when(rule, Font(color=color)))
+        add(f"{f}:F{last}", when(rule, Font(color=color)))
     updown(ui.ws, f"D{first}:E{last}")
-    ui.span(f"B{last + 1}:{BY_ACCOUNT}{last + 1}", size=8, color=MUTED,
-            value=t["held_note"].format(n=last - first + 1))  # fmt: skip
-
-
-def _closed(ui: Ui) -> None:
-    first, last = layout.HV_CLOSED.first_row, layout.HV_CLOSED.last_row
-    ui.section(first - 2, t["closed"], "B", "N")
-    ui.head(first - 1, list(HOLDINGS_VIEW_CLOSED_HEADS.items()))
-    for k in range(1, last - first + 2):
-        r = first + k - 1
-        off = f"${HELPER}{r}=0"
-
-        def pick(col: str, r: int = r) -> str:
-            return f"INDEX({hc(col)},${HELPER}{r})"
-
-        ui.cell(f"{HELPER}{r}", f"=IFERROR(MATCH({k},{hc(Hold.CLOSED_ORDER)},0),0)", "0", size=8,
-                color=BG, align="center")  # fmt: skip
-        ui.td(f"B{r}", f'=IF({off},"",{pick(Hold.NAME)})', bold=True)
-        ui.span(f"C{r}:D{r}", value=f'=IF({off},"",{pick(Hold.REALIZED)})', fmt=SIGNED,
-                align="right", border=UNDER)  # fmt: skip
-        ui.span(f"E{r}:F{r}", value=f'=IF({off},"",{pick(Hold.DIV)})', fmt=F_KRW, align="right",
-                border=UNDER)  # fmt: skip
-        ui.span(f"G{r}:H{r}", value=f'=IF({off},"",N(C{r})+N(E{r}))', fmt=SIGNED, align="right",
-                border=UNDER, bold=True)  # fmt: skip
-        ui.span(f"I{r}:N{r}", border=UNDER)
-    updown(ui.ws, f"C{first}:C{last}")
-    updown(ui.ws, f"G{first}:G{last}")
+    c = f"C{first}"
+    for rule, color in ((f"AND({k}={ROLE_SOLD},{c}>0)", UP), (f"AND({k}={ROLE_SOLD},{c}<0)", DOWN)):
+        add(f"{c}:C{last}", when(rule, Font(color=color)))

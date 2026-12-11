@@ -39,10 +39,11 @@ def test_a_cost_column_shows_each_held_codes_cost(builds: Builds) -> None:
     with language("ko"):
         cost = layout.holdings(Hold.COST_KRW)
     for r in (FIRST, LAST):
-        assert ws[f"N{r}"].value == f'=IF($R{r}=0,"",INDEX({cost},$R{r}))'
+        assert ws[f"N{r}"].value == f'=IF($S{r}<>1,"",INDEX({cost},$R{r}))'
         assert ws[f"N{r}"].alignment.horizontal == "right"
 
 
 def test_return_and_gain_are_coloured_as_a_rise_or_fall(builds: Builds) -> None:
     ws = _sheet(builds, "ko")
-    assert f"D{FIRST}:E{LAST}" in {str(cf.sqref) for cf in ws.conditional_formatting}
+    block = f"D{FIRST}:E{layout.HV_BLOCK.last_row}"  # held and sold-out rows (#347)
+    assert block in {str(cf.sqref) for cf in ws.conditional_formatting}

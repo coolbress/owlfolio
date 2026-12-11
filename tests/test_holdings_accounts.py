@@ -23,7 +23,7 @@ def test_the_column_has_its_heading_and_a_line_for_every_held_row(lang: str, hea
         ws = ctx[Sheet.HOLDINGS_VIEW]
         assert ws[f"P{holdings_view.HEAD}"].value == head
         for r in (FIRST, LAST):
-            assert str(ws[f"P{r}"].value).startswith(f'=IF($R{r}=0,"",')
+            assert str(ws[f"P{r}"].value).startswith(f'=IF($S{r}<>1,"",')  # held rows (#347)
 
 
 def test_a_line_sums_each_accounts_quantity_changes_of_the_rows_code() -> None:

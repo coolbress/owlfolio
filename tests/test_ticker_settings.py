@@ -126,7 +126,7 @@ def test_nothing_reads_the_manual_price_date_but_the_holdings_views_mark(builds:
     column = layout.settings(Set.PRICE_DATE)
     formulas = _formulas(builds.book("ko", sample=True))
     readers = {where: f for where, f in formulas.items() if column in f}
-    held = layout.HV_HELD
+    held = layout.HV_BLOCK  # any row of it can be a held code (#347)
     view = sheet_name(Sheet.HOLDINGS_VIEW)
     rows = range(held.first_row, held.last_row + 1)
     assert set(readers) == {(view, f"F{r}") for r in rows}  # "today", fifth since #347

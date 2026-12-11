@@ -536,7 +536,8 @@ HOLDINGS_VIEW: dict[str, str] = {
     "saved": "Saved price",
     "held_note": "Shows up to {n} codes. Average cost and price are in the currency of the code; "
     "value and gain are in ¤ (FX moves included).",
-    "closed": "Sold out  ·  codes traded but no longer held",
+    "closed": "Sold out",
+    "closed_note": " Sold out: codes traded but no longer held.",
 }
 HOLDINGS_VIEW_HEADS: dict[str, str] = {
     "B": "Code", "C": "Value (¤)", "D": "Return", "E": "Gain (¤)", "F": "Today",
@@ -545,8 +546,7 @@ HOLDINGS_VIEW_HEADS: dict[str, str] = {
     "O": "Price", "P": "By account",
 }  # fmt: skip
 HOLDINGS_VIEW_CLOSED_HEADS: dict[str, str] = {
-    "B": "Code", "C:D": "Realized gain (¤)", "E:F": "Dividends (¤)", "G:H": "Total (¤)",
-    "I:N": "",
+    "B": "Code", "C": "Total", "E": "Realized", "F": "Dividends",
 }  # fmt: skip
 
 CURRENCY_VIEW: dict[str, str] = {
