@@ -152,6 +152,10 @@ def test_no_bottom_row_is_cut(builds: Builds, lang: str) -> None:
     foreign currency named; the rows it can reach are tall enough for it."""
     with language(lang):
         ws = builds.read(lang)[sheet_name(Sheet.DASHBOARD)]
+        kinds, d = dashboard.warning_kinds(), dict(DASHBOARD)
+    # `_longest` follows the line's order: the per-currency kinds are where it puts them.
+    assert f'"{d["trade_rate_end"]}"' in kinds[4]
+    assert f'"{d["saved_rate_end"]}"' in kinds[5]
     longest = _longest(lang, FOREIGN)
     rows = layout.WARNING_LIST
     for k in range(1, rows.rows + 1):
