@@ -103,6 +103,28 @@ test("the Trades screen lists the sheet's trades; Home does not", () => {
   expect(at("home")).not.toContain("005930");
 });
 
+test("trades sharing an ID are said on every screen of the sheet, not elsewhere", () => {
+  const copied = [46000, null, "ISA", "tAAAAAAA1", "매수", "005930", null, 1];
+  const values = { owl_trades: [copied, copied] };
+  const at = (screen: Screen) =>
+    renderToString(
+      <App
+        language="en"
+        screen={screen}
+        go={() => {}}
+        choose={() => {}}
+        signIn={() => {}}
+        signOut={() => {}}
+        sheet={{ values, retry: () => {} }}
+      />,
+    );
+  const said = '<p role="status" class="quiet">2 trades share one ID';
+  for (const screen of ["home", "add", "trades", "settings"] as const) {
+    expect(at(screen)).toContain(said);
+  }
+  expect(at("start")).not.toContain(said);
+});
+
 test("a trade saved with nothing to say is announced under the heading", () => {
   const shown = (language: Language) =>
     renderToString(

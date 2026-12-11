@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Value } from "./sheets";
-import { readTrades, type Sorting } from "./trades";
+import { readTrades, type Sorting, sharedTrades } from "./trades";
 
 // A row of `owl_trades`, twelve columns (A to L): date, order, account, ID,
 // type, code, currency, quantity, amount, fee, to account, note.
@@ -39,6 +39,52 @@ const listed = (
 };
 const codes = (rows: Value[][], sorting: Sorting) =>
   listed(rows, sorting).map((t) => t.code);
+
+// A trade holding this ID (#171).
+const withId = (id: string, code: string, date: Value = 46000) =>
+  Object.assign(trade(date, code), { 3: id });
+
+test("rows sharing an ID, case aside, are marked not editable; the others not", () => {
+  const rows = [
+    withId("tAAAAAAA1", "A"),
+    withId("tBBBBBBB2", "B"),
+    withId("taaaaaaa1", "C"),
+    trade(46000, "D"),
+    trade(46000, "E"),
+  ];
+  const marks = listed(rows, "oldest").map((t) => [t.code, t.shared]);
+  expect(marks).toEqual([
+    ["A", true],
+    ["B", undefined],
+    ["C", true],
+    ["D", undefined],
+    ["E", undefined],
+  ]);
+});
+
+test("the trades sharing an ID are named in row order, by date, type and code", () => {
+  const rows = [
+    withId("tBBBBBBB2", "B", 46010),
+    withId("tAAAAAAA1", "A", 46020),
+    withId("tBBBBBBB2", "B2", 46000),
+    withId("tAAAAAAA1", "A", 46020),
+    withId("tCCCCCCC3", "C"),
+  ];
+  const named = (language: "en" | "ko") =>
+    sharedTrades(
+      { owl_base_currency: [["KRW"]], owl_trades: rows },
+      language,
+    ).map(({ date, kind, code }) => [date, kind, code]);
+  expect(named("en")).toEqual([
+    [46010, "Buy", "B"],
+    [46020, "Buy", "A"],
+    [46000, "Buy", "B2"],
+    [46020, "Buy", "A"],
+  ]);
+  expect(named("ko")[0]).toEqual([46010, "매수", "B"]);
+  expect(sharedTrades({ owl_trades: [rows[0] ?? []] }, "en")).toEqual([]);
+  expect(sharedTrades({ owl_trades: "missing" }, "en")).toEqual([]);
+});
 
 test("a sheet without the trades' name says so, apart from no trades and no read", () => {
   expect(readTrades({ owl_trades: "missing" }, "newest", "en")).toBe("missing");
