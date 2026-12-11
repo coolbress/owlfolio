@@ -21,8 +21,7 @@ from ..labels import (
     english,
 )
 from ..layout import Hold, Set, Tx
-from ..refs import Later
-from ..style import ACCENT, ALERT, BG, DOWN, F_KRW, F_PRICE, F_QTY, MUTED, UNDER, UP, updown, when
+from ..style import ALERT, BG, DOWN, F_KRW, F_PRICE, F_QTY, MUTED, UNDER, UP, updown, when
 from ..ui import Ui
 
 t = HOLDINGS_VIEW
@@ -30,10 +29,11 @@ tc, hc = layout.trades, layout.holdings
 SIGNED = '+#,##0;-#,##0;"-"'
 SIGNED_PCT = '+0.0%;-0.0%;"-"'
 SIGNED_0 = "+#,##0;-#,##0;0"
-STOCK = Later(lambda: f"SUM({hc(Hold.VALUE_KRW)})")
-COST = Later(lambda: f"SUM({hc(Hold.COST_KRW)})")
 HELPER = "R"  # each row's holdings-sheet row, black on black (not hidden)
 BY_ACCOUNT = "P"  # where a held code's shares are, one line of text (#75)
+#: The rows above the table (#347): the title bar, the headings and the totals row are
+#: frozen; the warning line is not.
+HEAD, TOTAL, WARNING = 2, 3, 4
 #: In English, `Foreign stocks · KRW` (K) and the heading `Quantity` (L) need room (#36).
 #: F holds `Manual price 2026-12-31` in place of today's change (#301).
 WIDTHS_EN = {"K": 22, "L": 11, "F": 30}
@@ -45,74 +45,46 @@ def build(ctx: Build) -> None:
     style.paint(ws, 70, 20)
     widths = [2, 18, 14, 10, 14, 27, 12, 12, 12, 12, 13, 9, 14, 14, 16, 28, 2, 8]
     style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
-    first = layout.HV_HELD.first_row
     ui.bar(t["bar"], t["bar_right"], c2=BY_ACCOUNT)
-    ui.kpi(
-        "B",
-        "B",
-        t["count"],
-        f'=COUNTIF({hc(Hold.QTY)},">0")',
-        "0",
-        f'="{t["count_sub"]}"',
-        color=ACCENT,
-        size=17,
-    )
-    ui.kpi(
-        "C",
-        "D",
-        t["value"],
-        f"={STOCK}",
-        F_KRW,
-        f'="{t["base_is"]}"&{layout.BASE.ref()}',
-    )
-    ui.kpi("E", "F", t["cost"], f"={COST}", F_KRW, f'="{t["cost_sub"]}"')
-    ui.kpi(
-        "G",
-        "H",
-        t["pl"],
-        f"={STOCK}-{COST}",
-        SIGNED_0,
-        f'=IF({COST}=0,"",({STOCK}-{COST})/{COST})',
-        t["pl_fmt"],
-        colored=True,
-    )
-    ui.kpi(
-        "I",
-        "J",
-        t["today"],
-        f"=SUM({hc(Hold.TODAY_KRW)})",
-        SIGNED_0,
-        f'="{t["today_sub"]}"',
-        colored=True,
-    )
-    ui.kpi(
-        "K",
-        "L",
-        t["largest"],
-        f"=B{first}",
-        None,
-        f'=IF(N(C{first})=0,"",C{first}/{STOCK})',
-        t["largest_fmt"],
-        size=12,
-    )
-    ui.kpi("M", "N", t["locked"], f"=SUM({tc(Tx.REALIZED_KRW)})+SUM({tc(Tx.INCOME_KRW)})",
-           SIGNED_0, f'="{t["locked_sub"]}"', colored=True)  # fmt: skip
-    updown(ws, "G5")
-    _short(ui)
     _held(ui)
+    _totals(ui)
+    _short(ui)
+    ws.freeze_panes = f"A{WARNING}"  # the bar, headings and totals stay in view (#347)
     _closed(ui)
 
 
+def _totals(ui: Ui) -> None:
+    """Under the headings, each column's total for the codes held (#347): the sums the
+    cards made, of the holdings sheet, so a code past the table's rows still counts."""
+    r = TOTAL
+    count = f'COUNTIF({hc(Hold.QTY)},">0")'
+    end, one = t["total_end"], t["total_end_one"]
+    tail = f'"{end}"' if end == one else f'IF({count}=1,"{one}","{end}")'
+    ui.td(f"B{r}", f'="{t["total"]}"&{count}&{tail}', bold=True)
+    sums = {"C": (f"=SUM({hc(Hold.VALUE_KRW)})", F_KRW),
+            "D": (f'=IF(N(N{r})=0,"",E{r}/N{r})', SIGNED_PCT),
+            "E": (f"=C{r}-N{r}", SIGNED_0),
+            "F": (f"=SUM({hc(Hold.TODAY_KRW)})", SIGNED_0),
+            "N": (f"=SUM({hc(Hold.COST_KRW)})", F_KRW)}  # fmt: skip
+    for col in "CDEFGHIJKLMNOP":  # every column under a heading but the name
+        if col in sums:
+            ui.td(f"{col}{r}", *sums[col], align="right", bold=True)
+        else:
+            ui.td(f"{col}{r}")
+    updown(ui.ws, f"D{r}:F{r}")
+    ui.ws.row_dimensions[r].height = 22
+
+
 def _short(ui: Ui) -> None:
-    """One line under the cards naming the codes sold beyond what was bought, which the
+    """One line under the totals naming the codes sold beyond what was bought, which the
     table below and the count leave out, then those whose currency is unknown, left out of
     every total (#38); empty when there are none."""
     t = SHORT
     line = (f'={short.line(t["view"], t["view_end"], t["more"], t["more_end"])}'
             f'&{short.line(t["unknown"], t["unknown_end"], t["more"], t["more_end"],
                            unknown=True)}')  # fmt: skip
-    ui.span("B6:N6", size=9, color=ALERT, bold=True, value=line)
-    ui.ws.row_dimensions[6].height = 18
+    ui.span(f"B{WARNING}:{BY_ACCOUNT}{WARNING}", size=9, color=ALERT, bold=True, value=line)
+    ui.ws.row_dimensions[WARNING].height = 18
 
 
 def account_quantity(code: str, account: str) -> str:
@@ -150,9 +122,8 @@ def _mark(pick: Callable[[str], str]) -> str:
 
 def _held(ui: Ui) -> None:
     first, last = layout.HV_HELD.first_row, layout.HV_HELD.last_row
-    ui.section(first - 2, t["held"], "B", BY_ACCOUNT)
-    ui.head(first - 1, list(HOLDINGS_VIEW_HEADS.items()))
-    ui.cell(f"{HELPER}{first - 1}", t["helper"], size=8, color=BG, align="center")
+    ui.head(HEAD, list(HOLDINGS_VIEW_HEADS.items()))
+    ui.cell(f"{HELPER}{HEAD}", t["helper"], size=8, color=BG, align="center")
     biggest_pl = f"MAX(MAX($E${first}:$E${last}),-MIN($E${first}:$E${last}),1)"
     spark = {k: layout.SPARK[k].ref() for k in ("muted", "acc", "up", "down", "line")}
     for k in range(1, last - first + 2):

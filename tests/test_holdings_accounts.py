@@ -21,7 +21,7 @@ def test_the_column_has_its_heading_and_a_line_for_every_held_row(lang: str, hea
         ctx = new_build()
         holdings_view.build(ctx)
         ws = ctx[Sheet.HOLDINGS_VIEW]
-        assert ws[f"P{FIRST - 1}"].value == head
+        assert ws[f"P{holdings_view.HEAD}"].value == head
         for r in (FIRST, LAST):
             assert str(ws[f"P{r}"].value).startswith(f'=IF($R{r}=0,"",')
 
