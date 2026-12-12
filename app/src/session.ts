@@ -16,7 +16,7 @@ import { openDrive } from "./drive";
 import { type Found, findSheet } from "./find";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
 import { HOME_NAMES, type Values } from "./homeFigures";
-import { chooseLanguage, showLanguage } from "./language";
+import { chooseLanguage, chosenLanguage, showLanguage } from "./language";
 import { openMissing } from "./missing";
 import { dropPrice, keepPrice, type PriceKept, takePrice } from "./priceKept";
 import { openRateSaver } from "./rateSave";
@@ -30,6 +30,7 @@ import {
   arrivedBack,
   type Failure,
   forgetAccount,
+  keptAccount,
   type Leave,
   readAnswer,
   rememberAccount,
@@ -50,7 +51,12 @@ export type View = {
   language: Language;
   screen: Screen;
   go: (to: Screen) => void;
-  choose: (language: Language) => void;
+  // `null` goes back to following the device (#181).
+  choose: (language: Language | null) => void;
+  // The language chosen on this phone; absent while it follows the device.
+  choice?: Language;
+  // The signed-in address kept on this phone, for Settings.
+  account?: string;
   // Absent while the app has no client ID: the button cannot be pressed.
   signIn?: () => void;
   signOut: () => void;
@@ -573,6 +579,9 @@ export function openSession(
     void rememberAccount(answer.token).then((kept) => {
       let went = false;
       if (kept && !moved) stepBack(() => (went = frame.toFirst()));
+      // The address is kept now: Settings shows it, also on the page stepped
+      // back to.
+      if (kept) redraw();
       // The page stepped back to puts the input back.
       if (went) return;
       backPending = false;
@@ -663,7 +672,7 @@ export function openSession(
     frame.refresh();
   }
 
-  function choose(choice: Language) {
+  function choose(choice: Language | null) {
     language = chooseLanguage(choice);
     redraw();
   }
@@ -683,6 +692,8 @@ export function openSession(
         frame.go(to);
       },
       choose,
+      ...(chosenLanguage() && { choice: chosenLanguage() as Language }),
+      ...(keptAccount() && { account: keptAccount() as string }),
       signOut,
       ...(hasClientId && { signIn }),
       ...(failure && { failure }),

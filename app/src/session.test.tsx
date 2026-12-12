@@ -205,6 +205,46 @@ test("choosing English redraws the screen and keeps the choice", () => {
   expect(open().now().language).toBe("en");
 });
 
+test("Settings: the language chosen is shown and kept, and following the device removes it", () => {
+  const app = open();
+  expect(app.now().choice).toBeUndefined();
+  app.now().choose("en");
+  expect(app.now().choice).toBe("en");
+  expect(kept.get("owlfolio.language")).toBe("en");
+  // The device is Korean: following it shows Korean and keeps nothing.
+  app.now().choose(null);
+  expect(app.now().language).toBe("ko");
+  expect(app.now().choice).toBeUndefined();
+  expect(kept.has("owlfolio.language")).toBe(false);
+  expect(open().now().choice).toBeUndefined();
+});
+
+test("Settings: changing the app's language sends no request and leaves the sheet's language", async () => {
+  const sheet = known([
+    {
+      state: "read",
+      values: { owl_language: [["ko"]], owl_base_currency: [["KRW"]] },
+    },
+  ]);
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  const before = drive.mock.calls.length;
+  app.now().choose("en");
+  app.now().choose(null);
+  expect(drive.mock.calls).toHaveLength(before);
+  expect(sheet.tokens).toHaveLength(1);
+  expect(app.now().sheet?.values?.owl_language).toEqual([["ko"]]);
+});
+
+test("Settings: the address kept at sign-in is given, and signing out forgets it", () => {
+  kept.set("owlfolio.account", "one@example.com");
+  const app = open(answer());
+  expect(app.now().account).toBe("one@example.com");
+  app.now().signOut();
+  expect(app.now().account).toBeUndefined();
+  expect(kept.has("owlfolio.account")).toBe(false);
+});
+
 test("with the app's client ID the button can be pressed", () => {
   const app = open();
   expect(app.html()).toContain(
