@@ -285,7 +285,8 @@ def _signals(ui: Ui, base: str) -> None:
     curs = down(
         Cur.CODE, layout.CURRENCY_FIRST_ROW, sheet(sheet_name(Sheet.CURRENCIES)), Cur.VS_BUY
     )
-    # The largest foreign currency held: its average buy rate and today's rate (#38).
+    # The chosen foreign currency, the largest held unless one is picked (#48): its average
+    # buy rate and today's rate (#38).
     avg = f"IFERROR(VLOOKUP({fx},{curs},{layout.nth(Cur.CODE, Cur.AVG_BUY)},FALSE),0)"
     now = f"IFERROR(VLOOKUP({fx},{curs},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)"
     fx_share = f"IF({TOTAL}=0,0,{layout.FOREIGN_ASSETS.ref()}/{TOTAL})"

@@ -121,7 +121,8 @@ def _cards(ui: Ui) -> None:
     table = down(Cur.CODE, FIRST, str(CUR), Cur.VS_BUY)
 
     def top(col: str) -> str:
-        """The largest foreign currency's value in column `col` of the currency sheet (#38)."""
+        """The chosen foreign currency's value in column `col` of the currency sheet (#38,
+        #48): the largest held, unless the person picked another."""
         return f"IFERROR(VLOOKUP({fx},{table},{layout.nth(Cur.CODE, col)},FALSE),0)"
 
     avg = top(Cur.AVG_BUY)
