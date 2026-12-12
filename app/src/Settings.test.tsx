@@ -163,7 +163,10 @@ test("the switch is turned by a press, to the other value", () => {
       build: "x",
       rates: rates({ on, set: (next) => pressed.push(next) }),
     });
-    (findSwitch(tree)?.props?.onClick as () => void)();
+    const press = findSwitch(tree)?.props?.onClick;
+    // The tree holds the switch, and it is pressable.
+    expect(press).toBeTypeOf("function");
+    (press as () => void)();
   }
   expect(pressed).toEqual([false, true]);
 });
