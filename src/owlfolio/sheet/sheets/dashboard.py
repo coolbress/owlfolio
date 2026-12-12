@@ -21,6 +21,7 @@ from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
 from ..ui import Ui
 from .currencies import nth, uncounted
+from .inputs import dropdown, written
 
 SIGNED = "+#,##0;-#,##0;0"
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
@@ -200,7 +201,6 @@ def _rate_item(ui: Ui, column: int) -> None:
 
 def _cards(ui: Ui) -> None:
     tracked = f'{layout.TRACK_CASH.ref()}="{layout.TRACKED}"'
-    kospi = f'=IFERROR("{t["kospi"]}"&TEXT({layout.KOSPI.ref()},"+0.0%;-0.0%;0.0%"),"")'
     cards = [
         ("B", "E", t["total"], f"={TOTAL}", F_KRW,
          f'="{t["base_is"]}"&{layout.BASE.ref()}', None, False, 24, ACCENT),
@@ -213,8 +213,8 @@ def _cards(ui: Ui) -> None:
          f"=IF({STOCK}-J7=0,0,J7/({STOCK}-J7))", t["today_fmt"], True, 15, style.TEXT),
         ("L", "M", t["xirr"], f"={layout.XIRR.ref()}", SIGNED_PCT,
          layout.xirr_caption(t["xirr_short"], t["xirr_sub"]), None, True, 15, style.TEXT),
-        ("N", "O", t["sp500"], f"={layout.SP500.ref()}", SIGNED_PCT, kospi, None, True, 15,
-         style.TEXT),
+        ("N", "O", t["bench"], f"={layout.BENCH_CHANGE.ref()}", SIGNED_PCT, None, None, True,
+         15, style.TEXT),
     ]  # fmt: skip
     top_line = Border(top=Side(style="thin", color=ACCENT))
     for c1, c2, label, formula, fmt, sub, subfmt, colored, size, color in cards:
@@ -227,6 +227,13 @@ def _cards(ui: Ui) -> None:
             updown(ui.ws, f"{c1}7")
             if subfmt:
                 updown(ui.ws, f"{c1}8")
+    # The card's line under the number is the choice of index (#48): a name from the list, or
+    # a ticker typed by hand, kept as typed. The list is written into the rule so that it is
+    # still there after an import into Google Sheets; an empty cell counts as the default.
+    pick = layout.BENCH_CHOICE
+    ui.cell(pick.a1, markets.DEFAULT_BENCHMARK, size=9, color=ACCENT, bold=True, bg=PANEL,
+            align="left")  # fmt: skip
+    dropdown(ui.ws, pick.a1, written(name for name, _ in markets.BENCHMARKS), strict=False)
     for r, height in ((6, 22), (7, 40), (8, 20), (9, 8)):
         ui.ws.row_dimensions[r].height = height
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from ... import markets
 from ...trades import SHEET_KINDS, Kind
 from .. import layout
 from ..context import Build
@@ -35,12 +36,21 @@ def alias_rows() -> list[tuple[str, Kind]]:
 
 
 def _bench(tick: str) -> str:
-    """The index's change since the first trade day."""
+    """The index's change since the first trade day; `tick` is a ticker as formula text
+    (a quoted string, or an expression that gives one)."""
     day = f"${layout.FIRST_DAY.col}${layout.FIRST_DAY.row}"
     return (
-        f'IF({day}="","",IFERROR(GOOGLEFINANCE("{tick}","price")/'
-        f'INDEX(GOOGLEFINANCE("{tick}","close",{day},{day}+7),2,2)-1,""))'
+        f'IF({day}="","",IFERROR(GOOGLEFINANCE({tick},"price")/'
+        f'INDEX(GOOGLEFINANCE({tick},"close",{day},{day}+7),2,2)-1,""))'
     )
+
+
+def _chosen() -> tuple[str, str]:
+    """The name chosen on the dashboard and its ticker, as formula text (#48): an empty cell
+    is the default; a name on the list gives its ticker; anything else typed is the ticker."""
+    pick = f"TRIM({layout.BENCH_CHOICE.ref()})"
+    name = f'IF({pick}="","{markets.DEFAULT_BENCHMARK}",{pick})'
+    return name, f"IFERROR(VLOOKUP({name},{layout.BENCHMARKS.ref()},2,FALSE),{name})"
 
 
 def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
@@ -64,8 +74,10 @@ def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
             f'=IFERROR(IF({layout.short_record()},{plain},{xirr}),"")',
             SIGNED_PCT,
         ),
-        (layout.SP500, t["sp500"], "=" + _bench("INDEXSP:.INX"), SIGNED_PCT),
-        (layout.KOSPI, t["kospi"], "=" + _bench("KRX:KOSPI"), SIGNED_PCT),
+        (layout.SP500, t["sp500"], "=" + _bench('"INDEXSP:.INX"'), SIGNED_PCT),
+        (layout.KOSPI, t["kospi"], "=" + _bench('"KRX:KOSPI"'), SIGNED_PCT),
+        (layout.BENCH_CHANGE, t["bench"], "=" + _bench(_chosen()[1]), SIGNED_PCT),
+        (layout.BENCH_NAME, t["bench_name"], "=" + _chosen()[0], "General"),
         (
             layout.FROM_PEAK,
             t["from_peak"],
@@ -118,6 +130,11 @@ def build(ctx: Build) -> None:
     held_class = hc(Hold.CLASS)
     classes = f'=IFERROR(UNIQUE(FILTER({held_class},{held_class}<>"")),)'
     put(ws, layout.CLASS_LIST.a1, classes, kind="help")
+
+    bench = layout.BENCHMARKS
+    for i, (name, tick) in enumerate(markets.BENCHMARKS):
+        put(ws, f"{bench.first_col}{bench.first_row + i}", name, kind="help")
+        put(ws, f"{bench.last_col}{bench.first_row + i}", tick, kind="help")
 
     deposit, fx_buy = Kind.DEPOSIT.value, Kind.FX_BUY.value
     track = layout.TRACK_CASH

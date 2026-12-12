@@ -77,6 +77,11 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "return since then, not annualized; empty without trades"),
     Entry("owl_sp500", layout.SP500, "read", "the S&P 500's change since the first trade day"),
     Entry("owl_kospi", layout.KOSPI, "read", "the KOSPI's change since the first trade day"),
+    Entry("owl_benchmark_change", layout.BENCH_CHANGE, "read",
+          "the change since the first trade day of the index the person chose for the same "
+          "period, in that index's own currency; empty without trades"),
+    Entry("owl_benchmark_name", layout.BENCH_NAME, "read",
+          "the name of the index chosen for the same period, or the ticker typed"),
     Entry("owl_from_peak", layout.FROM_PEAK, "read",
           "the last recorded total's fall from its peak; empty before a record"),
     Entry("owl_first_day", layout.FIRST_DAY, "read",

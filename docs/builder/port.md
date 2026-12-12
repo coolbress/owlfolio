@@ -828,3 +828,19 @@ its pull request.
   the last two closes of Google's `CURRENCY:` pair, put on that rate, blank when the pair
   gives fewer than two closes; the 90-day chart, the change over 90 days and the label `시장, 최근 3개월` /
   `Market, last 3 months` are gone. `대시보드` / `Dashboard` changes in the three digest files.
+- #48 piece 2 (decided 2026-12-12), the dashboard's "same period" card compares with an index
+  the person picks: the card's number is that index's change since the first trade day, in
+  the index's own currency, and the line under it (`N8:O8`) is the choice, a drop-down
+  holding S&P 500 until changed. Its list is written into the rule (a list taken from a range
+  on another sheet is dropped when Google Sheets imports the file): S&P 500, NASDAQ, Dow, VT,
+  KOSPI, Nikkei 225, TOPIX, Euro Stoxx 50, DAX, CAC 40, from `owlfolio.markets`. A ticker
+  typed by hand is kept (the rule shows no error) and used as it is; an empty cell counts as
+  S&P 500. The lists sheet holds the table of names and tickers (`X5:Y14`), the chosen
+  index's change (`B37`, name `owl_benchmark_change`) and its name or typed ticker (`B38`,
+  `owl_benchmark_name`); both names are new and read-only, `owl_sp500` and `owl_kospi` stay
+  and `CONTRACT_VERSION` stays 8. The performance sheet's fourth card shows the same change
+  with the name under it, in place of the S&P 500 with the KOSPI under it. The labels
+  `같은 기간 S&P 500` / `S&P 500, same period` and `KOSPI ` are replaced on the dashboard and
+  performance sheets by `같은 기간 지수` / `Index, same period`. `대시보드`, `환율과 목록`,
+  `성과` and `앱 계약` / `Dashboard`, `Rates and lists`, `Performance` and `App contract`
+  change in the three digest files.

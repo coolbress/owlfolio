@@ -34,6 +34,23 @@ BASE_INDEXES: Final[dict[str, tuple[Index, ...]]] = {
 }
 
 
+#: The "same period" card's list (#48), in drop-down order; the first is the default. A name
+#: is looked up here; what is not here, typed by hand, is taken as the ticker. Written into
+#: the drop-down's rule, which is cut at 255 characters, so no name has a comma.
+BENCHMARKS: Final[tuple[Index, ...]] = (
+    *ALWAYS,
+    ("Dow", "INDEXDJX:.DJI"),
+    ("VT", "NYSEARCA:VT"),
+    ("KOSPI", "KRX:KOSPI"),
+    ("Nikkei 225", "INDEXNIKKEI:NI225"),
+    ("TOPIX", "INDEXTOPIX:TOPIX"),
+    ("Euro Stoxx 50", "INDEXSTOXX:SX5E"),
+    ("DAX", "INDEXDB:DAX"),
+    ("CAC 40", "INDEXEURO:PX1"),
+)
+DEFAULT_BENCHMARK: Final = BENCHMARKS[0][0]
+
+
 def strip(base: str) -> tuple[Index, ...]:
     """The indexes the strip shows for `base`, in order, leaving the last place to the rate.
     When all of the base's indexes do not fit, its first two are shown."""
