@@ -95,6 +95,9 @@ const en = {
   unreachable:
     "This sheet can't be opened. It was deleted, or this app's access was removed.",
   just: "Just refreshed.",
+  // The rates Google gave could not be kept in the sheet (#175): one quiet
+  // line, nothing else on the screen changes.
+  ratesFailed: "Couldn't save the rates to the sheet.",
   // Home (#172). Decided 2026-12-10: the labels and the two captions are the
   // sheet's dashboard words, letter for letter (labels.py, labels_en.py).
   homeNone: "No trades yet.",
@@ -204,6 +207,7 @@ export const words = {
     unreachable:
       "이 시트를 열 수 없습니다. 지워졌거나 이 앱의 접근 권한이 없어졌습니다.",
     just: "방금 새로 읽었습니다.",
+    ratesFailed: "환율을 시트에 저장하지 못했습니다.",
     homeNone: "아직 거래가 없습니다.",
     homeFirst: "첫 거래 추가",
     homeTotal: "총자산",

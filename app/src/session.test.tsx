@@ -7,6 +7,7 @@ import type { Made } from "./create";
 import type { Found } from "./find";
 import { HOME_NAMES } from "./homeFigures";
 import { CHECK_MS } from "./missing";
+import { RATE_NAMES } from "./rates";
 import { MERGE_MS } from "./refresh";
 import { openSession, type SheetFile, type View } from "./session";
 import type { Read } from "./sheets";
@@ -14,7 +15,7 @@ import type { Template } from "./templates";
 import { todayIn } from "./trade";
 import { FORM_NAMES } from "./tradeLists";
 import { TRADE_NAMES } from "./trades";
-import type { Checked, Given, Ided, Split } from "./write";
+import type { Checked, Given, Ided, Rated, Split } from "./write";
 
 let kept: Map<string, string>;
 // The pages drawn, while a test records them.
@@ -491,7 +492,125 @@ test("a read asks for Home's names with the gate", async () => {
   const app = open(answer(), undefined, 1, undefined, file);
   await settle();
   expect(app.now().screen).toBe("home");
-  expect(asked).toEqual([[...HOME_NAMES, ...FORM_NAMES, ...TRADE_NAMES]]);
+  expect(asked).toEqual([
+    [...HOME_NAMES, ...FORM_NAMES, ...TRADE_NAMES, ...RATE_NAMES],
+  ]);
+});
+
+// Seoul's day at the moment of the test, as the sheet's time zone gives it.
+const SHEET_ZONE = "Asia/Seoul";
+
+// A read of USD with a live rate and no saved one.
+const RATES_READ: Read = {
+  state: "read",
+  values: {
+    owl_base_currency: [["KRW"]],
+    owl_currencies: [["KRW"], ["USD"]],
+    owl_currency_live: [[null], [1380]],
+    owl_saved_rates: [],
+    owl_saved_rate_dates: [],
+  },
+};
+
+// A sheet read as `reads` in turn, whose writer keeps each `rates` call and
+// answers the next of `answers`, `rated` once they are used.
+function rating(reads: Read[], answers: Rated[] = []) {
+  const calls: { rows: readonly unknown[]; day: number }[] = [];
+  const sheet = known(reads);
+  sheet.file.write = () => ({
+    save: async () => ({ state: "failed" }),
+    find: async () => ({ state: "failed" }),
+    edit: async () => ({ state: "failed" }),
+    check: async () => ({ state: "failed" }),
+    rates: async (rows, day) => {
+      calls.push({ rows, day });
+      return answers.shift() ?? { state: "rated" };
+    },
+  });
+  vi.stubGlobal("fetch", async () =>
+    Response.json({ properties: { timeZone: SHEET_ZONE } }),
+  );
+  return { file: sheet.file, calls };
+}
+
+const RATES_LINE = "환율을 시트에 저장하지 못했습니다";
+
+test("after a read the rates Google gave are written with the sheet's day, and nothing is said", async () => {
+  const sheet = rating([RATES_READ]);
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(sheet.calls).toEqual([
+    {
+      rows: [{ index: 1, rate: 1380, code: "USD" }],
+      day: todayIn(SHEET_ZONE, new Date()),
+    },
+  ]);
+  expect(app.now().sheet?.ratesFailed).toBeUndefined();
+  expect(app.html()).not.toContain(RATES_LINE);
+});
+
+test("a rate saved today with the same rate is not written by the next read", async () => {
+  const day = todayIn(SHEET_ZONE, new Date());
+  const saved: Read = {
+    state: "read",
+    values: {
+      ...(RATES_READ.state === "read" && RATES_READ.values),
+      owl_saved_rates: [[], [1380, "USD"]],
+      owl_saved_rate_dates: [[null], [day]],
+    },
+  };
+  const sheet = rating([RATES_READ, saved]);
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  const clock = later();
+  app.now().sheet?.retry();
+  await settle();
+  clock.mockRestore();
+  expect(sheet.calls).toHaveLength(1);
+});
+
+test("a write that failed is one quiet line on Home, and goes with the next read that has none", async () => {
+  const sheet = rating(
+    [RATES_READ, RATES_READ],
+    [{ state: "failed", written: true }],
+  );
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  // Home still shows; the line is the only mark of it.
+  expect(app.now().screen).toBe("home");
+  expect(app.now().sheet?.ratesFailed).toBe(true);
+  expect(app.html()).toContain(`<p role="status" class="quiet">${RATES_LINE}`);
+  const clock = later();
+  app.now().sheet?.retry();
+  await settle();
+  clock.mockRestore();
+  expect(sheet.calls).toHaveLength(2);
+  expect(app.now().sheet?.ratesFailed).toBeUndefined();
+  expect(app.html()).not.toContain(RATES_LINE);
+});
+
+test("a sheet of another version leaves the quiet line as it was, neither said nor cleared", async () => {
+  const sheet = rating(
+    [RATES_READ, RATES_READ],
+    [{ state: "failed" }, { state: "other", app: 8 }],
+  );
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(app.now().sheet?.ratesFailed).toBe(true);
+  const clock = later();
+  app.now().sheet?.retry();
+  await settle();
+  clock.mockRestore();
+  expect(sheet.calls).toHaveLength(2);
+  expect(app.now().sheet?.ratesFailed).toBe(true);
+});
+
+test("a running save is no failure to say", async () => {
+  const sheet = rating([RATES_READ], [{ state: "saving" }]);
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(sheet.calls).toHaveLength(1);
+  expect(app.now().sheet?.ratesFailed).toBeUndefined();
 });
 
 test("the open sheet's save writes with the token and reads the row's check", async () => {

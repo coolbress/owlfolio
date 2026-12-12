@@ -15,10 +15,12 @@ import {
 import { openDrive } from "./drive";
 import { type Found, findSheet } from "./find";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
-import { HOME_NAMES } from "./homeFigures";
+import { HOME_NAMES, type Values } from "./homeFigures";
 import { chooseLanguage, showLanguage } from "./language";
 import { openMissing } from "./missing";
 import { dropPrice, keepPrice, type PriceKept, takePrice } from "./priceKept";
+import { openRateSaver } from "./rateSave";
+import { RATE_NAMES } from "./rates";
 import { openReading } from "./reading";
 import type { FindView } from "./SheetFinder";
 import type { Save, SheetShown } from "./SheetLines";
@@ -150,7 +152,10 @@ export type SheetFile = {
   ) => Writer &
     Pick<ReturnType<typeof openWriter>, "check"> &
     Partial<
-      Pick<ReturnType<typeof openWriter>, "fillIds" | "splitIds" | "price">
+      Pick<
+        ReturnType<typeof openWriter>,
+        "fillIds" | "splitIds" | "price" | "rates"
+      >
     >;
 };
 
@@ -312,6 +317,24 @@ export function openSession(
   // Saves a holding's typed price through the trades' writer, whose one lock
   // keeps a price and a trade from being written at once (#174).
   let pricer: PriceSave | undefined;
+  // Keeps the rates Google gave in the sheet after each read (#175), and
+  // whether the last one that tried could not: one quiet line on Home.
+  let rateKeeper: ReturnType<typeof openRateSaver> | undefined;
+  let ratesFailed = false;
+  // After a read that gave values; never waited for, so Home does not wait
+  // for it. A save that was running (`busy`) or a sheet of another version
+  // leaves the line as it was; nothing to write clears it.
+  const keepRates = (values: Values) => {
+    const asked = signOuts;
+    void rateKeeper?.(values).then((done) => {
+      if (asked !== signOuts) return;
+      if (done.state === "busy" || done.state === "other") return;
+      const failed = done.state === "failed";
+      if (failed === ratesFailed) return;
+      ratesFailed = failed;
+      redraw();
+    });
+  };
   function sheetReading() {
     const id = sheetId();
     if (!id || !held) return undefined;
@@ -392,6 +415,22 @@ export function openSession(
           if (opening === signOuts && wrote) reading?.signal("save");
         });
       };
+      // The sheet's today: its zone, read now when the question about it has
+      // not read it yet.
+      const sheetZone = async () => {
+        const known = zoning?.zone();
+        if (known !== undefined) return known;
+        const read = await openZone(id, token).read();
+        return read.state === "read" ? read.zone : read;
+      };
+      const writeRates = writer.rates;
+      rateKeeper =
+        writeRates &&
+        openRateSaver({
+          writer: { rates: writeRates },
+          zone: sheetZone,
+          now: () => new Date(),
+        });
       const typePrice = writer.price;
       pricer =
         typePrice &&
@@ -404,12 +443,7 @@ export function openSession(
             price,
             // The sheet's today is the price's day: its zone, read now when
             // the question about it has not read it yet.
-            zone: async () => {
-              const known = zoning?.zone();
-              if (known !== undefined) return known;
-              const read = await openZone(id, token).read();
-              return read.state === "read" ? read.zone : read;
-            },
+            zone: sheetZone,
             now: new Date(),
           });
           // A price kept for a sign-in and saved since is never put back.
@@ -469,12 +503,18 @@ export function openSession(
         // keeping the last values, gives no IDs (#170).
         giveIds?.();
         splitIds?.(answer.values.owl_trades);
+        keepRates(answer.values);
         return answer;
       },
       // The gate is always read; Home's names with it, the add-a-trade
       // form's lists and the trades, on any screen: going to a screen reads
       // nothing, and each read replaces the values and "back" ends at Home.
-      names: () => [...HOME_NAMES, ...FORM_NAMES, ...TRADE_NAMES],
+      names: () => [
+        ...HOME_NAMES,
+        ...FORM_NAMES,
+        ...TRADE_NAMES,
+        ...RATE_NAMES,
+      ],
       // A refusal changes the screen; anything else only what it shows. A
       // sheet of another version is asked nothing.
       changed: () => {
@@ -600,6 +640,8 @@ export function openSession(
     reading = undefined;
     saver = undefined;
     pricer = undefined;
+    rateKeeper = undefined;
+    ratesFailed = false;
     missing = undefined;
     giveIds = undefined;
     splitIds = undefined;
@@ -681,6 +723,7 @@ export function openSession(
           ...(missing?.list().length && { missing }),
           ...(unsplitRows.length > 0 && { unsplit: unsplitRows }),
           ...(pricer && { price: pricer }),
+          ...(ratesFailed && { ratesFailed: true as const }),
           ...(saver && {
             save: saver,
             // A second tap before the step back lands takes no second step,
