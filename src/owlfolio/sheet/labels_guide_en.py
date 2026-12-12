@@ -202,7 +202,9 @@ GUIDE_SHEETS: tuple[tuple[str, str], ...] = (
      "well?"),
     ("Dividends", "How much do dividends pay a year, and which code pays in which month?"),
     ("Rebalance", "What to buy or sell, and how much, to reach the target weights?"),
-    ("Performance", "Where did the gain come from, and did I beat the market? How was each year?"),
+    ("Performance", "Where did the gain come from, and did I beat the market? How was each year? "
+     "(Pick the same-period index on the dashboard. It is the price change only, without "
+     "dividends, so a return that includes them looks that much better.)"),
 )  # fmt: skip
 GUIDE_STUCK_HEADS: tuple[str, ...] = ("If this happens", "Do this")
 GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (

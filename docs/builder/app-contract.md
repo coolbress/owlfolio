@@ -221,6 +221,16 @@ version, or reads it knowing what changed.
     `RAW`, the day as its day number with no time of day, in the sheet's time zone
     (#175). With no day, or one that is not a date above 0, the dashboard says the
     saved rate's day is unknown.
+  - Still version 8, `owl_benchmark_change` and `owl_benchmark_name` are added (#48), one
+    read cell each, on the lists sheet, naming no index: the change since the first trade
+    day of the index chosen for the dashboard's "same period" card, and its name or typed
+    ticker. `owl_sp500` and `owl_kospi` stay. `owl_benchmark_change` first held that change
+    in the index's own currency (2026-12-12, in the pull request that added it) and now
+    holds the number the card shows: in the base currency, converted by the pair's rate
+    today over its rate on the first trade day, or in the index's own currency when the
+    pair gives no past rate. The version stays 8 (decided 2026-12-12): the name was added
+    that day and no app build reads it, as with `owl_kinds`. The two old names are removed
+    together when the version goes up for another reason.
   - Still version 8, `owl_holding_no_quote` is added (#155), one cell per
     `owl_holdings` row, in its order, so the app never works out "no quote". It
     lies on the holdings calculation sheet (보유 계산 / `Holding calc`) in

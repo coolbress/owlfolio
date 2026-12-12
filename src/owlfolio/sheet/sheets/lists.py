@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from ... import markets
+from ... import markets, money
 from ...trades import SHEET_KINDS, Kind
 from .. import layout
 from ..context import Build
@@ -35,13 +35,21 @@ def alias_rows() -> list[tuple[str, Kind]]:
     return rows
 
 
-def _bench(tick: str) -> str:
+def _here(cell: layout.Cell) -> str:
+    """A cell of this sheet, absolute, as the formulas on it write one."""
+    return f"${cell.col}${cell.row}"
+
+
+def _bench(tick: str, rate: str | None = None) -> str:
     """The index's change since the first trade day; `tick` is a ticker as formula text
-    (a quoted string, or an expression that gives one)."""
-    day = f"${layout.FIRST_DAY.col}${layout.FIRST_DAY.row}"
+    (a quoted string, or an expression that gives one). With `rate`, a cell holding the
+    pair's rate today over its rate then, the change is in the pair's other currency; empty,
+    or 0, leaves the index's own."""
+    day = _here(layout.FIRST_DAY)
+    grown = f"*IF(N({rate})=0,1,{rate})" if rate else ""
     return (
         f'IF({day}="","",IFERROR(GOOGLEFINANCE({tick},"price")/'
-        f'INDEX(GOOGLEFINANCE({tick},"close",{day},{day}+7),2,2)-1,""))'
+        f'INDEX(GOOGLEFINANCE({tick},"close",{day},{day}+7),2,2){grown}-1,""))'
     )
 
 
@@ -51,6 +59,33 @@ def _chosen() -> tuple[str, str]:
     pick = f"TRIM({layout.BENCH_CHOICE.ref()})"
     name = f'IF({pick}="","{markets.DEFAULT_BENCHMARK}",{pick})'
     return name, f"IFERROR(VLOOKUP({name},{layout.BENCHMARKS.ref()},2,FALSE),{name})"
+
+
+def _chosen_cells(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
+    """The chosen index's change in the base, its name, its currency, the pair's change in
+    rate and how the number is shown (#48, piece 3). The currency is the table's, or a
+    guess from the exchange for a ticker typed by hand. The change in rate is the pair's
+    rate today over its rate on the first day, 1 for the base itself, empty when the pair
+    gives either rate or the currency is unknown: the change then stays the index's own, and
+    the note names its currency."""
+    name, tick = _chosen()
+    base, day = layout.BASE.ref(), _here(layout.FIRST_DAY)
+    cur, fx = _here(layout.BENCH_CUR), _here(layout.BENCH_FX)
+    pair = f'"CURRENCY:"&{cur}&{base}'
+    ratio = (f'IF(OR({day}="",{cur}=""),"",IF({cur}={base},1,IFERROR(GOOGLEFINANCE({pair})/'
+             f'INDEX(GOOGLEFINANCE({pair},"close",{day},{day}+7),2,2),"")))')  # fmt: skip
+    own = f'{t["note_own_pre"]}"&{cur}&"{t["note_own_post"]}'
+    shown = f'{t["note_conv_pre"]}"&{base}&"{t["note_conv_post"]}'
+    note = (f'IF({_here(layout.BENCH_CHANGE)}="","",IF({cur}="","{t["note_unknown"]}",'
+            f'IF({fx}="","{own}",IF({cur}={base},"","{shown}"))))')  # fmt: skip
+    return [
+        (layout.BENCH_CHANGE, t["bench"], "=" + _bench(tick, fx), SIGNED_PCT),
+        (layout.BENCH_NAME, t["bench_name"], "=" + name, "General"),
+        (layout.BENCH_CUR, t["bench_cur"], f"=IFERROR(VLOOKUP({name},{layout.BENCHMARKS.ref()},"
+                                           f"3,FALSE),{money.guess_formula(tick)})", "General"),
+        (layout.BENCH_FX, t["bench_fx"], "=" + ratio, "0.0000"),
+        (layout.BENCH_NOTE, t["bench_note"], "=" + note, "General"),
+    ]  # fmt: skip
 
 
 def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
@@ -76,8 +111,7 @@ def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
         ),
         (layout.SP500, t["sp500"], "=" + _bench('"INDEXSP:.INX"'), SIGNED_PCT),
         (layout.KOSPI, t["kospi"], "=" + _bench('"KRX:KOSPI"'), SIGNED_PCT),
-        (layout.BENCH_CHANGE, t["bench"], "=" + _bench(_chosen()[1]), SIGNED_PCT),
-        (layout.BENCH_NAME, t["bench_name"], "=" + _chosen()[0], "General"),
+        *_chosen_cells(t),
         (
             layout.FROM_PEAK,
             t["from_peak"],
@@ -132,9 +166,9 @@ def build(ctx: Build) -> None:
     put(ws, layout.CLASS_LIST.a1, classes, kind="help")
 
     bench = layout.BENCHMARKS
-    for i, (name, tick) in enumerate(markets.BENCHMARKS):
-        put(ws, f"{bench.first_col}{bench.first_row + i}", name, kind="help")
-        put(ws, f"{bench.last_col}{bench.first_row + i}", tick, kind="help")
+    for i, entry in enumerate(markets.BENCHMARKS):
+        for col, word in zip("XYZ", entry, strict=True):
+            put(ws, f"{col}{bench.first_row + i}", word, kind="help")
 
     deposit, fx_buy = Kind.DEPOSIT.value, Kind.FX_BUY.value
     track = layout.TRACK_CASH

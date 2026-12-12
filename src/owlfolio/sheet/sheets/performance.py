@@ -91,7 +91,8 @@ def _cards(ui: Ui) -> None:
         t["bench"],
         f"={layout.BENCH_CHANGE.ref()}",
         SIGNED_PCT,
-        f"={layout.BENCH_NAME.ref()}",
+        f'={layout.BENCH_NAME.ref()}&IF({layout.BENCH_NOTE.ref()}="","",'
+        f'" · "&{layout.BENCH_NOTE.ref()})',
         colored=True,
     )
     ui.kpi("M", "N", t["from_peak"], f"={layout.FROM_PEAK.ref()}", SIGNED_PCT,

@@ -49,6 +49,14 @@ MINOR_UNITS: Final = (
 _base: ContextVar[str] = ContextVar("base", default="KRW")
 
 
+def guess_formula(code: str) -> str:
+    """`guess` as formula text: `code` is a cell or a range; the currency, or "" for none."""
+    guessed = '""'
+    for pattern, cur in reversed(GUESSES):
+        guessed = f'IF(REGEXMATCH({code},"{pattern}"),"{cur}",{guessed})'
+    return guessed
+
+
 def guess(code: str) -> str | None:
     """The currency `GUESSES` gives `code`, or None."""
     return next((cur for pattern, cur in GUESSES if re.search(pattern, code)), None)

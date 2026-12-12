@@ -201,6 +201,9 @@ def _rate_item(ui: Ui, column: int) -> None:
 
 def _cards(ui: Ui) -> None:
     tracked = f'{layout.TRACK_CASH.ref()}="{layout.TRACKED}"'
+    # "Same period", then how the number is shown: in the base, or the index's own currency.
+    note = layout.BENCH_NOTE.ref()
+    bench_label = f'=IF({note}="","{t["bench"]}","{t["bench_short"]} · "&{note})'
     cards = [
         ("B", "E", t["total"], f"={TOTAL}", F_KRW,
          f'="{t["base_is"]}"&{layout.BASE.ref()}', None, False, 24, ACCENT),
@@ -213,7 +216,7 @@ def _cards(ui: Ui) -> None:
          f"=IF({STOCK}-J7=0,0,J7/({STOCK}-J7))", t["today_fmt"], True, 15, style.TEXT),
         ("L", "M", t["xirr"], f"={layout.XIRR.ref()}", SIGNED_PCT,
          layout.xirr_caption(t["xirr_short"], t["xirr_sub"]), None, True, 15, style.TEXT),
-        ("N", "O", t["bench"], f"={layout.BENCH_CHANGE.ref()}", SIGNED_PCT, None, None, True,
+        ("N", "O", bench_label, f"={layout.BENCH_CHANGE.ref()}", SIGNED_PCT, None, None, True,
          15, style.TEXT),
     ]  # fmt: skip
     top_line = Border(top=Side(style="thin", color=ACCENT))
@@ -233,7 +236,7 @@ def _cards(ui: Ui) -> None:
     pick = layout.BENCH_CHOICE
     ui.cell(pick.a1, markets.DEFAULT_BENCHMARK, size=9, color=ACCENT, bold=True, bg=PANEL,
             align="left")  # fmt: skip
-    dropdown(ui.ws, pick.a1, written(name for name, _ in markets.BENCHMARKS), strict=False)
+    dropdown(ui.ws, pick.a1, written(name for name, _, _ in markets.BENCHMARKS), strict=False)
     for r, height in ((6, 22), (7, 40), (8, 20), (9, 8)):
         ui.ws.row_dimensions[r].height = height
 

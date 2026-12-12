@@ -37,16 +37,20 @@ BASE_INDEXES: Final[dict[str, tuple[Index, ...]]] = {
 #: The "same period" card's list (#48), in drop-down order; the first is the default. A name
 #: is looked up here; what is not here, typed by hand, is taken as the ticker. Written into
 #: the drop-down's rule, which is cut at 255 characters, so no name has a comma.
-BENCHMARKS: Final[tuple[Index, ...]] = (
-    *ALWAYS,
-    ("Dow", "INDEXDJX:.DJI"),
-    ("VT", "NYSEARCA:VT"),
-    ("KOSPI", "KRX:KOSPI"),
-    ("Nikkei 225", "INDEXNIKKEI:NI225"),
-    ("TOPIX", "INDEXTOPIX:TOPIX"),
-    ("Euro Stoxx 50", "INDEXSTOXX:SX5E"),
-    ("DAX", "INDEXDB:DAX"),
-    ("CAC 40", "INDEXEURO:PX1"),
+#: Name, ticker and the currency the index is quoted in (#48, piece 3): the change is shown
+#: in the base by the pair of that currency and the base. A ticker typed by hand has its
+#: currency guessed from its exchange, as a holding's is.
+BENCHMARKS: Final[tuple[tuple[str, str, str], ...]] = (
+    ("S&P 500", "INDEXSP:.INX", "USD"),
+    ("NASDAQ", "INDEXNASDAQ:.IXIC", "USD"),
+    ("Dow", "INDEXDJX:.DJI", "USD"),
+    ("VT", "NYSEARCA:VT", "USD"),
+    ("KOSPI", "KRX:KOSPI", "KRW"),
+    ("Nikkei 225", "INDEXNIKKEI:NI225", "JPY"),
+    ("TOPIX", "INDEXTOPIX:TOPIX", "JPY"),
+    ("Euro Stoxx 50", "INDEXSTOXX:SX5E", "EUR"),
+    ("DAX", "INDEXDB:DAX", "EUR"),
+    ("CAC 40", "INDEXEURO:PX1", "EUR"),
 )
 DEFAULT_BENCHMARK: Final = BENCHMARKS[0][0]
 

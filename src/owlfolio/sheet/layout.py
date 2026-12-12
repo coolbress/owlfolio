@@ -333,11 +333,17 @@ KOSPI: Final = Cell(Sheet.LISTS, "B", 20)
 #: The index the "same period" card compares with (#48): the drop-down on the dashboard,
 #: the table of names and tickers it is read through, and the chosen index's change since the
 #: first trade day and its name, which the app reads under names that name no index. Rows
-#: B25 and B26 above are taken, so these sit below the warning kinds.
+#: B25 and B26 above are taken, so these sit below the warning kinds. The change is in the
+#: base (piece 3), through the pair of the index's currency (`BENCH_CUR`) and the base: the
+#: pair's rate today over its rate on the first day (`BENCH_FX`, empty when the pair gives
+#: none), and a few words saying how the number is shown (`BENCH_NOTE`).
 BENCH_CHOICE: Final = Cell(Sheet.DASHBOARD, "N", 8)
-BENCHMARKS: Final = Area(Sheet.LISTS, "X", 5, "Y", 14)
+BENCHMARKS: Final = Area(Sheet.LISTS, "X", 5, "Z", 14)  # name, ticker, currency
 BENCH_CHANGE: Final = Cell(Sheet.LISTS, "B", 37)
 BENCH_NAME: Final = Cell(Sheet.LISTS, "B", 38)
+BENCH_CUR: Final = Cell(Sheet.LISTS, "B", 39)
+BENCH_FX: Final = Cell(Sheet.LISTS, "B", 40)
+BENCH_NOTE: Final = Cell(Sheet.LISTS, "B", 41)
 FROM_PEAK: Final = Cell(Sheet.LISTS, "B", 21)
 FIRST_DAY: Final = Cell(Sheet.LISTS, "B", 22)
 TWR: Final = Cell(Sheet.LISTS, "B", 23)
