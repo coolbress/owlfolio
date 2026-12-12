@@ -31,7 +31,8 @@ const text = (cell: Value | undefined) =>
 // rate and code alone. With no `day` (the sheet's zone not known), a row is
 // only one that is certain to need writing: its rate or code differs, or it has
 // no day above 0 saved; what day it holds is not judged. `NaN` is a day no row
-// holds, so every row with a live rate comes back.
+// holds: with it, every row with a live rate comes back, as a first look at
+// whether anything could need writing at all.
 export function ratesToSave(
   values: Values,
   day: number | undefined,

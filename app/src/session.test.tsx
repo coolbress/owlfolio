@@ -589,6 +589,22 @@ test("a write that failed is one quiet line on Home, and goes with the next read
   expect(app.html()).not.toContain(RATES_LINE);
 });
 
+test("a sheet of another version leaves the quiet line as it was, neither said nor cleared", async () => {
+  const sheet = rating(
+    [RATES_READ, RATES_READ],
+    [{ state: "failed" }, { state: "other", app: 8 }],
+  );
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(app.now().sheet?.ratesFailed).toBe(true);
+  const clock = later();
+  app.now().sheet?.retry();
+  await settle();
+  clock.mockRestore();
+  expect(sheet.calls).toHaveLength(2);
+  expect(app.now().sheet?.ratesFailed).toBe(true);
+});
+
 test("a running save is no failure to say", async () => {
   const sheet = rating([RATES_READ], [{ state: "saving" }]);
   const app = open(answer(), undefined, 1, undefined, sheet.file);
