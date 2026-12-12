@@ -20,7 +20,7 @@ from ...trades import CORPORATE_KINDS, SHEET_KINDS, Kind
 from .. import layout, short
 from ..context import Build
 from ..labels import TRADES_CALC, TRADES_CALC_HEADS, Sheet
-from ..layout import Cur, Hold, In, Tx
+from ..layout import Check, Cur, Hold, In, Tx
 from ..refs import any_of, down, normal_code, run, run_in
 from ..style import F_FX, F_KRW, F_LOCAL, heads, paint, put_arr, title
 
@@ -132,6 +132,7 @@ def _pulled() -> list[Column]:
     # looked up by.
     # Account names lose their outer and doubled spaces, so `ISA ` is `ISA` (#75).
     account, to = (f"TRIM({src(x)})" for x in (In.ACCOUNT, In.TO_ACCOUNT))
+    no_amount = short.missing_amount("kc", c(Tx.KIND), amount, src(Check.MESSAGE))
     pulls = [(Tx.DAY, src(In.DAY)), (Tx.ACCOUNT, account), (Tx.KIND, kind),
              (Tx.CODE, f'{let}IF(({fx})+(kc="")>0,"",cd))'),
              (Tx.CUR_IN, f'{let}IF({fx},IF({bw}*{buy}>0,m,cd),IF({corp},"",{money})))'),
@@ -142,7 +143,11 @@ def _pulled() -> list[Column]:
              (Tx.TO_ACCOUNT, to), (Tx.MEMO, src(In.MEMO)),
              (Tx.CUR2, f'{let}IF({off},"",IF({bw},IF({buy},cd,m),"")))'),
              # The dashboard counts these: the rows left out for their quantity (#224).
-             (Tx.WRONG_QTY, f'{let}IF({short.wrong_quantity("kc", qty)}>0,1,0))')]  # fmt: skip
+             (Tx.WRONG_QTY, f'{let}IF({short.wrong_quantity("kc", qty)}>0,1,0))'),
+             # And the money rows taken in with no amount that their check does not mark
+             # for it (#372). It reads the check column; the check reads other columns
+             # of this sheet but never this one, so there is no circular reference.
+             (Tx.NO_AMOUNT, f"{let}IF({no_amount}>0,1,0))")]  # fmt: skip
     out: list[Column] = [
         (col, f"IF({active},{value},)", "yyyy-mm-dd" if col == Tx.DAY else None)
         for col, value in pulls

@@ -133,6 +133,7 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "CO": "Trade\nweighted", "CP": "Trade\nweighted (¤)",
     "CQ": "Old code\ncost change", "CR": "Old code\ncost change (¤)",
     "CS": "Left out:\nquantity",
+    "CT": "No amount,\nearlier check",
 }  # fmt: skip
 HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",
