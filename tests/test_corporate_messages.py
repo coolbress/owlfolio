@@ -12,17 +12,16 @@ from owlfolio.sheet.context import Build, new_build
 from owlfolio.sheet.labels import GUIDE, INPUT, Sheet, language
 from owlfolio.sheet.layout import Check, In, Tx
 from owlfolio.sheet.sheets import guide, inputs, trades
+from shared_builds import Builds
 
 CORPORATE = '((kc="merger")+(kc="spin_off")+(kc="demerger")>0)'
 NOTES = ("corp_numbers_note", "corp_account_note", "corp_cost_note")
 
 
 @pytest.fixture(params=["ko", "en"])
-def sheet(request: pytest.FixtureRequest) -> Iterator[Build]:
+def sheet(request: pytest.FixtureRequest, builds: Builds) -> Iterator[Build]:
     with language(request.param):
-        ctx = new_build()
-        inputs.build(ctx)
-        yield ctx
+        yield builds.alone(inputs.build)  # shared, read only
 
 
 def test_the_check_names_what_a_corporate_action_lacks_in_order(sheet: Build) -> None:

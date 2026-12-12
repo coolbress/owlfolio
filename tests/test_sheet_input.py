@@ -114,31 +114,29 @@ def test_automatic_columns_are_filled_from_their_heading(col: str, last: int) ->
     assert [r for r in range(inputs.FIRST, last + 1) if ws[f"{col}{r}"].value is not None] == []
 
 
-def test_the_price_per_unit_is_a_buys_or_sales_gross_over_its_quantity() -> None:
+def test_the_price_per_unit_is_a_buys_or_sales_gross_over_its_quantity(builds: Builds) -> None:
     """#47: once a buy's amount is its total, a price per share typed there shows here.
 
     Only Buy and Sell rows get one; every other row's cell stays empty.
     """
-    ctx = new_build()
-    inputs.build(ctx)
+    ctx = builds.alone(inputs.build)
     formula = str(ctx[Sheet.INPUT][f"{Check.UNIT}{inputs.FIRST - 1}"].value)
     kind, gross, qty = (layout.column(Sheet.TRADES, c, inputs.FIRST)
                         for c in (Tx.KIND, Tx.GROSS, Tx.QTY))  # fmt: skip
     assert f'IF((({kind}="buy")+({kind}="sell"))>0,IFERROR({gross}/{qty},""),"")' in formula
 
 
-def _message() -> str:
-    ctx = new_build()
-    inputs.build(ctx)
+def _message(builds: Builds) -> str:
+    ctx = builds.alone(inputs.build)
     return str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
 
 
-def test_an_exchange_row_says_what_its_code_and_currency_must_be() -> None:
+def test_an_exchange_row_says_what_its_code_and_currency_must_be(builds: Builds) -> None:
     """#47: an exchange's code is the currency bought or sold, never the base (#110: the
     message is short for the column). #49 (decided 2026-12-06): one between two foreign
     currencies is counted, so `외화끼리 환전: 아직 안 됨` is gone; one whose code is its
     currency is red, `종목과 통화가 같음: 하나 고치기`, and left out."""
-    formula = _message()
+    formula = _message(builds)
     for key in ("fx_currency", "fx_base", "same_code"):
         assert INPUT[key] in formula
     assert "fx_between" not in INPUT
@@ -146,26 +144,30 @@ def test_an_exchange_row_says_what_its_code_and_currency_must_be() -> None:
     assert f'*(UPPER(TRIM({inputs.box(In.CODE)}))={money})>0,"{INPUT["same_code"]}",' in formula
 
 
-def test_an_exchange_whose_money_is_not_a_currency_asks_for_one() -> None:
+def test_an_exchange_whose_money_is_not_a_currency_asks_for_one(builds: Builds) -> None:
     """#49: the sheet leaves out an exchange whose money is neither blank, the base nor three
     letters; the check column says so with the message a row of unknown currency has."""
-    formula = _message()
+    formula = _message(builds)
     money = f"UPPER(TRIM({inputs.box(In.CUR)}))"
     assert f'*(1-REGEXMATCH({money},"^[A-Z]{{3}}$"))>0,"{INPUT["need_currency"]}",' in formula
 
 
-def test_a_sell_currency_between_foreign_currencies_receiving_nothing_asks_its_amount() -> None:
+def test_a_sell_currency_between_foreign_currencies_receiving_nothing_asks_its_amount(
+    builds: Builds,
+) -> None:
     """#49 (`reference.between`): a Sell currency between two foreign currencies whose amount
     less its fee is not above zero receives nothing and is left out: `금액 필요`."""
-    formula = _message()
+    formula = _message(builds)
     amount, fee = inputs.box(In.AMOUNT), inputs.box(In.FEE)
     assert f'(kc="fx_sell")*IFERROR(({amount}-{fee}<=0)*1,0)>0,"{INPUT["need_amount"]}",' in formula
 
 
-def test_giving_more_than_held_between_foreign_currencies_says_how_much_more() -> None:
+def test_giving_more_than_held_between_foreign_currencies_says_how_much_more(
+    builds: Builds,
+) -> None:
     """#49 (decided 2026-12-06) follows #47's overdraw: `보유보다 80 USD 더 바꿈` /
     `Over held by 80 USD`, on either word."""
-    formula = _message()
+    formula = _message(builds)
     assert f'"{INPUT["over_changed"]}","{INPUT["over_sold"]}")' in formula
     with labels.language("ko"):
         assert labels.INPUT["over_changed"] == " 더 바꿈"
@@ -173,11 +175,12 @@ def test_giving_more_than_held_between_foreign_currencies_says_how_much_more() -
         assert labels.INPUT["over_changed"] == ""
 
 
-def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -> None:
+def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong(
+    builds: Builds,
+) -> None:
     """#47: a foreign row valued at the rate today (none of its currency held) is noted,
     not warned of: the message's last branch, read from the calculation's flag, in grey."""
-    ctx = new_build()
-    inputs.build(ctx)
+    ctx = builds.alone(inputs.build)
     ws = ctx[Sheet.INPUT]
     formula = str(ws[f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
     flag, same = (layout.column(Sheet.TRADES, x, inputs.FIRST) for x in (Tx.AT_TODAY,
@@ -216,11 +219,10 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
     assert [(r.formula, r.dxf.font.color.rgb[-6:]) for r in rules] == [([grey], style.MUTED)]
 
 
-def test_the_order_column_takes_a_whole_number_from_1_to_99_or_nothing() -> None:
+def test_the_order_column_takes_a_whole_number_from_1_to_99_or_nothing(builds: Builds) -> None:
     """#47 piece 11a (#72): the hidden Order column refuses anything else as it is typed,
     and a value pasted past that rule is red in the check column, right after the date."""
-    ctx = new_build()
-    inputs.build(ctx)
+    ctx = builds.alone(inputs.build)
     ws = ctx[Sheet.INPUT]
     rules = [dv for dv in ws.data_validations.dataValidation
              if str(dv.sqref) == inputs.rows(In.ORDER)]  # fmt: skip
@@ -247,12 +249,14 @@ def test_a_sample_trades_order_number_is_written_to_the_order_column() -> None:
     assert ctx[Sheet.INPUT][f"{In.AMOUNT}{inputs.FIRST}"].value == 1000
 
 
-def test_a_row_whose_currency_another_row_of_its_code_overrides_names_the_one_counted() -> None:
+def test_a_row_whose_currency_another_row_of_its_code_overrides_names_the_one_counted(
+    builds: Builds,
+) -> None:
     """#293: a code is counted in the currency on its bottom row that has one (the
     holdings' written currency); a row whose own currency differs, trimmed and in any
     case, is told the one counted, red, before the money messages it causes. A row with
     no currency, an exchange and a corporate action (whose Currency is no money) are not."""
-    formula = _message()
+    formula = _message(builds)
     sets = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR_SET)
     code = f"UPPER(TRIM({inputs.box(In.CODE)}))"
     at = layout.nth(Hold.CODE, Hold.CUR_SET)
@@ -271,11 +275,12 @@ def test_a_row_whose_currency_another_row_of_its_code_overrides_names_the_one_co
     assert "mixed_end" not in inputs.NOTE_ENDS
 
 
-def test_a_buys_shortfall_is_noted_with_its_amount_after_every_red_message() -> None:
+def test_a_buys_shortfall_is_noted_with_its_amount_after_every_red_message(
+    builds: Builds,
+) -> None:
     """#47: "850 USD 오늘 환율로 환전", from the calculation's shortfall and currency,
     rounded to cents before it is shown, as the excess is (#109)."""
-    ctx = new_build()
-    inputs.build(ctx)
+    ctx = builds.alone(inputs.build)
     formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
     short = layout.column(Sheet.TRADES, Tx.FX_SHORT, inputs.FIRST)
     assert f"ROW({short}),{short},0),0),2)>0,TEXT(ROUND(" in formula
@@ -284,11 +289,10 @@ def test_a_buys_shortfall_is_noted_with_its_amount_after_every_red_message() -> 
     assert formula.index(INPUT["over_sold"]) < end < formula.index(INPUT["at_today"])
 
 
-def test_a_withdrawal_or_a_sale_beyond_what_is_held_names_the_excess() -> None:
+def test_a_withdrawal_or_a_sale_beyond_what_is_held_names_the_excess(builds: Builds) -> None:
     """#47: "480 USD more than held was sold", from the calculation's excess and currency,
     on a Withdrawal or Sell currency row only; a buy's shortfall is converted instead."""
-    ctx = new_build()
-    inputs.build(ctx)
+    ctx = builds.alone(inputs.build)
     formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
     over = layout.column(Sheet.TRADES, Tx.FX_EXCESS, inputs.FIRST)
     # Rounded to cents first: a remainder of 1e-8 showed 700,000.00 KRW (#109).
@@ -305,22 +309,20 @@ def test_a_withdrawal_or_a_sale_beyond_what_is_held_names_the_excess() -> None:
     assert formula.index(INPUT["over_sold"]) < formula.index(INPUT["at_today"])
 
 
-def test_the_heading_formula_shows_the_heading_text() -> None:
-    ctx = new_build()
-    inputs.build(ctx)
+def test_the_heading_formula_shows_the_heading_text(builds: Builds) -> None:
+    ctx = builds.alone(inputs.build)
     head = str(ctx[Sheet.INPUT][f"{Check.NET_KRW}{inputs.FIRST - 1}"].value)
     assert head.startswith('=VSTACK("정산금액"&CHAR(10)&"(원)",ARRAYFORMULA(')
 
 
-def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
+def test_a_bare_six_digit_code_is_answered_with_the_form_to_write(builds: Builds) -> None:
     """#35: typing 005930, the row's check says to write KRX:005930.
 
     It comes right after the missing date and a value in a cell the type does not use (a
     code on a deposit row is to be cleared, not rewritten, #47), before every other
     message, on every row but an exchange's, whose code is a currency (#47).
     """
-    ctx = new_build()
-    inputs.build(ctx)
+    ctx = builds.alone(inputs.build)
     formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
     c = In.CODE
     code = f"TRIM(${c}$5:INDEX(${c}:${c},ROWS(${c}:${c})))"
@@ -332,10 +334,8 @@ def test_a_bare_six_digit_code_is_answered_with_the_form_to_write() -> None:
     ) in formula
 
 
-def test_a_date_earlier_than_the_row_above_is_not_flagged() -> None:
-    ctx = new_build(sample=False)
-    inputs.build(ctx)
-    ws = ctx[Sheet.INPUT]
+def test_a_date_earlier_than_the_row_above_is_not_flagged(builds: Builds) -> None:
+    ws = builds.alone(inputs.build)[Sheet.INPUT]
     above = f"${In.DAY}${inputs.FIRST - 1}:"
     assert above not in ws[f"{Check.MESSAGE}{inputs.FIRST - 1}"].value
     for rng in ws.conditional_formatting:
@@ -347,36 +347,37 @@ CLOSED_RANGE = re.compile(r"\$?[A-Z]{1,3}\$?\d+:\$?[A-Z]{1,3}\$?\d+")
 
 
 @pytest.mark.parametrize("col", [Check.NAME, Check.NET_KRW, Check.REALIZED_KRW, Check.MESSAGE])
-def test_a_trade_below_the_styled_rows_reaches_the_automatic_columns(col: str) -> None:
+def test_a_trade_below_the_styled_rows_reaches_the_automatic_columns(
+    col: str, builds: Builds
+) -> None:
     """#53: a trade typed in a row added below row 1004 gets its name, amount, gain and check.
 
     The formulas are read as text (no spreadsheet engine runs here), so what this shows is
     that none of them stops at a fixed row: each range runs to the end of its sheet.
     """
-    ctx = new_build()
-    inputs.build(ctx)
+    ctx = builds.alone(inputs.build)
     formula = str(ctx[Sheet.INPUT][f"{col}{inputs.FIRST - 1}"].value)
     # The type alias table is a fixed table, not trade rows (#36).
     assert CLOSED_RANGE.findall(formula.replace(layout.KIND_ALIASES.ref(), "")) == []
     assert "INDEX(" in formula
 
 
-def test_the_check_finds_a_short_position_by_the_input_row_not_by_sheet_height() -> None:
+def test_the_check_finds_a_short_position_by_the_input_row_not_by_sheet_height(
+    builds: Builds,
+) -> None:
     """The calculation sheet may be shorter than the input sheet: its value is looked up by row."""
-    ctx = new_build()
-    inputs.build(ctx)
+    ctx = builds.alone(inputs.build)
     formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
     assert "XLOOKUP(ROW(" in formula
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)
-def test_the_new_duplicate_id_note_fits_the_check_column(lang: str) -> None:
+def test_the_new_duplicate_id_note_fits_the_check_column(lang: str, builds: Builds) -> None:
     """The check column is no wider than 36 (252 pixels), and the guide line beside it is full
     once a type is chosen, so a longer message is cut (#385). Measured as `test_language`
     measures: a Hangul syllable 13 pixels, any other character 8, the cell's padding 6."""
     with language(lang):
-        ctx = new_build()
-        inputs.build(ctx)
+        ctx = builds.alone(inputs.build)
         room = ctx[Sheet.INPUT].column_dimensions[Check.MESSAGE].width * WIDTH_PX
         for key in ("dup_id", "dup_id_below"):
             text = INPUT[key]
@@ -392,29 +393,28 @@ def test_the_new_duplicate_id_note_fits_the_check_column(lang: str) -> None:
     ],
 )
 def test_the_rows_note_names_the_way_that_grows_the_trades_block(
-    lang: str, way: str, not_way: str
+    lang: str, way: str, not_way: str, builds: Builds
 ) -> None:
     """A row inserted above the block's last row is inside the named ranges, which grow with
     it; one inserted below it is outside them, where the app writes nothing (#385). To be
     seen in Google Sheets: `ROWS(owl_trades)` grows by one and the row keeps the look, the
     dropdowns and the check."""
     with language(lang):
-        ctx = new_build()
-        inputs.build(ctx)
+        ctx = builds.alone(inputs.build)
         note = str(ctx[Sheet.INPUT][f"{In.CODE}3"].value)
     assert f"{layout.TRADE_LAST_ROW:,}" in note
     assert way in note
     assert not_way not in note
 
 
-def test_the_last_trade_row_holds_one_unseen_value_so_google_keeps_every_styled_row() -> None:
+def test_the_last_trade_row_holds_one_unseen_value_so_google_keeps_every_styled_row(
+    builds: Builds,
+) -> None:
     """Seen in Google Sheets: with no value on the last styled row, the import cut the sheet
     to 1,000 rows and left rows 222-1000 unstyled; a value on row 1004 kept them all (a guess
     at the cause: Google keeps styled empty rows only above a row that holds a value).
     """
-    ctx = new_build()
-    inputs.build(ctx)
-    ws = ctx[Sheet.INPUT]
+    ws = builds.alone(inputs.build)[Sheet.INPUT]
     last = layout.TRADE_LAST_ROW
     filled = [c for c in ws[last] if c.value is not None]
     assert [c.coordinate for c in filled] == [f"{inputs.ANCHOR}{last}"]
@@ -423,21 +423,17 @@ def test_the_last_trade_row_holds_one_unseen_value_so_google_keeps_every_styled_
     assert cell.font.color.rgb[-6:] == cell.fill.fgColor.rgb[-6:]  # same colour as its ground
 
 
-def test_nothing_sits_below_the_last_trade_row() -> None:
+def test_nothing_sits_below_the_last_trade_row(builds: Builds) -> None:
     """A row added at the bottom takes the look and rules of the row above it, not a note's."""
-    ctx = new_build(sample=True)
-    inputs.build(ctx)
-    ws = ctx[Sheet.INPUT]
+    ws = builds.alone(inputs.build, sample=True)[Sheet.INPUT]
     assert ws.max_row == layout.TRADE_LAST_ROW
     below = ws.iter_rows(min_row=layout.TRADE_LAST_ROW + 1)
     assert [c.coordinate for row in below for c in row if c.value is not None] == []
 
 
-def test_the_choices_and_highlights_still_end_at_the_last_styled_row() -> None:
+def test_the_choices_and_highlights_still_end_at_the_last_styled_row(builds: Builds) -> None:
     """The limit the note names: validations and conditional formats cannot be open-ended."""
-    ctx = new_build()
-    inputs.build(ctx)
-    ws = ctx[Sheet.INPUT]
+    ws = builds.alone(inputs.build)[Sheet.INPUT]
     last = layout.TRADE_LAST_ROW
     ranges = {str(dv.sqref) for dv in ws.data_validations.dataValidation}
     expected = {f"{In.DAY}5:{In.DAY}{last}", f"{In.KIND}5:{In.KIND}{last}",
@@ -445,13 +441,13 @@ def test_the_choices_and_highlights_still_end_at_the_last_styled_row() -> None:
     assert expected <= ranges
 
 
-def test_quantity_takes_a_reverse_splits_minus_and_the_check_column_speaks_instead() -> None:
+def test_quantity_takes_a_reverse_splits_minus_and_the_check_column_speaks_instead(
+    builds: Builds,
+) -> None:
     """#75 (decided 2026-12-08): no rule on Quantity, as a rule
     stops neither a paste nor the app's writes. A split takes any number but 0; a buy, a
     sale, an exchange, a share transfer and a corporate action take one above 0."""
-    ctx = new_build()
-    inputs.build(ctx)
-    ws = ctx[Sheet.INPUT]
+    ws = builds.alone(inputs.build)[Sheet.INPUT]
     columns = {c for dv in ws.data_validations.dataValidation
                for r in dv.sqref.ranges for c in range(r.min_col, r.max_col + 1)}  # fmt: skip
     assert column_index_from_string(In.QTY) not in columns
@@ -504,13 +500,11 @@ def kinds_in(formula: str) -> set[Kind]:
 
 
 @pytest.mark.parametrize("col", list(NEEDED))
-def test_a_cells_colour_follows_what_the_rows_type_does_with_it(col: str) -> None:
+def test_a_cells_colour_follows_what_the_rows_type_does_with_it(col: str, builds: Builds) -> None:
     """#47 (decided 2026-12-05): after the type, a cell it needs is `NEEDED_BG`, amber
     while empty; one it may take is a quieter shade (#289); one it does not use has no colour,
     and turns red with red text once a value is typed in it."""
-    ctx = new_build()
-    inputs.build(ctx)
-    ws = ctx[Sheet.INPUT]
+    ws = builds.alone(inputs.build)[Sheet.INPUT]
     rules = [r for cf in ws.conditional_formatting if str(cf.sqref) == inputs.rows(col)
              for r in cf.rules]  # fmt: skip
     by_fill: dict[str, list[str]] = {}
@@ -536,10 +530,8 @@ def test_a_cells_colour_follows_what_the_rows_type_does_with_it(col: str) -> Non
         assert wrong.dxf.font.color.rgb[-6:] == style.ALERT
 
 
-def test_before_a_type_only_the_date_account_and_type_are_coloured() -> None:
-    ctx = new_build()
-    inputs.build(ctx)
-    ws = ctx[Sheet.INPUT]
+def test_before_a_type_only_the_date_account_and_type_are_coloured(builds: Builds) -> None:
+    ws = builds.alone(inputs.build)[Sheet.INPUT]
     fills = {c: ws[f"{c}{inputs.FIRST}"].fill.start_color.rgb[-6:] for c in inputs.TRADE_INPUTS}
     coloured = {In.DAY, In.ACCOUNT, In.KIND}
     assert fills == {c: style.NEEDED_BG if c in coloured else style.BG for c in fills}
@@ -580,13 +572,14 @@ def test_a_needed_filled_cell_and_an_optional_cell_differ_and_keep_their_text_re
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
-def test_the_check_names_a_value_in_an_unused_cell_within_its_column(lang: str) -> None:
+def test_the_check_names_a_value_in_an_unused_cell_within_its_column(
+    lang: str, builds: Builds
+) -> None:
     """The check says which cell to leave empty, for exactly the types that do not use it,
     after the date and before what a code needs; each message fits the check column (about
     18 Hangul or 31 Latin characters, 2026-12-04)."""
     with language(lang):
-        ctx = new_build()
-        inputs.build(ctx)
+        ctx = builds.alone(inputs.build)
         formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
         words = {col: INPUT[key] for col, key in NOT_HERE.items()}
         after, before = INPUT["need_date"], INPUT["bare_code_end"]
@@ -605,21 +598,21 @@ def shown(text: str) -> int:
     return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)
 
 
-def guide_sheet(lang: str) -> tuple[Worksheet, dict[Kind, str]]:
+def guide_sheet(lang: str, builds: Builds) -> tuple[Worksheet, dict[Kind, str]]:
     """The input sheet of a `lang` build, and each type's line from the word table."""
     with language(lang):
-        ctx = new_build()
-        inputs.build(ctx)
-        return ctx[Sheet.INPUT], {x: labels.guide_line(x) for x in SHEET_KINDS}
+        return builds.alone(inputs.build)[Sheet.INPUT], {
+            x: labels.guide_line(x) for x in SHEET_KINDS
+        }
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
-def test_every_type_has_a_guide_line_that_fits_its_column(lang: str) -> None:
+def test_every_type_has_a_guide_line_that_fits_its_column(lang: str, builds: Builds) -> None:
     """#47's guide column: one line per type, from the word table the app's field help will
     come from, each line whole in the column. Korean takes `WORD_MARGIN`, and its longest
     line showed whole at 51 in Google Sheets; English takes the measured pixels
     (`latin_fits`): its two longest lines ran past the column at 62 (2026-12-05)."""
-    ws, lines = guide_sheet(lang)
+    ws, lines = guide_sheet(lang, builds)
     width = ws.column_dimensions[Check.GUIDE].width
     if lang == "en":
         assert [x for x, line in lines.items() if not latin_fits(line, width)] == []
@@ -724,10 +717,12 @@ def test_the_check_message_and_the_guide_follow_the_note_column(lang: str, build
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
-def test_the_guide_column_shows_the_line_of_the_rows_type_in_grey(lang: str) -> None:
+def test_the_guide_column_shows_the_line_of_the_rows_type_in_grey(
+    lang: str, builds: Builds
+) -> None:
     """Right after the check message (N, #303): empty until a type is chosen, then that type's
     line; a word not on the list shows nothing."""
-    ws, lines = guide_sheet(lang)
+    ws, lines = guide_sheet(lang, builds)
     with language(lang):
         heading = labels.INPUT_TRADE_HEADS[column_index_from_string(Check.GUIDE) - 1]
     formula = str(ws[f"{Check.GUIDE}{inputs.FIRST - 1}"].value)

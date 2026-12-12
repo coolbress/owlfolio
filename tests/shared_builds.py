@@ -9,14 +9,19 @@ fixture (`conftest.py`), and saved and read back at most once:
         wb = builds.read("en", base="USD")  # as a person's file reads back
         ws = builds.book("ko", sample=True)["입력"]  # as built, before any save
         ws = builds.sheet(Sheet.GUIDE, guide.build)  # one sheet built alone, read back
+        ctx = builds.alone(inputs.build)  # one sheet built alone, as built: read it only
 
-What a test gets is shared with every other test: it must not change it.
+What a test gets is shared with every other test: it must not change it. At the end of
+the session `check_unchanged` fails, naming the build, when a test has changed what
+`alone` shared (its cells, formulas, validations, conditional formats and merged ranges;
+styles and widths are not compared).
 
 The guard: the kinds a session may build are written in `KINDS`, so a new kind is a
 visible line in a pull request; a test that calls `build_workbook` itself fails,
 naming the fixture; and `test_shared_builds.py` fails a test file that calls
 `build_workbook` or `load_workbook` directly, unless `DIRECT` there says why it
-may. A test whose point is to change a workbook, or to see a build fail, builds
+may, and one that builds the input sheet itself (`inputs.build(`), unless `DIRECT_SHEET`
+there says why. A test whose point is to change a workbook, or to see a build fail, builds
 its own inside `own_build()`.
 
 `conftest.py` imports this module first, so the guard is in place before any test
@@ -26,6 +31,7 @@ module imports `build_workbook`; tests import `Builds` and `own_build` from here
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import sys
 from collections.abc import Callable, Iterator
 from pathlib import Path
@@ -36,7 +42,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 import owlfolio.sheet.workbook as _workbook
 from owlfolio.sheet.context import Build, new_build
-from owlfolio.sheet.labels import Sheet, sheet_name
+from owlfolio.sheet.labels import Sheet, english, sheet_name
 
 #: Every kind of whole workbook the tests share: (language, base, example), the
 #: example "blank", "sample" or "edge". One line per kind: a build of any other
@@ -97,6 +103,24 @@ def _key(lang: str, base: str, sample: bool, edge: bool) -> Key:
     return k
 
 
+def _snapshot(ctx: Build) -> str:
+    """What a test could change in a shared sheet, as one hash: every cell's value or
+    formula, the validations, the conditional formats and the merged ranges."""
+    parts: list[str] = []
+    for ws in ctx.wb.worksheets:
+        parts.append(f"sheet {ws.title}")
+        parts += [
+            f"{c.coordinate}={getattr(c.value, 'text', c.value)!r}"
+            for row in ws.iter_rows()
+            for c in row
+            if c.value is not None
+        ]
+        parts += [f"dv {dv.sqref} {dv.formula1!r}" for dv in ws.data_validations.dataValidation]
+        parts += [f"cf {cf.sqref} {len(cf.rules)}" for cf in ws.conditional_formatting]
+        parts += [f"merged {r}" for r in ws.merged_cells.ranges]
+    return hashlib.sha256("\n".join(parts).encode()).hexdigest()
+
+
 class Builds:
     """One build of each kind for the session: as built, saved, and read back."""
 
@@ -106,6 +130,33 @@ class Builds:
         self.saved: dict[Key, Path] = {}
         self.loaded: dict[Key, Workbook] = {}
         self.sheets: dict[tuple[Sheet, bool], Worksheet] = {}
+        self.alones: dict[tuple[Callable[[Build], None], bool, bool], tuple[Build, str]] = {}
+
+    def alone(self, build: Callable[[Build], None], *, sample: bool = False) -> Build:
+        """The workbook after `build` has run on its own, as built and not saved, in the
+        language the test is in (`with language(...)`, Korean otherwise):
+        shared, built on first use, for a test that only reads it."""
+        k = (build, sample, english())
+        if k not in self.alones:
+            ctx = new_build(sample=sample)
+            build(ctx)
+            self.alones[k] = (ctx, _snapshot(ctx))
+        return self.alones[k][0]
+
+    def check_unchanged(self) -> None:
+        """Fail, naming the build, when a test has changed a sheet built by `alone`."""
+        changed = [
+            f"{build.__module__}.{build.__name__}(sample={sample}, english={eng})"
+            for (build, sample, eng), (ctx, before) in self.alones.items()
+            if _snapshot(ctx) != before
+        ]
+        if changed:
+            msg = (
+                f"a test changed a sheet that tests share ({', '.join(changed)}). A test that "
+                "changes its sheet builds its own with new_build() and the sheet's build, "
+                "inside own_build() if it builds a whole workbook"
+            )
+            raise SharedBuildError(msg)
 
     def book(
         self, lang: str, *, base: str = "KRW", sample: bool = False, edge: bool = False
