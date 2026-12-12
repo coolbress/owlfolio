@@ -2,6 +2,7 @@
 // currency table are written, from what a read showed. Nothing is worked out
 // here but that choice; the write is write.ts'.
 import type { Values } from "./homeFigures";
+import { ratesOn } from "./rateSwitch";
 import type { Value } from "./sheets";
 import type { RateRow } from "./write";
 
@@ -41,7 +42,7 @@ export function ratesToSave(
   const live = rowsOf(values, "owl_currency_live");
   const saved = rowsOf(values, "owl_saved_rates");
   if (!codes || !live || !saved) return [];
-  if (rowsOf(values, "owl_save_rates")?.[0]?.[0] === false) return [];
+  if (!ratesOn(values)) return [];
   const days = rowsOf(values, "owl_saved_rate_dates");
   const base = rowsOf(values, "owl_base_currency")?.[0]?.[0];
   const rows: RateRow[] = [];
