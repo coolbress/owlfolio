@@ -226,7 +226,10 @@ INPUT: dict[str, str] = {
     "sub": "Type trades here. Pick a type: its cells get colour. Sort or filter by the "
     "heading buttons. Settings: the next tab.",
     "trades": "① Trades (one per row, in any order)",
-    "check": "Automatic check",
+    "check": "Automatic · do not type or paste",
+    "blocked": "Blocked automatic columns: ",
+    "blocked_end": ". Clear the cells below row 4 in each.",
+    "hidden_col": "(hidden)",
     "rows_note": "Need more rows? Right-click row {last} → Insert 1 row above "
     "(formats and checks follow)",
     "unknown_kind": "Unknown type: use the list",
