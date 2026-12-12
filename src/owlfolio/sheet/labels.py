@@ -354,7 +354,7 @@ INPUT = Words("INPUT", {
     "시트에 있습니다.",
     "trades": "① 거래 (한 줄씩, 순서는 상관없습니다)",
     "check": "자동 확인",
-    "rows_note": "줄이 더 필요하면 {last}행을 오른쪽 클릭 → '아래에 행 1개 삽입' "
+    "rows_note": "줄이 더 필요하면 {last}행을 오른쪽 클릭 → '위에 행 1개 삽입' "
     "(꾸밈·검사 따라옴)",
     "unknown_kind": "모르는 구분: 목록에서 고르기",
     "kind_warning": "목록에 없는 구분입니다. 목록에서 고르세요. 모르는 낱말이면 확인 칸에 안내가 "
@@ -414,6 +414,8 @@ INPUT = Words("INPUT", {
     "same_day": "같은 날 사고팖: 산 것 먼저 계산",
     # Two rows share a hidden ID (#70, decided 2026-12-06): a note, in grey, last.
     "dup_id": "ID 중복: 앱이 새 ID 줌",
+    # The same, on a row below the trades block, where the app writes nothing (#385).
+    "dup_id_below": "ID 중복: 거래 구역 안으로 옮기기",
     "bad_order": "순서는 1~99 정수",  # the hidden Order column (B), red
     "order_error": "같은 날 순서: 1~99 정수",
     # "가진 것보다 480 USD 더 팖: …": the amount and currency come between.
