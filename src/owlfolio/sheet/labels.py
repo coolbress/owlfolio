@@ -493,7 +493,6 @@ DASHBOARD = Words("DASHBOARD", {
     "more_warnings": "경고 ",
     "more_warnings_end": "건 (맨 아래) · ",
     "all_warnings": "경고 전체",
-    "market": "시장, 최근 3개월",
     "total": "총자산 (¤)",
     "base_is": "기준 통화 ",
     "net_in": "넣은 돈",

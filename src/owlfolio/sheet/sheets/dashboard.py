@@ -11,6 +11,7 @@ from openpyxl.formatting.rule import Rule
 from openpyxl.styles import Border, Font, Side
 from openpyxl.utils import get_column_letter as col_of
 
+from ... import markets
 from ...money import rate_text, rate_way
 from .. import cash, layout, short, style
 from ..context import Build
@@ -23,9 +24,6 @@ from .currencies import nth, uncounted
 
 SIGNED = "+#,##0;-#,##0;0"
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
-#: Markets shown along the top: name and Google Finance ticker.
-MARKETS = (("KOSPI", "KRX:KOSPI"), ("S&P 500", "INDEXSP:.INX"),
-           ("NASDAQ", "INDEXNASDAQ:.IXIC"))  # fmt: skip
 
 #: In English, the asset-class tiles' labels (B23 down) need `Foreign stocks` whole (#36).
 WIDTHS_EN = {"B": 18}
@@ -64,7 +62,7 @@ def build(ctx: Build) -> None:
     style.paint(ws, 60, 20)
     widths = [2] + [12] * 14 + [2]
     style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
-    _top(ui)
+    _top(ui, ctx.base)
     _cards(ui)
     _goal(ui)
     _signals(ui)
@@ -141,7 +139,7 @@ def _applying(k: int | None = None) -> str:
     return found if k is None else f'IF({k}>IFNA(ROWS({found}),0),"",INDEX({found},{k}))'
 
 
-def _top(ui: Ui) -> None:
+def _top(ui: Ui, base: str) -> None:
     ws = ui.ws
     for c in range(2, 16):
         ui.cell(f"{col_of(c)}1", bg=ACCENT)
@@ -156,26 +154,48 @@ def _top(ui: Ui) -> None:
     w = layout.WARNING
     ui.span(f"{w.a1}:O{w.row}", size=9, color=ALERT, bold=True, value=warning)
     ws.row_dimensions[2].height = 18
-    for i, (name, tick) in enumerate(MARKETS):
-        c1, c2, c3 = col_of(2 + 3 * i), col_of(3 + 3 * i), col_of(4 + 3 * i)
-        live = "" if tick.startswith("CURRENCY") else ',"price"'
-        ui.cell(f"{c1}3", name, size=9, color=ACCENT, bold=True, bg=PANEL)
-        ui.cell(f"{c2}3", f'=IFERROR(GOOGLEFINANCE("{tick}"{live}),"")', "#,##0.00", bold=True,
-                bg=PANEL, align="right")  # fmt: skip
-        ago = f'INDEX(GOOGLEFINANCE("{tick}","price",TODAY()-90,TODAY()-80),2,2)'
-        ui.cell(f"{c3}3", f'=IFERROR({c2}3/{ago}-1,"")', SIGNED_PCT, size=9, bg=PANEL,
-                align="right")  # fmt: skip
-        updown(ws, f"{c3}3")
-        line = layout.SPARK["line"].ref()
-        chart = f'=IFERROR(SPARKLINE(GOOGLEFINANCE("{tick}","price",TODAY()-90,TODAY()),{line}),"")'
-        ui.span(f"{c1}4:{c3}4", value=chart, bg=PANEL)
-    # The fourth slot held USD/KRW until #38; #48 puts a rate there. Until then it stays a
-    # blank part of the strip.
-    ui.span("K3:M3", bg=PANEL)
-    ui.span("K4:M4", bg=PANEL)
-    ui.span("N3:O4", value=t["market"], size=9, color=MUTED, bg=PANEL, align="right")
-    for r, height in ((3, 20), (4, 30), (5, 8)):
+    # The strip (#48): places of two columns with one between, B to O. Each shows a name over
+    # a price and its change since the previous close; the indexes first, then the rate of
+    # the largest foreign currency held, which a sheet with none leaves blank.
+    for r in (3, 4):
+        for c in range(2, 16):
+            ui.cell(f"{col_of(c)}{r}", bg=PANEL)
+    for i, (name, tick) in enumerate(markets.strip(base)):
+        c1, c2 = col_of(2 + 3 * i), col_of(3 + 3 * i)
+        ui.span(f"{c1}3:{c2}3", value=name, size=9, color=ACCENT, bold=True, bg=PANEL)
+        ui.cell(f"{c1}4", f'=IFERROR(GOOGLEFINANCE("{tick}","price"),"")', "#,##0.00", bold=True,
+                bg=PANEL, align="left")  # fmt: skip
+        ui.cell(f"{c2}4", f'=IFERROR(GOOGLEFINANCE("{tick}","changepct")/100,"")', SIGNED_PCT,
+                size=9, bg=PANEL, align="left")  # fmt: skip
+        updown(ws, f"{c2}4")
+    _rate_item(ui, 2 + 3 * len(markets.strip(base)))
+    for r, height in ((3, 20), (4, 26), (5, 8)):
         ws.row_dimensions[r].height = height
+
+
+def _rate_item(ui: Ui, column: int) -> None:
+    """The strip's last place: the largest foreign currency held against the base, its rate
+    the way the rate line shows it (#47) and its change since the previous close, which is
+    that of the shown number. The change comes from the pair's last two closes, as Google
+    Finance gives no `changepct` for a currency; with none, or with no pair, it is blank."""
+    c1, c2 = col_of(column), col_of(column + 1)
+    fx, base = layout.TOP_FOREIGN.ref(), layout.BASE.ref()
+    curs = down(Cur.CODE, layout.CURRENCY_FIRST_ROW, sheet(sheet_name(Sheet.CURRENCIES)),
+                Cur.VS_BUY)  # fmt: skip
+    now = f"IFERROR(VLOOKUP(fx_code,{curs},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)"
+    shown, before = (rate_way("fx_code", v, by="now_rate") for v in ("now_rate", "prev_rate"))
+    head, none = f"LET(fx_code,{fx},now_rate,{now},", 'OR(fx_code="",now_rate<=0)'
+    pair = f'GOOGLEFINANCE("CURRENCY:"&fx_code&{base},"price",TODAY()-7,TODAY())'
+    name = f'IF({shown.n}>1,{shown.n}&" ","")&{shown.left}&"/"&{shown.right}'
+    change = (f"IFERROR(LET(h,{pair},k,ROWS(h),prev_rate,now_rate/(INDEX(h,k,2)/INDEX(h,k-1,2)),"
+              f'{shown.value}/{before.value}-1),"")')  # fmt: skip
+    ui.span(f"{c1}3:{c2}3", value=f'={head}IF({none},"",{name}))', size=9, color=ACCENT,
+            bold=True, bg=PANEL)  # fmt: skip
+    ui.cell(f"{c1}4", f'={head}IF({none},"",{shown.value}))', "#,##0.00", bold=True, bg=PANEL,
+            align="left")  # fmt: skip
+    ui.cell(f"{c2}4", f'={head}IF({none},"",{change}))', SIGNED_PCT, size=9, bg=PANEL,
+            align="left")  # fmt: skip
+    updown(ui.ws, f"{c2}4")
 
 
 def _cards(ui: Ui) -> None:
