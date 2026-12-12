@@ -197,6 +197,15 @@ def build(ctx: Build) -> None:
     top = f'=IFERROR(INDEX(SORT(FILTER({code},{held}),FILTER({krw},{held}),FALSE),1),"")'
     put(ws, f"K{layout.TOP_FOREIGN.row}", CURRENCY_CALC["top_foreign"], kind="help", bold=True)
     put(ws, layout.TOP_FOREIGN.a1, top, kind="help")
+    # The one picked on the dashboard when it is still held (a match by code, so the case the
+    # list wrote is kept); Auto, an empty cell and a currency sold out give the largest (#48).
+    pick = f"TRIM({layout.CURRENCY_CHOICE.ref()})"
+    chosen = (f"=IFERROR(INDEX(FILTER({code},{held}),MATCH({pick},FILTER({code},{held}),0)),"
+              f"{layout.TOP_FOREIGN.ref()})")  # fmt: skip
+    put(
+        ws, f"K{layout.CHOSEN_FOREIGN.row}", CURRENCY_CALC["chosen_foreign"], kind="help", bold=True
+    )
+    put(ws, layout.CHOSEN_FOREIGN.a1, chosen, kind="help")
     put(ws, layout.KRW_ASSETS.a1, f"=MAX(SUMIFS({krw},{code},{base}),0)", F_KRW, kind="help")
     put(
         ws,
