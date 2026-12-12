@@ -37,7 +37,19 @@ test.each<[Screen, string, string[]]>([
   ["version", "시트 버전이 다릅니다", []],
   ["home", "홈", ["거래 추가", "[홈]", "거래", "설정"]],
   ["trades", "거래", ["거래 추가", "홈", "[거래]", "설정"]],
-  ["settings", "설정", ["로그아웃", "홈", "거래", "[설정]"]],
+  [
+    "settings",
+    "설정",
+    [
+      "기기 설정 따르기",
+      "한국어",
+      "English",
+      "로그아웃",
+      "홈",
+      "거래",
+      "[설정]",
+    ],
+  ],
   ["add", "거래 추가", []],
 ])("the %s screen", (screen, heading, shown) => {
   const html = page(screen);

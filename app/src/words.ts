@@ -119,6 +119,17 @@ const en = {
   homeNotice:
     "Values are Google Sheets' own (GOOGLEFINANCE), delayed up to 20 minutes. For information, not advice.",
   homeOpenSheet: "Open the spreadsheet",
+  // Settings (#181). The language is a viewing choice kept on this phone; the
+  // sheet's own language and base currency are lines, with no control.
+  settingsLanguage: "App language",
+  settingsFollow: "Follow the device",
+  settingsAccount: "Account",
+  settingsSheetLanguage: "Sheet language",
+  settingsBuild: "App build",
+  settingsVersions: (app: number, sheet?: number) =>
+    sheet === undefined
+      ? `Contract version: app ${app}`
+      : `Contract version: app ${app}, sheet ${sheet}`,
   // Add a trade (#176): its own table.
   trade: tradeWords.en,
 };
@@ -226,6 +237,15 @@ export const words = {
     homeNotice:
       "값은 Google 시트(GOOGLEFINANCE)가 계산한 것으로 최대 20분 늦을 수 있습니다. 정보 제공용이며 투자 조언이 아닙니다.",
     homeOpenSheet: "스프레드시트 열기",
+    settingsLanguage: "앱 언어",
+    settingsFollow: "기기 설정 따르기",
+    settingsAccount: "계정",
+    settingsSheetLanguage: "시트 언어",
+    settingsBuild: "앱 빌드",
+    settingsVersions: (app: number, sheet?: number) =>
+      sheet === undefined
+        ? `계약 버전: 앱 ${app}`
+        : `계약 버전: 앱 ${app}, 시트 ${sheet}`,
     trade: tradeWords.ko,
   },
 } satisfies Record<string, typeof en>;

@@ -34,6 +34,13 @@ function storedChoice(): string | null {
   }
 }
 
+// The language the person chose on this phone, if any: Settings shows it as
+// pressed, and "follow the device" when there is none.
+export function chosenLanguage(): Language | undefined {
+  const stored = storedChoice();
+  return isLanguage(stored) ? stored : undefined;
+}
+
 // Puts the language to show on the page and returns it, for the screens.
 export function showLanguage(): Language {
   return put(pickLanguage(navigator.languages, storedChoice()));

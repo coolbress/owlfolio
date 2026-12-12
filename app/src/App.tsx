@@ -1,8 +1,10 @@
 import { AddTrade } from "./AddTrade";
+import { BUILD } from "./build";
 import { Currency } from "./Currency";
 import { Home } from "./Home";
 import { homeRead, readHome } from "./homeFigures";
 import { MissingTrades } from "./MissingTrades";
+import { Settings } from "./Settings";
 import { SharedIds } from "./SharedIds";
 import { SheetFinder } from "./SheetFinder";
 import { OtherVersion, SheetLines, ZoneQuestion } from "./SheetLines";
@@ -41,6 +43,8 @@ export function App({
   screen,
   go,
   choose,
+  choice,
+  account,
   signIn,
   signOut,
   failure,
@@ -154,9 +158,15 @@ export function App({
           />
         )}
         {screen === "settings" && (
-          <button type="button" onClick={signOut}>
-            {word.signOut}
-          </button>
+          <Settings
+            language={language}
+            choice={choice}
+            choose={choose}
+            account={account}
+            signOut={signOut}
+            sheet={sheet}
+            build={BUILD}
+          />
         )}
       </main>
       {(screen === "home" || screen === "trades") && (

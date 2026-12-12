@@ -132,6 +132,15 @@ export function readAnswer(fragment: string): Answer {
   return { ...answer, silent };
 }
 
+// The address kept at the last sign-in, for Settings to show.
+export function keptAccount(): string | undefined {
+  try {
+    return localStorage.getItem(ACCOUNT) ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // Counts sign-outs: an address read after one is not kept.
 let forgotten = 0;
 
