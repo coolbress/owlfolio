@@ -88,10 +88,10 @@ def _cards(ui: Ui) -> None:
     ui.kpi(
         "K",
         "L",
-        t["sp500"],
-        f"={layout.SP500.ref()}",
+        t["bench"],
+        f"={layout.BENCH_CHANGE.ref()}",
         SIGNED_PCT,
-        f'=IFERROR("{t["kospi"]}"&TEXT({layout.KOSPI.ref()},"+0.0%;-0.0%;0.0%"),"")',
+        f"={layout.BENCH_NAME.ref()}",
         colored=True,
     )
     ui.kpi("M", "N", t["from_peak"], f"={layout.FROM_PEAK.ref()}", SIGNED_PCT,
