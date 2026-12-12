@@ -133,9 +133,13 @@ test("a lost answer keeps its ID, and the retry looks for it", async () => {
   });
 });
 
-test("a trade the sheet had no row for is not placed, and nothing is read", async () => {
+test("a trade the block could not grow a row for is not placed, and nothing is read", async () => {
   const sheet = sheetOf(checks([]));
-  const done = await saveTrade(writerOf({ state: "full" }), sheet, ROW);
+  const done = await saveTrade(
+    writerOf({ state: "notGrown", name: "owl_trades" }),
+    sheet,
+    ROW,
+  );
   expect(done).toEqual({ state: "notPlaced" });
   expect(sheet.names).toEqual([]);
 });

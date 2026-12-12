@@ -141,8 +141,13 @@ const cellName = (block: Omit<Block, "title">, row: number, column: number) =>
 
 const API = "https://sheets.googleapis.com/v4/spreadsheets/";
 const TRADES = "owl_trades";
+// The names beside the trades, on their rows, which stretch with the block
+// (#153).
+const TRADE_CHECKS = ["owl_trade_checks", "owl_trade_check_levels"] as const;
 // Rows tried before a save stops, the trade kept (#168, step 4).
 const TRIES = 3;
+// Rows added when the block is full (#183).
+const GROWTH = 1000;
 
 type Trouble = "signedOut" | "busy" | "unreachable" | "failed";
 
@@ -162,8 +167,10 @@ export type Saved =
   | { state: "found"; id: string; index: number }
   // Another write took each of three rows: nothing of this trade is saved.
   | { state: "lost"; id: string }
-  // The block has no blank row: nothing written (#183 grows it).
-  | { state: "full" }
+  // The block had no blank row, and it did not grow (#183): nothing of this
+  // trade is written. `name` is the name that did not take the new rows, the
+  // trades' or one of their checks'.
+  | { state: "notGrown"; name: string }
   | Other
   // A save is still running on this device: nothing written.
   | { state: "saving" }
@@ -567,6 +574,52 @@ export function openWriter(
     }
   }
 
+  // The block grown by `GROWTH` rows, the module's only row insertion (#183):
+  // one `InsertDimension` before the block's last row, in one atomic request,
+  // so no trade row moves and what stretches with a range inside it (names,
+  // validation, formats, filter) takes the new rows too, as experiment 14 of
+  // #157 measured. Its names are then read again: the size the trades' block
+  // has now, or the name that did not take the new rows.
+  async function grow(block: Grid, size: number): Promise<number | string> {
+    const at = block.endRowIndex - 1;
+    const rowsOf = async (name: string) => {
+      const range = (await located()).named.get(name);
+      return range && range.endRowIndex - range.startRowIndex;
+    };
+    // Another device grew it since this save read the block: a second insertion
+    // at the old place would push that device's trade down, so it is not sent.
+    // The rows are read again by the caller.
+    const current = await rowsOf(TRADES);
+    if (current !== undefined && current > size) return current;
+    await ask(`${base}:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({
+        requests: [
+          {
+            insertDimension: {
+              range: {
+                sheetId: block.sheetId,
+                dimension: "ROWS",
+                startIndex: at,
+                endIndex: at + GROWTH,
+              },
+              inheritFromBefore: true,
+            },
+          },
+        ],
+      }),
+    });
+    const now = await rowsOf(TRADES);
+    if (now === undefined || now < size + GROWTH) return TRADES;
+    // A name beside the trades that did not stretch would hold rows that no
+    // longer match theirs.
+    for (const name of TRADE_CHECKS) {
+      const rows = await rowsOf(name);
+      if (rows !== undefined && rows !== now) return name;
+    }
+    return now;
+  }
+
   // A new trade, its twelve cells as the save screen gives them: the ID and
   // the Order are this module's (#168, steps 1 to 4).
   async function place(
@@ -580,11 +633,12 @@ export function openWriter(
     if (trade.length !== width(trades)) {
       throw new Error("a trade fills each of the block's columns");
     }
-    const size = trades.endRowIndex - trades.startRowIndex;
+    let size = trades.endRowIndex - trades.startRowIndex;
     const { endRowIndex: _, ...open } = trades;
     const skip = new Set<number>();
     // A retry keeps its ID, so a write that landed unseen is found by it.
     let made = earlier ?? "";
+    let grown = false;
     for (let tries = 0; tries < TRIES; tries++) {
       const rows = await fresh(version, open);
       if (!Array.isArray(rows)) return rows;
@@ -602,7 +656,17 @@ export function openWriter(
         made = newId(taken, clock.random);
       }
       const index = topBlank(rows, size, skip);
-      if (index === undefined) return { state: "full" };
+      if (index === undefined) {
+        // Full: grown once, then the rows are read again and the trade goes
+        // to the first new one. Growing is no try of the trade's.
+        if (grown) return { state: "notGrown", name: TRADES };
+        grown = true;
+        const now = await grow(trades, size);
+        if (typeof now === "string") return { state: "notGrown", name: now };
+        size = now;
+        tries -= 1;
+        continue;
+      }
       const row = trade.map((value, c) =>
         c === ID_COLUMN ? made : c === ORDER_COLUMN ? "" : sent(value),
       );
