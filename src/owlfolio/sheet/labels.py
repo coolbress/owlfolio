@@ -334,6 +334,7 @@ CURRENCY_CALC = Words("CURRENCY_CALC", {
     "total": "합계",
     "top_foreign": "가장 큰 외화",
     "chosen_foreign": "고른 외화 (없으면 가장 큰 외화)",
+    "view_rate": "다른 통화로 보기의 환율",
 })  # fmt: skip
 CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
     "A": "통화", "B": "주식", "C": "현금", "D": "합계", "E": "환율 (¤)", "F": "¤화 평가",

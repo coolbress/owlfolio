@@ -878,8 +878,14 @@ its pull request.
   first (nothing added), then the currencies the build lists but the base, written into the
   rule for the same reason as piece 4. A pick puts `총자산  ·  ≈ 70,000 USD (오늘 환율)` /
   `Total assets  ·  ≈ 70,000 USD (at the rate today)` on the label, the total divided by that
-  currency's rate in the base on `통화 계산` / `Currency calc`, with no decimals for the
-  currencies the money module gives none (KRW, JPY) and two for the rest. The placeholder
-  and a currency with no rate add nothing; the base is not in the list (the rule refuses it),
-  and a base value left from before a change of base would show the total once more. Cost, money in and profit are not converted.
+  currency's rate in the base, with no decimals for the currencies the money module gives
+  none (KRW, JPY) and two for the rest. Cost, money in and profit are not converted.
   `대시보드` / `Dashboard` changes in the three digest files. No contract name changes.
+- #48 piece 5, any currency of the list (decided 2026-12-12): the rate the label divides by
+  is `통화 계산` / `Currency calc` `O2` (`VIEW_RATE`, titled in `N2`), not a look-up among
+  the held currencies' rates, which left a currency not held without one and the label bare.
+  It is the rate the sheet already uses when the pick is held, else Google's rate today for
+  the pick against the base (`GOOGLEFINANCE("CURRENCY:" & pick & base)`). It is empty, and
+  the label adds nothing, for the placeholder, for the base, and when no rate could be had.
+  The exchange-rate line's drop-down is not changed. `대시보드` and `통화 계산` / `Dashboard`
+  and `Currency calc` change in the three digest files.

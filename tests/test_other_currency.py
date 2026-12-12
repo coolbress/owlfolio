@@ -61,15 +61,40 @@ def test_the_label_adds_the_total_in_the_pick_s_currency_at_todays_rate(
         ws = wb[sheet_name(Sheet.DASHBOARD)]
         pick, total = layout.VIEW_CURRENCY.ref(), layout.TOTAL_KRW.ref()
         end = labels.DASHBOARD["view_end"]
-        rates = layout.column(Sheet.CURRENCIES, layout.Cur.CODE, layout.CURRENCY_FIRST_ROW,
-                              layout.Cur.RATE)  # fmt: skip
+        rate = layout.VIEW_RATE.ref()
     label = str(ws["B6"].value)
     assert label.startswith("=")
     assert pick in label
     assert total in label  # today's total in the base, which the card shows
-    assert rates.split("!")[0] in label  # the rate is the currency sheet's, as the totals use
+    assert rate in label  # the pick's own rate, held or not (see the next test)
+    assert "VLOOKUP" not in label  # not looked up among the held currencies' rates
     assert end in label
     assert "GOOGLEFINANCE" not in label
+
+
+@pytest.mark.parametrize("base", BASES)
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_pick_has_a_rate_of_its_own_whether_or_not_it_is_held(
+    builds: Builds, lang: str, base: str
+) -> None:
+    """Held: the rate the currency sheet already uses for it. Not held: Google's, today's.
+    Nothing for the placeholder, the base, or a rate that could not be had."""
+    wb = builds.read(lang, base=base)
+    with language(lang):
+        ws = wb[sheet_name(Sheet.CURRENCIES)]
+        cell = layout.VIEW_RATE
+        pick, own = layout.VIEW_CURRENCY.ref(), layout.BASE.ref()
+        title = labels.CURRENCY_CALC["view_rate"]
+    formula = str(ws[cell.a1].value)
+    assert formula.startswith("=")
+    assert f"TRIM({pick})" in formula
+    assert "INDEX($E$5:INDEX($E:$E,ROWS($E:$E)),MATCH(" in formula  # a held currency keeps
+    assert "$A$5:INDEX($A:$A,ROWS($A:$A))" in formula  # the rate used everywhere else
+    assert 'GOOGLEFINANCE("CURRENCY:"&' in formula  # one that is not held: today's, Google's
+    assert f"c={own}" in formula  # the base is never converted into itself
+    assert 'c=""' in formula  # nor the empty cell
+    assert formula.count("IFERROR(") >= 2  # no rate had: nothing, not an error
+    assert ws[f"N{cell.row}"].value == title
 
 
 @pytest.mark.parametrize("lang", LANGS)
