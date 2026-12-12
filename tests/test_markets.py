@@ -20,7 +20,8 @@ from shared_builds import Builds
 
 #: The ticket's table (#48): what each base's strip shows before the rate, in order.
 EXPECTED = {
-    "KRW": ["S&P 500", "NASDAQ", "KOSPI", "KOSDAQ"],
+    # No KOSDAQ: Google Finance answers for no ticker of it (#48, decided 2026-12-12).
+    "KRW": ["S&P 500", "NASDAQ", "KOSPI"],
     "JPY": ["S&P 500", "NASDAQ", "Nikkei 225", "TOPIX"],
     # Euro Stoxx 50, DAX and CAC 40 with the rate would be six: the first two stay.
     "EUR": ["S&P 500", "NASDAQ", "Euro Stoxx 50", "DAX"],

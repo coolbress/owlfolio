@@ -22,7 +22,8 @@ ALWAYS: Final[tuple[Index, ...]] = (
 )
 #: The indexes of each base currency's market, in the order they are shown.
 BASE_INDEXES: Final[dict[str, tuple[Index, ...]]] = {
-    "KRW": (("KOSPI", "KRX:KOSPI"), ("KOSDAQ", "KRX:KOSDAQ")),
+    # No KOSDAQ: Google Finance gives no quote for any ticker of it, and no ETF stands in.
+    "KRW": (("KOSPI", "KRX:KOSPI"),),
     "JPY": (("Nikkei 225", "INDEXNIKKEI:NI225"), ("TOPIX", "INDEXTOPIX:TOPIX")),
     "EUR": (
         ("Euro Stoxx 50", "INDEXSTOXX:SX5E"),
