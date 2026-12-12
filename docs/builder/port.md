@@ -800,3 +800,13 @@ its pull request.
   Deposit, Withdrawal, Buy, Sell, Dividend, Interest, Buy currency, Sell currency, Fee and
   Return of capital; a transfer, a split and a corporate action are not flagged. The words do
   not change. `거래 계산` and `환율과 목록` change in the three digest files.
+- #385 (decided 2026-12-12), a row below the trades block, where the app writes nothing, is
+  to be moved in. The input sheet's note for more rows says `'위에 행 1개 삽입'` /
+  `Insert 1 row above` (was `'아래에 행 1개 삽입'` / `Insert 1 row below`): a row inserted
+  above the block's last row is inside the named ranges, which grow with it. A repeated ID
+  on a row below the block (its row after the anchor cell `O1004`, which moves down with an
+  inserted row) shows the new grey note `ID 중복: 거래 구역 안으로 옮기기` /
+  `Duplicate ID: move into block` (each fits the check column's 252 pixels, which the
+  longer first wording did not); inside the block the note stays
+  `ID 중복: 앱이 새 ID 줌` / `Duplicate ID: app renews`. `입력` / `Input` changes in the three
+  digest files.

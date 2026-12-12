@@ -23,7 +23,7 @@ from owlfolio.sheet.layout import Check, Found, Hold, In, Set, Tx
 from owlfolio.sheet.sheets import inputs, settings
 from owlfolio.trades import SHEET_KINDS, Kind, Trade
 from shared_builds import Builds
-from test_language import WORD_MARGIN, latin_fits
+from test_language import CHAR_PX, HANGUL_PX, PAD_PX, WIDTH_PX, WORD_MARGIN, latin_fits
 
 
 def _input_sheet(ctx: Build) -> None:
@@ -188,7 +188,13 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
     head, tail = formula.split(f'{flag},0),0)=1,"{INPUT["at_today"]}",')
     # The last note of all (#70): an ID on two rows or more, after every other message.
     ids = inputs.box(In.ID)
-    dup = f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,"{INPUT["dup_id"]}","")'
+    # A repeated ID below the block (#385) says to move the row in; inside it, as before. The
+    # block's last row is the anchor cell, which moves down when a row is inserted above it.
+    anchor = f"${inputs.ANCHOR}${inputs.LAST}"
+    dup = (
+        f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,'
+        f'IF(ROW({ids})>ROW({anchor}),"{INPUT["dup_id_below"]}","{INPUT["dup_id"]}"),"")'
+    )
     # Before it the demerger's part of a share and the new-account note (#75).
     note, after = tail.split(f'"{INPUT["new_to"]}",')
     assert f'&"{INPUT["fraction_end"]}",IF(LET(m,' in note
@@ -203,7 +209,8 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong() -
     # A buy's shortfall converted (#47) and a demerger's part of a share (#75), also notes.
     end, part = INPUT["converted_end"], INPUT["fraction_end"]
     grey = (f'OR(${first}="{INPUT["at_today"]}",${first}="{INPUT["same_day"]}",'
-            f'${first}="{INPUT["dup_id"]}",${first}="{INPUT["new_to"]}",'
+            f'${first}="{INPUT["dup_id"]}",${first}="{INPUT["dup_id_below"]}",'
+            f'${first}="{INPUT["new_to"]}",'
             f'RIGHT(${first},{len(end)})="{end}",'
             f'RIGHT(${first},{len(part)})="{part}")')  # fmt: skip
     assert [(r.formula, r.dxf.font.color.rgb[-6:]) for r in rules] == [([grey], style.MUTED)]
@@ -362,13 +369,42 @@ def test_the_check_finds_a_short_position_by_the_input_row_not_by_sheet_height()
     assert "XLOOKUP(ROW(" in formula
 
 
-def test_the_rows_note_names_the_way_that_keeps_the_look_and_rules_of_the_last_row() -> None:
-    """Seen in Google Sheets: inserting a row below row 1004 carries its look and rules."""
-    ctx = new_build()
-    inputs.build(ctx)
-    note = str(ctx[Sheet.INPUT][f"{In.CODE}3"].value)
-    assert f"{layout.TRADE_LAST_ROW:,}행" in note
-    assert "아래에 행 1개 삽입" in note
+@pytest.mark.parametrize("lang", labels.LANGS)
+def test_the_new_duplicate_id_note_fits_the_check_column(lang: str) -> None:
+    """The check column is no wider than 36 (252 pixels), and the guide line beside it is full
+    once a type is chosen, so a longer message is cut (#385). Measured as `test_language`
+    measures: a Hangul syllable 13 pixels, any other character 8, the cell's padding 6."""
+    with language(lang):
+        ctx = new_build()
+        inputs.build(ctx)
+        room = ctx[Sheet.INPUT].column_dimensions[Check.MESSAGE].width * WIDTH_PX
+        for key in ("dup_id", "dup_id_below"):
+            text = INPUT[key]
+            wide = sum(unicodedata.east_asian_width(c) in "WF" for c in text)
+            assert wide * HANGUL_PX + (len(text) - wide) * CHAR_PX + PAD_PX <= room, key
+
+
+@pytest.mark.parametrize(
+    ("lang", "way", "not_way"),
+    [
+        ("ko", "위에 행 1개 삽입", "'아래에 행 1개 삽입'"),
+        ("en", "Insert 1 row above", "Insert 1 row below"),
+    ],
+)
+def test_the_rows_note_names_the_way_that_grows_the_trades_block(
+    lang: str, way: str, not_way: str
+) -> None:
+    """A row inserted above the block's last row is inside the named ranges, which grow with
+    it; one inserted below it is outside them, where the app writes nothing (#385). To be
+    seen in Google Sheets: `ROWS(owl_trades)` grows by one and the row keeps the look, the
+    dropdowns and the check."""
+    with language(lang):
+        ctx = new_build()
+        inputs.build(ctx)
+        note = str(ctx[Sheet.INPUT][f"{In.CODE}3"].value)
+    assert f"{layout.TRADE_LAST_ROW:,}" in note
+    assert way in note
+    assert not_way not in note
 
 
 def test_the_last_trade_row_holds_one_unseen_value_so_google_keeps_every_styled_row() -> None:

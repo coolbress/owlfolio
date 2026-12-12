@@ -215,7 +215,7 @@ INPUT: dict[str, str] = {
     "heading buttons. Settings: the next tab.",
     "trades": "① Trades (one per row, in any order)",
     "check": "Automatic check",
-    "rows_note": "Need more rows? Right-click row {last} → Insert 1 row below "
+    "rows_note": "Need more rows? Right-click row {last} → Insert 1 row above "
     "(formats and checks follow)",
     "unknown_kind": "Unknown type: use the list",
     "kind_warning": "Not a type on the list: pick one from it. An unknown word gets a note "
@@ -263,6 +263,8 @@ INPUT: dict[str, str] = {
     "at_today": "At the rate today: none held",
     "same_day": "Same-day buy & sell: buy first",
     "dup_id": "Duplicate ID: app renews",  # two rows share a hidden ID (#70), a grey note
+    # The same, on a row below the trades block, where the app writes nothing (#385).
+    "dup_id_below": "Duplicate ID: move into block",
     "bad_order": "Order: a whole number 1 to 99",
     "order_error": "Order within a day: a whole number from 1 to 99",
     # "480 USD more than held was sold: …": the amount and currency come first.

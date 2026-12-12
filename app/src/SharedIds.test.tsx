@@ -37,13 +37,13 @@ test("a copy the app cannot give a new ID gets its own sentence, naming its shee
     );
   expect(said("ko")).toBe(
     '<p role="status" class="quiet">앱이 새 ID를 붙일 수 없는 줄이 있습니다: ' +
-      "입력 시트 212행 (2025-12-09 입금). 시트에서 그 줄의 ID 칸(숨은 D열)을 " +
-      "비워 주세요.</p>",
+      "입력 시트 212행 (2025-12-09 입금). 시트에서 그 줄을 거래 구역의 빈 줄로 " +
+      "옮겨 주세요.</p>",
   );
   expect(said("en")).toBe(
     '<p role="status" class="quiet">The app cannot give this row a new ID: ' +
-      "input sheet row 212 (2025-12-09 Deposit). Clear its ID cell (hidden " +
-      "column D) in the sheet.</p>",
+      "input sheet row 212 (2025-12-09 Deposit). Move the row into an empty " +
+      "row of the trades block in the sheet.</p>",
   );
 });
 
@@ -60,8 +60,8 @@ test("a copy the app can fix keeps today's sentence beside one it cannot", () =>
     '<p role="status" class="quiet">2 trades share one ID, so the copied ' +
       "row gets a new one: 2025-12-09 Buy B, 2025-12-09 Buy B.</p>" +
       '<p role="status" class="quiet">The app cannot give this row a new ID: ' +
-      "input sheet row 7 (2025-12-09 Buy A). Clear its ID cell (hidden " +
-      "column D) in the sheet.</p>",
+      "input sheet row 7 (2025-12-09 Buy A). Move the row into an empty " +
+      "row of the trades block in the sheet.</p>",
   );
 });
 

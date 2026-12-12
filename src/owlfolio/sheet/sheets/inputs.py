@@ -76,7 +76,7 @@ CHECK_FORMATS = ((Check.NAME, None), (Check.UNIT, F_PRICE), (Check.NET_KRW, F_KR
 ANCHOR = get_column_letter(column_index_from_string(Check.CODE) + 1)
 #: The messages that are notes, grey and code 2, not problems: these whole, and those that
 #: end so, after an amount or a part of a share.
-NOTES = ("at_today", "same_day", "dup_id", "new_to")
+NOTES = ("at_today", "same_day", "dup_id", "dup_id_below", "new_to")
 NOTE_ENDS = ("converted_end", "fraction_end")
 
 
@@ -363,8 +363,11 @@ def _check_message() -> str:
         f'IF({new_to}>0,"{t["new_to"]}",'
         # An ID on two rows or more (#70): the last note, so any red message or other grey
         # one shows first. A blank ID is none. This check reads the ID column; no
-        # calculation does.
-        f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,"{t["dup_id"]}","")'
+        # calculation does. Below the block (#385), where the app writes nothing, the row
+        # is told to move in: the block's last row is the anchor cell, which a row inserted
+        # above it moves down, as it does the named ranges.
+        f'IF(({ids}<>"")*(COUNTIF({ids},{ids})>1)>0,'
+        f'IF(ROW({ids})>ROW(${ANCHOR}${LAST}),"{t["dup_id_below"]}","{t["dup_id"]}"),"")'
         + ")"
         * (40 + len(NOT_HERE))
     )
