@@ -34,8 +34,12 @@ export function openRateSaver({
     const sheetZone = await zone();
     // A zone this device does not know would give `todayIn` the phone's own
     // day, written as the sheet's with no word of it (decided 2026-12-11).
+    // Without the day, only what is certain to need writing counts: with
+    // every rate and code saved with a day, nothing was missed that could be
+    // written, and the next read with the zone writes the day.
     if (typeof sheetZone !== "string" || !knownZone(sheetZone)) {
-      return { state: "failed" };
+      const certain = ratesToSave(values, undefined);
+      return { state: certain.length === 0 ? "none" : "failed" };
     }
     const day = todayIn(sheetZone, now());
     const rows = ratesToSave(values, day);

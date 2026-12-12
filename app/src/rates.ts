@@ -28,8 +28,14 @@ const text = (cell: Value | undefined) =>
 // the base's own row, and one with an empty, zero or error rate, are left, so
 // the last good rate stays. Nothing when the switch reads false; a sheet with
 // no switch counts as on (#3). A sheet without the date's name is judged by
-// rate and code alone.
-export function ratesToSave(values: Values, day: number): RateRow[] {
+// rate and code alone. With no `day` (the sheet's zone not known), a row is
+// only one that is certain to need writing: its rate or code differs, or it has
+// no day above 0 saved; what day it holds is not judged. `NaN` is a day no row
+// holds, so every row with a live rate comes back.
+export function ratesToSave(
+  values: Values,
+  day: number | undefined,
+): RateRow[] {
   const codes = rowsOf(values, "owl_currencies");
   const live = rowsOf(values, "owl_currency_live");
   const saved = rowsOf(values, "owl_saved_rates");
@@ -44,10 +50,13 @@ export function ratesToSave(values: Values, day: number): RateRow[] {
     if (index === 0 || code === undefined || code === base) return;
     if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) return;
     const [kept, keptCode] = saved[index] ?? [];
-    const same =
-      kept === rate &&
-      keptCode === code &&
-      (days === undefined || days[index]?.[0] === day);
+    const keptDay = days?.[index]?.[0];
+    const sameDay =
+      days === undefined ||
+      (day === undefined
+        ? typeof keptDay === "number" && keptDay > 0
+        : keptDay === day);
+    const same = kept === rate && keptCode === code && sameDay;
     if (!same) rows.push({ index, rate, code });
   });
   return rows;
