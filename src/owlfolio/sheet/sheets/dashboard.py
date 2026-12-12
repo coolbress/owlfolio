@@ -12,7 +12,7 @@ from openpyxl.styles import Border, Font, Side
 from openpyxl.utils import get_column_letter as col_of
 
 from ... import markets
-from ...money import rate_text, rate_way
+from ...money import DECIMALS, rate_text, rate_way
 from .. import cash, layout, short, style
 from ..context import Build
 from ..labels import DASHBOARD, SHORT, Sheet, currencies, english, sheet_name
@@ -64,7 +64,7 @@ def build(ctx: Build) -> None:
     widths = [2] + [12] * 14 + [2]
     style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
     _top(ui, ctx.base)
-    _cards(ui)
+    _cards(ui, ctx.base)
     _goal(ui)
     _signals(ui, ctx.base)
     _make_up(ui)
@@ -199,14 +199,13 @@ def _rate_item(ui: Ui, column: int) -> None:
     updown(ui.ws, f"{c2}4")
 
 
-def _cards(ui: Ui) -> None:
+def _cards(ui: Ui, base: str) -> None:
     tracked = f'{layout.TRACK_CASH.ref()}="{layout.TRACKED}"'
     # "Same period", then how the number is shown: in the base, or the index's own currency.
     note = layout.BENCH_NOTE.ref()
     bench_label = f'=IF({note}="","{t["bench"]}","{t["bench_short"]} · "&{note})'
     cards = [
-        ("B", "E", t["total"], f"={TOTAL}", F_KRW,
-         f'="{t["base_is"]}"&{layout.BASE.ref()}', None, False, 24, ACCENT),
+        ("B", "E", _total_label(), f"={TOTAL}", F_KRW, None, None, False, 24, ACCENT),
         ("F", "G", t["net_in"], f"={layout.NET_IN.ref()}", F_KRW,
          f'=IF({tracked},"{t["net_in_cash"]}","{t["net_in_stock"]}")', None, False, 15,
          style.TEXT),
@@ -225,7 +224,9 @@ def _cards(ui: Ui) -> None:
                 border=top_line)  # fmt: skip
         ui.span(f"{c1}7:{c2}7", value=formula, fmt=fmt, size=size, color=color, bold=True,
                 bg=PANEL, align="left")  # fmt: skip
-        ui.span(f"{c1}8:{c2}8", value=sub, fmt=subfmt, size=9, color=MUTED, bg=PANEL, align="left")
+        if c1 != "B":  # the total's line under it is two cells (`_view_in`)
+            ui.span(f"{c1}8:{c2}8", value=sub, fmt=subfmt, size=9, color=MUTED, bg=PANEL,
+                    align="left")  # fmt: skip
         if colored:
             updown(ui.ws, f"{c1}7")
             if subfmt:
@@ -237,8 +238,36 @@ def _cards(ui: Ui) -> None:
     ui.cell(pick.a1, markets.DEFAULT_BENCHMARK, size=9, color=ACCENT, bold=True, bg=PANEL,
             align="left")  # fmt: skip
     dropdown(ui.ws, pick.a1, written(name for name, _, _ in markets.BENCHMARKS), strict=False)
+    _view_in(ui, base)
     for r, height in ((6, 22), (7, 40), (8, 20), (9, 8)):
         ui.ws.row_dimensions[r].height = height
+
+
+def _total_label() -> str:
+    """The total's label, with the total in the picked currency after it (#48): today's total
+    divided by that currency's rate into the base, which is the one the totals use. Nothing
+    is added for the placeholder, the base, or a currency with no rate."""
+    curs = down(Cur.CODE, layout.CURRENCY_FIRST_ROW, sheet(sheet_name(Sheet.CURRENCIES)),
+                Cur.VS_BUY)  # fmt: skip
+    rate = f"IFERROR(VLOOKUP(c,{curs},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)"
+    # Whole amounts for the currencies that have no decimals (the money module's table), two
+    # decimals for the rest: the picked currency's own, not the base's.
+    whole = ",".join(f'c="{code}"' for code, places in DECIMALS.items() if places == 0)
+    shown = f"FIXED({TOTAL}/r,IF(OR({whole}),0,2))"
+    return (f'=LET(c,TRIM({layout.VIEW_CURRENCY.ref()}),r,{rate},IF(N(r)<=0,"{t["total"]}",'
+            f'"{t["total"]}{t["view_mid"]}"&{shown}&" "&c&"{t["view_end"]}"))')  # fmt: skip
+
+
+def _view_in(ui: Ui, base: str) -> None:
+    """The total's line under it: the base's name, and beside it the drop-down for the
+    total in another currency. Its list is written into the rule, as a list taken from a range
+    on another sheet is dropped when Google Sheets imports the file (#48)."""
+    pick = layout.VIEW_CURRENCY
+    ui.span("B8:C8", value=f'="{t["base_is"]}"&{layout.BASE.ref()}', size=9, color=MUTED,
+            bg=PANEL, align="left")  # fmt: skip
+    ui.span(f"{pick.a1}:E{pick.row}", value=t["view_off"], size=9, color=ACCENT, bold=True,
+            bg=PANEL, align="left")  # fmt: skip
+    dropdown(ui.ws, pick.a1, written((t["view_off"], *currencies(base)[1:])))
 
 
 def _goal(ui: Ui) -> None:

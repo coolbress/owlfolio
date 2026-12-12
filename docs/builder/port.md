@@ -872,3 +872,14 @@ its pull request.
   currency, and the currency sheet's table still lists every currency. `대시보드`, `통화 계산`
   and `통화·환전` / `Dashboard`, `Currency calc` and `Currencies` change in the three digest
   files. No contract name changes.
+- #48 piece 5 (decided 2026-12-12), the dashboard's total-assets card shows today's total in
+  another currency. Under the total, `B8:C8` keeps `기준 통화 KRW` / `Base currency: KRW` and
+  `D8:E8` is a drop-down (`VIEW_CURRENCY`): `다른 통화로 보기` / `View in another currency`
+  first (nothing added), then the currencies the build lists but the base, written into the
+  rule for the same reason as piece 4. A pick puts `총자산  ·  ≈ 70,000 USD (오늘 환율)` /
+  `Total assets  ·  ≈ 70,000 USD (at the rate today)` on the label, the total divided by that
+  currency's rate in the base on `통화 계산` / `Currency calc`, with no decimals for the
+  currencies the money module gives none (KRW, JPY) and two for the rest. The placeholder
+  and a currency with no rate add nothing; the base is not in the list (the rule refuses it),
+  and a base value left from before a change of base would show the total once more. Cost, money in and profit are not converted.
+  `대시보드` / `Dashboard` changes in the three digest files. No contract name changes.
