@@ -17,7 +17,7 @@ export type Done =
   // Not saved, or not known to be: `id` goes back with the retry.
   | {
       state: "again";
-      why: Exclude<Saved["state"], "saved" | "found" | "full" | "other">;
+      why: Exclude<Saved["state"], "saved" | "found" | "notGrown" | "other">;
       id?: string;
     }
   // No row could be found for it, nothing written.
@@ -72,9 +72,11 @@ export async function saveTrade(
     return checked(sheet, saved.id, done.index);
   }
   if (saved.state !== "saved") {
-    // #183 is to grow a full block and save on; until it does, a full block is
-    // a trade the sheet could not be extended for, kept in the form.
-    if (saved.state === "full") return { state: "notPlaced" };
+    // A full block is grown before the trade is written (#183); one that did
+    // not grow is a trade the sheet could not be extended for, kept in the
+    // form. Which name did not take the rows is the writer's answer: a screen
+    // for it is #177's.
+    if (saved.state === "notGrown") return { state: "notPlaced" };
     if (saved.state === "other") return saved;
     // Nothing known saved: the form keeps every field, and a retry passes the
     // ID back, so an update that landed unseen is found, never written twice.
