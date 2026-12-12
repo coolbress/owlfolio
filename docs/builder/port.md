@@ -889,3 +889,13 @@ its pull request.
   the label adds nothing, for the placeholder, for the base, and when no rate could be had.
   The exchange-rate line's drop-down is not changed. `대시보드` and `통화 계산` / `Dashboard`
   and `Currency calc` change in the three digest files.
+- #398 (decided 2026-12-13), on `입력` / `Input` the automatic columns M to S are each one
+  array formula in their heading cell (row 4) and a value in a cell of its result area keeps
+  it from spreading: the heading shows an error and the column is empty. `M3` now reads
+  `자동 확인 · 입력·붙여넣기 금지` / `Automatic · do not type or paste` (it was `자동 확인` /
+  `Automatic check`, entry above), and `N3` (`BLOCKED_NOTICE`, red) names the blocked columns,
+  `막힌 자동 열: M, O. 그 열의 4행 아래 칸에 든 값을 지우세요.` / `Blocked automatic columns:
+  M, O. Clear the cells below row 4 in each.`, the hidden one as `S (hidden)`; it is empty
+  while none is blocked. Both are on row 3, above every result area, and row 2 stays empty so
+  that its line of text still runs on to the right. The app does not read `N3`, and no
+  contract name is added. `입력` / `Input` changes in the three digest files.

@@ -115,6 +115,11 @@ class Found:
     CODE, CHECK = TICKERS_FOUND.first_col, TICKERS_FOUND.last_col
 
 
+#: Over the automatic columns, on a row above their headings and so in no result area: names
+#: the automatic columns a value has blocked (#398). Empty when none is.
+BLOCKED_NOTICE: Final = Cell(Sheet.INPUT, "N", 3)
+
+
 class Check:
     """The input sheet's automatic check columns beside each trade."""
 

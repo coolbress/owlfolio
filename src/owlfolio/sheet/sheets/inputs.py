@@ -391,10 +391,40 @@ def _check_code() -> str:
     return arr(f'LET(m,{box(Check.MESSAGE)},IF(ISERROR(m),1,IF(m="",,IF({grey}>0,2,1))))')
 
 
+def _blocked_notice() -> str:
+    """Which automatic columns a value has blocked (#398).
+
+    A column is one array formula in its heading cell; a value in a cell of its result area
+    keeps it from spreading, and the heading cell then reads as an error. The columns are
+    named by their letters, the hidden one as such, since its cells are not in sight; the cell
+    is empty while none is blocked.
+    """
+    t = INPUT
+    heads = FIRST - 1
+    named = [
+        (col, f"{col}{' ' + t['hidden_col'] if col == Check.CODE else ''}")
+        for col in (
+            Check.MESSAGE,
+            Check.GUIDE,
+            Check.NAME,
+            Check.UNIT,
+            Check.NET_KRW,
+            Check.REALIZED_KRW,
+            Check.CODE,
+        )
+    ]
+    found = ",".join(f'IF(ISERROR(${col}${heads}),"{shown}","")' for col, shown in named)
+    return (
+        f'=LET(b,TEXTJOIN(", ",TRUE,{found}),IF(b="","","{t["blocked"]}"&b&"{t["blocked_end"]}"))'
+    )
+
+
 def _trades(ws: Worksheet, ctx: Build) -> None:
     style.note(ws, "A3", INPUT["trades"], INPUT_FG)
-    # Over the first automatic column, the check message's (#303).
+    # Over the first automatic column, the check message's (#303): what the columns are, and
+    # that nothing is typed or pasted into them (#398). The next cell names the blocked ones.
     style.note(ws, f"{Check.MESSAGE}3", INPUT["check"])
+    style.note(ws, layout.BLOCKED_NOTICE.a1, _blocked_notice(), ALERT)
     style.header(ws, 4, 1, INPUT_TRADE_HEADS, height=TRADE_HEAD_HEIGHT)
     _trade_cells(ws)
     anchor = put(ws, f"{ANCHOR}{LAST}", ".", color=style.BG, border=Border())
