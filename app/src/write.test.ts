@@ -156,18 +156,51 @@ class FakeSheets {
   // A settings row as formulas, by row, read only when formulas are asked
   // for; `settings` holds what it shows.
   settingsFormulas = new Map<number, unknown[]>();
+  // How a row insertion inside the block goes (#183): the sheet takes it, or
+  // ignores it; and whether the trade checks' names stretch with the block.
+  inserts = true;
+  checksStretch = true;
+  checkSize?: number;
 
   fetch = async (url: string, init: RequestInit): Promise<Response> => {
     const method = init.method ?? "GET";
     this.requests.push({ url, method, body: String(init.body ?? "") });
     const status = this.statuses.shift();
     if (status) return new Response("{}", { status });
+    if (/\/spreadsheets\/[^/]+:batchUpdate/.test(url)) {
+      for (const { insertDimension } of JSON.parse(String(init.body))
+        .requests) {
+        if (!insertDimension || !this.inserts) continue;
+        const { startIndex, endIndex } = insertDimension.range;
+        if (!this.checksStretch) this.checkSize ??= this.size;
+        this.size += endIndex - startIndex;
+        // The rows below the insertion move down; the ones above stay.
+        this.rows.splice(
+          startIndex - 4,
+          0,
+          ...Array.from({ length: endIndex - startIndex }, () => []),
+        );
+      }
+      return Response.json({});
+    }
     if (!url.includes("/values")) {
       const trades = { startRowIndex: 4, endRowIndex: 4 + this.size };
+      const checks = {
+        ...trades,
+        endRowIndex: 4 + (this.checkSize ?? this.size),
+      };
       const version = { sheetId: 1, startRowIndex: 2, endRowIndex: 3 };
       return Response.json({
         namedRanges: [
           { name: "owl_trades", range: { ...trades, endColumnIndex: 12 } },
+          {
+            name: "owl_trade_checks",
+            range: { ...checks, startColumnIndex: 16, endColumnIndex: 17 },
+          },
+          {
+            name: "owl_trade_check_levels",
+            range: { ...checks, startColumnIndex: 18, endColumnIndex: 19 },
+          },
           ...(this.named
             ? [{ name: "owl_contract_version", range: version }]
             : []),
@@ -382,15 +415,129 @@ test("a lost write moves to the next blank row, and stops after three", async ()
   expect(await writer(mixed).save(typed)).toMatchObject({ index: 1 });
 });
 
-test("with no blank row nothing is written and the answer is full", async () => {
+// The block's names as the sheet answers, each by its rows' count.
+const extents = async (fake: FakeSheets) => {
+  const answer = await fake.fetch("https://sheets/v4/spreadsheets/s?fields=x", {
+    method: "GET",
+  });
+  const { namedRanges } = await answer.json();
+  return Object.fromEntries(
+    namedRanges.map(
+      (n: {
+        name: string;
+        range: { startRowIndex: number; endRowIndex: number };
+      }) => [n.name, [n.range.startRowIndex, n.range.endRowIndex]],
+    ),
+  );
+};
+
+// The rows of a block, each used by a trade, but for a cell holding an error:
+// a row holding only an error is not blank.
+const used = (count: number) =>
+  Array.from({ length: count }, (_, r) =>
+    r === count - 1
+      ? ["", "", "", "", "", "", "", "", "", "", "", "#REF!"]
+      : trade(`t${r}`),
+  );
+
+test("with no blank row the block grows by 1,000 rows inside it, and the trade is saved on the first new row", async () => {
   const fake = new FakeSheets();
-  fake.size = 2;
-  fake.rows = [
-    trade("t1"),
-    ["", "", "", "", "", "", "", "", "", "", "", "#REF!"],
-  ];
-  expect(await writer(fake).save(typed)).toEqual({ state: "full" });
-  expect(fake.writes).toHaveLength(0);
+  fake.size = 3;
+  fake.rows = used(3);
+  const before = fake.rows.map((row) => [...row]);
+  const saved = await writer(fake).save(typed);
+  // Rows 0 and 1 are used, the last (index 2) moved down: the first new row is 2.
+  expect(saved).toMatchObject({ state: "saved", index: 2, retries: 0 });
+  // One insertion, before the block's last row, taking its format from the row
+  // before (experiment 14 of #157), then the trade as usual.
+  const [grow, ...others] = fake.formats;
+  expect(fake.formats).toHaveLength(1);
+  expect(JSON.parse(grow?.body ?? "")).toEqual({
+    requests: [
+      {
+        insertDimension: {
+          range: {
+            sheetId: 0,
+            dimension: "ROWS",
+            startIndex: 4 + 3 - 1,
+            endIndex: 4 + 3 - 1 + 1000,
+          },
+          inheritFromBefore: true,
+        },
+      },
+    ],
+  });
+  expect(others).toEqual([]);
+  expect(fake.writes).toHaveLength(1);
+  expect(fake.size).toBe(1003);
+  // No trade row moved: the rows above the insertion are as they were, and the
+  // last row is 1,000 rows lower.
+  expect(fake.rows.slice(0, 2)).toEqual(before.slice(0, 2));
+  expect(fake.rows[2]?.[3]).toBe(saved.state === "saved" && saved.id);
+  expect(fake.rows[1002]).toEqual(before[2]);
+});
+
+test("the names of the block's rows read back cover the same rows after the growth", async () => {
+  const fake = new FakeSheets();
+  fake.rows = Array.from({ length: 1000 }, (_, r) => trade(`t${r}`));
+  const rows = (all: Record<string, number[]>) =>
+    ["owl_trades", "owl_trade_checks", "owl_trade_check_levels"].map(
+      (name) => all[name],
+    );
+  expect(rows(await extents(fake))).toEqual([
+    [4, 1004],
+    [4, 1004],
+    [4, 1004],
+  ]);
+  expect(await writer(fake).save(typed)).toMatchObject({
+    state: "saved",
+    index: 999,
+  });
+  expect(rows(await extents(fake))).toEqual([
+    [4, 2004],
+    [4, 2004],
+    [4, 2004],
+  ]);
+});
+
+test("a block that did not grow stops the save: nothing written, and the name is said", async () => {
+  const stuck = new FakeSheets();
+  stuck.size = 2;
+  stuck.rows = used(2);
+  stuck.inserts = false;
+  expect(await writer(stuck).save(typed)).toEqual({
+    state: "notGrown",
+    name: "owl_trades",
+  });
+  expect(stuck.writes).toHaveLength(0);
+  // The trade's checks did not stretch with it: their rows would not match.
+  const apart = new FakeSheets();
+  apart.size = 2;
+  apart.rows = used(2);
+  apart.checksStretch = false;
+  expect(await writer(apart).save(typed)).toEqual({
+    state: "notGrown",
+    name: "owl_trade_checks",
+  });
+  expect(apart.writes).toHaveLength(0);
+});
+
+test("a block with a blank row grows nothing, and the module's only row insertion is the one in write.ts", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("t1")];
+  await writer(fake).save(typed);
+  expect(fake.formats).toHaveLength(0);
+  const files = readdirSync("src", { recursive: true, withFileTypes: true });
+  const code = files.filter((f) => f.isFile() && !/\.test\./.test(f.name));
+  const found = code.filter((f) =>
+    /insertDimension|appendDimension|InsertRange|insertRange/.test(
+      readFileSync(`${f.parentPath}/${f.name}`, "utf8"),
+    ),
+  );
+  expect(found.map((f) => f.name)).toEqual(["write.ts"]);
+  const source = readFileSync("src/write.ts", "utf8");
+  expect(source.match(/insertDimension/g)).toHaveLength(1);
+  expect(source).not.toMatch(/appendDimension|insertRange/i);
 });
 
 test("a sheet of another contract version is refused, nothing written", async () => {
@@ -1746,14 +1893,14 @@ test("trouble after the new IDs were sent says they may have landed", async () =
   expect(await split(fake)).toEqual({ state: "failed", written: true });
 });
 
-test("the module has no append, insert or back-off of its own", () => {
+// The one row insertion is the block's growth (#183), counted by its own test.
+test("the module has no append, other insert or back-off of its own", () => {
   const text = readFileSync(new URL("./write.ts", import.meta.url), "utf8");
   for (const word of [
     "append",
     "OVERWRITE",
     "INSERT_ROWS",
     "appendDimension",
-    "insertDimension",
     "429",
     "sleep",
     "setTimeout",
