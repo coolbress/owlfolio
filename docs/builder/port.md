@@ -823,6 +823,8 @@ its pull request.
   Nikkei 225 and TOPIX for the yen, Euro Stoxx 50 and DAX for the euro, the Dow for the
   dollar; the won has no KOSDAQ, as Google Finance gives no quote for it and no ETF stands
   in for it), then the rate of the largest foreign currency held against the base, blank
-  when none is held. Each place shows a name over a price and its change since the previous
-  close (`changepct`); the 90-day chart, the change over 90 days and the label `시장, 최근 3개월` /
+  when none is held. Each index shows a name over a price and its change since the previous
+  close (`changepct`); the rate shows the pair's name, the sheet's rate and a change made from
+  the last two closes of Google's `CURRENCY:` pair, put on that rate, blank when the pair
+  gives fewer than two closes; the 90-day chart, the change over 90 days and the label `시장, 최근 3개월` /
   `Market, last 3 months` are gone. `대시보드` / `Dashboard` changes in the three digest files.
