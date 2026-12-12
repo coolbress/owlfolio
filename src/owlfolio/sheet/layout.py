@@ -277,6 +277,9 @@ CHOSEN_FOREIGN: Final = Cell(Sheet.CURRENCIES, "L", 2)  # row 4 is the table's h
 #: The drop-down on the right of the dashboard's "worth a look" rule: `Auto (largest
 #: foreign currency)` or a currency the build lists. A pick that is no longer held is Auto.
 CURRENCY_CHOICE: Final = Cell(Sheet.DASHBOARD, "M", 14)
+#: The drop-down under the total, beside the base's name: the placeholder (nothing shown) or a
+#: currency the build lists but the base; the total's label then adds the total in it (#48).
+VIEW_CURRENCY: Final = Cell(Sheet.DASHBOARD, "D", 8)
 KRW_ASSETS: Final = Cell(Sheet.CURRENCIES, "L", 5)
 FOREIGN_ASSETS: Final = Cell(Sheet.CURRENCIES, "M", 5)
 
