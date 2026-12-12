@@ -304,6 +304,23 @@ export type Priced =
   | { state: "saving" }
   | { state: Trouble; written?: true };
 
+// The saved rates (#175): each foreign currency's rate and code on its row of
+// the currency table, and the day the rate was saved, on that row of the day's
+// name, which a sheet before #130 lacks.
+const SAVED_RATES = "owl_saved_rates";
+const RATE_DATES = "owl_saved_rate_dates";
+
+// A rate to keep, on row `index` of the currency table (the base's is 0), as
+// its currency `code`'s.
+export type RateRow = { index: number; rate: number; code: string };
+
+export type Rated =
+  // Written, each row on the saved rates' row of its currency.
+  | { state: "rated" }
+  | Other
+  | { state: "saving" }
+  | { state: Trouble; written?: true };
+
 // Who may write a name: the contract's word for the app (`read` or `write`).
 const NAMES: Record<string, { app: string } | undefined> = contract.names;
 
@@ -1155,6 +1172,100 @@ export function openWriter(
     return { state: "priced", index: row, differs };
   }
 
+  // `rates`' work, run under the lock (#175): each row's rate and code, and the
+  // day beside them where the sheet has the day's name, in one request, as
+  // `price` writes its cells. The saved cells are the app's alone and the sheet
+  // takes a saved rate only on the code beside it, so a row that moved since
+  // the read is a rate the sheet leaves unused until the next refresh writes
+  // it again: nothing is compared before writing. The base's own row (0) is
+  // never written.
+  async function keepRates(
+    rows: readonly RateRow[],
+    day: number,
+    sending: { written: boolean },
+  ): Promise<Rated> {
+    if (!Number.isInteger(day) || day <= 0) {
+      throw new Error("a saved rate's day is a day number");
+    }
+    for (const { rate, code } of rows) {
+      if (!(Number.isFinite(rate) && rate > 0)) {
+        throw new Error("a saved rate is a finite number above 0");
+      }
+      if (code.trim() === "") throw new Error("a saved rate has a code");
+    }
+    if (
+      [SAVED_RATES, RATE_DATES].some((name) => NAMES[name]?.app !== "write")
+    ) {
+      throw new Error("only a name the contract gives the app is written");
+    }
+    const { named, titles } = await located();
+    const version = named.get(GATE[0]);
+    if (!version) return { state: "other", app: contract.version };
+    const saved = named.get(SAVED_RATES);
+    const title = saved && titles.get(saved.sheetId);
+    if (!saved || title === undefined) return { state: "failed" };
+    const height = saved.endRowIndex - saved.startRowIndex;
+    if (rows.some(({ index }) => index < 1 || index >= height)) {
+      throw new Error(
+        "a rate is written inside its name, not on the base's row",
+      );
+    }
+    const dates = named.get(RATE_DATES);
+    const datesTitle = dates && titles.get(dates.sheetId);
+    const dated = dates !== undefined && datesTitle !== undefined;
+    const gate = await freshAll(version, []);
+    if (!Array.isArray(gate)) return gate;
+    // Decided 2026-12-11, as for a typed price's day: a day written takes its
+    // cell's date format too, sent first, so a refusal leaves the sheet as it
+    // was. Only the cells written.
+    if (dated && dates) {
+      await ask(`${base}:batchUpdate`, {
+        method: "POST",
+        body: JSON.stringify({
+          requests: rows.map(({ index }) => {
+            const line = dates.startRowIndex + index;
+            return {
+              repeatCell: {
+                range: {
+                  sheetId: dates.sheetId,
+                  startRowIndex: line,
+                  endRowIndex: line + 1,
+                  startColumnIndex: dates.startColumnIndex,
+                  endColumnIndex: dates.startColumnIndex + 1,
+                },
+                cell: { userEnteredFormat: { numberFormat: DATE_FORMAT } },
+                fields: "userEnteredFormat.numberFormat",
+              },
+            };
+          }),
+        }),
+      });
+    }
+    const at = (
+      grid: Omit<Block, "title">,
+      title: string,
+      row: number,
+      c = 0,
+    ) => `${quoted(title)}!${cellName(grid, row, c)}`;
+    sending.written = true;
+    await ask(`${base}/values:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({
+        valueInputOption: "RAW",
+        data: rows
+          .flatMap(({ index, rate, code }) => [
+            { range: at(saved, title, index), values: [[sent(rate)]] },
+            { range: at(saved, title, index, 1), values: [[code]] },
+            ...(dated && dates
+              ? [{ range: at(dates, datesTitle, index), values: [[day]] }]
+              : []),
+          ])
+          .map((cell) => ({ ...cell, majorDimension: "ROWS" })),
+      }),
+    });
+    return { state: "rated" };
+  }
+
   // One write at a time, a save's lock shared: `written` once a write was
   // sent, since trouble after it may hide a write that landed.
   async function locked<T>(
@@ -1208,5 +1319,9 @@ export function openWriter(
       price: number | null,
       day: number,
     ) => locked((sending) => typePrice(code, shown, price, day, sending)),
+    // The rates Google gave (#175), each on the row of its currency in the
+    // currency table, with `day` (the sheet's today) beside them.
+    rates: (rows: readonly RateRow[], day: number) =>
+      locked((sending) => keepRates(rows, day, sending)),
   };
 }
