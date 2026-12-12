@@ -9,14 +9,19 @@ fixture (`conftest.py`), and saved and read back at most once:
         wb = builds.read("en", base="USD")  # as a person's file reads back
         ws = builds.book("ko", sample=True)["입력"]  # as built, before any save
         ws = builds.sheet(Sheet.GUIDE, guide.build)  # one sheet built alone, read back
+        ctx = builds.alone(inputs.build)  # one sheet built alone, as built: read it only
 
-What a test gets is shared with every other test: it must not change it.
+What a test gets is shared with every other test: it must not change it. At the end of
+the session `check_unchanged` fails, naming the build, when a test has changed what
+`alone` shared (its cells, formulas, validations, conditional formats and merged ranges;
+styles and widths are not compared).
 
 The guard: the kinds a session may build are written in `KINDS`, so a new kind is a
 visible line in a pull request; a test that calls `build_workbook` itself fails,
 naming the fixture; and `test_shared_builds.py` fails a test file that calls
 `build_workbook` or `load_workbook` directly, unless `DIRECT` there says why it
-may. A test whose point is to change a workbook, or to see a build fail, builds
+may, and one that builds the input sheet itself (`inputs.build(`), unless `DIRECT_SHEET`
+there says why. A test whose point is to change a workbook, or to see a build fail, builds
 its own inside `own_build()`.
 
 `conftest.py` imports this module first, so the guard is in place before any test
@@ -128,8 +133,8 @@ class Builds:
         self.alones: dict[tuple[Callable[[Build], None], bool, bool], tuple[Build, str]] = {}
 
     def alone(self, build: Callable[[Build], None], *, sample: bool = False) -> Build:
-        """The workbook after `build` has run on its own in the won, as built and not
-        saved, in the language the test is in (`with language(...)`, Korean otherwise):
+        """The workbook after `build` has run on its own, as built and not saved, in the
+        language the test is in (`with language(...)`, Korean otherwise):
         shared, built on first use, for a test that only reads it."""
         k = (build, sample, english())
         if k not in self.alones:
