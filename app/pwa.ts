@@ -55,13 +55,17 @@ function brandIcons(path: string): Plugin {
   };
 }
 
-export function pwa(path: string) {
-  // The kept files are revised by the commit, not by their bytes (#3), so a
-  // build outside a git checkout stops here.
-  const commit = execFileSync("git", ["rev-parse", "HEAD"], {
+// The commit being built. A build outside a git checkout stops here.
+export function buildCommit(): string {
+  return execFileSync("git", ["rev-parse", "HEAD"], {
     cwd: new URL(".", import.meta.url),
     encoding: "utf8",
   }).trim();
+}
+
+export function pwa(path: string) {
+  // The kept files are revised by the commit, not by their bytes (#3).
+  const commit = buildCommit();
   return [
     brandIcons(path),
     VitePWA({
