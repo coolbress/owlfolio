@@ -161,6 +161,10 @@ class FakeSheets {
   inserts = true;
   checksStretch = true;
   checkSize?: number;
+  // The currency sheet's cells a `RAW` write set, by their names (`X6`), and
+  // whether the sheet has the saved rates' day name (#130, #175).
+  currencyCells = new Map<string, unknown>();
+  rateDates = true;
 
   fetch = async (url: string, init: RequestInit): Promise<Response> => {
     const method = init.method ?? "GET";
@@ -213,6 +217,32 @@ class FakeSheets {
               endColumnIndex: 5,
             },
           },
+          // The currency sheet (3): rows 5 to 16, the saved rate and its code
+          // in X:Y, and the day in AC.
+          {
+            name: "owl_saved_rates",
+            range: {
+              sheetId: 3,
+              startRowIndex: 4,
+              endRowIndex: 16,
+              startColumnIndex: 23,
+              endColumnIndex: 25,
+            },
+          },
+          ...(this.rateDates
+            ? [
+                {
+                  name: "owl_saved_rate_dates",
+                  range: {
+                    sheetId: 3,
+                    startRowIndex: 4,
+                    endRowIndex: 16,
+                    startColumnIndex: 28,
+                    endColumnIndex: 29,
+                  },
+                },
+              ]
+            : []),
           ...(this.dated
             ? [
                 {
@@ -232,6 +262,7 @@ class FakeSheets {
           { properties: { title: "거래" } },
           { properties: { sheetId: 1, title: "설정" } },
           { properties: { sheetId: 2, title: "종목" } },
+          { properties: { sheetId: 3, title: "통화" } },
         ],
       });
     }
@@ -239,6 +270,10 @@ class FakeSheets {
       const { data, valueInputOption } = JSON.parse(String(init.body));
       if (valueInputOption !== "RAW") throw new Error(valueInputOption);
       for (const { range, values } of data) {
+        if (range.startsWith("'통화'")) {
+          this.currencyCells.set(range.split("!")[1] ?? "", values[0][0]);
+          continue;
+        }
         const [, column = "", row = ""] = range.match(/!([A-Z]+)(\d+)$/) ?? [];
         // The settings start on row 4, the trades on row 5.
         const trades = range.startsWith("'거래'");
@@ -1610,6 +1645,124 @@ test("a read asked after the save tells a missing trade; yes saves it with a new
   missing.read(fake.rows, 10 + CONFIRM_MS);
   missing.read([], 11 + CONFIRM_MS);
   expect(missing.list()).toEqual([]);
+});
+
+const RATE_DAY = 46000;
+const USD = { index: 1, rate: 1380.5, code: "USD" };
+const JPY = { index: 3, rate: 9.1, code: "JPY" };
+
+test("rates are kept in one request: the rate a number, the code a text, the day a day number, on their currency's row", async () => {
+  const fake = new FakeSheets();
+  expect(await writer(fake).rates([USD, JPY], RATE_DAY)).toEqual({
+    state: "rated",
+  });
+  // The currency table's rows start on row 5: USD is on row 6, JPY on row 8;
+  // EUR's row 7 is untouched.
+  expect([...fake.currencyCells]).toEqual([
+    ["X6", 1380.5],
+    ["Y6", "USD"],
+    ["AC6", RATE_DAY],
+    ["X8", 9.1],
+    ["Y8", "JPY"],
+    ["AC8", RATE_DAY],
+  ]);
+  expect(fake.writes).toHaveLength(1);
+  expect(fake.writes[0]?.url).toContain("values:batchUpdate");
+  expect(JSON.parse(fake.writes[0]?.body ?? "").valueInputOption).toBe("RAW");
+});
+
+test("each day written takes its cell's date format first; a refused format writes nothing", async () => {
+  const fake = new FakeSheets();
+  await writer(fake).rates([USD, JPY], RATE_DAY);
+  const [format, ...others] = fake.formats;
+  expect(others).toEqual([]);
+  const cells = JSON.parse(format?.body ?? "").requests.map(
+    (r: {
+      repeatCell: {
+        range: {
+          sheetId: number;
+          startRowIndex: number;
+          startColumnIndex: number;
+        };
+        cell: unknown;
+      };
+    }) => [
+      r.repeatCell.range.sheetId,
+      r.repeatCell.range.startRowIndex,
+      r.repeatCell.range.startColumnIndex,
+      r.repeatCell.cell,
+    ],
+  );
+  const date = {
+    userEnteredFormat: {
+      numberFormat: { type: "DATE", pattern: "yyyy-mm-dd" },
+    },
+  };
+  expect(cells).toEqual([
+    [3, 5, 28, date],
+    [3, 7, 28, date],
+  ]);
+  // The format is asked before the values: a refusal leaves the sheet as it was.
+  const refused = new FakeSheets();
+  refused.statuses = [0, 0, 400];
+  expect(await writer(refused).rates([USD], RATE_DAY)).toEqual({
+    state: "failed",
+  });
+  expect(refused.currencyCells.size).toBe(0);
+});
+
+test("a sheet without the day's name gets rate and code only, and no format", async () => {
+  const fake = new FakeSheets();
+  fake.rateDates = false;
+  expect(await writer(fake).rates([USD], RATE_DAY)).toEqual({ state: "rated" });
+  expect([...fake.currencyCells.keys()]).toEqual(["X6", "Y6"]);
+  expect(fake.formats).toHaveLength(0);
+});
+
+test("a sheet of another contract version gets no rate", async () => {
+  const fake = new FakeSheets();
+  fake.version = contract.version + 1;
+  expect(await writer(fake).rates([USD], RATE_DAY)).toEqual({
+    state: "other",
+    sheet: contract.version + 1,
+    app: contract.version,
+  });
+  expect(fake.writes).toHaveLength(0);
+  expect(fake.formats).toHaveLength(0);
+});
+
+test("trouble after the values were sent says they may have landed; one running save holds it back", async () => {
+  const fake = new FakeSheets();
+  // The place, the version, the format, then the values.
+  fake.statuses = [0, 0, 0, 500];
+  expect(await writer(fake).rates([USD], RATE_DAY)).toEqual({
+    state: "failed",
+    written: true,
+  });
+  const busy = new FakeSheets();
+  const save = writer(busy);
+  const first = save.save(typed);
+  expect(await save.rates([USD], RATE_DAY)).toEqual({ state: "saving" });
+  await first;
+  expect(busy.currencyCells.size).toBe(0);
+});
+
+test("a rate that is not above 0, a day that is not a day, a row outside the name or a blank code is refused: failed, nothing written", async () => {
+  const fake = new FakeSheets();
+  const rates = writer(fake).rates;
+  for (const [rows, day] of [
+    [[{ ...USD, rate: 0 }], RATE_DAY],
+    [[{ ...USD, rate: Number.NaN }], RATE_DAY],
+    [[USD], 0],
+    [[USD], 1.5],
+    [[{ ...USD, index: 12 }], RATE_DAY],
+    [[{ ...USD, index: 0 }], RATE_DAY],
+    [[{ ...USD, code: " " }], RATE_DAY],
+  ] as const) {
+    expect(await rates(rows, day)).toEqual({ state: "failed" });
+  }
+  expect(fake.writes).toHaveLength(0);
+  expect(fake.formats).toHaveLength(0);
 });
 
 test("no Sheets cell write outside this module", () => {
