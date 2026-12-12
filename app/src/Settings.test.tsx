@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
 import contract from "../contract.json" with { type: "json" };
@@ -152,6 +153,31 @@ function findSwitch(node: unknown): Node | undefined {
   if (type === "button" && props?.role === "switch") return node as Node;
   return findSwitch(props?.children);
 }
+
+// The declarations of the rule whose selectors include `selector`.
+function ruleOf(css: string, selector: string) {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  return [...bare.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    .filter(([, selectors = ""]) =>
+      selectors.split(",").some((each) => each.trim() === selector),
+    )
+    .map(([, , body = ""]) => body.replace(/\s+/g, " ").trim());
+}
+
+test("decided 2026-12-13: the switch on looks as the app language's pressed button does, and off as any button", () => {
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  const pressed = ruleOf(css, '.languages button[aria-pressed="true"]');
+  expect(pressed).toEqual(["border-color: #ffa028; color: #ffa028;"]);
+  // On: the very same rule, so the two cannot drift apart.
+  expect(ruleOf(css, 'button[role="switch"][aria-checked="true"]')).toEqual(
+    pressed,
+  );
+  // Off: no rule of its own, so it is the grey button it is now.
+  expect(ruleOf(css, 'button[role="switch"][aria-checked="false"]')).toEqual(
+    [],
+  );
+  expect(ruleOf(css, 'button[role="switch"]')).toEqual([]);
+});
 
 test("the switch is turned by a press, to the other value", () => {
   const pressed: boolean[] = [];
