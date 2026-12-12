@@ -45,6 +45,7 @@ export function App({
   choose,
   choice,
   account,
+  rates,
   signIn,
   signOut,
   failure,
@@ -165,6 +166,7 @@ export function App({
             account={account}
             signOut={signOut}
             sheet={sheet}
+            rates={rates}
             build={BUILD}
           />
         )}

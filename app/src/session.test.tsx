@@ -10,12 +10,12 @@ import { CHECK_MS } from "./missing";
 import { RATE_NAMES } from "./rates";
 import { MERGE_MS } from "./refresh";
 import { openSession, type SheetFile, type View } from "./session";
-import type { Read } from "./sheets";
+import type { Read, Value } from "./sheets";
 import type { Template } from "./templates";
 import { todayIn } from "./trade";
 import { FORM_NAMES } from "./tradeLists";
 import { TRADE_NAMES } from "./trades";
-import type { Checked, Given, Ided, Rated, Split } from "./write";
+import type { Checked, Edited, Given, Ided, Rated, Split } from "./write";
 
 let kept: Map<string, string>;
 // The pages drawn, while a test records them.
@@ -554,8 +554,10 @@ const RATES_READ: Read = {
 
 // A sheet read as `reads` in turn, whose writer keeps each `rates` call and
 // answers the next of `answers`, `rated` once they are used.
-function rating(reads: Read[], answers: Rated[] = []) {
+// Its `update` keeps each call too, answering the next of `updates`.
+function rating(reads: Read[], answers: Rated[] = [], updates: Edited[] = []) {
   const calls: { rows: readonly unknown[]; day: number }[] = [];
+  const updated: unknown[][] = [];
   const sheet = known(reads);
   sheet.file.write = () => ({
     save: async () => ({ state: "failed" }),
@@ -566,11 +568,15 @@ function rating(reads: Read[], answers: Rated[] = []) {
       calls.push({ rows, day });
       return answers.shift() ?? { state: "rated" };
     },
+    update: async (...args) => {
+      updated.push(args);
+      return updates.shift() ?? { state: "failed" };
+    },
   });
   vi.stubGlobal("fetch", async () =>
     Response.json({ properties: { timeZone: SHEET_ZONE } }),
   );
-  return { file: sheet.file, calls };
+  return { file: sheet.file, calls, updated, tokens: sheet.tokens };
 }
 
 const RATES_LINE = "환율을 시트에 저장하지 못했습니다";
@@ -643,6 +649,96 @@ test("a sheet of another version leaves the quiet line as it was, neither said n
   clock.mockRestore();
   expect(sheet.calls).toHaveLength(2);
   expect(app.now().sheet?.ratesFailed).toBe(true);
+});
+
+// RATES_READ with the switch's cell: `true`, `false`, or no cell at all.
+const withSwitch = (cell: Value | "missing"): Read => ({
+  state: "read",
+  values: {
+    ...(RATES_READ.state === "read" && RATES_READ.values),
+    owl_save_rates: cell === "missing" ? "missing" : [[cell]],
+  },
+});
+
+test("Settings: the switch shows the sheet's value, on without the cell, and none before a read", async () => {
+  for (const [cell, shown] of [
+    [true, { on: true }],
+    [false, { on: false }],
+    [null, { on: true }],
+    ["missing", { on: true, missing: true }],
+  ] as const) {
+    const sheet = rating([withSwitch(cell)]);
+    const app = open(answer(), undefined, 1, undefined, sheet.file);
+    await settle();
+    expect(app.now().rates).toMatchObject(shown);
+  }
+  expect(open(answer()).now().rates).toBeUndefined();
+});
+
+test("Settings: with the switch off the next refresh writes no rate, and turning it on writes them", async () => {
+  const sheet = rating([withSwitch(false), withSwitch(true)]);
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(sheet.calls).toEqual([]);
+  const clock = later();
+  app.now().sheet?.retry();
+  await settle();
+  clock.mockRestore();
+  expect(sheet.calls).toHaveLength(1);
+});
+
+test("Settings: turning it off writes the cell given what was read, then reads the sheet again", async () => {
+  const sheet = rating(
+    [withSwitch(true), withSwitch(false)],
+    [],
+    [{ state: "edited", index: 0, row: [false], differs: [] }],
+  );
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  app.now().rates?.set(false);
+  await settle();
+  expect(sheet.updated).toEqual([["owl_save_rates", 0, [true], [false]]]);
+  // The opening's read, and the read after the write.
+  expect(sheet.tokens).toHaveLength(2);
+  expect(app.now().rates).toMatchObject({ on: false });
+  expect(app.now().rates?.said).toBeUndefined();
+  // Nothing about it is kept on the phone.
+  expect([...kept.keys()].filter((key) => /rate|switch/i.test(key))).toEqual(
+    [],
+  );
+});
+
+test("Settings: a cell changed since the read, or a failed write, shows the sheet's value and one sentence", async () => {
+  const sheet = rating(
+    [withSwitch(true), withSwitch(false), withSwitch(true)],
+    [],
+    [
+      { state: "changed", rows: [{ index: 0, cells: [false] }] },
+      { state: "failed" },
+    ],
+  );
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  app.now().rates?.set(false);
+  await settle();
+  // The person had already turned it off in the sheet.
+  expect(app.now().rates).toMatchObject({ on: false, said: "changed" });
+  app.now().rates?.set(true);
+  await settle();
+  expect(app.now().rates).toMatchObject({ on: true, said: "failed" });
+  // Signing out forgets the sentence with the rest.
+  app.now().signOut();
+  expect(app.now().rates).toBeUndefined();
+});
+
+test("Settings: without the switch's name nothing is written", async () => {
+  const sheet = rating([withSwitch("missing")]);
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  app.now().rates?.set(false);
+  await settle();
+  expect(sheet.updated).toEqual([]);
+  expect(app.now().rates).toMatchObject({ on: true, missing: true });
 });
 
 test("a running save is no failure to say", async () => {

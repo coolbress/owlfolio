@@ -20,6 +20,12 @@ import { chooseLanguage, chosenLanguage, showLanguage } from "./language";
 import { openMissing } from "./missing";
 import { dropPrice, keepPrice, type PriceKept, takePrice } from "./priceKept";
 import { openRateSaver } from "./rateSave";
+import {
+  type RatesView,
+  ratesOn,
+  ratesSwitchMissing,
+  setRatesSwitch,
+} from "./rateSwitch";
 import { RATE_NAMES } from "./rates";
 import { openReading } from "./reading";
 import type { FindView } from "./SheetFinder";
@@ -57,6 +63,9 @@ export type View = {
   choice?: Language;
   // The signed-in address kept on this phone, for Settings.
   account?: string;
+  // The saved-rates switch, as the sheet holds it; absent until the sheet's
+  // read has it, and while the sheet cannot be written (#181).
+  rates?: RatesView;
   // Absent while the app has no client ID: the button cannot be pressed.
   signIn?: () => void;
   signOut: () => void;
@@ -160,7 +169,7 @@ export type SheetFile = {
     Partial<
       Pick<
         ReturnType<typeof openWriter>,
-        "fillIds" | "splitIds" | "price" | "rates"
+        "fillIds" | "splitIds" | "price" | "rates" | "update"
       >
     >;
 };
@@ -327,6 +336,10 @@ export function openSession(
   // whether the last one that tried could not: one quiet line on Home.
   let rateKeeper: ReturnType<typeof openRateSaver> | undefined;
   let ratesFailed = false;
+  // Turns the saved-rates switch in the sheet (#181), and the sentence the
+  // last turn left when it did not take, until the next turn or sign-out.
+  let switcher: ((on: boolean) => void) | undefined;
+  let ratesSaid: RatesView["said"];
   // After a read that gave values; never waited for, so Home does not wait
   // for it. A save that was running (`busy`) or a sheet of another version
   // leaves the line as it was; nothing to write clears it.
@@ -436,6 +449,27 @@ export function openSession(
           writer: { rates: writeRates },
           zone: sheetZone,
           now: () => new Date(),
+        });
+      const updateCell = writer.update;
+      switcher =
+        updateCell &&
+        ((on) => {
+          const asked = signOuts;
+          const values = reading?.view().values;
+          if (!values) return;
+          ratesSaid = undefined;
+          void setRatesSwitch({ update: updateCell }, values, on).then(
+            (done) => {
+              if (asked !== signOuts || done.state === "busy") return;
+              ratesSaid =
+                done.state === "changed" || done.state === "failed"
+                  ? done.state
+                  : undefined;
+              redraw();
+              // Whatever came of it, the switch shows what the sheet holds.
+              if (done.state !== "missing") reading?.signal("save");
+            },
+          );
         });
       const typePrice = writer.price;
       pricer =
@@ -651,6 +685,8 @@ export function openSession(
     pricer = undefined;
     rateKeeper = undefined;
     ratesFailed = false;
+    switcher = undefined;
+    ratesSaid = undefined;
     missing = undefined;
     giveIds = undefined;
     splitIds = undefined;
@@ -684,6 +720,7 @@ export function openSession(
     if (missing?.list().some(({ id }) => isLast(id))) saidSaved = false;
     const sheetZone = zoning?.zone();
     const findShown = screen === "find" ? findView() : undefined;
+    const readValues = reading?.view().values;
     draw({
       language,
       screen,
@@ -694,6 +731,15 @@ export function openSession(
       choose,
       ...(chosenLanguage() && { choice: chosenLanguage() as Language }),
       ...(keptAccount() && { account: keptAccount() as string }),
+      ...(switcher &&
+        readValues?.owl_save_rates !== undefined && {
+          rates: {
+            on: ratesOn(readValues),
+            ...(ratesSwitchMissing(readValues) && { missing: true as const }),
+            ...(ratesSaid && { said: ratesSaid }),
+            set: switcher,
+          },
+        }),
       signOut,
       ...(hasClientId && { signIn }),
       ...(failure && { failure }),

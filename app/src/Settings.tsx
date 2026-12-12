@@ -1,9 +1,11 @@
 // Settings (#181): the app's own language, the account, the open sheet's link
-// and its two fixed facts, the notice, and the versions. Nothing here is
-// written to the sheet. Decided 2026-12-06: goal, contribution and per-code
-// settings stay in the sheet; the base currency and the sheet's language can
-// not change, so they are lines with no control.
+// and its two fixed facts, the saved-rates switch, the notice, and the
+// versions. The switch is the one thing here written to the sheet. Decided
+// 2026-12-06: goal, contribution and per-code settings stay in the sheet; the
+// base currency and the sheet's language can not change, so they are lines
+// with no control.
 import contract from "../contract.json" with { type: "json" };
+import type { RatesView } from "./rateSwitch";
 import type { SheetShown } from "./SheetLines";
 import { type Language, words } from "./words";
 
@@ -23,6 +25,7 @@ export function Settings({
   account,
   signOut,
   sheet,
+  rates,
   build,
 }: {
   language: Language;
@@ -34,6 +37,8 @@ export function Settings({
   account?: string | undefined;
   signOut: () => void;
   sheet?: Pick<SheetShown, "url" | "values"> | undefined;
+  // The saved-rates switch; absent until the sheet has been read.
+  rates?: RatesView | undefined;
   // The commit this build was made from.
   build: string;
 }) {
@@ -93,6 +98,28 @@ export function Settings({
             <p>
               {word.settingsSheetLanguage}: {words[sheetLanguage].languageName}
             </p>
+          )}
+        </section>
+      )}
+      {rates && (
+        <section>
+          <h2>{word.settingsRates}</h2>
+          <p>{word.settingsRatesLine}</p>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={rates.on}
+            disabled={rates.missing === true}
+            onClick={() => rates.set(!rates.on)}
+          >
+            {rates.on ? word.settingsRatesOn : word.settingsRatesOff}
+          </button>
+          {rates.missing && <p class="quiet">{word.settingsRatesMissing}</p>}
+          {rates.said === "failed" && (
+            <p role="status">{word.settingsRatesFailed}</p>
+          )}
+          {rates.said === "changed" && (
+            <p role="status">{word.settingsRatesChanged}</p>
           )}
         </section>
       )}
