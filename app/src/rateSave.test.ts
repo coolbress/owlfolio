@@ -1,8 +1,12 @@
-import { expect, test, vi } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import type { Values } from "./homeFigures";
 import { openRateSaver } from "./rateSave";
 import type { Value } from "./sheets";
 import type { Rated, RateRow } from "./write";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 // 2026-12-12 20:00 UTC: Seoul is already on the 13th (46369), Los Angeles
 // still on the 12th (46368).
@@ -101,7 +105,6 @@ test("the switch off writes nothing, and nothing the app keeps on the phone turn
     state: "rated",
   });
   expect(calls).toHaveLength(2);
-  vi.unstubAllGlobals();
 });
 
 test("a sheet with no live rate, or without the saved rates' name, writes nothing and asks nothing", async () => {
