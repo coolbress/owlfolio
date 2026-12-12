@@ -8,11 +8,11 @@ from datetime import date
 import pytest
 
 from owlfolio.reference import calculate
-from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import FIELD_HELP, INPUT, Sheet, kind_name, language
 from owlfolio.sheet.layout import Check, In
 from owlfolio.sheet.sheets import inputs
 from owlfolio.trades import SHEET_KINDS, Kind, Trade
+from shared_builds import Builds
 
 MOVE = Kind.TRANSFER
 
@@ -26,10 +26,9 @@ def test_transfer_follows_fee_in_the_drop_down_with_help(lang: str, name: str) -
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
-def test_the_check_asks_for_what_a_transfer_is_missing_in_order(lang: str) -> None:
+def test_the_check_asks_for_what_a_transfer_is_missing_in_order(lang: str, builds: Builds) -> None:
     with language(lang):
-        ctx = new_build()
-        inputs.build(ctx)
+        ctx = builds.alone(inputs.build)
         formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
         # Both accounts first, then what is moved; the shortfall after the totals' own.
         keys = ("need_account", "need_to", "same_to", "need_qty", "need_amount", "short",

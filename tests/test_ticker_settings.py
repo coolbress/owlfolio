@@ -205,11 +205,9 @@ def test_a_manual_price_cell_is_amber_while_its_code_has_no_quote() -> None:
     assert formula.endswith("=0)")
 
 
-def test_the_trade_rows_have_twelve_columns_and_no_name_or_class() -> None:
+def test_the_trade_rows_have_twelve_columns_and_no_name_or_class(builds: Builds) -> None:
     """Ten for #34; #47 added the hidden order and ID columns."""
     assert (layout.TRADE_COLS.first_col, layout.TRADE_COLS.last_col) == ("A", "L")
-    ctx = new_build(sample=True)
-    inputs.build(ctx)
-    ws = ctx[Sheet.INPUT]
+    ws = builds.alone(inputs.build, sample=True)[Sheet.INPUT]
     heads = [ws.cell(4, c).value for c in range(1, layout.TRADE_COLS.cols + 1)]
     assert not any("종목명" in str(h) or "자산군" in str(h) for h in heads)
