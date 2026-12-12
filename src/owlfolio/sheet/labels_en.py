@@ -156,6 +156,7 @@ CURRENCY_CALC: dict[str, str] = {
     "Nothing here is edited.",
     "total": "Total",
     "top_foreign": "Largest foreign",
+    "chosen_foreign": "Chosen foreign (else the largest)",
 }
 CURRENCY_CALC_HEADS: dict[str, str] = {
     "A": "Currency", "B": "Stocks", "C": "Cash", "D": "Total", "E": "Rate (¤)",
@@ -394,6 +395,8 @@ DASHBOARD: dict[str, str] = {
     "trend": "Assets over time",
     "trend_wait": "Assets over time (shown once 2 records exist)",
     "watch": "Worth a look now  ·  each sheet in one line",
+    "fx_choice": "Rate currency",
+    "fx_auto": "Auto (largest foreign currency)",
     "warn": "Caution",
     "note": "Note",
     "good": "Good",

@@ -30,7 +30,7 @@ from openpyxl.utils import get_column_letter
 from owlfolio import markets
 from owlfolio.money import BRIDGE, GUESSES, PER_100
 from owlfolio.sheet import layout
-from owlfolio.sheet.labels import BASE_NAMES, Sheet, currencies, language, sheet_name
+from owlfolio.sheet.labels import BASE_NAMES, DASHBOARD, Sheet, currencies, language, sheet_name
 from shared_builds import Builds
 
 MONEY = re.compile(r"KRW|USD|JPY|EUR|원|달러|유로|엔(?![가-힣])|엔화|[$₩¥€]")
@@ -116,12 +116,18 @@ def _shown_rates(built: Built) -> list[tuple[str, str]]:
 
 def test_no_list_rule_or_format_names_a_currency_but_the_currency_list(built: Built) -> None:
     listed = '"' + ",".join(currencies(built.base)) + '"'
+    with language(built.lang):  # the rate line's drop-down (#48): Auto, then the others
+        picked = '"' + ",".join([DASHBOARD["fx_auto"], *currencies(built.base)[1:]]) + '"'
     found = []
     for ws in built.wb.worksheets:
         lists = [str(dv.formula1) for dv in ws.data_validations.dataValidation]
         rules = [f for cf in ws.conditional_formatting for r in cf.rules for f in r.formula or []]
         formats = {c.number_format for row in ws.iter_rows() for c in row}  # empty cells too
-        found += [(ws.title, "list", f) for f in lists if f != listed and built.in_strings(f)]
+        found += [
+            (ws.title, "list", f)
+            for f in lists
+            if f not in (listed, picked) and built.in_strings(f)
+        ]
         found += [(ws.title, "rule", f) for f in rules if built.in_strings(f)]
         found += [(ws.title, "format", f) for f in formats if built.named(f)]
     assert found == []

@@ -116,7 +116,7 @@ def build(ctx: Build) -> None:
 
 
 def _cards(ui: Ui) -> None:
-    total, base, fx = layout.TOTAL_KRW.ref(), layout.BASE.ref(), layout.TOP_FOREIGN.ref()
+    total, base, fx = layout.TOTAL_KRW.ref(), layout.BASE.ref(), layout.CHOSEN_FOREIGN.ref()
     krw, foreign = layout.KRW_ASSETS, layout.FOREIGN_ASSETS
     table = down(Cur.CODE, FIRST, str(CUR), Cur.VS_BUY)
 

@@ -333,6 +333,7 @@ CURRENCY_CALC = Words("CURRENCY_CALC", {
     "sub": "통화마다 주식과 현금을 모으고 기준 통화로 평가하는 곳입니다. 여기는 고치지 않습니다.",
     "total": "합계",
     "top_foreign": "가장 큰 외화",
+    "chosen_foreign": "고른 외화 (없으면 가장 큰 외화)",
 })  # fmt: skip
 CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
     "A": "통화", "B": "주식", "C": "현금", "D": "합계", "E": "환율 (¤)", "F": "¤화 평가",
@@ -514,6 +515,8 @@ DASHBOARD = Words("DASHBOARD", {
     "trend": "자산 추이",
     "trend_wait": "자산 추이 (기록이 2줄 쌓이면 표시)",
     "watch": "지금 눈여겨볼 것  ·  각 시트의 결론을 한 줄로",
+    "fx_choice": "환율 줄의 외화",
+    "fx_auto": "자동 (가장 큰 외화)",
     "warn": "주의",
     "note": "참고",
     "good": "양호",

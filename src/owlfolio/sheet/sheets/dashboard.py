@@ -15,7 +15,7 @@ from ... import markets
 from ...money import rate_text, rate_way
 from .. import cash, layout, short, style
 from ..context import Build
-from ..labels import DASHBOARD, SHORT, Sheet, english, sheet_name
+from ..labels import DASHBOARD, SHORT, Sheet, currencies, english, sheet_name
 from ..layout import Cur, Hold, Month, Rec, Tx
 from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
@@ -66,7 +66,7 @@ def build(ctx: Build) -> None:
     _top(ui, ctx.base)
     _cards(ui)
     _goal(ui)
-    _signals(ui)
+    _signals(ui, ctx.base)
     _make_up(ui)
     _today(ui)
     _parts(ui)
@@ -265,7 +265,7 @@ def _goal(ui: Ui) -> None:
     ui.ws.row_dimensions[13].height = 10
 
 
-def _signals(ui: Ui) -> None:
+def _signals(ui: Ui, base: str) -> None:
     """Each sheet's conclusion as one sentence, with a status: warn, note or good.
 
     The status is a code, 1 warn, 2 note, 3 good; the cell's number format shows it as
@@ -274,7 +274,7 @@ def _signals(ui: Ui) -> None:
     names them by."""
     warn, note, good = 1, 2, 3
     shown = f'[=1]"{t["warn"]}";[=2]"{t["note"]}";"{t["good"]}"'
-    track, dd, fx = layout.TRACK_CASH.ref(), layout.FROM_PEAK.ref(), layout.TOP_FOREIGN.ref()
+    track, dd, fx = layout.TRACK_CASH.ref(), layout.FROM_PEAK.ref(), layout.CHOSEN_FOREIGN.ref()
     top_share = f"IF({TOTAL}=0,0,{top(1, Hold.VALUE_KRW)}/{TOTAL})"
     # Buys and sells: every gap less those the verdict keeps, ABS(gap)<=tolerance, with
     # the tolerance read as the verdict reads it (empty is 0, negative keeps none).
@@ -324,6 +324,15 @@ def _signals(ui: Ui) -> None:
     ]  # fmt: skip
     sig, codes = layout.SIGNALS, layout.SIGNAL_CODES
     ui.section(sig.first_row - 1, t["watch"], "B", "O")
+    # The rate line's currency (#48): Auto, or a currency the build lists. The list is written
+    # into the rule so that it survives an import into Google Sheets; one that is not held
+    # (never bought, or sold out) behaves as Auto, and the currency sheet's card follows.
+    choice, line = layout.CURRENCY_CHOICE, Border(bottom=Side(style="thin", color=ACCENT))
+    ui.span(f"K{choice.row}:L{choice.row}", value=t["fx_choice"], size=9, color=MUTED, bold=True,
+            border=line, align="right")  # fmt: skip
+    ui.span(f"{choice.a1}:O{choice.row}", value=t["fx_auto"], size=9, color=ACCENT, bold=True,
+            border=line, align="left")  # fmt: skip
+    dropdown(ui.ws, choice.a1, written((t["fx_auto"], *currencies(base)[1:])))
     for i, (label, status, text) in enumerate(signals):
         r = sig.first_row + i
         ui.td(f"B{r}", label, size=9, color=MUTED, bold=True)

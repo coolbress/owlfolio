@@ -271,6 +271,12 @@ FX_GAIN_OPEN: Final = Cell(Sheet.CURRENCIES, "J", 3)  # unrealised FX gain on fo
 #: The foreign currency held with the largest value in the base, "" when none is held: the
 #: dashboard's average-rate line and the currency sheet's rate cards follow it (#38).
 TOP_FOREIGN: Final = Cell(Sheet.CURRENCIES, "L", 3)
+#: The foreign currency the person picked on the dashboard (`CURRENCY_CHOICE`) when it is
+#: held, else the largest: what those two follow (#48). "" when none is held.
+CHOSEN_FOREIGN: Final = Cell(Sheet.CURRENCIES, "L", 2)  # row 4 is the table's headings
+#: The drop-down on the right of the dashboard's "worth a look" rule: `Auto (largest
+#: foreign currency)` or a currency the build lists. A pick that is no longer held is Auto.
+CURRENCY_CHOICE: Final = Cell(Sheet.DASHBOARD, "M", 14)
 KRW_ASSETS: Final = Cell(Sheet.CURRENCIES, "L", 5)
 FOREIGN_ASSETS: Final = Cell(Sheet.CURRENCIES, "M", 5)
 
