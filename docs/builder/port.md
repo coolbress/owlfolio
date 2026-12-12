@@ -859,3 +859,16 @@ its pull request.
   the price change without dividends. `owl_benchmark_change` holds the card's number and the
   version stays 8 (see `app-contract.md`). `대시보드`, `환율과 목록`, `성과` and `사용법`
   change in the digest files and `old_guide_prefix.json` is recorded again.
+- #48 piece 4 (decided 2026-12-12), the dashboard's exchange-rate line (the fourth row of
+  "worth a look") and the currency sheet's rate cards (`I3:I4`, `K3:K4`) follow the foreign
+  currency the person picks, not only the largest. The pick is a drop-down at the right end
+  of the "worth a look" rule (`M14:O14`, label `환율 줄의 외화` / `Rate currency` in `K14:L14`):
+  `자동 (가장 큰 외화)` / `Auto (largest foreign currency)` first, then the currencies the
+  build lists but the base. The list is written into the rule, as a range on another sheet is
+  dropped on import into Google Sheets, so it holds every currency the build lists, held or
+  not; a pick that is not held (never bought, or sold out), Auto and an empty cell give the
+  largest. The currency sheet's `L2` (`고른 외화`; `L3` is the largest, `TOP_FOREIGN`) holds
+  the result and the two views read it. The market strip's rate keeps the largest foreign
+  currency, and the currency sheet's table still lists every currency. `대시보드`, `통화 계산`
+  and `통화·환전` / `Dashboard`, `Currency calc` and `Currencies` change in the three digest
+  files. No contract name changes.
