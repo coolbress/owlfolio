@@ -53,12 +53,6 @@ def test_the_dollar_cells_are_empty(built: Built) -> None:
     assert [at for which, at in gone if built[which][at].value is not None] == []
 
 
-def test_the_market_strip_has_three_markets_and_no_rate(built: Built) -> None:
-    strip = built[Sheet.DASHBOARD]
-    assert [strip[f"{c}3"].value for c in "BEH"] == ["KOSPI", "S&P 500", "NASDAQ"]
-    assert strip["K3"].value is None
-
-
 def test_the_largest_foreign_currency_is_found_by_its_value_in_the_base(built: Built) -> None:
     top = str(built[Sheet.CURRENCIES][layout.TOP_FOREIGN.a1].value)
     base = built.ref(layout.BASE)

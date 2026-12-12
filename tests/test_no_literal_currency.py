@@ -24,7 +24,9 @@ from dataclasses import dataclass
 
 import pytest
 from openpyxl import Workbook
+from openpyxl.utils import get_column_letter
 
+from owlfolio import markets
 from owlfolio.money import BRIDGE, GUESSES, PER_100
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import BASE_NAMES, Sheet, currencies, language, sheet_name
@@ -101,7 +103,11 @@ def _shown_rates(built: Built) -> list[tuple[str, str]]:
     cells = ["I3", "I4", "K3", "K4", *(f"G{9 + i}" for i in range(listed))]
     cells += [f"{c}{19 + i}" for i in range(listed - 1) for c in "EHI"]
     cells += [f"C{r}" for r in range(layout.CV_TREND_FIRST, layout.CV_LAST_ROW + 1)]
-    return [(view, at) for at in cells] + [(board, "D18")]
+    # The market strip's rate (#48): its name, its price and its change.
+    first = 2 + 3 * len(markets.strip(built.base))
+    strip = [f"{get_column_letter(first)}3", f"{get_column_letter(first)}4",
+             f"{get_column_letter(first + 1)}4"]  # fmt: skip
+    return [(view, at) for at in cells] + [(board, "D18")] + [(board, at) for at in strip]
 
 
 def test_no_list_rule_or_format_names_a_currency_but_the_currency_list(built: Built) -> None:

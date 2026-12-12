@@ -363,7 +363,6 @@ DASHBOARD: dict[str, str] = {
     "more_warnings": "",
     "more_warnings_end": " warnings · ",
     "all_warnings": "All warnings",
-    "market": "Market, last 3 months",
     "total": "Total assets (¤)",
     "base_is": "Base currency ",
     "net_in": "Money in",

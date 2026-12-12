@@ -1,0 +1,42 @@
+"""The indexes the dashboard's market strip shows, one table (#48).
+
+S&P 500 and NASDAQ are always shown, then the indexes of the base currency's market. The
+strip has `SLOTS` places and the rate of the largest foreign currency held takes the last
+one, so a base with more indexes than fit shows its first two. Which tickers Google Finance
+answers for is seen in Google Sheets only (#4's import test); the pull request that changes
+this table lists the ones to try.
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+#: Name and Google Finance ticker.
+Index = tuple[str, str]
+
+#: The places on the strip: the indexes, then one rate.
+SLOTS: Final = 5
+ALWAYS: Final[tuple[Index, ...]] = (
+    ("S&P 500", "INDEXSP:.INX"),
+    ("NASDAQ", "INDEXNASDAQ:.IXIC"),
+)
+#: The indexes of each base currency's market, in the order they are shown.
+BASE_INDEXES: Final[dict[str, tuple[Index, ...]]] = {
+    "KRW": (("KOSPI", "KRX:KOSPI"), ("KOSDAQ", "KRX:KOSDAQ")),
+    "JPY": (("Nikkei 225", "INDEXNIKKEI:NI225"), ("TOPIX", "INDEXTOPIX:TOPIX")),
+    "EUR": (
+        ("Euro Stoxx 50", "INDEXSTOXX:SX5E"),
+        ("DAX", "INDEXDB:DAX"),
+        ("CAC 40", "INDEXEURO:PX1"),
+    ),
+    "USD": (("Dow", "INDEXDJX:.DJI"),),
+}
+
+
+def strip(base: str) -> tuple[Index, ...]:
+    """The indexes the strip shows for `base`, in order, leaving the last place to the rate.
+    When all of the base's indexes do not fit, its first two are shown."""
+    own = BASE_INDEXES[base]
+    if len(ALWAYS) + len(own) + 1 > SLOTS:
+        own = own[:2]
+    return (*ALWAYS, *own)

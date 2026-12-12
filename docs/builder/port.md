@@ -818,3 +818,10 @@ its pull request.
   changes in the base and English digest files, and `old_guide_prefix.json` is recorded
   again (the entry is above row 102); the Korean won's `old_build_digests.json` keeps the
   old builder's guide digest.
+- #48 piece 1 (decided 2026-12-12), the dashboard's market strip (rows 3 and 4) shows the
+  indexes of `owlfolio.markets`: S&P 500 and NASDAQ, then the base's own (KOSPI and KOSDAQ for
+  the won, Nikkei 225 and TOPIX for the yen, Euro Stoxx 50 and DAX for the euro, the Dow for
+  the dollar), then the rate of the largest foreign currency held against the base, blank
+  when none is held. Each place shows a name over a price and its change since the previous
+  close (`changepct`); the 90-day chart, the change over 90 days and the label `시장, 최근 3개월` /
+  `Market, last 3 months` are gone. `대시보드` / `Dashboard` changes in the three digest files.
