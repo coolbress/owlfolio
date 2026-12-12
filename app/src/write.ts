@@ -582,6 +582,15 @@ export function openWriter(
   // has now, or the name that did not take the new rows.
   async function grow(block: Grid, size: number): Promise<number | string> {
     const at = block.endRowIndex - 1;
+    const rowsOf = async (name: string) => {
+      const range = (await located()).named.get(name);
+      return range && range.endRowIndex - range.startRowIndex;
+    };
+    // Another device grew it since this save read the block: a second insertion
+    // at the old place would push that device's trade down, so it is not sent.
+    // The rows are read again by the caller.
+    const current = await rowsOf(TRADES);
+    if (current !== undefined && current > size) return current;
     await ask(`${base}:batchUpdate`, {
       method: "POST",
       body: JSON.stringify({
@@ -600,20 +609,15 @@ export function openWriter(
         ],
       }),
     });
-    const { named } = await located();
-    const rowsOf = (name: string) => {
-      const range = named.get(name);
-      return range && range.endRowIndex - range.startRowIndex;
-    };
-    const now = rowsOf(TRADES);
+    const now = await rowsOf(TRADES);
     if (now === undefined || now < size + GROWTH) return TRADES;
     // A name beside the trades that did not stretch would hold rows that no
     // longer match theirs.
-    const apart = TRADE_CHECKS.find((name) => {
-      const rows = rowsOf(name);
-      return rows !== undefined && rows !== now;
-    });
-    return apart ?? now;
+    for (const name of TRADE_CHECKS) {
+      const rows = await rowsOf(name);
+      if (rows !== undefined && rows !== now) return name;
+    }
+    return now;
   }
 
   // A new trade, its twelve cells as the save screen gives them: the ID and

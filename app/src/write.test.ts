@@ -522,11 +522,33 @@ test("a block that did not grow stops the save: nothing written, and the name is
   expect(apart.writes).toHaveLength(0);
 });
 
-test("a block with a blank row grows nothing, and the module's only row insertion is the one in write.ts", async () => {
+test("a block another device grew since this save read it is not grown again", async () => {
+  const fake = new FakeSheets();
+  fake.size = 2;
+  fake.rows = used(2);
+  // After this save's read of the full block, another phone's growth lands: a
+  // second insertion at the old place would push that phone's trade down.
+  fake.afterRead = (n) => {
+    if (n !== 1) return;
+    fake.size += 1000;
+    fake.rows.splice(1, 0, ...Array.from({ length: 1000 }, () => []));
+  };
+  expect(await writer(fake).save(typed)).toMatchObject({
+    state: "saved",
+    index: 1,
+  });
+  expect(fake.formats).toHaveLength(0);
+  expect(fake.size).toBe(1002);
+});
+
+test("a block with a blank row grows nothing", async () => {
   const fake = new FakeSheets();
   fake.rows = [trade("t1")];
   await writer(fake).save(typed);
   expect(fake.formats).toHaveLength(0);
+});
+
+test("the module's only row insertion is the block's growth in write.ts", () => {
   const files = readdirSync("src", { recursive: true, withFileTypes: true });
   const code = files.filter((f) => f.isFile() && !/\.test\./.test(f.name));
   const found = code.filter((f) =>
