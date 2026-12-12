@@ -28,7 +28,7 @@ from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 
 from owlfolio import markets
-from owlfolio.money import BRIDGE, GUESSES, PER_100
+from owlfolio.money import BRIDGE, DECIMALS, GUESSES, PER_100
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import BASE_NAMES, DASHBOARD, Sheet, currencies, language, sheet_name
 from shared_builds import Builds
@@ -86,6 +86,11 @@ def test_no_formula_names_a_currency_but_the_guess_table(built: Built) -> None:
     with language(built.lang):  # a typed ticker's currency (#48): the same table, once more
         typed = (sheet_name(Sheet.LISTS), layout.BENCH_CUR.a1)
     assert found.pop(typed) == guesses
+    with language(built.lang):  # the total in another currency (#48): its whole-amount places
+        label = (sheet_name(Sheet.DASHBOARD), "B6")
+    assert found.pop(label) == sorted(
+        c for c, places in DECIMALS.items() if places == 0 and c != built.base
+    )
     with language(built.lang):  # today's rate through the dollar (#47), in its own cells
         rates = sheet_name(Sheet.CURRENCIES)
     bridge = [] if built.base == BRIDGE else [BRIDGE]
@@ -118,6 +123,8 @@ def test_no_list_rule_or_format_names_a_currency_but_the_currency_list(built: Bu
     listed = '"' + ",".join(currencies(built.base)) + '"'
     with language(built.lang):  # the rate line's drop-down (#48): Auto, then the others
         picked = '"' + ",".join([DASHBOARD["fx_auto"], *currencies(built.base)[1:]]) + '"'
+    with language(built.lang):  # the total's drop-down (#48): the placeholder, then the others
+        viewed = '"' + ",".join([DASHBOARD["view_off"], *currencies(built.base)[1:]]) + '"'
     found = []
     for ws in built.wb.worksheets:
         lists = [str(dv.formula1) for dv in ws.data_validations.dataValidation]
@@ -126,7 +133,7 @@ def test_no_list_rule_or_format_names_a_currency_but_the_currency_list(built: Bu
         found += [
             (ws.title, "list", f)
             for f in lists
-            if f not in (listed, picked) and built.in_strings(f)
+            if f not in (listed, picked, viewed) and built.in_strings(f)
         ]
         found += [(ws.title, "rule", f) for f in rules if built.in_strings(f)]
         found += [(ws.title, "format", f) for f in formats if built.named(f)]
