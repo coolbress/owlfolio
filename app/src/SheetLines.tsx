@@ -72,6 +72,8 @@ export type SheetShown = SheetView & {
   restoredPrice?: PriceKept;
   // Copies the last split could not give a new ID, with their sheet rows (#373).
   unsplit?: readonly Unsplit[];
+  // The rates Google gave could not be kept in the sheet by the last read (#175).
+  ratesFailed?: true;
 };
 
 // The "other version" screen: both numbers, and what to do.
@@ -148,11 +150,21 @@ export function SheetLines({
         </p>
       );
   }
-  if (sheet.just && !byButton) {
+  const showJust = sheet.just && !byButton;
+  if (showJust || sheet.ratesFailed) {
     return (
-      <p role="status" class="quiet">
-        {word.just}
-      </p>
+      <>
+        {showJust && (
+          <p role="status" class="quiet">
+            {word.just}
+          </p>
+        )}
+        {sheet.ratesFailed && (
+          <p role="status" class="quiet">
+            {word.ratesFailed}
+          </p>
+        )}
+      </>
     );
   }
   return null;

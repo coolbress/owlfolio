@@ -62,6 +62,32 @@ test("rates already saved with the same code and the day are not written again",
   expect(ratesToSave(moved, DAY).map(({ index }) => index)).toEqual([1, 2]);
 });
 
+test("with the day not known, only a rate or code the sheet lacks, or a row with no day saved, is certain to need writing", () => {
+  const saved = [[], [1380, "USD"], [9, "JPY"]];
+  const codes = ["KRW", "USD", "JPY"];
+  const live = [null, 1380, 9];
+  // Both saved with a day, whichever: nothing is certain to be written.
+  expect(
+    ratesToSave(sheet(codes, live, saved, [null, 1, 2]), undefined),
+  ).toEqual([]);
+  // A rate that moved, a code that moved, a row with no day or a day that is
+  // not a day above 0: certain.
+  const moved = ratesToSave(
+    sheet(codes, [null, 1381, 9], saved, [null, 1, 2]),
+    undefined,
+  );
+  expect(moved.map(({ index }) => index)).toEqual([1]);
+  const undated = ratesToSave(
+    sheet(codes, live, saved, [null, null, 0]),
+    undefined,
+  );
+  expect(undated.map(({ index }) => index)).toEqual([1, 2]);
+  // A sheet without the day's name: rate and code alone, as with a day.
+  expect(ratesToSave(sheet(codes, live, saved, "missing"), undefined)).toEqual(
+    [],
+  );
+});
+
 test("a sheet without the date's name is judged by rate and code alone", () => {
   const values = sheet(
     ["KRW", "USD"],

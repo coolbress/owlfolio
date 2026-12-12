@@ -131,11 +131,35 @@ test("another contract version is left alone, a running save is waited for, trou
   expect(await sent.save(live())).toEqual({ state: "failed" });
 });
 
-test("a sheet zone that cannot be read, or that this device does not know, writes nothing: a failure", async () => {
+test("a sheet zone that cannot be read, or that this device does not know, writes nothing: a failure when a rate is certain to need writing", async () => {
   const unread = saver(undefined, async () => ({ state: "failed" }));
   expect(await unread.save(live())).toEqual({ state: "failed" });
   const unknown = saver(undefined, async () => "Mars/Olympus_Mons");
   expect(await unknown.save(live())).toEqual({ state: "failed" });
   expect(unread.calls).toEqual([]);
   expect(unknown.calls).toEqual([]);
+});
+
+test("a zone that cannot be read is no failure when every rate and code is already saved with a day", async () => {
+  const saved: Value[][] = [[], [1380.5, "USD"], [], [9.1, "JPY"]];
+  const days: Value[][] = [[null], [SEOUL_DAY - 1], [null], [SEOUL_DAY - 1]];
+  const held = live({ owl_saved_rates: saved, owl_saved_rate_dates: days });
+  for (const zone of [
+    async () => ({ state: "failed" }) as const,
+    async () => "Mars/Olympus_Mons",
+  ]) {
+    const { save, calls } = saver(undefined, zone);
+    // The day cannot be told, so the old day is left; the next read with the
+    // zone writes it. Nothing was needed that could be written.
+    expect(await save(held)).toEqual({ state: "none" });
+    expect(calls).toEqual([]);
+  }
+  // A saved rate that moved still fails: it was certain to need writing.
+  const moved = live({
+    owl_currency_live: [[null], [1400], [null], [9.1]],
+    owl_saved_rates: saved,
+    owl_saved_rate_dates: days,
+  });
+  const { save } = saver(undefined, async () => ({ state: "failed" }));
+  expect(await save(moved)).toEqual({ state: "failed" });
 });
