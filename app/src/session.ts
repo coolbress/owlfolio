@@ -579,12 +579,13 @@ export function openSession(
     void rememberAccount(answer.token).then((kept) => {
       let went = false;
       if (kept && !moved) stepBack(() => (went = frame.toFirst()));
+      // The address is kept now: Settings shows it, also on the page stepped
+      // back to.
+      if (kept) redraw();
       // The page stepped back to puts the input back.
       if (went) return;
       backPending = false;
       restore();
-      // The address is kept now: Settings shows it.
-      if (kept) redraw();
     });
   }
 

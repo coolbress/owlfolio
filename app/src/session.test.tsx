@@ -219,6 +219,23 @@ test("Settings: the language chosen is shown and kept, and following the device 
   expect(open().now().choice).toBeUndefined();
 });
 
+test("Settings: changing the app's language sends no request and leaves the sheet's language", async () => {
+  const sheet = known([
+    {
+      state: "read",
+      values: { owl_language: [["ko"]], owl_base_currency: [["KRW"]] },
+    },
+  ]);
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  const before = drive.mock.calls.length;
+  app.now().choose("en");
+  app.now().choose(null);
+  expect(drive.mock.calls).toHaveLength(before);
+  expect(sheet.tokens).toHaveLength(1);
+  expect(app.now().sheet?.values?.owl_language).toEqual([["ko"]]);
+});
+
 test("Settings: the address kept at sign-in is given, and signing out forgets it", () => {
   kept.set("owlfolio.account", "one@example.com");
   const app = open(answer());
