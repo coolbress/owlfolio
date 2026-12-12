@@ -1,6 +1,7 @@
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
 import contract from "../contract.json" with { type: "json" };
+import type { RatesView } from "./rateSwitch";
 import { Settings } from "./Settings";
 import type { Value } from "./sheets";
 import { type Language, words } from "./words";
@@ -88,4 +89,84 @@ test("the build, the contract version the app reads and the sheet's are shown to
   );
   // A sheet not read yet has no version to show beside the app's.
   expect(page()).toContain(words.en.settingsVersions(contract.version));
+});
+
+const rates = (more: Partial<RatesView> = {}): RatesView => ({
+  on: true,
+  set: () => {},
+  ...more,
+});
+
+test("the saved-rates line says what the app writes and that it is on unless turned off, in both languages", () => {
+  for (const language of ["en", "ko"] as const) {
+    const html = page({ rates: rates() }, language);
+    expect(html).toContain(words[language].settingsRates);
+    expect(html).toContain(words[language].settingsRatesLine);
+  }
+  expect(words.en.settingsRatesLine).toMatch(/exchange rates/);
+  expect(words.en.settingsRatesLine).toMatch(/unless/);
+  expect(words.ko.settingsRatesLine).toMatch(/환율/);
+  // Without the line's data (a read not made yet) the section is not drawn.
+  expect(page()).not.toContain(words.en.settingsRates);
+});
+
+test("the switch shows the sheet's value", () => {
+  const on = page({ rates: rates({ on: true }) });
+  expect(on).toMatch(/role="switch"[^>]*aria-checked="true"/);
+  expect(on).toContain(`>${words.en.settingsRatesOn}<`);
+  const off = page({ rates: rates({ on: false }) });
+  expect(off).toMatch(/role="switch"[^>]*aria-checked="false"/);
+  expect(off).toContain(`>${words.en.settingsRatesOff}<`);
+});
+
+test("without the switch's name it shows on, cannot be changed, and one line says why", () => {
+  for (const language of ["en", "ko"] as const) {
+    const html = page({ rates: rates({ missing: true }) }, language);
+    expect(html).toMatch(/role="switch"[^>]*aria-checked="true"[^>]*disabled/);
+    expect(html).toContain(words[language].settingsRatesMissing);
+  }
+  expect(page({ rates: rates() })).not.toContain(words.en.settingsRatesMissing);
+});
+
+test("a failed write, or a cell changed since the read, is one sentence beside the sheet's value", () => {
+  for (const said of ["failed", "changed"] as const) {
+    for (const language of ["en", "ko"] as const) {
+      const html = page({ rates: rates({ on: true, said }) }, language);
+      const sentence =
+        words[language][
+          said === "failed" ? "settingsRatesFailed" : "settingsRatesChanged"
+        ];
+      expect(html).toContain(sentence);
+      expect(html.split(sentence)).toHaveLength(2);
+    }
+  }
+  expect(page({ rates: rates() })).not.toContain(words.en.settingsRatesFailed);
+});
+
+// The first element of the tree that is the switch.
+type Node = { type?: unknown; props?: Record<string, unknown> };
+function findSwitch(node: unknown): Node | undefined {
+  if (Array.isArray(node)) return node.map(findSwitch).find(Boolean);
+  if (!node || typeof node !== "object") return undefined;
+  const { type, props } = node as Node;
+  if (type === "button" && props?.role === "switch") return node as Node;
+  return findSwitch(props?.children);
+}
+
+test("the switch is turned by a press, to the other value", () => {
+  const pressed: boolean[] = [];
+  for (const on of [true, false]) {
+    const tree = Settings({
+      language: "en",
+      choose: () => {},
+      signOut: () => {},
+      build: "x",
+      rates: rates({ on, set: (next) => pressed.push(next) }),
+    });
+    const press = findSwitch(tree)?.props?.onClick;
+    // The tree holds the switch, and it is pressable.
+    expect(press).toBeTypeOf("function");
+    (press as () => void)();
+  }
+  expect(pressed).toEqual([false, true]);
 });

@@ -130,6 +130,18 @@ const en = {
     sheet === undefined
       ? `Contract version: app ${app}`
       : `Contract version: app ${app}, sheet ${sheet}`,
+  // The saved-rates switch, kept in the sheet (#130, #182).
+  settingsRates: "Saved rates",
+  settingsRatesLine:
+    "The app writes Google's last exchange rates into your sheet, so foreign holdings keep a value when Google gives none. It is on unless you turn it off.",
+  settingsRatesOn: "On",
+  settingsRatesOff: "Off",
+  settingsRatesMissing:
+    "This sheet has no cell for this setting, so the app saves rates.",
+  settingsRatesFailed:
+    "Couldn't change it. The switch shows what the sheet says now.",
+  settingsRatesChanged:
+    "The sheet's setting was changed meanwhile. The switch shows what it says now.",
   // Add a trade (#176): its own table.
   trade: tradeWords.en,
 };
@@ -246,6 +258,17 @@ export const words = {
       sheet === undefined
         ? `계약 버전: 앱 ${app}`
         : `계약 버전: 앱 ${app}, 시트 ${sheet}`,
+    settingsRates: "저장한 환율",
+    settingsRatesLine:
+      "앱이 Google 의 마지막 환율을 시트에 적어 두어서, Google 이 값을 주지 않을 때도 외화 보유분의 값이 남습니다. 끄지 않으면 켜져 있습니다.",
+    settingsRatesOn: "켜짐",
+    settingsRatesOff: "꺼짐",
+    settingsRatesMissing:
+      "이 시트에는 이 설정을 담는 칸이 없어서, 앱은 환율을 저장합니다.",
+    settingsRatesFailed:
+      "바꾸지 못했습니다. 스위치는 지금 시트에 적힌 값을 보여 줍니다.",
+    settingsRatesChanged:
+      "그 사이 시트의 설정이 바뀌었습니다. 스위치는 지금 시트에 적힌 값을 보여 줍니다.",
     trade: tradeWords.ko,
   },
 } satisfies Record<string, typeof en>;
