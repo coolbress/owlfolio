@@ -20,7 +20,7 @@ export type PriceDone =
   | { state: "badZone"; zone: string };
 
 // Whether this device can tell the day in a time zone of this name.
-function knownZone(zone: string): boolean {
+export function knownZone(zone: string): boolean {
   try {
     new Intl.DateTimeFormat("en", { timeZone: zone });
     return true;
