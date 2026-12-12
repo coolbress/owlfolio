@@ -274,6 +274,10 @@ TOP_FOREIGN: Final = Cell(Sheet.CURRENCIES, "L", 3)
 #: The foreign currency the person picked on the dashboard (`CURRENCY_CHOICE`) when it is
 #: held, else the largest: what those two follow (#48). "" when none is held.
 CHOSEN_FOREIGN: Final = Cell(Sheet.CURRENCIES, "L", 2)  # row 4 is the table's headings
+#: What one unit of the currency picked in `VIEW_CURRENCY` is worth in the base, held or not:
+#: the rate the sheet already uses for a held one, Google's for one that is not. "" when there
+#: is none to show: the placeholder, the base, or a rate that could not be had (#48).
+VIEW_RATE: Final = Cell(Sheet.CURRENCIES, "O", 2)
 #: The drop-down on the right of the dashboard's "worth a look" rule: `Auto (largest
 #: foreign currency)` or a currency the build lists. A pick that is no longer held is Auto.
 CURRENCY_CHOICE: Final = Cell(Sheet.DASHBOARD, "M", 14)

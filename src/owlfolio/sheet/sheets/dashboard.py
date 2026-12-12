@@ -245,11 +245,9 @@ def _cards(ui: Ui, base: str) -> None:
 
 def _total_label() -> str:
     """The total's label, with the total in the picked currency after it (#48): today's total
-    divided by that currency's rate into the base, which is the one the totals use. Nothing
-    is added for the placeholder, the base, or a currency with no rate."""
-    curs = down(Cur.CODE, layout.CURRENCY_FIRST_ROW, sheet(sheet_name(Sheet.CURRENCIES)),
-                Cur.VS_BUY)  # fmt: skip
-    rate = f"IFERROR(VLOOKUP(c,{curs},{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)"
+    divided by that currency's rate into the base, held or not (`VIEW_RATE`). Nothing is added
+    for the placeholder, the base, or a rate that could not be had."""
+    rate = f"N({layout.VIEW_RATE.ref()})"
     # Whole amounts for the currencies that have no decimals (the money module's table), two
     # decimals for the rest: the picked currency's own, not the base's.
     whole = ",".join(f'c="{code}"' for code, places in DECIMALS.items() if places == 0)

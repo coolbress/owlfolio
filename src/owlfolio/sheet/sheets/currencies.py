@@ -206,6 +206,17 @@ def build(ctx: Build) -> None:
         ws, f"K{layout.CHOSEN_FOREIGN.row}", CURRENCY_CALC["chosen_foreign"], kind="help", bold=True
     )
     put(ws, layout.CHOSEN_FOREIGN.a1, chosen, kind="help")
+    # What the dashboard's "view in another currency" divides the total by (#48): the rate this
+    # sheet already uses when the pick is held, else Google's today, so that any currency of the
+    # list can be picked. Nothing for the placeholder (not a code, no rate), the base or a rate
+    # that could not be had; the label then adds nothing.
+    seen = layout.VIEW_RATE
+    put(ws, f"N{seen.row}", CURRENCY_CALC["view_rate"], kind="help", bold=True)
+    held_rate = f"IFERROR(INDEX({rate},MATCH(c,{code},0)),0)"
+    live = f'IFERROR(GOOGLEFINANCE("CURRENCY:"&c&{base}),"")'
+    shown = f"TRIM({layout.VIEW_CURRENCY.ref()})"
+    put(ws, seen.a1, f'=LET(c,{shown},h,{held_rate},IF(OR(c="",c={base}),"",IF(N(h)>0,h,{live})))',
+        F_FX, kind="help")  # fmt: skip
     put(ws, layout.KRW_ASSETS.a1, f"=MAX(SUMIFS({krw},{code},{base}),0)", F_KRW, kind="help")
     put(
         ws,

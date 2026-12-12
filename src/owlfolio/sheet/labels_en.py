@@ -157,6 +157,7 @@ CURRENCY_CALC: dict[str, str] = {
     "total": "Total",
     "top_foreign": "Largest foreign",
     "chosen_foreign": "Chosen foreign (else the largest)",
+    "view_rate": "Rate for the other-currency view",
 }
 CURRENCY_CALC_HEADS: dict[str, str] = {
     "A": "Currency", "B": "Stocks", "C": "Cash", "D": "Total", "E": "Rate (¤)",
