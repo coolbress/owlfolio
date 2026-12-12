@@ -731,6 +731,71 @@ test("Settings: a cell changed since the read, or a failed write, shows the shee
   expect(app.now().rates).toBeUndefined();
 });
 
+test("Settings: the sentence waits for the sheet's value, a second press meanwhile does nothing, and a later read clears it", async () => {
+  const sheet = rating(
+    [withSwitch(true), withSwitch(false), withSwitch(false)],
+    [],
+    [{ state: "changed", rows: [{ index: 0, cells: [false] }] }],
+  );
+  // The write is held until the test lets it go.
+  let release = () => {};
+  const held = new Promise<void>((done) => {
+    release = done;
+  });
+  const write = sheet.file.write;
+  if (!write) throw new Error("the sheet has a writer");
+  sheet.file.write = (...args) => {
+    const made = write(...args);
+    const update = made.update;
+    return {
+      ...made,
+      update: async (...asked) => {
+        await held;
+        return update ? update(...asked) : { state: "failed" };
+      },
+    };
+  };
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  app.now().rates?.set(false);
+  app.now().rates?.set(false);
+  await settle();
+  // Nothing has come back: no sentence, the switch as it was.
+  expect(app.now().rates).toMatchObject({ on: true });
+  expect(app.now().rates?.said).toBeUndefined();
+  release();
+  await settle();
+  // One write only, and the sentence beside the value the read gave.
+  expect(sheet.updated).toHaveLength(1);
+  expect(app.now().rates).toMatchObject({ on: false, said: "changed" });
+  // The next refresh shows the sheet's value alone.
+  const clock = later();
+  app.now().sheet?.retry();
+  await settle();
+  clock.mockRestore();
+  expect(app.now().rates?.said).toBeUndefined();
+});
+
+test("Settings: after turning it off the next refresh writes no rate", async () => {
+  const sheet = rating(
+    [withSwitch(true), withSwitch(false), withSwitch(false)],
+    [],
+    [{ state: "edited", index: 0, row: [false], differs: [] }],
+  );
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  // The opening's read, with the switch on, wrote the rates.
+  expect(sheet.calls).toHaveLength(1);
+  app.now().rates?.set(false);
+  await settle();
+  const clock = later();
+  app.now().sheet?.retry();
+  await settle();
+  clock.mockRestore();
+  expect(app.now().rates).toMatchObject({ on: false });
+  expect(sheet.calls).toHaveLength(1);
+});
+
 test("Settings: without the switch's name nothing is written", async () => {
   const sheet = rating([withSwitch("missing")]);
   const app = open(answer(), undefined, 1, undefined, sheet.file);

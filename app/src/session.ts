@@ -451,23 +451,32 @@ export function openSession(
           now: () => new Date(),
         });
       const updateCell = writer.update;
+      // A turn under way: a second press meanwhile does nothing.
+      let turning = false;
       switcher =
         updateCell &&
         ((on) => {
           const asked = signOuts;
           const values = reading?.view().values;
-          if (!values) return;
+          if (!values || turning) return;
+          turning = true;
           ratesSaid = undefined;
           void setRatesSwitch({ update: updateCell }, values, on).then(
-            (done) => {
-              if (asked !== signOuts || done.state === "busy") return;
+            async (done) => {
+              if (asked !== signOuts) return;
+              if (done.state !== "missing" && done.state !== "busy") {
+                // Whatever came of it, the switch shows what the sheet
+                // holds: the sentence comes with that value, not before.
+                await reading?.signal("save").done;
+              }
+              if (asked !== signOuts) return;
+              turning = false;
+              if (done.state === "busy") return;
               ratesSaid =
                 done.state === "changed" || done.state === "failed"
                   ? done.state
                   : undefined;
               redraw();
-              // Whatever came of it, the switch shows what the sheet holds.
-              if (done.state !== "missing") reading?.signal("save");
             },
           );
         });
@@ -544,6 +553,10 @@ export function openSession(
         giveIds?.();
         splitIds?.(answer.values.owl_trades);
         keepRates(answer.values);
+        // A later read shows the sheet's value on its own: the sentence of an
+        // earlier turn is no longer the news. (The turn's own read ends
+        // before its sentence is set.)
+        ratesSaid = undefined;
         return answer;
       },
       // The gate is always read; Home's names with it, the add-a-trade
