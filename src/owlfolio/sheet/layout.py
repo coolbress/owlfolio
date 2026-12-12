@@ -330,6 +330,14 @@ NET_IN: Final = Cell(Sheet.LISTS, "B", 17)  # net deposits (base); the record sc
 XIRR: Final = Cell(Sheet.LISTS, "B", 18)
 SP500: Final = Cell(Sheet.LISTS, "B", 19)
 KOSPI: Final = Cell(Sheet.LISTS, "B", 20)
+#: The index the "same period" card compares with (#48): the drop-down on the dashboard,
+#: the table of names and tickers it is read through, and the chosen index's change since the
+#: first trade day and its name, which the app reads under names that name no index. Rows
+#: B25 and B26 above are taken, so these sit below the warning kinds.
+BENCH_CHOICE: Final = Cell(Sheet.DASHBOARD, "N", 8)
+BENCHMARKS: Final = Area(Sheet.LISTS, "X", 5, "Y", 14)
+BENCH_CHANGE: Final = Cell(Sheet.LISTS, "B", 37)
+BENCH_NAME: Final = Cell(Sheet.LISTS, "B", 38)
 FROM_PEAK: Final = Cell(Sheet.LISTS, "B", 21)
 FIRST_DAY: Final = Cell(Sheet.LISTS, "B", 22)
 TWR: Final = Cell(Sheet.LISTS, "B", 23)

@@ -50,6 +50,7 @@ REQUIRED: list[Cell | Area] = [
     if isinstance(pos, Cell | Area) and pos != layout.CORE
 ]
 REQUIRED += [*CORE_CELLS, *WRITTEN, *VERDICTS, layout.MADE, layout.HOLDING_NO_QUOTE]
+REQUIRED += [layout.BENCH_CHANGE, layout.BENCH_NAME]  # the chosen index, added in #48
 
 ONE_REF = r"'[^']+'!\$[A-Z]+\$\d+(?::\$[A-Z]+\$\d+)?"
 

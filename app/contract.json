@@ -61,6 +61,18 @@
       "rows": 1,
       "cols": 1
     },
+    "owl_benchmark_change": {
+      "about": "the change since the first trade day of the index the person chose for the same period, in that index's own currency; empty without trades",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_benchmark_name": {
+      "about": "the name of the index chosen for the same period, or the ticker typed",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
     "owl_from_peak": {
       "about": "the last recorded total's fall from its peak; empty before a record",
       "app": "read",
