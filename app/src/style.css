@@ -33,11 +33,8 @@ button {
   margin-bottom: 16px;
 }
 
-/* Decided 2026-12-13: the saved-rates switch (#181), on, looks as a pressed
-   language button does; off, it is the plain grey button. */
 .languages button[aria-pressed="true"],
-.sorting button[aria-pressed="true"],
-button[role="switch"][aria-checked="true"] {
+.sorting button[aria-pressed="true"] {
   border-color: #ffa028;
   color: #ffa028;
 }
