@@ -10,7 +10,7 @@ out once per ticker slot.
 
 from __future__ import annotations
 
-from ...money import GUESSES, MINOR_UNITS
+from ...money import MINOR_UNITS, guess_formula
 from ...trades import Kind
 from .. import layout
 from ..context import Build
@@ -98,9 +98,7 @@ def _columns() -> list[tuple[str, str, str | None]]:
     # Written, else Google's, else a near-certain guess (#38); else the old stock's, if the
     # code came from a corporate action (#75); else none: left out. The old stock's is read
     # from the first three, so it is one step and nothing refers to itself.
-    guessed = '""'
-    for pattern, code in reversed(GUESSES):
-        guessed = f'IF(REGEXMATCH({a},"{pattern}"),"{code}",{guessed})'
+    guessed = guess_formula(a)
     own, new, gave = h(Hold.CUR_OWN), tc(Tx.CODE), tc(Tx.CODE2)
     old = f'CHOOSEROWS(FILTER({gave},{new}=t,{gave}<>""),-1)'
     return [

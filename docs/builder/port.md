@@ -844,3 +844,18 @@ its pull request.
   performance sheets by `같은 기간 지수` / `Index, same period`. `대시보드`, `환율과 목록`,
   `성과` and `앱 계약` / `Dashboard`, `Rates and lists`, `Performance` and `App contract`
   change in the three digest files.
+- #48 piece 3 (decided 2026-12-12), the chosen index's change is shown in the base currency:
+  the index's price now over its close on the first trade day, times the rate of the pair
+  `CURRENCY:` plus the index's currency plus the base today over its close on the first day
+  (`B40`; 1 when the index is quoted in the base). The index's currency is the list's third
+  column (`X5:Z14`), or, for a ticker typed by hand, guessed from its exchange as a holding's
+  is (`money.guess_formula`, `B39`). When the pair gives no rate, or the currency is unknown,
+  the change stays the index's own and `B41` names its currency (`USD 기준` / `in USD`, or
+  `통화 모름` / `currency unknown`). The card's label reads `같은 기간 · KRW 환산` /
+  `Same period · converted to KRW`, with no suffix when the index is in the base; the
+  performance sheet's fourth card puts the same words after the name. No table of ETFs
+  stands in for an index with no past close: every listed index gives one, and a typed
+  ticker with none shows no change. The guide's `성과` / `Performance` line says the index is
+  the price change without dividends. `owl_benchmark_change` holds the card's number and the
+  version stays 8 (see `app-contract.md`). `대시보드`, `환율과 목록`, `성과` and `사용법`
+  change in the digest files and `old_guide_prefix.json` is recorded again.

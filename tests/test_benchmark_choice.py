@@ -26,23 +26,23 @@ NAMES = ["S&P 500", "NASDAQ", "Dow", "VT", "KOSPI", "Nikkei 225", "TOPIX", "Euro
 
 
 def test_the_list_holds_the_tickets_indexes_and_the_first_is_the_default() -> None:
-    assert [name for name, _ in markets.BENCHMARKS] == NAMES
-    assert markets.BENCHMARKS[0] == ("S&P 500", "INDEXSP:.INX")
+    assert [name for name, _, _ in markets.BENCHMARKS] == NAMES
+    assert markets.BENCHMARKS[0] == ("S&P 500", "INDEXSP:.INX", "USD")
     assert markets.DEFAULT_BENCHMARK == "S&P 500"
 
 
 def test_every_listed_index_that_the_strip_shows_has_the_strip_s_ticker() -> None:
     shown = {name: tick for base in markets.BASE_INDEXES for name, tick in markets.strip(base)}
-    listed = dict(markets.BENCHMARKS)
+    listed = {name: tick for name, tick, _ in markets.BENCHMARKS}
     assert {n: t for n, t in shown.items() if n in listed} == {
         n: listed[n] for n in shown if n in listed
     }
 
 
 def test_the_list_fits_a_validation_rule_and_no_name_has_a_comma() -> None:
-    written = ",".join(name for name, _ in markets.BENCHMARKS)
+    written = ",".join(name for name, _, _ in markets.BENCHMARKS)
     assert len(written) < 255  # a rule's written list is cut at 255 characters
-    assert all("," not in name and "," not in tick for name, tick in markets.BENCHMARKS)
+    assert all("," not in name and "," not in tick for name, tick, _ in markets.BENCHMARKS)
     assert re.fullmatch(r"[A-Z]+:\.?[A-Z0-9]+", markets.BENCHMARKS[0][1])
 
 
@@ -76,12 +76,11 @@ def test_the_lists_sheet_holds_the_table_and_the_chosen_index_s_change_and_name(
         table, choice = layout.BENCHMARKS, layout.BENCH_CHOICE.ref()
         table_ref = table.ref()
         change, name = layout.BENCH_CHANGE, layout.BENCH_NAME
-    rows = [(ws[f"{table.first_col}{r}"].value, ws[f"{table.last_col}{r}"].value)
+    rows = [tuple(ws[f"{col}{r}"].value for col in "XYZ")
             for r in range(table.first_row, table.last_row + 1)]  # fmt: skip
     assert rows == list(markets.BENCHMARKS)
     formula = str(ws[change.a1].value)
     assert choice in formula
-    assert formula.count("GOOGLEFINANCE") == 2
     assert table_ref in formula  # a name is looked up; what is not on the list is the ticker
     assert str(ws[name.a1].value).startswith("=")
     assert choice in str(ws[name.a1].value)

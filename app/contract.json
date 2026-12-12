@@ -62,7 +62,7 @@
       "cols": 1
     },
     "owl_benchmark_change": {
-      "about": "the change since the first trade day of the index the person chose for the same period, in that index's own currency; empty without trades",
+      "about": "the change since the first trade day of the index the person chose for the same period, the number the dashboard card shows: in the base currency, or in the index's own currency when the pair gives no past rate; empty without trades",
       "app": "read",
       "rows": 1,
       "cols": 1

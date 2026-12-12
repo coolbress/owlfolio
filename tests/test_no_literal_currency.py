@@ -6,7 +6,8 @@ formulas are searched, without references, so `$A$5` is no dollar. Words
 that look like money but are not: 원가 (cost), 원천 (withholding, as in 원천징수).
 
 Allowed, each once and checked to be only that: the guess table in the holdings
-calculation's currency column (`money.GUESSES`), and the currency drop-down's list
+calculation's currency column (`money.GUESSES`), the same table in the lists sheet's cell for
+a typed benchmark ticker's currency (#48), and the currency drop-down's list
 (`labels.currencies`). Allowed in named cells only: the dollar in today's rate through
 it, and the other of the won and the yen where a rate is shown per 100 JPY (#47). A text
 pattern (a string starting with `^`) is searched without its closing `$`, which ends the
@@ -82,6 +83,9 @@ def test_no_formula_names_a_currency_but_the_guess_table(built: Built) -> None:
                 found[(ws.title, c.coordinate)] = sorted(set(words))
     guesses = sorted({cur for _, cur in GUESSES} - {built.base})
     assert found.pop(guessed) == guesses
+    with language(built.lang):  # a typed ticker's currency (#48): the same table, once more
+        typed = (sheet_name(Sheet.LISTS), layout.BENCH_CUR.a1)
+    assert found.pop(typed) == guesses
     with language(built.lang):  # today's rate through the dollar (#47), in its own cells
         rates = sheet_name(Sheet.CURRENCIES)
     bridge = [] if built.base == BRIDGE else [BRIDGE]
