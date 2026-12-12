@@ -236,8 +236,10 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "unhide column B (right-click the A to C headings) and number that day's rows 1, 2, 3 …"),
     ("Check: Duplicate ID", "The Input sheet's hidden ID column (D) is how the app finds a "
      "trade: do not delete it, and sort whole rows. Copying a row copies its ID, so the check "
-     "column shows a grey 'Duplicate ID' and both rows still count. The app gives the copy a "
-     "new ID the next time it opens."),
+     "column shows a grey 'Duplicate ID: app renews' and both rows still count. The app gives "
+     "the copy a new ID the next time it opens. A row copied below the trades block shows "
+     "'Duplicate ID: move into block': the app cannot give a row outside the block a new ID, "
+     "so move that row into an empty row of the block."),
     ("Check: Currency unknown","Google Finance does not know this code's currency. Type it "
      "in the Currency cell of one row of the code (USD, say). Until then it is left out of "
      "totals."),

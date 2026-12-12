@@ -810,3 +810,11 @@ its pull request.
   longer first wording did not); inside the block the note stays
   `ID 중복: 앱이 새 ID 줌` / `Duplicate ID: app renews`. `입력` / `Input` changes in the three
   digest files.
+- #388 (decided 2026-12-12), the guide's `확인: ID 중복` / `Check: Duplicate ID` entry names
+  both notes, as the check column shows them, and what to do for each: inside the trades
+  block the app gives the copy a new ID the next time it opens; a row copied below the
+  block, which the app cannot write to, is moved into an empty row of the block. The entry
+  stays one row, so the guide's rows and `GD_LAST_ROW` do not move. `사용법` / `Guide`
+  changes in the base and English digest files, and `old_guide_prefix.json` is recorded
+  again (the entry is above row 102); the Korean won's `old_build_digests.json` keeps the
+  old builder's guide digest.

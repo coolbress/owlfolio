@@ -382,8 +382,8 @@ CHECK_ROOM = 36 * WIDTH_PX - PAD_PX
 #: The check column's fixed messages; the ones that follow what was typed are below.
 MESSAGES = ("unknown_kind", "need_date", "bad_order", "need_code", "need_currency",
             "fx_currency", "same_code", "need_qty", "need_amount", "short", "same_day",
-            "at_today", "dup_id", "no_code", "no_cur", "no_qty", "no_amount", "no_fee",
-            "no_to")  # fmt: skip
+            "at_today", "dup_id", "dup_id_below", "no_code", "no_cur", "no_qty", "no_amount",
+            "no_fee", "no_to")  # fmt: skip
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)
@@ -415,6 +415,31 @@ def test_what_a_shortened_exchange_message_left_out_is_in_the_stuck_table(lang: 
     assert [len(f) for f in fixes] == [1, 1]
     assert all(left_out in f[0] for f in fixes)
     assert not [title for title, _ in rows if "외화끼리" in title or "Foreign to" in title]
+
+
+@pytest.mark.parametrize(
+    ("lang", "title", "inside", "below"),
+    [
+        ("ko", "확인: ID 중복", "새 ID를 줍니다", "옮기"),
+        ("en", "Check: Duplicate ID", "gives the copy a new ID", "move"),
+    ],
+)
+def test_the_duplicate_id_entry_names_both_check_messages_and_what_to_do_for_each(
+    lang: str, title: str, inside: str, below: str
+) -> None:
+    """#388 (decided 2026-12-12): a repeated ID inside the trades block gets a new ID from
+    the app; one below the block (#385) is moved into it first. The entry names the two
+    messages as the check column shows them, so a person who looks one up finds it."""
+    with labels.language(lang):
+        t, rows = labels.INPUT, list(labels.GUIDE_STUCK_ROWS)
+        fixes = [fix for name, fix in rows if name == title]
+        assert len(fixes) == 1
+        fix = fixes[0]
+        assert t["dup_id"] in fix
+        assert t["dup_id_below"] in fix
+        after_below = fix.split(t["dup_id_below"])[1]
+    assert inside in fix
+    assert below in after_below
 
 
 COLOUR_NOTE = {
