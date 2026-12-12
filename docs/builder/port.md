@@ -879,6 +879,7 @@ its pull request.
   rule for the same reason as piece 4. A pick puts `총자산  ·  ≈ 70,000 USD (오늘 환율)` /
   `Total assets  ·  ≈ 70,000 USD (at the rate today)` on the label, the total divided by that
   currency's rate in the base on `통화 계산` / `Currency calc`, with no decimals for the
-  currencies the money module gives none (KRW, JPY) and two for the rest. The placeholder, the
-  base or a currency with no rate adds nothing. Cost, money in and profit are not converted.
+  currencies the money module gives none (KRW, JPY) and two for the rest. The placeholder
+  and a currency with no rate add nothing; the base is not in the list (the rule refuses it),
+  and a base value left from before a change of base would show the total once more. Cost, money in and profit are not converted.
   `대시보드` / `Dashboard` changes in the three digest files. No contract name changes.
