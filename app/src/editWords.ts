@@ -1,7 +1,9 @@
 // The words of editing a trade (#179), decided 2026-12-13: why a trade opens
 // read-only, and why a save wrote nothing, one sentence each.
 import { type Blocked, COL, FIELD_COL, type Unused } from "./editTrade";
+import { formatDate } from "./format";
 import type { EditDone } from "./saveEdit";
+import { type Draft, kindWord } from "./trade";
 import { tradeWords } from "./tradeWords";
 import type { Language } from "./words";
 import { ID_COLUMN } from "./write";
@@ -29,6 +31,9 @@ const editWords = {
       `The sheet has a formula in ${cells}, so nothing was saved. Change it in the sheet.`,
     moved: (row: number) =>
       `The sheet changed during the save. Check input sheet row ${row}.`,
+    yours: (values: string) => `Your changes: ${values}`,
+    empty: "(empty)",
+    leave: "Your changes aren't saved. Leave and discard them?",
   },
   ko: {
     to: "받는 계좌",
@@ -49,6 +54,9 @@ const editWords = {
       `시트의 ${cells} 칸에 수식이 있어 저장하지 않았습니다. 시트에서 고쳐 주세요.`,
     moved: (row: number) =>
       `저장하는 사이 시트가 바뀌었습니다. 입력 시트 ${row}행을 확인해 주세요.`,
+    yours: (values: string) => `고쳤던 값: ${values}`,
+    empty: "(비움)",
+    leave: "고친 내용이 저장되지 않았습니다. 버리고 나갈까요?",
   },
 } satisfies Record<
   Language,
@@ -61,8 +69,37 @@ const editWords = {
     gone: string;
     formula: (cells: string) => string;
     moved: (row: number) => string;
+    yours: (values: string) => string;
+    empty: string;
+    leave: string;
   }
 >;
+
+export const leaveWords = (language: Language) => editWords[language].leave;
+
+type Name = keyof typeof tradeWords.en.label;
+// A trade's parts in the sheet's column order.
+const NAMES = (
+  Object.entries({ ...COL, ...FIELD_COL }) as [Name | "to", number][]
+).sort(([, a], [, b]) => a - b);
+
+// The person's changes a row changed in the sheet took out of the form, one
+// line; a cell they emptied is said so.
+export function yourChanges(yours: Partial<Draft>, language: Language): string {
+  const say = editWords[language];
+  const values = NAMES.flatMap(([name]) => {
+    if (name === "to" || !(name in yours)) return [];
+    const value = yours[name];
+    const text =
+      typeof value === "number"
+        ? formatDate(value)
+        : name === "kind" && yours.kind
+          ? kindWord(yours.kind, language)
+          : value?.trim();
+    return [`${tradeWords[language].label[name]} ${text || say.empty}`];
+  });
+  return say.yours(values.join(", "));
+}
 
 export function cannotEdit(blocked: Blocked, language: Language): string {
   const say = editWords[language];

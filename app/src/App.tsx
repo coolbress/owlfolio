@@ -1,6 +1,7 @@
 import { AddTrade } from "./AddTrade";
 import { BUILD } from "./build";
 import { Currency } from "./Currency";
+import { EditTrade } from "./EditScreen";
 import { Home } from "./Home";
 import { homeRead, readHome } from "./homeFigures";
 import { MissingTrades } from "./MissingTrades";
@@ -149,6 +150,9 @@ export function App({
         )}
         {screen === "add" && sheet && (
           <AddTrade language={language} sheet={sheet} sheetZone={sheetZone} />
+        )}
+        {screen === "edit" && sheet?.edit && (
+          <EditTrade language={language} sheet={sheet} edit={sheet.edit} />
         )}
         {OPEN_SHEET.includes(screen) && zone && (
           <ZoneQuestion language={language} ask={zone} />

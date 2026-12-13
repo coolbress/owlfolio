@@ -54,12 +54,15 @@ export function SaveLine({
   language,
   saving,
   press,
+  nothing,
   keep,
   signIn,
 }: {
   language: Language;
   saving: Saving;
   press: () => void;
+  // There is nothing to save: the button cannot be pressed (#179).
+  nothing?: boolean;
   // Signs in again, the form's input kept (#177).
   signIn?: (() => void) | undefined;
   // Leaves the form with the trade as saved; without it, nothing offers to.
@@ -77,7 +80,7 @@ export function SaveLine({
       {done && <Answer language={language} done={done} />}
       <button
         type="button"
-        disabled={busy || (refused && !signIn)}
+        disabled={busy || (refused ? !signIn : nothing)}
         aria-busy={busy || undefined}
         onClick={refused ? signIn : press}
       >
