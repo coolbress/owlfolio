@@ -8,10 +8,10 @@ that look like money but are not: 원가 (cost), 원천 (withholding, as in 원�
 Allowed, each once and checked to be only that: the guess table in the holdings
 calculation's currency column (`money.GUESSES`), the same table in the lists sheet's cell for
 a typed benchmark ticker's currency (#48), and the currency drop-down's list
-(`labels.currencies`). Allowed in named cells only: the dollar in today's rate through
-it, and the other of the won and the yen where a rate is shown per 100 JPY (#47). A text
-pattern (a string starting with `^`) is searched without its closing `$`, which ends the
-text.
+(`labels.currencies`). Allowed in named cells only: the dollar in today's rate and in the
+past rates (#50) through it, and the other of the won and the yen where a rate is shown per
+100 JPY (#47). A text pattern (a string starting with `^`) is searched without its closing
+`$`, which ends the text.
 
 The base's own code and Korean name are not searched: the words that name the base
 come from `labels.in_base`, and text alone cannot tell them from a base written in by
@@ -96,6 +96,11 @@ def test_no_formula_names_a_currency_but_the_guess_table(built: Built) -> None:
     bridge = [] if built.base == BRIDGE else [BRIDGE]
     for r in range(layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW + 1):
         assert found.pop((rates, f"{layout.Cur.VIA_USD}{r}"), []) == bridge
+    with language(built.lang):  # past rates through the dollar (#50), one cell a currency
+        past = sheet_name(Sheet.PAST_RATES)
+    for slot in range(1, layout.CURRENCY_SLOTS):
+        first = f"{layout.past_rate_cols(slot)[0]}{layout.PAST_RATES.first_row}"
+        assert found.pop((past, first), []) == bridge
     # The won and the yen are shown per 100 JPY (#47): the other of the pair, where a rate
     # is shown, and only in a won or a yen build.
     pair = sorted(set(PER_100) - {built.base}) if built.base in PER_100 else []

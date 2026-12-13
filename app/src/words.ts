@@ -1,6 +1,7 @@
 // The app's own words, one table per language, looked up by key. A screen takes
 // every word it shows from here. Words the sheet wrote (warnings, check
-// messages, type words) are not here: they are shown as written.
+// messages) are not here: they are shown as written. The types' names are
+// `kindWord`'s (trade.ts).
 import { tradeWords } from "./tradeWords";
 
 const en = {

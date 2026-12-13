@@ -5,7 +5,7 @@
 // and tax, and a split's quantity leaves out the template's bracket on the
 // sign (#176); an exchange of currencies names its two currencies by what they
 // were. A required field left empty names itself, in the tone of the number
-// message. Words the sheet wrote (the types) are shown as written.
+// message. The types' names are `kindWord`'s (trade.ts).
 import type { Field, Kind, Part, Problem } from "./trade";
 
 // Per type, per field: a field the type says nothing of is left out.

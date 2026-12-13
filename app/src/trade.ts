@@ -68,8 +68,8 @@ export const kindWord = (kind: Kind, language: Language): string =>
   KIND_WORDS[language][kind];
 
 // The types to offer, from the words `owl_kinds` lists: each word matched to a
-// code by any language's word, shown as the sheet wrote it, so the row written
-// carries the sheet's own word. A word with no code is left out.
+// code by any language's word, and kept as the sheet wrote it, so the row
+// written carries the sheet's own word. A word with no code is left out.
 export function offeredKinds(listed: readonly Value[]): Offered[] {
   const offered: Offered[] = [];
   for (const cell of listed) {
