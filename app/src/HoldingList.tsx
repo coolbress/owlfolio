@@ -73,6 +73,27 @@ export async function pressSave(
   }
 }
 
+// The field with `text` typed in it: a save under way stays under way (#426).
+export const typedOver = (now: PriceState, text: string): PriceState => ({
+  text,
+  ...(now.busy && { busy: true }),
+});
+
+// The field once the save of `sent` is over, `after` being what pressSave came
+// to. Another text typed meanwhile stays, and is not saved: nothing says
+// "Saved" beside it, while a save that wrote nothing is still said (#426).
+export function settled(
+  now: PriceState,
+  sent: string,
+  after: PriceState,
+): PriceState {
+  if (now.text === sent) return after;
+  const { said } = after;
+  return said && said.state !== "saved" && said.state !== "cleared"
+    ? { text: now.text, said }
+    : { text: now.text };
+}
+
 // What a save came to, in a sentence; none for a sheet of another version,
 // which the read after it turns to that screen. `inCode` writes a price as the
 // sentence decided says it: `71,000 KRW`, the number and the currency's code.
@@ -110,12 +131,14 @@ function PriceField({
   save,
   start,
   typed,
+  keep,
 }: {
   language: Language;
   holding: Holding;
   save: PriceSave;
   start?: PriceState | undefined;
   typed?: ((kept: PriceKept | undefined) => void) | undefined;
+  keep: (unsaved: boolean) => void;
 }) {
   const word = holdingWords[language];
   // The sheet's typed price as the field writes it; none with no quote.
@@ -139,6 +162,12 @@ function PriceField({
     typed?.(typedKept(h.code, state));
     return () => typed?.(undefined);
   }, [typed, h.code, state]);
+  // Text of the person's own, not the sheet's, keeps the field on its row.
+  const unsaved = state.from === undefined;
+  useEffect(() => {
+    keep(unsaved);
+    return () => keep(false);
+  }, [keep, unsaved]);
   const read = readPrice(text);
   const problem = typeof read === "string" ? read : undefined;
   // How the text was read, as the add-a-trade form says it, when it differs
@@ -150,7 +179,8 @@ function PriceField({
       ? formatNumber(n, language)
       : `${formatNumber(n, language)} ${h.currency}`;
   async function press() {
-    setState(await pressSave(state, sheetText, h.code, save, setState));
+    const after = await pressSave(state, sheetText, h.code, save, setState);
+    setState((now) => settled(now, text, after));
   }
   const sentence = state.said
     ? priceSaid(language, state.said, inCode)
@@ -164,7 +194,10 @@ function PriceField({
           type="text"
           inputMode="decimal"
           value={text}
-          onInput={(e) => setState({ text: e.currentTarget.value })}
+          onInput={(e) => {
+            const { value } = e.currentTarget;
+            setState((now) => typedOver(now, value));
+          }}
           {...(problem && {
             "aria-invalid": true,
             "aria-describedby": `${id}-note`,
@@ -185,20 +218,20 @@ function PriceField({
           {tradeWords[language].readAs(readAsText)}
         </p>
       )}
-      {problem ? (
+      {problem && (
         <p class="problem" role="alert" id={`${id}-note`}>
           {word[problem]}
         </p>
-      ) : (
-        sentence && (
-          <p
-            {...(["saved", "cleared", undefined].includes(state.said?.state)
-              ? { class: "quiet", role: "status" }
-              : { class: "problem", role: "alert" })}
-          >
-            {sentence}
-          </p>
-        )
+      )}
+      {/* A failed save is said also beside a text typed since, no price. */}
+      {sentence && (!problem || (state.said && unsaved)) && (
+        <p
+          {...(["saved", "cleared", undefined].includes(state.said?.state)
+            ? { class: "quiet", role: "status" }
+            : { class: "problem", role: "alert" })}
+        >
+          {sentence}
+        </p>
       )}
     </dd>
   );
@@ -233,6 +266,9 @@ function Row({
   start?: PriceState | undefined;
   typed?: ((kept: PriceKept | undefined) => void) | undefined;
 }) {
+  // A price cleared on a holding with a quote takes its field away, but not
+  // from under text typed and not saved (#426).
+  const [unsaved, keep] = useState(false);
   const word = holdingWords[language];
   const dash = word.none;
   // The code's own currency, named beside a price or an average cost.
@@ -293,13 +329,14 @@ function Row({
               </small>
             )}
           </dd>
-          {save && hasField(h) && (
+          {save && (hasField(h) || unsaved) && (
             <PriceField
               language={language}
               holding={h}
               save={save}
               start={start}
               typed={typed}
+              keep={keep}
             />
           )}
           <dt>{word.today}</dt>

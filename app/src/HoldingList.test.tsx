@@ -5,8 +5,10 @@ import {
   Holdings,
   type PriceState,
   pressSave,
+  settled,
   toggled,
   typedKept,
+  typedOver,
 } from "./HoldingList";
 import type { Holding } from "./holdings";
 import type { PriceDone } from "./typedPrice";
@@ -293,6 +295,98 @@ test("a text that is not a price, or a save under way, sends nothing", async () 
     expect(asked).toEqual([]);
     expect(after).toBe(state);
   }
+});
+
+// A press of Save on `state`, with `texts` typed before the save answers: the
+// field's state while it saves, and the one once it is over.
+async function typedDuring(
+  state: PriceState,
+  sheet: string,
+  texts: string[],
+  answer: PriceDone,
+) {
+  let now = state;
+  let during = state;
+  const after = await pressSave(
+    state,
+    sheet,
+    "N",
+    async () => {
+      for (const text of texts) now = typedOver(now, text);
+      during = now;
+      return answer;
+    },
+    (saving) => {
+      now = saving;
+    },
+  );
+  return { during, after: settled(now, fieldText(state, sheet), after) };
+}
+
+test("what is typed during a save stays, and Save waits for that save", async () => {
+  const h = holding("N", { noQuote: true, price: 0, currency: "KRW" });
+  const { during, after } = await typedDuring(
+    { text: "71000" },
+    "",
+    ["7200", "72000"],
+    { state: "saved" },
+  );
+  const saving = priced(h, "ko", during);
+  expect(saving).toContain('value="72000"');
+  expect(saving).toMatch(/<button[^>]*disabled[^>]*>저장 중…</);
+  // 72000 is not saved yet: nothing says it is, and Save can be pressed.
+  const over = priced(h, "ko", after);
+  expect(over).toContain('value="72000"');
+  expect(over).not.toContain("저장했습니다.");
+  expect(over).toContain(">저장<");
+  expect(over).not.toMatch(/<button[^>]*disabled/);
+  // The read after the save does not replace it, and a sign-in keeps it.
+  expect(fieldText(after, "71000")).toBe("72000");
+  expect(typedKept("N", after)).toEqual({ code: "N", text: "72000" });
+  // The same over a save that clears.
+  const cleared = await typedDuring({ text: "" }, "180", ["190"], {
+    state: "cleared",
+  });
+  expect(cleared.after).toEqual({ text: "190" });
+});
+
+test("a save that failed is said beside what was typed during it", async () => {
+  const h = holding("N", { noQuote: true, price: 0, currency: "KRW" });
+  const shown = async (text: string, answer: PriceDone) =>
+    priced(
+      h,
+      "en",
+      (await typedDuring({ text: "71000" }, "", [text], answer)).after,
+    );
+  const failed = await shown("72000", { state: "failed" });
+  expect(failed).toContain('value="72000"');
+  expect(failed).toContain("Couldn't save.");
+  // Also where the text typed is not a price.
+  const wrong = await shown("72x", { state: "failed" });
+  expect(wrong).toContain("Enter a number.");
+  expect(wrong).toContain("Couldn't save.");
+  // Changed on the sheet: its price is said, and does not replace the text.
+  const changed = await shown("72000", { state: "changed", price: 200 });
+  expect(changed).toContain('value="72000"');
+  expect(changed).toContain("Manual price now: 200 KRW");
+  // Nothing typed and the sheet's own price no price: its one line, as before.
+  const zero = await press({ text: "71000" }, "", {
+    state: "changed",
+    price: 0,
+  });
+  const alone = priced(h, "en", zero.after);
+  expect(alone).toContain("Enter a number above 0.");
+  expect(alone).not.toContain("Manual price now");
+});
+
+test("typed back to the text saved, the save ends as with nothing typed", async () => {
+  const { after } = await typedDuring(
+    { text: "71000" },
+    "",
+    ["7100", "71000"],
+    { state: "saved" },
+  );
+  expect(after).toEqual({ text: "71000", from: "", said: { state: "saved" } });
 });
 
 test("what a save came to is said under the field", () => {
