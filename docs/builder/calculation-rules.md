@@ -161,8 +161,8 @@ from its exchange whatever the base (below).
   included, is left out of every total, its rows ask for a currency, and the
   dashboard and the holdings view name it. An exchange row is left out the
   same way while its code is not three letters, is the base, is the same as
-  its money, or its quantity is not above zero, and while its money is
-  neither blank, the base nor three letters.
+  its money, or its quantity is not a number above zero (text included, #428), and
+  while its money is neither blank, the base nor three letters.
 - A buy or a sale whose quantity is not a number above 0 (blank, 0, below 0,
   text or TRUE/FALSE) is left out whole until the cell is fixed: no total takes its
   shares, its money or its fee (#224, decided 2026-12-08). The check column asks

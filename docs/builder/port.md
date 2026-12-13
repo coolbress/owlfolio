@@ -545,7 +545,9 @@ its pull request.
 - #224, a buy or a sale with a wrong quantity is left out: `거래 계산` C and BN give such a
   row no type and no received currency, the new column CS flags it, and the dashboard's
   warning line (B2) begins by counting the flags. `대시보드` and `거래 계산` and their
-  stored digests change.
+  stored digests change. Since #428 the same test leaves out an exchange: text in its
+  quantity passed `<=0` and reached every sum of the currency. CS and the warning still
+  count buys and sales only. `거래 계산` changes in the three digest files.
 - #150, every currency on `통화·환전`: the tables keep their rows (their count is
   `layout.CV_ROWS`, no longer the app's currency list's). With more currencies than
   that, the last row of the by-currency table (B14:J14) and of the exchanges table

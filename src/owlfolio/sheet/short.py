@@ -22,12 +22,16 @@ from .refs import any_of
 NAMED = 3
 
 
+def not_above_zero(qty: str) -> str:
+    """1 where `qty` is not a number above 0, in an array formula. Text compares as above any
+    number, so ISNUMBER comes too; an error is no number."""
+    return f"(1-IFERROR(ISNUMBER({qty})*({qty}>0),0))"
+
+
 def wrong_quantity(kc: str, qty: str) -> str:
-    """1 on a buy or a sale whose quantity is not a number above 0, in an array formula
-    (`reference.wrong_quantity`, #224): such a row is left out whole. Text compares as above
-    any number, so ISNUMBER comes too; an error is no number."""
-    trade = any_of(kc, Kind.BUY.value, Kind.SELL.value)
-    return f"{trade}*(1-IFERROR(ISNUMBER({qty})*({qty}>0),0))"
+    """1 on a buy or a sale whose quantity is not a number above 0 (`reference.wrong_quantity`,
+    #224): such a row is left out whole."""
+    return f"{any_of(kc, Kind.BUY.value, Kind.SELL.value)}*{not_above_zero(qty)}"
 
 
 def wrong_quantity_line(words: str, end: str) -> str:
