@@ -948,3 +948,8 @@ its pull request.
   so, and `사용법` that a manual price needs its Price date to count there. `날짜별 자산` and
   `사용법` change in the stored digests. `app/contract.json` says what the history does with
   `owl_manual_price_dates`; no contract name or version changes.
+- #50 piece 7-1 (decided 2026-12-13), `날짜별 자산` gains six columns right of the codes, HV:IA:
+  money put in and taken out on the day, its return, the index the days chain into, the index's
+  highest so far and the drawdown
+  ([calculation-rules.md](calculation-rules.md#daily-returns)). No formula reads them yet. Only
+  `날짜별 자산` changes in the stored digests. No contract name changes.

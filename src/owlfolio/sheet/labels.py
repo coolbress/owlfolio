@@ -385,6 +385,12 @@ DAILY_ASSETS = Words("DAILY_ASSETS", {
     "h_cash": "현금 (¤)",
     "h_quoted": "종가로 친 값 (¤)",
     "h_hand": "직접 적은 가격\n또는 원가 (¤)",
+    "h_put_in": "그날 넣은 돈 (¤)",
+    "h_taken_out": "그날 뺀 돈 (¤)",
+    "h_return": "하루 수익률",
+    "h_index": "누적 지수",
+    "h_peak": "지수 고점",
+    "h_drawdown": "낙폭",
     "end": "날짜는 이 줄 위까지 채워집니다.",
 })  # fmt: skip
 

@@ -362,6 +362,9 @@ DAILY_CODE_ROW: Final = 3  # the currency or the code, over its columns
 DAILY_ASSETS: Final = Area(Sheet.DAILY_ASSETS, "A", 5,
                            get_column_letter(5 + 2 * CURRENCY_SLOTS + 2 * CLOSE_SLOTS),
                            5 + 366 * HISTORY_YEARS)  # fmt: skip
+#: Right of the codes: money put in and taken out on the day, its return, the index the days
+#: chain into, the index's highest so far and the drawdown from it.
+DAILY_RETURN_COLS: Final = tuple(get_column_letter(DAILY_ASSETS.cols + n) for n in range(1, 7))
 
 
 def daily_currency_cols(slot: int) -> tuple[str, str]:

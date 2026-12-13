@@ -207,6 +207,12 @@ DAILY_ASSETS: dict[str, str] = {
     "h_cash": "Cash (¤)",
     "h_quoted": "At the close (¤)",
     "h_hand": "At a typed price\nor at cost (¤)",
+    "h_put_in": "Put in on\nthe day (¤)",
+    "h_taken_out": "Taken out on\nthe day (¤)",
+    "h_return": "Daily return",
+    "h_index": "Cumulative index",
+    "h_peak": "Index peak",
+    "h_drawdown": "Drawdown",
     "end": "The days fill the rows above this one.",
 }
 SHORT: dict[str, str] = {

@@ -9,7 +9,7 @@ import pytest
 
 from owlfolio import sample
 from owlfolio.reference import calculate
-from owlfolio.reference_daily import Daily, Manual, Now, daily_assets
+from owlfolio.reference_daily import Daily, DayAssets, Manual, Now, daily_assets, returns
 from owlfolio.trades import Kind, Trade
 
 STOCK = "KRX:005930"
@@ -161,6 +161,74 @@ def test_without_tracked_cash_only_the_holdings_count() -> None:
     # A deposit on a later day tracks cash on every day, as the sheet does.
     later = daily_assets([*trades, _won(9, Kind.DEPOSIT, 1)], [_day(2)], CLOSES)
     assert _totals(later) == [10_000]
+
+
+def _rows(*days: tuple[float, float, float]) -> list[DayAssets]:
+    """One row a day from the 2nd: the total at its end, money put in, money taken out."""
+    return [DayAssets(_day(2 + i), total, 0, 0, put_in, out)
+            for i, (total, put_in, out) in enumerate(days)]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("days", "last"),
+    [
+        ([(1_020_000, 1_000_000, 0)], 0.02),  # the first day, from nothing
+        ([(10_000, 10_000, 0), (4_959_900, 5_000_000, 0)], -0.01),
+        ([(1_000_000, 1_000_000, 0), (500_000, 0, 500_000)], 0),
+        # In and out on one day are not netted: 2,100 over 2,000, not 1,100 over 1,000.
+        ([(1000, 1000, 0), (1100, 1000, 1000)], 0.05),
+        ([(1000, 1000, 0), (0, 0, 1100)], 0.1),  # all of it sold and taken out
+        ([(1000, 1000, 0), (0, 0, 1000), (0, 0, 0)], 0),  # nothing to earn on
+        ([(-500, 0, 0), (200, 100, 0)], 0),  # below nothing
+        ([(1e-10, 0, 0), (0, 0, 0)], 0),  # a rounding remainder is nothing
+    ],
+)
+def test_a_daily_return_has_money_in_at_the_start_and_out_at_the_end(
+    days: list[tuple[float, float, float]], last: float
+) -> None:
+    """Decided 2026-12-13."""
+    assert returns(_rows(*days))[-1].earned == pytest.approx(last)
+
+
+def test_the_index_chains_the_days_and_the_drawdown_is_from_its_peak() -> None:
+    days = _rows((90, 100, 0), (99, 0, 0), (0, 0, 108.9), (0, 0, 0), (198, 200, 0))
+    out = returns(days)
+    assert [r.index for r in out] == pytest.approx([0.9, 0.99, 1.089, 1.089, 1.07811])
+    # The first day already counts from the 1 before it.
+    assert [r.drawdown for r in out] == pytest.approx([-0.1, -0.01, 0, 0, -0.01])
+
+
+def test_a_history_cut_at_its_start_begins_at_one() -> None:
+    """What was there the day before its first row is not computed, so that row earns 0."""
+    out = returns(_rows((500, 100, 0), (550, 0, 0)), cut=True)
+    assert [r.index for r in out] == pytest.approx([1, 1.1])
+
+
+def test_only_deposits_and_withdrawals_are_money_in_and_out() -> None:
+    trades = [
+        _won(1, Kind.DEPOSIT, 1_000_000),
+        _won(2, Kind.WITHDRAWAL, 300_000),
+        _won(2, Kind.DEPOSIT, 100_000),
+        _won(3, Kind.DIVIDEND, 7000, STOCK),
+        _won(3, Kind.INTEREST, 1000),
+        _won(3, Kind.FEE, 800),
+        replace(_won(3, Kind.TRANSFER, 50_000), to_account="B"),
+    ]
+    out = daily_assets(trades, [_day(1), _day(2), _day(3)], {})
+    assert [(r.put_in, r.taken_out) for r in out.rows] == [
+        (1_000_000, 0),
+        (100_000, 300_000),
+        (0, 0),
+    ]
+    assert returns(out.rows)[-1].earned == pytest.approx(7200 / 800_000)
+
+
+def test_without_tracked_cash_a_dividend_is_earned_though_no_cash_is_counted() -> None:
+    """Its money leaves what is counted, as a sale's does, so it stands as taken out."""
+    trades = [BUY, _won(5, Kind.DIVIDEND, 5100, STOCK)]
+    out = daily_assets(trades, [_day(2), _day(3), _day(4), _day(5)], {STOCK: {_day(2): 51_000.0}})
+    assert [(r.put_in, r.taken_out) for r in out.rows] == [(500_000, 0), (0, 0), (0, 0), (0, 5100)]
+    assert [r.earned for r in returns(out.rows)] == pytest.approx([0.02, 0, 0, 0.01])
 
 
 def test_an_exchange_between_two_foreign_currencies_does_not_turn_cash_tracking_on() -> None:
