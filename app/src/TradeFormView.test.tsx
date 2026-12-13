@@ -82,14 +82,18 @@ test("each of them has a label that names it, in both languages", () => {
   expect(draw(startForm(day))).toContain(">Account</label>");
 });
 
-test("the sheet's own type words are shown, whatever language the screen is in", () => {
+test("the types are named in the screen's language, whatever words the sheet holds", () => {
   const state = choose(startForm(day), "buy");
-  const korean = draw(state, "en", lists(KO));
-  expect(korean).toContain(">Type</label>");
-  expect(korean).toContain('<option selected value="buy">매수</option>');
-  const english = draw(state, "ko", lists(EN));
-  expect(english).toContain(">구분</label>");
-  expect(english).toContain('<option selected value="buy">Buy</option>');
+  const options = (html: string) =>
+    [...html.matchAll(/<option[^>]*>([^<]*)</g)].map(([, name]) => name);
+  for (const sheet of [KO, EN]) {
+    const english = draw(state, "en", lists(sheet));
+    expect(options(english)).toEqual(["Choose a type", ...EN]);
+    expect(english).toContain('<option selected value="buy">Buy</option>');
+    const korean = draw(state, "ko", lists(sheet));
+    expect(options(korean)).toEqual(["구분 고르기", ...KO]);
+    expect(korean).toContain('<option selected value="buy">매수</option>');
+  }
 });
 
 test("a type the sheet lists is chosen from the list, and none is chosen first", () => {
