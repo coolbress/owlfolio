@@ -20,6 +20,8 @@ export type FormKept = {
     cells: Value[];
     tried: readonly (readonly Value[])[];
     yours?: Partial<Draft>;
+    // A delete that may have landed unseen (#180).
+    maybeDeleted?: true;
   };
 };
 

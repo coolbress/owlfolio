@@ -449,6 +449,10 @@ Decided 2026-12-13, one formula for every day:
   at its cost of 1,300,000 it would read as -3.57%.
 - A day whose divisor is 0 or less (below 0.001, a rounding remainder) has a return of 0, and
   the index goes on from where it was.
+- So does a day whose total assets are below 0 at its start (the total of the day before) or at
+  its end (below -0.001): a total below 0 means a missing row, not a loss. Worked: 1,100 held
+  falls to -500, which would be -145% and leave the index below 0 for good; with 600 put in on a
+  later day that starts at -300 and ends at 700, 700 / 300 would be +133%. Both days are 0%.
 - With cash tracked, only deposits and withdrawals are money put in and taken out: dividends,
   interest and fees are earned or lost, and a transfer between accounts moves nothing. With cash
   tracking off, buys and fees stand in for money put in, and sales, dividends, interest and
