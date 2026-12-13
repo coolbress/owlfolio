@@ -50,6 +50,30 @@ def test_a_buy_or_a_sale_with_a_wrong_quantity_changes_nothing(
     assert len(BEFORE) not in out.worth  # no settled amount, as a row of unknown currency
 
 
+@pytest.mark.parametrize("quantity", [None, 0, -5, "100 USD", True])
+@pytest.mark.parametrize("money", ["KRW", "EUR"])
+@pytest.mark.parametrize("kind", [Kind.FX_BUY, Kind.FX_SELL])
+def test_an_exchange_with_a_wrong_quantity_changes_nothing(
+    kind: Kind, money: str, quantity: float | None
+) -> None:
+    """#428: the ticket's dollars, then a row whose quantity holds text."""
+    dollars = Trade(date(2026, 1, 2), "", Kind.FX_BUY, "USD", "KRW", 1000, 1_400_000)
+    row = Trade(date(2026, 4, 1), "", kind, "USD", money, quantity, 140_000)
+    without, out = calculate([BEFORE[0], dollars]), calculate([BEFORE[0], dollars, row])
+    assert (out.cash, out.pools, out.totals) == (without.cash, without.pools, without.totals)
+    assert 2 not in out.worth
+
+
+def test_the_workbook_leaves_such_an_exchange_out_by_the_same_test(builds: Builds) -> None:
+    """#428: text compares as above any number, so `quantity<=0` alone kept it in."""
+    trades = builds.read("ko")[sheet_name(Sheet.TRADES)]
+    qty = layout.column(Sheet.INPUT, In.QTY, layout.TRADE_FIRST_ROW)
+    for col in (Tx.KIND, Tx.CUR2):
+        formula = str(trades[f"{col}{layout.TRADE_FIRST_ROW}"].value)
+        assert f"+(1-IFERROR(ISNUMBER({qty})*({qty}>0),0)))+((kc=" in formula
+        assert f"({qty}<=0)" not in formula
+
+
 @pytest.mark.parametrize("col", [Tx.KIND, Tx.CUR2, Tx.WRONG_QTY])
 def test_the_workbook_gives_such_a_row_no_type_so_no_total_reads_it(
     builds: Builds, col: str

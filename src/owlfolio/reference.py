@@ -136,13 +136,13 @@ def currency_of(trade: Trade, base: str = "KRW") -> str | None:
     An exchange's currency is the one bought or sold, its code (#47): three letters
     and not the base. Its money is the base (blank is the base) or another foreign
     currency (#49, `between`); money in the same currency as the code is no exchange and
-    is left out, as is one whose foreign amount is not above zero (the money alone would
-    move). The money's currency is compared as the sheet compares it: trimmed, whatever
+    is left out, as is one whose foreign amount is not a number above zero (the money alone
+    would move, #428). The money's currency is compared as the sheet compares it: trimmed, whatever
     its case."""
     if trade.kind in FX_KINDS:
         code, money = normal_code(trade.code), _money(trade)
         three = code is not None and re.fullmatch("[A-Z]{3}", code) is not None
-        bought = (trade.quantity or 0) > 0
+        bought = _above_zero(trade.quantity)
         paid = money in ("", base) or between(trade, base) is not None
         return code if three and code != base and paid and bought else None
     if trade.currency:
@@ -152,13 +152,16 @@ def currency_of(trade: Trade, base: str = "KRW") -> str | None:
     return base
 
 
+def _above_zero(qty: object) -> bool:
+    """A number above 0: a cell may hold text, whatever the trade's type says."""
+    # Python counts a boolean as an int; the sheet's ISNUMBER does not.
+    return isinstance(qty, int | float) and not isinstance(qty, bool) and qty > 0
+
+
 def wrong_quantity(trade: Trade) -> bool:
     """A buy or a sale whose quantity is not a number above 0 (blank, text and TRUE/FALSE
     included), left out of the calculation whole: its shares and its money (#224)."""
-    qty: object = trade.quantity  # a cell may hold text, whatever the type says
-    # Python counts a boolean as an int; the sheet's ISNUMBER does not.
-    above_zero = isinstance(qty, int | float) and not isinstance(qty, bool) and qty > 0
-    return trade.kind in (Kind.BUY, Kind.SELL) and not above_zero
+    return trade.kind in (Kind.BUY, Kind.SELL) and not _above_zero(trade.quantity)
 
 
 def _money(trade: Trade) -> str:

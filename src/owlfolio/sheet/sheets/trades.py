@@ -133,9 +133,10 @@ def _pulled() -> list[Column]:
     fx, with_base, between = _exchange_parts()
     let, money = _let(), src(In.CUR)
     qty, amount, fee = src(In.QTY), src(In.AMOUNT), src(In.FEE)
-    # Left out too while its foreign amount is not above zero: the money alone would move.
+    # Left out too while its foreign amount is not a number above zero: the money alone would
+    # move, and text would reach every sum of the currency (#428).
     fx_off = (f'(1-REGEXMATCH(cd&"","^[A-Z]{{3}}$"))+(cd={base()})'
-              f"+(1-{with_base})*(1-{between})+({qty}<=0)")  # fmt: skip
+              f"+(1-{with_base})*(1-{between})+{short.not_above_zero(qty)}")  # fmt: skip
     # A corporate action (#75) reads like an exchange: its code the new stock, its Currency
     # the old one. It moves no money, so no currency leaves it out, and it writes none.
     corp = any_of("kc", *(k(x) for x in CORPORATE))
