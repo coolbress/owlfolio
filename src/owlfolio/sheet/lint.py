@@ -36,6 +36,8 @@ from dataclasses import dataclass
 from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
+from .digest import cells
+
 #: Rows Google Sheets gives an imported sheet when fewer are used.
 IMPORT_MIN_ROWS = 1000
 
@@ -253,16 +255,15 @@ def lint(wb: Workbook) -> list[Problem]:
     heights = {ws.title: height(ws) for ws in wb.worksheets}
     found: list[Problem] = []
     for ws in wb.worksheets:
-        for row in ws.iter_rows():
-            for c in row:
-                value = c.value
-                if not (isinstance(value, str) and value.startswith("=")):
-                    continue
-                if (why := _balance(value)) is not None:
-                    found.append(Problem("balance", ws.title, c.coordinate, why))
-                    continue
-                for rule, why in _formula_problems(_blank_strings(value), ws.title, heights):
-                    found.append(Problem(rule, ws.title, c.coordinate, why))
+        for c in cells(ws):
+            value = c.value
+            if not (isinstance(value, str) and value.startswith("=")):
+                continue
+            if (why := _balance(value)) is not None:
+                found.append(Problem("balance", ws.title, c.coordinate, why))
+                continue
+            for rule, why in _formula_problems(_blank_strings(value), ws.title, heights):
+                found.append(Problem(rule, ws.title, c.coordinate, why))
         for cf in ws.conditional_formatting:
             for r in cf.rules:
                 for formula in r.formula or []:

@@ -14,7 +14,9 @@ fixture (`conftest.py`), and saved and read back at most once:
 What a test gets is shared with every other test: it must not change it. At the end of
 the session `check_unchanged` fails, naming the build, when a test has changed what
 `alone` shared (its cells, formulas, validations, conditional formats and merged ranges;
-styles and widths are not compared).
+styles and widths are not compared). A test that reads every sheet walks it with
+`owlfolio.sheet.digest.cells`, not `ws.iter_rows()`: the hidden sheets of past rates and
+closes span hundreds of thousands of empty cells, which that makes and keeps (#50).
 
 The guard: the kinds a session may build are written in `KINDS`, so a new kind is a
 visible line in a pull request; a test that calls `build_workbook` itself fails,
@@ -42,6 +44,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 import owlfolio.sheet.workbook as _workbook
 from owlfolio.sheet.context import Build, new_build
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import Sheet, english, sheet_name
 
 #: Every kind of whole workbook the tests share: (language, base, example), the
@@ -111,8 +114,7 @@ def _snapshot(ctx: Build) -> str:
         parts.append(f"sheet {ws.title}")
         parts += [
             f"{c.coordinate}={getattr(c.value, 'text', c.value)!r}"
-            for row in ws.iter_rows()
-            for c in row
+            for c in cells(ws)
             if c.value is not None
         ]
         parts += [f"dv {dv.sqref} {dv.formula1!r}" for dv in ws.data_validations.dataValidation]

@@ -21,6 +21,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from owlfolio import sample
 from owlfolio.reference import Result, calculate
 from owlfolio.sheet import labels, labels_en, layout
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import Check, In
 from owlfolio.sheet.workbook import build_workbook
@@ -73,8 +74,7 @@ def korean_in(book: Workbook) -> list[tuple[str, str, str]]:
     found = [(name, "sheet name", name) for name in book.sheetnames if HANGUL.search(name)]
     for ws in book.worksheets:
         name = ws.title
-        texts = [(c.coordinate, f"{c.value or ''} {c.number_format}")
-                 for row in ws.iter_rows() for c in row]  # fmt: skip
+        texts = [(c.coordinate, f"{c.value or ''} {c.number_format}") for c in cells(ws)]
         texts += [(str(v.sqref), " ".join(str(t) for t in (v.formula1, v.error, v.errorTitle,
                                                              v.prompt, v.promptTitle)))
                   for v in ws.data_validations.dataValidation]  # fmt: skip

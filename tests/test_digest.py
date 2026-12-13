@@ -12,7 +12,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import style
 from owlfolio.sheet.context import new_build
-from owlfolio.sheet.digest import compare, digest, lines, main, sheets
+from owlfolio.sheet.digest import cells, compare, digest, lines, main, sheets
 from owlfolio.sheet.labels import Sheet
 
 
@@ -34,6 +34,16 @@ def test_lines_cover_values_validations_and_formats() -> None:
     assert got[:2] == ["cell A1 str:'=1+1'", "cell B2 int:3"]
     assert got[2].startswith("validation C1:C9 list None '\"a,b\"' None blank=True")
     assert got[3] == "format A1:A9 expression None ['$A1>0']"
+
+
+def test_a_walk_gives_the_cells_held_row_by_row_and_makes_none() -> None:
+    ws = new_build()[Sheet.LISTS]
+    for at in ("B900", "ZZ1", "A1"):
+        ws[at] = at
+    ws["C2"].number_format = "0"  # a style alone
+    assert [c.coordinate for c in cells(ws)] == ["A1", "ZZ1", "C2", "B900"]
+    lines(ws)
+    assert len(ws._cells) == 4
 
 
 def test_validation_behaviour_changes_the_digest() -> None:
