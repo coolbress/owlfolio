@@ -1,6 +1,7 @@
 // The trade list (#178): every `owl_trades` row that is a trade, by date. It only
 // sorts and names; nothing here is worked out from two cells, but for the mark
 // on trades whose ID another row holds (#171).
+import { formatDate } from "./format";
 import type { Values } from "./homeFigures";
 import type { Value } from "./sheets";
 import { kindOf, kindWord } from "./trade";
@@ -146,6 +147,19 @@ const baseOf = (values: Values) => {
   const gate = values.owl_base_currency;
   return Array.isArray(gate) ? text(gate[0]?.[0]) : undefined;
 };
+
+// One trade's cells as the list names them (#180).
+export const listedTrade = (
+  values: Values,
+  cells: Value[],
+  language: Language,
+): Listed => listedRow(cells, baseOf(values), new Set(), language);
+
+// A trade by its date, type and code.
+export const nameOf = ({ date, kind, code }: Listed) =>
+  [typeof date === "number" ? formatDate(date) : date, kind, code]
+    .filter((part) => part !== undefined && part !== "")
+    .join(" ");
 
 // A copy the app's split left sharing its ID, below the block or with a
 // formula in its ID cell (#373): its index among the trade rows, the ID it

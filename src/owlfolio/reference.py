@@ -252,7 +252,7 @@ def _base_rate(trade: Trade, cur: str, pool: Pool, base: str, day_rate: float | 
         return 1
     average = pool.basis_krw / pool.units if pool.units > 0 else None
     # Interest charged (typed below zero) or a sale its fee outweighs takes money out.
-    comes_in = trade.kind in _INFLOW and _net(trade) >= 0  # 0: all of a dividend was tax
+    comes_in = trade.kind in _INFLOW and net_money(trade) >= 0  # 0: all of a dividend was tax
     order = (day_rate, average) if comes_in else (average, day_rate)
     for rate in order:
         if rate is not None:
@@ -261,7 +261,7 @@ def _base_rate(trade: Trade, cur: str, pool: Pool, base: str, day_rate: float | 
     raise ValueError(msg)
 
 
-def _net(trade: Trade) -> float:
+def net_money(trade: Trade) -> float:
     """The money the trade moves in its currency: a buy's fee added, others' taken off.
 
     A buy's or a sale's amount is its total before fees (#47), not a price per share."""
@@ -309,8 +309,8 @@ def _convert_shortfall(trade: Trade, cur: str, pool: Pool, out: Result, base: st
     base (#47, the integrated-margin case) at its day's rate, or today's when that day has
     none (#50, decided 2026-12-13), so the buy leaves the currency at zero: one already
     below zero is brought back too."""
-    short = _settled(_net(trade) - pool.units)
-    if short <= 0 or _net(trade) <= 0:  # a buy of 0 spends nothing, so converts nothing
+    short = _settled(net_money(trade) - pool.units)
+    if short <= 0 or net_money(trade) <= 0:  # a buy of 0 spends nothing, so converts nothing
         return
     rate = (today or {}).get(cur) if day_rate is None else day_rate
     if rate is None:
@@ -319,7 +319,7 @@ def _convert_shortfall(trade: Trade, cur: str, pool: Pool, out: Result, base: st
     worth = short * rate
     out.cash[base] = out.cash.get(base, 0) - worth
     out.cash[cur] = out.cash.get(cur, 0) + short
-    pool.units = _net(trade)
+    pool.units = net_money(trade)
     pool.basis_krw += worth
 
 
@@ -330,7 +330,7 @@ def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str,
     kind = trade.kind
     if kind is Kind.SPLIT:  # moves no money, so needs no rate
         return 0
-    net = _net(trade)
+    net = net_money(trade)
     if kind is Kind.BUY and cur != base:
         _convert_shortfall(trade, cur, pool, out, base, today, day_rate)
     rate = _base_rate(trade, cur, pool, base, day_rate)
@@ -608,7 +608,7 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
         if trade.kind is Kind.SPLIT:
             out.positions.setdefault(code, Position()).quantity += trade.quantity or 0
         elif trade.kind in (Kind.BUY, Kind.SELL):
-            _hold(trade, _net(trade), worth[row], out)
+            _hold(trade, net_money(trade), worth[row], out)
         elif trade.kind is Kind.RETURN_OF_CAPITAL:
             _return_capital(trade, worth[row], out)
         elif trade.kind is Kind.TRANSFER and code:

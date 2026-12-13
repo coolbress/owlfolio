@@ -20,6 +20,7 @@ from .reference import (
     between,
     calculate,
     code_currencies,
+    net_money,
     normal_code,
     rate_on,
 )
@@ -28,7 +29,9 @@ from .trades import Kind, Trade
 #: How many codes get their past closes; one past these counts at its cost.
 SLOTS = 100
 
-#: Without tracked cash, what stands in for money put in and for money taken out.
+#: Money put in (1) and taken out (-1). Without tracked cash the second stands in for the
+#: first: a dividend leaves what is counted, as a sale's money does, and so is earned.
+_IN_OUT = {Kind.DEPOSIT: 1, Kind.WITHDRAWAL: -1}
 _STANDS_IN = {Kind.BUY: 1, Kind.FEE: 1, Kind.SELL: -1, Kind.DIVIDEND: -1, Kind.INTEREST: -1,
               Kind.RETURN_OF_CAPITAL: -1}  # fmt: skip
 
@@ -58,10 +61,45 @@ class DayAssets:
     total: float
     net_in: float
     by_hand: float  # the part of the total at a typed price or at cost
+    put_in: float = 0.0  # on the day itself, at its rate, apart from what was taken out
+    taken_out: float = 0.0
 
     @property
     def hand_share(self) -> float:
         return self.by_hand / self.total if self.total else 0.0
+
+
+@dataclass(frozen=True)
+class DayReturn:
+    """What a day earned, and the days chained into an index that starts from 1."""
+
+    day: date
+    earned: float
+    index: float
+    peak: float
+
+    @property
+    def drawdown(self) -> float:
+        return self.index / self.peak - 1
+
+
+def returns(rows: Sequence[DayAssets], *, cut: bool = False) -> list[DayReturn]:
+    """The return of each of `rows`, one for every day on the calendar (decided 2026-12-13).
+
+    Money put in is there from the start of its day and money taken out until its end. A day
+    with nothing to earn on earns 0 and the index goes on. With `cut`, trades came before the
+    first row: what was there at its start is not known, so it earns 0."""
+    out: list[DayReturn] = []
+    before, index, peak = 0.0, 1.0, 1.0
+    for n, row in enumerate(rows):
+        base = before + row.put_in
+        unknown = cut and n == 0
+        earned = 0.0 if unknown or base < DUST else (row.total + row.taken_out) / base - 1
+        index *= 1 + earned
+        peak = max(peak, index)
+        out.append(DayReturn(row.day, earned, index, peak))
+        before = row.total
+    return out
 
 
 @dataclass
@@ -133,6 +171,10 @@ def daily_assets(trades: Iterable[Trade], days: Iterable[date],
             raise ValueError(msg)
         return found
 
+    def money_of(trade: Trade) -> str:
+        """The currency of a row the totals count: its code's, else the one written."""
+        return known.get(normal_code(trade.code) or "") or trade.currency or base
+
     for day, then in zip(days, on, strict=True):
         total = by_hand = 0.0
         if tracked:
@@ -161,9 +203,12 @@ def daily_assets(trades: Iterable[Trade], days: Iterable[date],
                 at_cost.add(code)
             total += value
             by_hand += value if hand else 0
-        net_in = then.totals.net_in
-        if not tracked:
-            net_in = sum(_STANDS_IN.get(rows[i].kind, 0) * v for i, v in then.worth.items())
-        out.rows.append(DayAssets(day, total, net_in, by_hand))
+        signs = _IN_OUT if tracked else _STANDS_IN
+        net_in = sum(signs.get(rows[i].kind, 0) * v for i, v in then.worth.items())
+        # At the day's rate, as the total is: not at the average cost net deposits have.
+        of_day = [rows[i] for i in then.worth if rows[i].day == day and rows[i].kind in signs]
+        flows = [signs[t.kind] * net_money(t) * rate(money_of(t), day) for t in of_day]
+        put_in, taken_out = (sum(max(sign * v, 0) for v in flows) for sign in (1, -1))
+        out.rows.append(DayAssets(day, total, net_in, by_hand, put_in, taken_out))
     out.without_slot = [code for code in past_slots if code in at_cost]
     return out
