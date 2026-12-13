@@ -153,6 +153,9 @@ class FakeSheets {
   // A trade row's ID cell holding a formula, by row: its text, read only when
   // formulas are asked for; `rows` holds what it shows.
   formulas = new Map<number, string>();
+  // Any trade cell as formulas, by its name (`I5`): a formula's text, or ""
+  // where a formula elsewhere fills it; `rows` holds what it shows.
+  typedAs = new Map<string, string>();
   // A settings row as formulas, by row, read only when formulas are asked
   // for; `settings` holds what it shows.
   settingsFormulas = new Map<number, unknown[]>();
@@ -333,9 +336,15 @@ class FakeSheets {
               ? [[this.version]]
               : this.rows
                   .map((row, r) => {
-                    const formula = formulas ? this.formulas.get(r) : undefined;
-                    if (formula === undefined) return row;
-                    return Object.assign([...row], { 3: formula });
+                    if (!formulas) return row;
+                    const formula = this.formulas.get(r);
+                    const typed = row.map(
+                      (cell, c) =>
+                        this.typedAs.get(`${"ABCDEFGHIJKL"[c]}${r + 5}`) ??
+                        cell,
+                    );
+                    if (formula === undefined) return typed;
+                    return Object.assign(typed, { 3: formula });
                   })
                   .slice(
                     (g.startRowIndex ?? 0) - 4,
@@ -791,15 +800,173 @@ test("an edit changes the row now holding the ID, D and B as read", async () => 
     row: shownOf([46037, 3, null, "tAAAAAAA1", ...typed.slice(4)]),
     differs: [],
   });
-  // One update, of A:L on that row only; the row with another ID untouched.
+  // One request, of that row's changed cells only: neither the ID nor the
+  // Order is sent, and the row with another ID is untouched.
   expect(fake.writes).toHaveLength(1);
-  const body = JSON.parse(fake.writes[0]?.body ?? "{}");
-  expect(body.range).toBe("'거래'!A5:L5");
-  expect(body.values[0]).toHaveLength(12);
+  expect(sentCells(fake)).toEqual({
+    "'거래'!A5": 46037,
+    "'거래'!F5": "005930",
+    "'거래'!G5": "KRW",
+    "'거래'!H5": 2.5,
+    "'거래'!I5": "421e24",
+    "'거래'!J5": "1/2",
+    "'거래'!L5": "=1+1",
+  });
   expect(fake.rows[1]).toEqual(trade("tAAAAAAA2"));
-  // An emptied cell goes as "", never null.
-  expect(fake.writes[0]?.body).not.toContain("null");
-  expect(body.values[0][10]).toBe("");
+});
+
+// The cells a batched write sent, by their addresses.
+const sentCells = (fake: FakeSheets, n = 0) =>
+  Object.fromEntries(
+    JSON.parse(fake.writes[n]?.body ?? "{}").data.map(
+      (one: { range: string; values: unknown[][] }) => [
+        one.range,
+        one.values[0]?.[0],
+      ],
+    ),
+  );
+
+// What the app showed of a trade, with some cells changed by their columns.
+const withCells = (shown: readonly Value[], cells: Record<number, Value>) =>
+  Object.assign([...shown], cells);
+
+test("an edit sends the changed cell alone; an emptied one as an empty text", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1")];
+  const save = writer(fake);
+  const shown = shownOf(trade("tAAAAAAA1"));
+  const amount = withCells(shown, { 8: 250 });
+  expect(await save.edit("tAAAAAAA1", shown, amount)).toMatchObject({
+    state: "edited",
+    row: amount,
+    differs: [],
+  });
+  expect(sentCells(fake)).toEqual({ "'거래'!I5": 250 });
+  const emptied = withCells(amount, { 7: null });
+  await save.edit("tAAAAAAA1", amount, emptied);
+  expect(sentCells(fake, 1)).toEqual({ "'거래'!H5": "" });
+  // Nothing changed, nothing written.
+  expect(await save.edit("tAAAAAAA1", emptied, emptied)).toMatchObject({
+    state: "edited",
+    differs: [],
+  });
+  expect(fake.writes).toHaveLength(2);
+});
+
+test("an edit leaves a formula in a cell it does not change, and never writes over one", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [withCells(trade("tAAAAAAA1"), { 9: "#REF!", 11: "filled" })];
+  // The amount is worked out from the quantity, the fee shows an error, and
+  // the note is filled by a formula elsewhere: its own cell holds nothing.
+  fake.typedAs.set("I5", "=H5*100").set("J5", "=#REF!+1").set("L5", "");
+  const shown = shownOf(fake.rows[0] as Value[]);
+  const save = writer(fake);
+  for (const c of [8, 9, 11]) {
+    const next = withCells(shown, { 7: 5, [c]: 9 });
+    expect(await save.edit("tAAAAAAA1", shown, next)).toEqual({
+      state: "formula",
+      columns: [c],
+    });
+  }
+  expect(fake.writes).toHaveLength(0);
+  // The quantity changes, and the amount follows it: that is no difference.
+  fake.afterBatch = () => {
+    (fake.rows[0] ?? [])[8] = 500;
+  };
+  const next = withCells(shown, { 7: 5 });
+  expect(await save.edit("tAAAAAAA1", shown, next)).toMatchObject({
+    state: "edited",
+    differs: [],
+  });
+  expect(sentCells(fake)).toEqual({ "'거래'!H5": 5 });
+});
+
+test("an ID cell holding a formula refuses every edit", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1")];
+  fake.formulas.set(0, '="tAAAAAAA1"');
+  expect(
+    await writer(fake).edit("tAAAAAAA1", trade("tAAAAAAA1"), typed),
+  ).toEqual({ state: "formula", columns: [3] });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("a text that begins with = is no formula", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [withCells(trade("tAAAAAAA1"), { 11: "=1+1" })];
+  const shown = shownOf(fake.rows[0] as Value[]);
+  const next = withCells(shown, { 11: "a note" });
+  expect(await writer(fake).edit("tAAAAAAA1", shown, next)).toMatchObject({
+    state: "edited",
+  });
+});
+
+test("a sort between an edit's reads keeps each row's formulas its own", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1"), trade("tAAAAAAA2")];
+  fake.typedAs.set("I5", "=1*100");
+  fake.afterRead = (n) => {
+    if (n === 1) fake.rows.reverse();
+  };
+  const shown = shownOf(trade("tAAAAAAA1"));
+  const next = withCells(shown, { 8: 250 });
+  expect(await writer(fake).edit("tAAAAAAA1", shown, next)).toEqual({
+    state: "formula",
+    columns: [8],
+  });
+});
+
+test("with a shared ID, the formulas looked at are the row's that is written", async () => {
+  const shown = shownOf(withCells(trade("tAAAAAAA1"), { 8: 300 }));
+  const next = withCells(shown, { 8: 250 });
+  // The copy that matches has a formula for its ID and its amount; the row
+  // above holds the ID typed.
+  const copied = new FakeSheets();
+  copied.rows = [trade("tAAAAAAA1"), [...shown]];
+  copied.formulas.set(1, "=D5");
+  copied.typedAs.set("I6", "=H6*300");
+  expect(await writer(copied).edit("tAAAAAAA1", shown, next)).toEqual({
+    state: "formula",
+    columns: [3],
+  });
+  // Both typed, and a sort between the two reads swaps them.
+  const sorted = new FakeSheets();
+  sorted.rows = [trade("tAAAAAAA1"), [...shown]];
+  sorted.typedAs.set("I6", "=H6*300");
+  sorted.afterRead = (n) => {
+    if (n === 1) sorted.rows.reverse();
+  };
+  expect(await writer(sorted).edit("tAAAAAAA1", shown, next)).toMatchObject({
+    state: "changed",
+  });
+  expect([...copied.writes, ...sorted.writes]).toHaveLength(0);
+});
+
+test("a trade sorted around an edit's write is followed, or the row written is told", async () => {
+  const shown = shownOf(trade("tAAAAAAA1"));
+  const next = withCells(shown, { 8: 250 });
+  // After the write: the trade holds it, on its new row.
+  const after = new FakeSheets();
+  after.rows = [trade("tAAAAAAA1"), trade("tAAAAAAA2")];
+  after.afterBatch = () => {
+    after.rows.reverse();
+  };
+  expect(await writer(after).edit("tAAAAAAA1", shown, next)).toMatchObject({
+    state: "edited",
+    index: 1,
+    differs: [],
+  });
+  // Just before it: another trade's row took the amount.
+  const before = new FakeSheets();
+  before.rows = [trade("tAAAAAAA1"), trade("tAAAAAAA2")];
+  before.afterRead = (n) => {
+    if (n === 2) before.rows.reverse();
+  };
+  expect(await writer(before).edit("tAAAAAAA1", shown, next)).toEqual({
+    state: "moved",
+    row: 5,
+    written: true,
+  });
 });
 
 test("an edit writes nothing when one cell differs from what was shown", async () => {
@@ -823,8 +990,8 @@ test("an edit compares values, not what the sheet displays", async () => {
   expect(await writer(fake).edit("tAAAAAAA1", shown, typed)).toMatchObject({
     state: "edited",
   });
-  // The fresh read, after finding the names.
-  expect(fake.requests[1]?.body).toContain("UNFORMATTED_VALUE");
+  // The last read before the write, after the names and the formulas.
+  expect(fake.requests[2]?.body).toContain("UNFORMATTED_VALUE");
 });
 
 test("an edit takes a shown row as the read module gives it, short", async () => {
@@ -841,7 +1008,7 @@ test("trouble after an edit's update says it may have landed", async () => {
   const fake = new FakeSheets();
   fake.rows = [trade("tAAAAAAA1")];
   // The update lands, then the read-back fails.
-  fake.afterWrite = () => {
+  fake.afterBatch = () => {
     fake.statuses = [500];
   };
   const save = writer(fake);
@@ -850,7 +1017,7 @@ test("trouble after an edit's update says it may have landed", async () => {
     written: true,
   });
   // Trouble before any update says nothing of the kind.
-  delete fake.afterWrite;
+  delete fake.afterBatch;
   fake.statuses = [500];
   expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toEqual({
     state: "failed",
@@ -903,8 +1070,8 @@ test("an edit read back otherwise names the cells that differ", async () => {
   const fake = new FakeSheets();
   fake.rows = [trade("tAAAAAAA1")];
   // Another writer changes the quantity between the update and the read-back.
-  fake.afterWrite = (index) => {
-    (fake.rows[index] ?? [])[7] = 9;
+  fake.afterBatch = () => {
+    (fake.rows[0] ?? [])[7] = 9;
   };
   expect(
     await writer(fake).edit("tAAAAAAA1", trade("tAAAAAAA1"), typed),
@@ -1119,9 +1286,11 @@ test("a row holding an error is never written over, a trade's included", async (
   );
   fake.rows = [[...trade("tAAAAAAA1").slice(0, 11), "#REF!"]];
   const save = writer(fake);
-  expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toMatchObject(
-    { state: "changed" },
-  );
+  // An error shows as nothing: an edit writing that cell names it.
+  expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toEqual({
+    state: "formula",
+    columns: [11],
+  });
   expect(await save.empty("tAAAAAAA1", trade("tAAAAAAA1"))).toMatchObject({
     state: "changed",
   });

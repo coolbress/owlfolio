@@ -16,8 +16,8 @@
     "앱 계약": "ae15f7064e3b1ca75b50d85596eb758d3877f2e305429ec3a4e0d6368946546f"
   },
   "USD-en": {
-    "Dashboard": "ec91351c07b5f771cd2a6536c6ba60c5c73debcac2174ccb75fea1ea9fe14091",
-    "Input": "8f69040c29a2f511ed3b822ddf3c02dad53a1d5e3d821a2259e90558319c0972",
+    "Dashboard": "35ce3fb42340fd63facb53c0cb8006db4b1435c7cd647e496793fa1d0e216cce",
+    "Input": "f0a23d48bb1971b80c92f5b0c833dc7f0b82737e0308b5322f1da763e143bae1",
     "Settings": "44a69d6221f0464c2a06fd0985665d666915d0279dad1be70af51dd64a0607fa",
     "Holdings": "55539020fd3e3ab868f78ba434216bc82c8807dd611a3cc14fdde8b9f580c6c0",
     "Currencies": "40231a9f69790d079b69db38745221fd75a616036b4faacc0e276d51c27832c1",
@@ -28,7 +28,7 @@
     "Trade calc": "1ffe98f62c6e22ea98bd59db8ac5632865eaf49f60611da62a10f328e3743d80",
     "Holding calc": "2bd8f85b3a4595b233b3c5f3d849ea99ac3f188339a7d737d7245f9bfe0f2d4f",
     "Currency calc": "8e885ccce461f1ae8f4c50301fd8e6d907728f5a93dee4af7d119cd2104a3e24",
-    "Rates and lists": "6f9453074133e12d02db5d1ca5304fcb4cc09e1ed4f8f773c607abbd3bd65010",
+    "Rates and lists": "aae341c24c1b6f2b67fc752bf11d7e326c6bd71eeec1e11e73fe98901be5ff1e",
     "App contract": "56ac5aa0b5090044252a5c02927be7b87ad2acac8d0d7e5ec42ae7a4d31ce7d3"
   },
   "JPY-ko": {
@@ -48,8 +48,8 @@
     "앱 계약": "ef8137a022b4356eb9c747eed17ebb5870835667a7b1a06431f9c0d35a60489f"
   },
   "JPY-en": {
-    "Dashboard": "8767d63c0ebd9cd19babee9b45861522493c14914f2159220947eda07d239f85",
-    "Input": "da5a6141ea9fdd039a8fa594ebda53283738300f7062b51d3b10aaaba6e4d16a",
+    "Dashboard": "4b4759840d8fa4a527aff021ccbe167e2195f12f125cc5c241f440c5ba0089bd",
+    "Input": "9d8539f6210e8033a23a8e33dfb7e7adbb06e39dc4e9aed63901f49e9da22982",
     "Settings": "3c547f7cf144b5cf17170e768c0dc36230aa65df710a6d8a95a657b84914e4ad",
     "Holdings": "7ab64e6d9663fd58c862db42f0871e9c06032410beef1b23dff8a0297a938469",
     "Currencies": "09020fea42fcb2545498abf604a6b0831f9a4e8886edd5a578201820184cdf71",
@@ -60,7 +60,7 @@
     "Trade calc": "8254eda472692fed66965f83ae9109ffe2c314de0e7503ac46e9683bf3a52ee9",
     "Holding calc": "0d54e3122848667d3ca2ac86e6682f24c15c6e8d1669aa9b0ce6e532924a634c",
     "Currency calc": "73a25376d170cba31d79b5db54a0cd91e7004545352e40fac8a7d2e94bd6f446",
-    "Rates and lists": "71d281d314da464bb882400489281024e77bc1363c6cfae74f11a3516d7c6d5a",
+    "Rates and lists": "c397310e5060de84749a994f9896b09ce2e3876b09f61b44e41c29af360fd679",
     "App contract": "8de5f320af2d652dc50561d79e9ec11c6a8776f1eb5245accee2981b378ec5ff"
   },
   "USD-ko-sample": {
@@ -81,8 +81,8 @@
     "앱 계약": "ae15f7064e3b1ca75b50d85596eb758d3877f2e305429ec3a4e0d6368946546f"
   },
   "USD-en-sample": {
-    "Dashboard": "ec91351c07b5f771cd2a6536c6ba60c5c73debcac2174ccb75fea1ea9fe14091",
-    "Input": "3d58f259ef28a9c6dfd29ea46d49eba6acf2034b404bceb53bb698ef9da69ef8",
+    "Dashboard": "35ce3fb42340fd63facb53c0cb8006db4b1435c7cd647e496793fa1d0e216cce",
+    "Input": "20c4eae11ee48635d13a4d4e864645a2b563d9c794fb30ab1e375f496324dbde",
     "Settings": "ab9d9e0d727aa51f01c0efba9b5b1c10fa290ad7ce4128abe64a8000cae4802c",
     "Holdings": "55539020fd3e3ab868f78ba434216bc82c8807dd611a3cc14fdde8b9f580c6c0",
     "Currencies": "40231a9f69790d079b69db38745221fd75a616036b4faacc0e276d51c27832c1",
@@ -94,7 +94,7 @@
     "Trade calc": "1ffe98f62c6e22ea98bd59db8ac5632865eaf49f60611da62a10f328e3743d80",
     "Holding calc": "2bd8f85b3a4595b233b3c5f3d849ea99ac3f188339a7d737d7245f9bfe0f2d4f",
     "Currency calc": "8e885ccce461f1ae8f4c50301fd8e6d907728f5a93dee4af7d119cd2104a3e24",
-    "Rates and lists": "6f9453074133e12d02db5d1ca5304fcb4cc09e1ed4f8f773c607abbd3bd65010",
+    "Rates and lists": "aae341c24c1b6f2b67fc752bf11d7e326c6bd71eeec1e11e73fe98901be5ff1e",
     "App contract": "56ac5aa0b5090044252a5c02927be7b87ad2acac8d0d7e5ec42ae7a4d31ce7d3"
   }
 }

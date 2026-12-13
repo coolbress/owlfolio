@@ -236,6 +236,7 @@ PULLED = {"'Holding calc'!$D": max(labels_en.ASSET_CLASSES.values(), key=len),
 #: Sheets, `Foreign stocks` (bold, 10pt) lost a letter in width 16 and `Foreign stocks ·
 #: USD` (9pt) both ends in width 20, two to spare each; `FX gain: realized + cash`
 #: (bold, 9pt) and `Buys - sells - dividends` (9pt) showed whole in 24, 2.4 to spare (#36).
+#: The second lost its last letter there on 2026-12-13: `cut_labels` asks for more (#407).
 SPARE = 2.4
 
 
@@ -299,6 +300,60 @@ def test_every_english_label_on_the_report_sheets_shows_whole(english: Workbook)
             if not fits:
                 cut.append((name, c.coordinate, text))
     assert cut == []
+
+
+#: Seen on an English sheet in Google Sheets (2026-12-13, #407): 24 characters (9pt) lost the
+#: last in width 24, so more room than `SPARE`; 32 (10pt) lost the last in width 36, and the
+#: currency line, over twelve columns of 12, its last word, as `latin_fits` says.
+SMALL_SPARE = 2.5
+
+
+def cut_labels(book: Workbook) -> dict[str, str]:
+    """Which of the labels of #407 are longer than their cells show, each at its longest:
+    with trades or without, whichever currency the base or the index has."""
+    words, notes = labels_en.DASHBOARD, labels_en.LISTS
+    own, conv = ((notes[f"note_{k}_pre"] + "KRW" + notes[f"note_{k}_post"])
+                 for k in ("own", "conv"))  # fmt: skip
+    rate = words["fx_rate"].format(avg="1,300.00", b="KRW", n="100", a="JPY", now="1,450.00")
+    fx = f"{words['fx_share']}100.0%{words['is']}{rate}+11.5%{words['fx_end']}"
+    ws = book["Dashboard"]
+    small = {
+        "N6": [words["bench"], *(f"{words['bench_short']} · {x}"
+                                 for x in (own, conv, notes["note_unknown"]))],
+        "D8": [words["view_off"] + " " * ARROW],
+        "F8": [words["net_in_cash"], words["net_in_stock"]],
+    }  # fmt: skip
+    cut = {at: text for at, texts in small.items() for text in texts
+           if len(text) * 0.9 + SMALL_SPARE > width_of(ws, ws[at])}  # fmt: skip
+    for sheet_, at, text in ((ws, "D18", fx), (book["Input"], "M3", labels_en.INPUT["check"])):
+        if not latin_fits(text, width_of(sheet_, sheet_[at])):
+            cut[at] = text
+    return cut
+
+
+def test_the_labels_once_cut_off_show_whole(builds: Builds) -> None:
+    """#407: the note over the input sheet's automatic columns, three dashboard cells and
+    the dashboard's currency line, on a sheet with trades and on a blank one."""
+    for sample_ in (False, True):
+        book = builds.read("en", sample=sample_)
+        ws = book["Dashboard"]
+        assert labels_en.DASHBOARD["fx_end"] in ws["D18"].value
+        assert labels_en.DASHBOARD["net_in_stock"] in ws["F8"].value
+        assert labels_en.DASHBOARD["bench_short"] in ws["N6"].value
+        assert ws["D8"].value == labels_en.DASHBOARD["view_off"]
+        assert book["Input"]["M3"].value == labels_en.INPUT["check"]
+        assert cut_labels(book) == {}
+
+
+def test_the_korean_cells_beside_them_keep_their_words(builds: Builds) -> None:
+    """#407 changes the English words alone."""
+    book = builds.read("ko")
+    ws = book["대시보드"]
+    assert book["입력"]["M3"].value == "자동 확인 · 입력·붙여넣기 금지"
+    assert ws["D8"].value == "다른 통화로 보기"
+    assert '"매수 - 매도 - 배당"' in ws["F8"].value
+    assert '"같은 기간 · "' in ws["N6"].value
+    assert ").  → 통화·환전 시트" in ws["D18"].value
 
 
 def shown_amount(value: float, number_format: str) -> str:
