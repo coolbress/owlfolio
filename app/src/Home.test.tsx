@@ -177,7 +177,7 @@ test("the money-in caption follows the sheet's cash setting, in both languages",
   expect(withCash("yes", "ko")).toContain("입금 - 출금");
   expect(withCash("no", "ko")).toContain("매수 - 매도 - 배당");
   expect(withCash("yes", "en")).toContain("Deposits - withdrawals");
-  expect(withCash("no", "en")).toContain("Buys - sells - dividends");
+  expect(withCash("no", "en")).toContain("Buys - sells - income");
 });
 
 test("the four parts show the sheet's labels, signed and in Up and Down", () => {
@@ -332,9 +332,7 @@ test.each(["ko", "en"] as const)(
     entry("total", `${word.homeTotal} (¤)`);
     entry("net_in", word.homeNetIn);
     entry("net_in_cash", word.homeNetInCash);
-    // But one (#407, decided 2026-12-13): the English sheet's is shorter, to fit its card.
-    if (language === "en") entry("net_in_stock", "Buys - sells - income");
-    else entry("net_in_stock", word.homeNetInStock);
+    entry("net_in_stock", word.homeNetInStock);
     entry("made", word.homeGain);
     entry("div", word.homeDividends);
     // The sentence's three pieces, with ¤ where the amount goes.
