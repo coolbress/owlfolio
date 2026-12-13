@@ -325,6 +325,22 @@ from its exchange whatever the base (below).
   A day without a rate has no row; its rate is the last row's before it. No formula
   reads the table yet.
 
+## Past closes
+
+The hidden sheet `지난 시세` / `Past closes` holds Google's daily closes for the history of
+total assets (#50). No formula reads it yet.
+
+- The history goes back to the first trade, five years at most.
+- Its codes are those of known currency held at the end of one of its days: the ones held
+  now first, then the ones sold since, each in the holdings sheet's order. The first
+  hundred get their closes. A code bought and sold only on one day was never held at the
+  end of one, so it takes no slot.
+- A code's closes start 10 days before its first trade, or before the history when that is
+  later, so that a first day on a holiday finds one.
+- A close in a minor unit (pence) is divided into its currency, as today's price is.
+- A day without a close has no row; its close is the last row's before it, however old. A
+  code whose last close is older than those 10 days has none at the start.
+
 ## Foreign cash
 
 - Each foreign currency is one balance that carries a won cost.

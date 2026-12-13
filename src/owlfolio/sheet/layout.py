@@ -329,6 +329,28 @@ def past_rate_cols(slot: int) -> tuple[str, str]:
     return get_column_letter(2 * slot - 1), get_column_letter(2 * slot)
 
 
+# ---- Past closes ("지난 시세", #50): the codes the history needs, then two columns, the day
+# and the close, for each of the first hundred
+#: How far back the history of total assets goes (decided 2026-12-13).
+HISTORY_YEARS: Final = 5
+#: The history's first day: the first trade's, or `HISTORY_YEARS` before today when later.
+HISTORY_START: Final = Cell(Sheet.PAST_CLOSES, "A", 3)
+CLOSE_SLOTS: Final = 100
+#: A row a day at most, from `PAST_RATE_LEAD` days before the history to today.
+PAST_CLOSES: Final = Area(Sheet.PAST_CLOSES, "B", 5, get_column_letter(2 * CLOSE_SLOTS + 1),
+                          5 + 366 * HISTORY_YEARS + PAST_RATE_LEAD)  # fmt: skip
+#: Every code held in the history, the ones held now first: the k-th row's has the k-th
+#: slot, and the rows past `CLOSE_SLOTS` have none.
+CLOSE_CODES: Final = Area(Sheet.PAST_CLOSES, "A", PAST_CLOSES.first_row, "A",
+                          PAST_CLOSES.last_row)  # fmt: skip
+
+
+def past_close_cols(slot: int) -> tuple[str, str]:
+    """The day's and the close's column of slot `slot`, from 1. Over them, on row 3, the code
+    and how many of Google's units make one of the code's currency (100 for pence)."""
+    return get_column_letter(2 * slot), get_column_letter(2 * slot + 1)
+
+
 # ---- Lists and core values ("환율과 목록")
 CURRENCY_LIST: Final = Area(Sheet.LISTS, "A", 5, "A", 10)
 ACCOUNT_LIST: Final = Area(Sheet.LISTS, "F", 5, "F", 14)  # the app reads ten

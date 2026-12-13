@@ -17,13 +17,17 @@ from ..style import F_FX, heads, paint, put, put_arr, title
 FIRST = layout.PAST_RATES.first_row
 
 
-def _history(pair: str) -> str:
-    """Google's daily rates of `pair` from day `s` to today as two columns, the whole day and
-    the rate, without Google's heading row; "" when it has none. The day Google gives carries
-    a time of day, which INT drops."""
-    g = f'GOOGLEFINANCE("CURRENCY:"&{pair},"price",s,TODAY())'
-    return (f"IFERROR(LET(g,{g},FILTER(HSTACK(INT(INDEX(g,,1)),INDEX(g,,2)),"
+def history(quote: str, per: str = "") -> str:
+    """Google's daily closes of `quote` from day `s` to today as two columns, the whole day and
+    the close (with `per` after it, a division), without Google's heading row; "" when it has
+    none. The day Google gives carries a time of day, which INT drops."""
+    g = f'GOOGLEFINANCE({quote},"price",s,TODAY())'
+    return (f"IFERROR(LET(g,{g},FILTER(HSTACK(INT(INDEX(g,,1)),INDEX(g,,2){per}),"
             f'ISNUMBER(INDEX(g,,2)))),"")')  # fmt: skip
+
+
+def _history(pair: str) -> str:
+    return history(f'"CURRENCY:"&{pair}')
 
 
 def _rates(code: str) -> str:

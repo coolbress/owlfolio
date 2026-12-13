@@ -39,6 +39,7 @@ SHEET_NAMES: dict[str, str] = {
     "holdings": "Holding calc",
     "currencies": "Currency calc",
     "past_rates": "Past rates",
+    "past_closes": "Past closes",
     "lists": "Rates and lists",
     "contract": "App contract",
 }
@@ -179,6 +180,15 @@ PAST_RATES: dict[str, str] = {
     "h_day": "Date",
     "h_rate": "Rate (¤)",
     "end": "The rates fill the rows above this one.",
+}
+PAST_CLOSES: dict[str, str] = {
+    "title": "Past closes",
+    "sub": "The close of each ticker, one row a day from the date in A3 to today, for the first "
+    "100 in column A. Nothing here is edited.",
+    "h_code": "Ticker\n(held now first)",
+    "h_day": "Date",
+    "h_close": "Close\n(its currency)",
+    "end": "The closes fill the rows above this one.",
 }
 SHORT: dict[str, str] = {
     "dash": "More was sold than bought of some tickers: ",

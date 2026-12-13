@@ -106,7 +106,7 @@ def test_build_writes_the_blank_template(run_once: Callable[..., Any]) -> None:
     assert done.stdout == f"{out}\n"
     with opened(out) as wb:
         titles = wb.sheetnames
-    assert len(titles) == 15
+    assert len(titles) == 16
     assert "검증" not in titles
 
 
@@ -174,7 +174,7 @@ def test_build_with_edge_sample_writes_the_second_sample_and_its_check_sheet(
     assert done.returncode == 0, f"exit {done.returncode}\n{done.stdout}\n{done.stderr}"
     assert done.stdout == f"{out}\n"
     assert [(r["message"], r["sample"], r["sheets"]) for r in records(done)] == [
-        ("built", True, 16)
+        ("built", True, 17)
     ]
     # Read in full: no other test parses a saved edge sample whole.
     wb = load_workbook(out)
@@ -227,7 +227,7 @@ def test_main_in_process_builds_and_reports_a_path_it_cannot_write(
     main([*KO, "--out", str(out), "--sample"])
     assert capsys.readouterr().out == f"{out}\n"
     with opened(out) as wb:
-        assert len(wb.sheetnames) == 16
+        assert len(wb.sheetnames) == 17
     with pytest.raises(SystemExit) as stopped:
         main([*KO, "--out", str(tmp_path / "missing" / "x.xlsx")])
     assert stopped.value.code == 1
@@ -268,7 +268,7 @@ def test_rebuilding_over_an_existing_file_replaces_it_whole(tmp_path: Path) -> N
     done = run(*KO, "--out", str(out))
     assert done.returncode == 0, done.stderr
     # Read in full: every sheet of the blank file the command wrote parses.
-    assert len(load_workbook(out).sheetnames) == 15
+    assert len(load_workbook(out).sheetnames) == 16
     assert [p.name for p in tmp_path.iterdir()] == ["template.xlsx"]  # no temporary file left
 
 

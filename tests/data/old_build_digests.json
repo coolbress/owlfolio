@@ -14,6 +14,7 @@
       "보유 계산 hidden",
       "통화 계산 hidden",
       "지난 환율 hidden",
+      "지난 시세 hidden",
       "환율과 목록 hidden",
       "앱 계약 hidden"
     ],
@@ -31,6 +32,7 @@
       "보유 계산": "abcd0e6f200f2161492ab689c936a7c2488391eede3cd7aa5120993db31ca241",
       "통화 계산": "f8418a37ac8259d243be956c92cee12830ba59444c04578e1bac3f46b6c728d4",
       "지난 환율": "152a8e00bcf1148952998683478ad53764995d3fd91537da92accafee68ab12b",
+      "지난 시세": "7029fab39a379fbdca27d907b7acb6d6887e47ad84f7538c53466d1d4874f507",
       "환율과 목록": "fbaffa2500b17bf12573c3b1471e2e6e72082d84422550088503877f1e872be4",
       "앱 계약": "82cf9f1e676b8186c2323eae15db707320c80b5a0540c78d7ecaa1ca0e2eb803"
     }
@@ -51,6 +53,7 @@
       "보유 계산 hidden",
       "통화 계산 hidden",
       "지난 환율 hidden",
+      "지난 시세 hidden",
       "환율과 목록 hidden",
       "앱 계약 hidden"
     ],
@@ -69,6 +72,7 @@
       "보유 계산": "abcd0e6f200f2161492ab689c936a7c2488391eede3cd7aa5120993db31ca241",
       "통화 계산": "f8418a37ac8259d243be956c92cee12830ba59444c04578e1bac3f46b6c728d4",
       "지난 환율": "152a8e00bcf1148952998683478ad53764995d3fd91537da92accafee68ab12b",
+      "지난 시세": "7029fab39a379fbdca27d907b7acb6d6887e47ad84f7538c53466d1d4874f507",
       "환율과 목록": "fbaffa2500b17bf12573c3b1471e2e6e72082d84422550088503877f1e872be4",
       "앱 계약": "82cf9f1e676b8186c2323eae15db707320c80b5a0540c78d7ecaa1ca0e2eb803"
     }

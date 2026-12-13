@@ -22,6 +22,7 @@ from .sheets import (
     holdings_view,
     inputs,
     lists,
+    past_closes,
     past_rates,
     performance,
     rebalance,
@@ -36,7 +37,7 @@ SHEETS: tuple[Callable[[Build], None], ...] = (
     inputs.build, settings.build, trades.build, holdings.build, currencies.build, lists.build,
     dashboard.build, dividends.build, rebalance.build, performance.build,
     holdings_view.build, currency_view.build, guide.build, check.build,
-    contract.build, past_rates.build,
+    contract.build, past_rates.build, past_closes.build,
 )  # fmt: skip
 
 
