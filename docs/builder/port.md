@@ -955,3 +955,7 @@ its pull request.
   from outside (W) in the row's own currency, which the first two value at the day's rate. No
   other formula reads them yet. `거래 계산` and `날짜별 자산` change in the stored digests. No
   contract name changes.
+- #50 (decided 2026-12-13), a day whose total assets are below 0 at its start or at its end has
+  a return of 0 in `날짜별 자산` (HX), and the index goes on
+  ([calculation-rules.md](calculation-rules.md#daily-returns)). Only `날짜별 자산` changes in
+  the stored digests. No contract name changes.
