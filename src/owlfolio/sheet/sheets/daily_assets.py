@@ -65,10 +65,11 @@ def _cash(code: str, rate: str) -> str:
 
 def _of_code(col: str, col2: str) -> str:
     """Two trades columns, each over the rows of code `c`: as the code, then as a corporate
-    action's old one. One 0 stands for no rows; on day 0 it adds nothing."""
+    action's old one. One 0 stands for no rows; on day 0 it adds nothing. What is no number is
+    0: MMULT refuses a blank or text, as a half-written split's quantity is."""
     own, old = (f"IFERROR(FILTER({what},{tc(code)}=c),0)"
                 for what, code in ((col, Tx.CODE), (col2, Tx.CODE2)))  # fmt: skip
-    return f"VSTACK({own},{old})"
+    return f"LET(x,VSTACK({own},{old}),IF(ISNUMBER(x),x,0))"
 
 
 def _value(result: str, closes: str | None) -> str:
@@ -77,7 +78,8 @@ def _value(result: str, closes: str | None) -> str:
 
     Google's closes are adjusted for every split so far, so the shares are too: times, for
     each day with a split after `t`, the shares with it over the shares the day before left."""
-    day = f"INT({tc(Tx.DAY)})"
+    # A day that is text is after every other: the cash, summed by SUMIFS, has no such row.
+    day = f"IF(ISNUMBER({tc(Tx.DAY)}),INT({tc(Tx.DAY)}),99999)"
     split = f'IF({tc(Tx.KIND)}="{Kind.SPLIT.value}",{tc(Tx.QTY_CHANGE)},0)'
     at = f"MATCH(c,{hc(Hold.CODE)},0)"
     since = f"INDEX({layout.settings(Set.PRICE_DATE)},INDEX({hc(Hold.SET_ROW)},i))"
@@ -88,7 +90,7 @@ def _value(result: str, closes: str | None) -> str:
         f"LET(i,{at},d,{_of_code(day, day)},"
         f"q,{_of_code(tc(Tx.QTY_CHANGE), tc(Tx.CHANGE2))},"
         f"k,{_of_code(tc(Tx.COST_KRW_CHANGE), tc(Tx.COST2_KRW_CHANGE))},"
-        f"w,{_of_code(split, f'0*{day}')},"
+        f"w,{_of_code(split, f'0*{tc(Tx.CHANGE2)}')},"
         # What the trades up to each day leave; 0.1 + 0.2 - 0.3 is nothing held.
         f"m,IF(TRANSPOSE(d)<=t,1,0),o,MMULT(m,q),h,IF(ABS(o)>0.000000001,o,0),"
         f"s,VSTACK(0,IFERROR(UNIQUE(FILTER(d,w<>0)),0)),"
@@ -97,7 +99,7 @@ def _value(result: str, closes: str | None) -> str:
         f"f,EXP(MMULT(IF(TRANSPOSE(s)>t,1,0),LN(r))),"
         f"u,IFERROR(INDEX({rates},,MATCH(INDEX({hc(Hold.CUR)},i),{top},0)),0),"
         f"y,INDEX({hc(Hold.MANUAL)},i),z,IFERROR({since},0),"
-        f'e,IF(y="",0,IF(N(z)=0,0,IF(t>=z,1,0))),'
+        f"e,IF(ISNUMBER(y),IF(N(z)=0,0,IF(t>=z,1,0)),0),"
         f"v,{close},"
         f'a,IF(e=1,0,IF(v="",0,h*f*v*u)),'
         f'b,IF(e=1,h*f*y*u,IF(v="",IF(h=0,0,MMULT(m,k)),0)),'

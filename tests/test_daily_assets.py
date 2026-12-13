@@ -87,11 +87,12 @@ def test_the_codes_past_the_hundred_count_without_a_close(daily: Worksheet) -> N
 
 
 def test_a_corporate_actions_old_code_loses_its_shares_and_cost(daily: Worksheet) -> None:
+    """And a blank or a text among them is 0: MMULT would refuse the whole history."""
     formula = _formula(daily, f"{layout.daily_code_cols(1)[0]}5")
     for own, old in ((Tx.QTY_CHANGE, Tx.CHANGE2), (Tx.COST_KRW_CHANGE, Tx.COST2_KRW_CHANGE)):
         pair = [f"IFERROR(FILTER({layout.trades(what)},{layout.trades(code)}=c),0)"
                 for what, code in ((own, Tx.CODE), (old, Tx.CODE2))]  # fmt: skip
-        assert f"VSTACK({','.join(pair)})" in formula
+        assert f"LET(x,VSTACK({','.join(pair)}),IF(ISNUMBER(x),x,0))" in formula
 
 
 def test_the_sheet_is_hidden_and_has_the_rows_the_history_fills(daily: Worksheet) -> None:

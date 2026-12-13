@@ -417,6 +417,8 @@ that day.
   2026-12-13), or at its typed price from that price's day; the warning names those that
   counted at cost on a day.
 - The part valued by hand is what counts at a typed price or at cost.
+- On the sheet, a split with no number in its quantity changes nothing, and a row whose date is
+  text (pasted, not read as a date) is in no past day, neither its shares nor its money.
 - Today's row is the current total the cards show (decided 2026-12-13), so it is not
   computed by these rules. Its part valued by hand is the codes with a typed price. A code
   with no price at all counts at cost on the days before and at 0 today, as on the cards,
