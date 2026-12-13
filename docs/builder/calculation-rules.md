@@ -333,10 +333,12 @@ total assets (#50). No formula reads it yet.
 - The history goes back to the first trade, five years at most.
 - Its codes are those of known currency held at the end of one of its days: the ones held
   now first, then the ones sold since, each in the holdings sheet's order. The first
-  hundred get their closes. A code bought and sold only on one day was never held at the
-  end of one, so it takes no slot.
-- A code's closes start 10 days before its first trade, or before the history when that is
-  later, so that a first day on a holiday finds one.
+  hundred get their closes. A sold one counts as held when its shares last changed after the
+  history's first day and after the day they first did; a dividend or a row left out of the
+  totals changes none. So a code bought and sold on one day only takes no slot, but one sold
+  before the history and traded within a day in it takes one it does not need.
+- A code's closes start 10 days before its shares first changed, or before the history when
+  that is later, so that a first day on a holiday finds one.
 - A close in a minor unit (pence) is divided into its currency, as today's price is.
 - A day without a close has no row; its close is the last row's before it, however old. A
   code whose last close is older than those 10 days has none at the start.

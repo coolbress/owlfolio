@@ -35,9 +35,9 @@ def test_a_hundred_slots_take_the_codes_from_the_top_of_the_list(past: Worksheet
         day, close = layout.past_close_cols(slot)
         assert past[f"{day}3"].value == f'=$A${FIRST + slot - 1}&""'
         formula = _formula(past, f"{day}{FIRST}")
-        assert f"LET(c,${day}$3," in formula
+        assert f"LET(c,${day}$3,s,$B${FIRST + slot - 1}," in formula
         assert f"/${close}$3" in formula
-    assert layout.past_close_cols(1) == ("B", "C")
+    assert layout.past_close_cols(1) == ("C", "D")
     assert close == layout.PAST_CLOSES.last_col
 
 
@@ -58,28 +58,35 @@ def test_the_list_puts_the_codes_held_now_first(past: Worksheet) -> None:
 
 
 def test_a_sold_out_code_is_listed_when_it_was_held_in_the_history(past: Worksheet) -> None:
-    """Its last row is later than the history's first day and than its own first row; a
-    corporate action that took it as the old code is its last row too."""
+    """Its shares last changed later than the history's first day and than they first did; a
+    corporate action that took it as the old code changes them too. A dividend after it was
+    sold, or a row the totals leave out, changes none and does not list it."""
     formula = _formula(past, f"A{FIRST}")
-    day, code, old = (layout.trades(c) for c in (Tx.DAY, Tx.CODE, Tx.CODE2))
-    last = f"MAX(MAXIFS({day},{code},x),MAXIFS({day},{old},x))"
-    assert f"IF({last}>MAX($A$3,MINIFS({day},{code},x)),1,0)" in formula
+    day, code, change = (layout.trades(c) for c in (Tx.DAY, Tx.CODE, Tx.QTY_CHANGE))
+    old, taken = layout.trades(Tx.CODE2), layout.trades(Tx.CHANGE2)
+    last = f'MAX(MAXIFS({day},{code},x,{change},"<>0"),MAXIFS({day},{old},x,{taken},"<>0"))'
+    first = f'MINIFS({day},{code},x,{change},"<>0")'
+    assert f"IF({last}>MAX($A$3,{first}),1,0)" in formula
 
 
 def test_a_codes_closes_start_ahead_of_its_first_day_in_the_history(past: Worksheet) -> None:
-    formula = _formula(past, f"B{FIRST}")
-    first = f"MINIFS({layout.trades(Tx.DAY)},{layout.trades(Tx.CODE)},c)"
-    assert f"LET(s,MAX($A$3,{first})-{layout.PAST_RATE_LEAD}," in formula
-    assert 'GOOGLEFINANCE(c,"price",s,TODAY())' in formula
-    assert "INT(INDEX(g,,1))" in formula  # Google's days carry a time of day
+    day, code, change = (layout.trades(c) for c in (Tx.DAY, Tx.CODE, Tx.QTY_CHANGE))
+    first = f'MINIFS({day},{code},x,{change},"<>0")'
+    assert _formula(past, f"B{FIRST}") == (
+        f'=ARRAYFORMULA(MAP($A$5:$A$104,LAMBDA(x,IF(x="","",MAX($A$3,{first})-10))))'
+    )
+    closes = _formula(past, f"C{FIRST}")
+    assert 'GOOGLEFINANCE(c,"price",s,TODAY())' in closes
+    assert "INT(INDEX(g,,1))" in closes  # Google's days carry a time of day
+    assert "!" not in closes  # an edited trade need not ask Google for every close again
 
 
 def test_a_minor_units_closes_are_divided_by_its_count(past: Worksheet) -> None:
     """#93: pence become pounds by what Google says the code's currency is."""
     chain = "".join(f'IF(EXACT(u,"{unit}"),{count},' for unit, _, count in MINOR_UNITS)
     divisor = f"{chain}1{')' * len(MINOR_UNITS)}"
-    assert past["C3"].value == (
-        f'=IF($B$3="","",LET(u,IFERROR(GOOGLEFINANCE($B$3,"currency"),""),{divisor}))'
+    assert past["D3"].value == (
+        f'=IF($C$3="","",LET(u,IFERROR(GOOGLEFINANCE($C$3,"currency"),""),{divisor}))'
     )
 
 

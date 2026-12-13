@@ -186,6 +186,7 @@ PAST_CLOSES: dict[str, str] = {
     "sub": "The close of each ticker, one row a day from the date in A3 to today, for the first "
     "100 in column A. Nothing here is edited.",
     "h_code": "Ticker\n(held now first)",
+    "h_start": "Closes start",
     "h_day": "Date",
     "h_close": "Close\n(its currency)",
     "end": "The closes fill the rows above this one.",
