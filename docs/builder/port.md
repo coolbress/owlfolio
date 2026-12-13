@@ -913,3 +913,10 @@ its pull request.
   ([calculation-rules.md](calculation-rules.md#exchange-rates-for-foreign-trades)). No formula
   reads it yet. Every digest file gains this sheet; no other sheet changes. No contract name
   changes.
+- #50 piece 4 (decided 2026-12-13), a new hidden sheet `지난 시세` / `Past closes`, after
+  `지난 환율` / `Past rates`: `A3` the first day of the history, column A the codes held in
+  it, column B the day the closes of each of the first hundred start, then two columns, the
+  day and the close, for each of those, the code and the divisor of a minor unit over them on
+  row 3
+  ([calculation-rules.md](calculation-rules.md#past-closes)). No formula reads it yet. Every
+  digest file gains this sheet; no other sheet changes. No contract name changes.

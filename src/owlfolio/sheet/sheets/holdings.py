@@ -37,7 +37,7 @@ def _major(unit: str) -> str:
     return text
 
 
-def _count(unit: str) -> str:
+def minor_count(unit: str) -> str:
     """How many of Google's currency `unit` make one of its major currency: 100 for a minor
     unit, else 1."""
     text = "1"
@@ -185,7 +185,7 @@ def _quotes(r: int) -> list[tuple[str, str, str | None]]:
 
     # A price in a minor unit is divided into the major currency's (#93), by what Google
     # says the code's currency is, whatever currency the row writes.
-    part = f"/{_count(f'${Hold.GF_CUR}{r}')}"
+    part = f"/{minor_count(f'${Hold.GF_CUR}{r}')}"
     return [
         (Hold.QUOTE, f'=IF({a}="","",{a})', None),
         (Hold.LIVE, f'=IF({off},"",{gf("price", part)})', F_LOCAL),
