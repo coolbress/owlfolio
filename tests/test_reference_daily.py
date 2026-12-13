@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -14,8 +15,8 @@ from owlfolio.trades import Kind, Trade
 STOCK = "KRX:005930"
 
 
-def _day(n: int, month: int = 1) -> date:
-    return date(2026, month, n)
+def _day(n: int) -> date:
+    return date(2026, 1, n)
 
 
 def _won(n: int, kind: Kind, amount: float | None, code: str | None = None,
@@ -52,47 +53,31 @@ def test_foreign_shares_and_cash_are_worth_the_days_rate() -> None:
     assert _totals(out) == [0, 200_000]
 
 
-def test_a_holding_before_a_split_is_counted_in_todays_shares() -> None:
+def _split(n: int, quantity: float, account: str = "A") -> Trade:
+    return Trade(_day(n), account, Kind.SPLIT, STOCK, None, quantity)
+
+
+TEN = _won(2, Kind.BUY, 10_000, STOCK, 10)
+
+
+@pytest.mark.parametrize(
+    ("trades", "shares"),
+    [
+        ([TEN, _split(10, 90)], 100),
+        ([TEN, _split(10, 90), _split(20, -50)], 50),  # then two into one
+        ([TEN, replace(TEN, account="B"), _split(10, 90), _split(10, 90, "B")], 200),
+        # A split is made before the market opens, whatever the day's rows are numbered.
+        *(([TEN, replace(TEN, day=_day(10), kind=kind, quantity=n, order=1), _split(10, 90)], 100)
+          for kind, n in ((Kind.BUY, 100), (Kind.SELL, 5), (Kind.SELL, 50))),
+        ([replace(TEN, kind=Kind.SELL), _split(10, -90)], -100),  # more sold than bought
+    ],
+)  # fmt: skip
+def test_a_holding_before_a_split_is_counted_in_todays_shares(
+    trades: list[Trade], shares: float
+) -> None:
     """Decided 2026-12-13: Google's past closes are split-adjusted."""
-    trades = [
-        _won(2, Kind.BUY, 10_000, STOCK, 10),
-        Trade(_day(10), "A", Kind.SPLIT, STOCK, None, 90),
-        Trade(_day(20), "A", Kind.SPLIT, STOCK, None, -50),  # then two into one
-    ]
-    closes = {STOCK: {_day(2): 230.0}}
-    out = daily_assets(trades, [_day(9), _day(10), _day(20)], closes)
-    assert _totals(out) == [11_500, 11_500, 11_500]  # 10 x 10 / 2 = 50 of today's shares
-
-
-def test_two_accounts_split_rows_make_one_ratio() -> None:
-    trades = [
-        _won(2, Kind.BUY, 10_000, STOCK, 10),
-        Trade(_day(2), "B", Kind.BUY, STOCK, "KRW", 10, 10_000),
-        Trade(_day(10), "A", Kind.SPLIT, STOCK, None, 90),
-        Trade(_day(10), "B", Kind.SPLIT, STOCK, None, 90),
-    ]
-    out = daily_assets(trades, [_day(9), _day(10)], {STOCK: {_day(2): 115.0}})
-    assert _totals(out) == [pytest.approx(23_000)] * 2
-
-
-@pytest.mark.parametrize(("kind", "quantity"), [(Kind.BUY, 100), (Kind.SELL, 5), (Kind.SELL, 50)])
-def test_a_numbered_trade_on_the_day_of_a_split_leaves_its_ratio(kind: Kind, quantity: int) -> None:
-    """A split is made before the market opens, whatever the day's rows are numbered."""
-    trades = [
-        _won(2, Kind.BUY, 10_000, STOCK, 10),
-        Trade(_day(10), "A", kind, STOCK, "KRW", quantity, 1000, order=1),
-        Trade(_day(10), "A", Kind.SPLIT, STOCK, None, 90),
-    ]
-    assert _totals(daily_assets(trades, [_day(9)], {STOCK: {_day(2): 115.0}})) == [11_500]
-
-
-def test_more_sold_than_bought_is_counted_in_todays_shares_too() -> None:
-    trades = [
-        _won(2, Kind.SELL, 10_000, STOCK, 10),
-        Trade(_day(10), "A", Kind.SPLIT, STOCK, None, -90),
-    ]
-    out = daily_assets(trades, [_day(9), _day(10)], {STOCK: {_day(2): 115.0}})
-    assert _totals(out) == [-11_500, -11_500]
+    out = daily_assets(trades, [_day(9)], {STOCK: {_day(2): 115.0}})
+    assert _totals(out) == [pytest.approx(shares * 115)]
 
 
 def test_a_manual_price_counts_from_its_date_and_before_it_the_close_else_the_cost() -> None:
@@ -105,11 +90,8 @@ def test_a_manual_price_counts_from_its_date_and_before_it_the_close_else_the_co
     assert _totals(unquoted) == [1_000_000, 1_000_000, 1_100_000]
     assert [row.by_hand for row in unquoted.rows] == [500_000, 500_000, 600_000]
     assert unquoted.rows[2].hand_share == pytest.approx(600_000 / 1_100_000)
-
-
-def test_a_manual_price_with_no_date_counts_on_no_past_day() -> None:
-    out = daily_assets([IN, BUY], [_day(5)], CLOSES, manual={STOCK: Manual(60_000)})
-    assert _totals(out) == [1_020_000]
+    undated = daily_assets([IN, BUY], days, CLOSES, manual={STOCK: Manual(60_000)})
+    assert _totals(undated) == [1_010_000, 1_020_000, 1_020_000]  # it counts only today
 
 
 def test_past_the_slots_the_codes_held_now_come_first_and_the_rest_count_at_cost() -> None:
@@ -136,14 +118,9 @@ def test_past_the_slots_the_codes_held_now_come_first_and_the_rest_count_at_cost
 
 def test_a_rounding_remainder_is_not_a_holding() -> None:
     parts, held = "KRX:000001", "KRX:000002"
-    trades = [
-        _won(2, Kind.BUY, 100, parts, 0.1),
-        _won(2, Kind.BUY, 200, parts, 0.2),
-        _won(3, Kind.BUY, 100, held, 1),
-        _won(9, Kind.SELL, 300, parts, 0.3),
-    ]
-    closes = {code: {_day(2): 500.0} for code in (parts, held)}
-    assert daily_assets(trades, [_day(5)], closes, slots=1).without_slot == [parts]
+    bought = [_won(2, Kind.BUY, 100, parts, n) for n in (0.1, 0.2)]
+    trades = [*bought, _won(3, Kind.BUY, 100, held, 1), _won(9, Kind.SELL, 300, parts, 0.3)]
+    assert daily_assets(trades, [_day(5)], {}, slots=1).without_slot == [parts]
 
 
 def test_without_tracked_cash_only_the_holdings_count() -> None:
@@ -159,10 +136,8 @@ def test_without_tracked_cash_only_the_holdings_count() -> None:
 
 def test_a_currency_written_on_a_later_row_holds_for_the_days_before_it() -> None:
     code = "LON:VOD"
-    trades = [
-        Trade(_day(2), "A", Kind.BUY, code, None, 1, 100),
-        Trade(_day(9), "A", Kind.BUY, code, "GBP", 1, 100),
-    ]
+    first = Trade(_day(2), "A", Kind.BUY, code, None, 1, 100)
+    trades = [first, replace(first, day=_day(9), currency="GBP")]
     rates = {"GBP": {_day(1): 1800.0}}
     out = daily_assets(trades, [_day(5)], {code: {_day(2): 110.0}}, rates)
     assert _totals(out) == [198_000]

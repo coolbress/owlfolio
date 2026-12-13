@@ -440,10 +440,9 @@ def _keyed(trades: Iterable[Trade]) -> list[Trade]:
             for t in trades]  # fmt: skip
 
 
-def _names_a_stock(trade: Trade) -> bool:
-    """Whether the row's currency is its stock's. An exchange's code is a currency and its
-    currency the money's; a corporate action's currency is the old stock."""
-    return trade.code is not None and trade.kind not in FX_KINDS | CORPORATE_KINDS
+#: Rows whose currency is not their code's: an exchange's code is a currency and its currency
+#: the money's; a corporate action's currency is the old stock.
+_NOT_THE_CODES = FX_KINDS | CORPORATE_KINDS
 
 
 def code_currencies(trades: Iterable[Trade]) -> dict[str, str | None]:
@@ -455,7 +454,7 @@ def code_currencies(trades: Iterable[Trade]) -> dict[str, str | None]:
     stock its bottom corporate action names, if that one's is written or guessed (#75).
     """
     rows = _keyed(trades)
-    written = {t.code: t.currency for t in rows if _names_a_stock(t) and t.currency}
+    written = {t.code: t.currency for t in rows if t.currency and t.kind not in _NOT_THE_CODES}
     # The sheet looks the old stock up among the codes of the rows, so one with no row gives none.
     own = {t.code: written.get(t.code) or guess(t.code)
            for t in rows if t.code and t.kind not in FX_KINDS}  # fmt: skip
@@ -468,7 +467,7 @@ def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
     """Codes keyed as the sheet keys them, each row of a stock carrying its currency."""
     rows = _keyed(trades)
     known = code_currencies(rows)
-    return [replace(t, currency=known[t.code]) if t.code and _names_a_stock(t) else t
+    return [replace(t, currency=known[t.code]) if t.code and t.kind not in _NOT_THE_CODES else t
             for t in rows]  # fmt: skip
 
 
