@@ -1,16 +1,23 @@
 // A trade of the sheet opened to be edited (#179), with no screen: its row as
-// the form's input, or why it is read-only.
+// the form's input, or why it is read-only, and that input back as the row to
+// write.
 import type { Values } from "./homeFigures";
 import type { Value } from "./sheets";
 import {
+  canSave,
   type Draft,
   type Field,
   type Kind,
   kindOf,
   mayBeNegative,
+  type Offered,
+  type Part,
   plainForm,
+  problemWith,
   ROW_COLUMNS,
+  rowOf,
   shownFields,
+  takenAway,
 } from "./trade";
 import { idOf, sharedIds } from "./trades";
 
@@ -117,4 +124,72 @@ export function openTrade(
   const id = idOf(row) ?? "";
   if (sharedIds(rows).has(id)) return openRow(row, "shared");
   return openRow(row, formulas.has(id) ? "formula" : undefined);
+}
+
+// The opened row's input; a read-only row has none.
+function inputOf(row: readonly Value[]) {
+  const opened = openRow(row);
+  if (!("draft" in opened)) throw new Error("a read-only trade is not edited");
+  return opened;
+}
+
+// Whether a field is as it opened, and still the type's: a Buy made a Sell
+// keeps its cells, and a Dividend has no quantity to keep.
+const untouched = (from: Draft, draft: Draft, field: Field) =>
+  (draft.kind === from.kind ||
+    (draft.kind !== undefined && shownFields(draft.kind).includes(field))) &&
+  draft[field] === from[field] &&
+  takenAway(draft, field) === takenAway(from, field);
+
+// The parts that stop an edit of the opened row `row` from being saved: a new
+// trade's, but for two cells the edit does not send. Decided 2026-12-13: a
+// number the form cannot read stops nothing while it is as it opened. The type
+// it opened with needs no place in the sheet's list.
+export function editStops(
+  row: readonly Value[],
+  draft: Draft,
+  kinds: readonly Offered[],
+): Part[] {
+  const { draft: from } = inputOf(row);
+  return canSave(draft, kinds).stops.filter((part) => {
+    if (part === "kind") return draft.kind !== from.kind;
+    if (part === "date" || problemWith(draft, part) === "empty") return true;
+    return !untouched(from, draft, part);
+  });
+}
+
+// The row to write for an edit of the opened row `row` that nothing stops. A
+// cell whose field is as it opened keeps what the sheet holds, so a code typed
+// there as a number is not rewritten by an edit of the amount.
+export function editedRow(
+  row: readonly Value[],
+  draft: Draft,
+  kinds: readonly Offered[],
+): Value[] {
+  const { draft: from, cells } = inputOf(row);
+  const { kind } = draft;
+  const sameKind = kind === from.kind;
+  const word = sameKind
+    ? String(cells[COL.kind])
+    : kinds.find((one) => one.kind === kind)?.word;
+  if (
+    kind === undefined ||
+    word === undefined ||
+    editStops(row, draft, kinds).length > 0
+  ) {
+    throw new Error("an edit has a listed type and nothing that stops it");
+  }
+  const next = rowOf({ ...draft, kind }, word);
+  const keep = (column: number) => {
+    next[column] = cells[column] ?? null;
+  };
+  // The hidden Order, the ID and To account are never the form's.
+  for (const column of [1, 3, COL.to]) keep(column);
+  if (draft.date === from.date) keep(COL.date);
+  if (draft.account === from.account) keep(COL.account);
+  if (draft.note === from.note) keep(COL.note);
+  for (const field of Object.keys(FIELD_COL) as Field[]) {
+    if (untouched(from, draft, field)) keep(FIELD_COL[field]);
+  }
+  return next;
 }
