@@ -1,9 +1,11 @@
 // What the app says of the open sheet (#164). Decided 2026-12-08: the words,
 // and that they sit under the heading.
 import type { FormKept } from "./draftKept";
+import type { Editing } from "./editForm";
 import type { openMissing } from "./missing";
 import type { PriceKept } from "./priceKept";
 import type { SheetView } from "./reading";
+import type { Edit, EditDone } from "./saveEdit";
 import type { Done } from "./saveTrade";
 import type { Value } from "./sheets";
 import type { Unsplit } from "./trades";
@@ -50,10 +52,19 @@ export type SheetShown = SheetView & {
   retry: () => void;
   url?: string;
   save?: Save;
-  // Leaves add-a-trade for where it was opened, saying saved: a trade the
-  // sheet spoke of, kept as it is (#177).
+  // Opens the trade on this row of the trades read, over Trades (#179).
+  open?: (index: number) => void;
+  // On the edit screen: the form as it starts, `restored` when that is input
+  // kept over a sign-in, and its save.
+  edit?: {
+    start: Editing;
+    restored?: true;
+    save: (edit: Edit) => Promise<EditDone>;
+  };
+  // Leaves a form for where it was opened, saying saved: a trade the sheet
+  // spoke of, kept as it is (#177).
   keep?: () => void;
-  // Told by the add-a-trade form whether leaving would lose input (#177), and
+  // Told by a form whether leaving would lose input (#177), and
   // how to read that input, to keep it over a sign-in.
   unsaved?: (has: boolean, form?: () => FormKept) => void;
   // Signs in again, the form's input kept (#177); absent with no client ID.

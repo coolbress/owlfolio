@@ -157,7 +157,7 @@ test.each(["home", "trades"] as const)(
     const app = open(OPEN);
     app.go(from);
     app.go("add");
-    app.leaveAdd();
+    app.leaveForm();
     expect(app.screen()).toBe(from);
     expect(app.browser.behind()).toBe(from === "home" ? 0 : 1);
   },
@@ -177,7 +177,7 @@ test.each(["home", "trades"] as const)(
     expect(app.browser.location.hash).toBe("#/add");
     expect(app.browser.behind()).toBe(from === "home" ? 1 : 2);
     // The person chose to leave: the app's own step is not held.
-    app.leaveAdd();
+    app.leaveForm();
     expect(app.screen()).toBe(from);
     expect(app.world.asked).toBe(1);
   },
@@ -194,7 +194,7 @@ test("back off a form with nothing unsaved leaves at once", () => {
 test("leaving add-a-trade from another screen changes nothing", () => {
   const app = open(OPEN);
   app.go("trades");
-  app.leaveAdd();
+  app.leaveForm();
   expect(app.screen()).toBe("trades");
   expect(app.browser.behind()).toBe(1);
 });
@@ -212,6 +212,41 @@ test.each(["trades", "settings"] as const)(
     expect(app.screen()).toBe("home");
   },
 );
+
+test("a trade opened from Trades goes back to it, and back with input asks", () => {
+  const app = open({ ...OPEN, editing: true });
+  app.go("trades");
+  app.go("edit");
+  expect(app.screen()).toBe("edit");
+  expect(app.browser.behind()).toBe(2);
+  app.world.unsaved = true;
+  app.browser.back();
+  expect(app.world.asked).toBe(1);
+  expect(app.browser.location.hash).toBe("#/edit");
+  // Two steps at once, as the browser's list of pages takes: undone whole.
+  app.browser.history.go(-2);
+  expect(app.world.asked).toBe(2);
+  expect(app.browser.location.hash).toBe("#/edit");
+  app.leaveForm();
+  expect(app.screen()).toBe("trades");
+  expect(app.browser.behind()).toBe(1);
+});
+
+test("with no trade open, the edit screen's address is Trades", () => {
+  const typed = open(OPEN, "#/edit");
+  expect(typed.screen()).toBe("trades");
+  expect(typed.browser.location.hash).toBe("#/trades");
+  expect(typed.browser.behind()).toBe(1);
+  // "Forward" to a trade left: back on the Trades it was opened from.
+  const app = open({ ...OPEN, editing: true });
+  app.go("trades");
+  app.go("edit");
+  app.browser.back();
+  app.world.facts = OPEN;
+  app.browser.history.go(1);
+  expect(app.screen()).toBe("trades");
+  expect(app.browser.behind()).toBe(1);
+});
 
 test.each([
   [NOT_SIGNED_IN, "start"],

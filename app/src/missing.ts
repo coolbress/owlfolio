@@ -7,7 +7,7 @@
 import type { Done } from "./saveTrade";
 import type { Value } from "./sheets";
 import type { openUnsaved } from "./unsaved";
-import { type Checked, missingIds } from "./write";
+import { type Checked, ID_COLUMN, missingIds, ORDER_COLUMN } from "./write";
 
 // How long after a save a read holding the trade confirms it.
 export const CONFIRM_MS = 60_000;
@@ -69,6 +69,17 @@ export function openMissing({
     }
     kept.mark(kept.keep(sheet, [...cells], now()), id);
     later(delayed, CHECK_MS);
+  }
+
+  // A trade edited (#179), `cells` its row: one still watched is watched with
+  // these cells, so "add it again" would write them, its ID and Order left to
+  // the write module. One confirmed before is not watched again.
+  function edited(cells: readonly Value[], id: string) {
+    const held = kept
+      .list(sheet)
+      .some((t) => t.id?.toUpperCase() === id.toUpperCase());
+    if (!held) return;
+    saved(cells.with(ID_COLUMN, null).with(ORDER_COLUMN, null), id);
   }
 
   // The check a few seconds after a save, of every trade watched. Trouble
@@ -153,6 +164,7 @@ export function openMissing({
 
   return {
     saved,
+    edited,
     read,
     add,
     drop,
