@@ -77,6 +77,12 @@ def test_money_going_out_keeps_the_average_while_some_is_held() -> None:
     assert out.totals.fx_gain == 0
 
 
+def test_interest_below_zero_goes_out_at_the_average() -> None:
+    out = _run(HELD, _usd(5, Kind.INTEREST, -1000))
+    assert out.worth[1] == -1_200_000
+    assert (out.pools["USD"].units, out.pools["USD"].basis_krw) == (0, 0)
+
+
 def test_money_going_out_with_none_held_takes_its_days_rate() -> None:
     out = _run(_usd(5, Kind.WITHDRAWAL, 100))
     assert out.worth[0] == 140_000

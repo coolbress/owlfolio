@@ -248,7 +248,9 @@ def _base_rate(trade: Trade, cur: str, pool: Pool, base: str, day_rate: float | 
     if cur == base:
         return 1
     average = pool.basis_krw / pool.units if pool.units > 0 else None
-    order = (day_rate, average) if trade.kind in _INFLOW else (average, day_rate)
+    # Interest charged (typed below zero) or a sale its fee outweighs takes money out.
+    comes_in = trade.kind in _INFLOW and _net(trade) > 0
+    order = (day_rate, average) if comes_in else (average, day_rate)
     for rate in order:
         if rate is not None:
             return rate
