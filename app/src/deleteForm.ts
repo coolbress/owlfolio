@@ -58,8 +58,9 @@ export function answeredDelete(now: Editing, done: DeleteDone): Editing {
     case "again":
       return {
         ...free,
-        // Another write of this app still runs: nothing is said.
-        ...(done.why !== "saving" && { deleting: { done } }),
+        // Another write of this app still runs. Decided 2026-12-13: the
+        // question stays, so nothing looks deleted.
+        deleting: done.why === "saving" ? { asking: true } : { done },
         ...(done.sent && { maybeDeleted: true as const }),
       };
     default:

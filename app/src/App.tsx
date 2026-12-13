@@ -66,6 +66,7 @@ export function App({
   sheetZone,
   saved,
   deleted,
+  erased,
   update,
 }: View & {
   // Given when a new version waits; calling it takes that version.
@@ -87,6 +88,11 @@ export function App({
         {(saved || deleted) && (
           <p role="status" class="saved">
             {saved ? word.trade.save.saved : deleteWords[language].deleted}
+          </p>
+        )}
+        {erased !== undefined && (
+          <p role="alert" class="saved">
+            {deleteWords[language].moved(erased)}
           </p>
         )}
         {update && (
