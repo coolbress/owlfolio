@@ -1,8 +1,15 @@
 import { expect, test } from "vitest";
-import { openRow, openTrade } from "./editTrade";
+import { editedRow, editStops, openRow, openTrade } from "./editTrade";
 import { cannotEdit } from "./editWords";
 import type { Value } from "./sheets";
-import { KINDS, kindWord, shownFields } from "./trade";
+import {
+  type Draft,
+  KINDS,
+  kindWord,
+  offeredKinds,
+  shownFields,
+} from "./trade";
+import { choose, startForm } from "./tradeForm";
 
 // A row of `owl_trades`, its cells given by their columns.
 const row = (cells: Partial<Record<string, Value>>): Value[] =>
@@ -86,6 +93,112 @@ test("cells a person typed otherwise open as the form can show them", () => {
     draftOf(BUY.with(0, 46037.75).with(2, 1234).with(5, 5930)),
   ).toMatchObject({ date: 46037, account: "1234", code: "5930" });
   expect(draftOf(BUY.with(0, "next Monday")).date).toBeUndefined();
+});
+
+// The types as a Korean sheet lists them.
+const KOREAN = offeredKinds(KINDS.map((kind) => kindWord(kind, "ko")));
+
+// The cells an edit of the Buy changes, by their columns.
+const changed = (patch: Partial<Draft>) =>
+  Object.fromEntries(
+    editedRow(BUY, { ...draftOf(BUY), ...patch }, KOREAN).flatMap((cell, c) =>
+      cell === BUY[c] ? [] : [["ABCDEFGHIJKL"[c], cell]],
+    ),
+  );
+
+test("a changed field changes its own cell alone", () => {
+  expect(changed({})).toEqual({});
+  expect(changed({ amount: "1,500" })).toEqual({ I: 1500 });
+  expect(changed({ date: 46038 })).toEqual({ A: 46038 });
+  expect(changed({ code: "AAPL", currency: "usd" })).toEqual({
+    F: "AAPL",
+    G: "USD",
+  });
+  expect(changed({ fee: "", note: "" })).toEqual({ J: null, L: null });
+  expect(changed({ account: " IRP " })).toEqual({ C: "IRP" });
+  // A Sell shows the same fields: only the sheet's word for it is new.
+  expect(changed({ kind: "sell" })).toEqual({ E: "매도" });
+});
+
+test("a cell left alone stays as the sheet has it, however it was typed", () => {
+  // A time of day in the date, names typed as numbers, small letters, more
+  // digits than the form shows, a fee the form cannot read, and spaces.
+  const odd = row({
+    A: 46037.75,
+    B: 2,
+    C: 1234,
+    D: ID,
+    E: " Buy ",
+    F: 5930,
+    G: "usd",
+    H: 1 / 3,
+    I: 100,
+    J: -5,
+    K: " ",
+    L: " memo ",
+  });
+  const draft = draftOf(odd);
+  expect(editedRow(odd, draft, KOREAN)).toEqual(odd);
+  expect(editedRow(odd, { ...draft, note: "new" }, KOREAN)).toEqual(
+    odd.with(11, "new"),
+  );
+  // A Sell shows the same fields: their cells stay too.
+  expect(editedRow(odd, { ...draft, kind: "sell" }, KOREAN)).toEqual(
+    odd.with(4, "매도"),
+  );
+});
+
+test("a split's shares change sign with the form's choice", () => {
+  const split = row({ A: 46037, D: ID, E: "분할", F: "AAPL", H: -5 });
+  const draft = draftOf(split);
+  expect(editedRow(split, draft, KOREAN)).toEqual(split);
+  const added = { ...draft, reverse: false };
+  expect(editedRow(split, added, KOREAN)).toEqual(split.with(7, 5));
+});
+
+test("a Buy changed to a Dividend in the form empties its quantity", () => {
+  // A quantity still typed is emptied too: the new type has none.
+  expect(changed({ kind: "dividend" })).toEqual({ E: "배당", H: null });
+  const form = { ...startForm(), draft: draftOf(BUY) };
+  const { draft } = choose(form, "dividend");
+  const filled = { ...draft, code: "005930", amount: "700" };
+  expect(editedRow(BUY, filled, KOREAN)).toEqual(
+    row({
+      A: 46037,
+      B: 3,
+      C: "ISA",
+      D: ID,
+      E: "배당",
+      F: "005930",
+      I: 700,
+      L: "memo",
+    }),
+  );
+});
+
+test("a number the form cannot read stops a save only where it was changed", () => {
+  const stops = (cells: Value[], patch: Partial<Draft> = {}) =>
+    editStops(cells, { ...draftOf(cells), ...patch }, KOREAN);
+  const below = BUY.with(9, -5);
+  expect(stops(below, { note: "new" })).toEqual([]);
+  expect(stops(below, { fee: "-6" })).toEqual(["fee"]);
+  expect(stops(below, { kind: "sell" })).toEqual([]);
+  // What the type needs is asked for, empty in the sheet already or not.
+  expect(stops(BUY.with(8, null), { note: "new" })).toEqual(["amount"]);
+  expect(stops(BUY, { code: " " })).toEqual(["code"]);
+  expect(stops(BUY.with(0, "next Monday"))).toEqual(["date"]);
+  expect(stops(BUY, { kind: undefined })).toEqual(["kind"]);
+});
+
+test("a type the sheet does not list is kept, and cannot be changed to", () => {
+  const kinds = offeredKinds(["매수"]);
+  const sell = BUY.with(4, "매도");
+  const noted = { ...draftOf(sell), note: "new" };
+  expect(editStops(sell, noted, kinds)).toEqual([]);
+  expect(editedRow(sell, noted, kinds)).toEqual(sell.with(11, "new"));
+  const toSell = { ...draftOf(BUY), kind: "sell" } as const;
+  expect(editStops(BUY, toSell, kinds)).toEqual(["kind"]);
+  expect(() => editedRow(BUY, toSell, kinds)).toThrow();
 });
 
 test("a row the app cannot safely edit is read-only, with why", () => {
