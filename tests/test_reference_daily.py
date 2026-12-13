@@ -9,7 +9,7 @@ import pytest
 
 from owlfolio import sample
 from owlfolio.reference import calculate
-from owlfolio.reference_daily import Daily, Manual, daily_assets
+from owlfolio.reference_daily import Daily, Manual, Now, daily_assets
 from owlfolio.trades import Kind, Trade
 
 STOCK = "KRX:005930"
@@ -91,7 +91,36 @@ def test_a_manual_price_counts_from_its_date_and_before_it_the_close_else_the_co
     assert [row.by_hand for row in unquoted.rows] == [500_000, 500_000, 600_000]
     assert unquoted.rows[2].hand_share == pytest.approx(600_000 / 1_100_000)
     undated = daily_assets([IN, BUY], days, CLOSES, manual={STOCK: Manual(60_000)})
-    assert _totals(undated) == [1_010_000, 1_020_000, 1_020_000]  # it counts only today
+    assert _totals(undated) == [1_010_000, 1_020_000, 1_020_000]  # it never counts
+
+
+def test_today_is_valued_as_the_days_before_at_the_quote_and_rate_of_now() -> None:
+    """Decided 2026-12-13: another way on the last row alone would make its return wrong."""
+    unquoted, past = "KRX:000001", "KRX:000002"
+    trades = [IN, BUY, _won(2, Kind.BUY, 1000, unquoted, 1), _won(2, Kind.BUY, 2000, past, 1)]
+    closes = {**CLOSES, past: {_day(2): 9000.0}}
+    now = Now(_day(9), {STOCK: 53_000.0, unquoted: 7.0, past: 9500.0})
+    typed = {unquoted: Manual(5000)}  # with no day
+    out = daily_assets(trades, [_day(8), _day(9)], closes, manual=typed, now=now, slots=2)
+    # STOCK moves with its quote; no past close, or no slot, is at cost today too.
+    assert _totals(out) == [497_000 + 520_000 + 3000, 497_000 + 530_000 + 3000]
+    assert [row.by_hand for row in out.rows] == [3000, 3000]
+    # A quote that cannot be read leaves the last close, and so does a typed price with no
+    # day: Google is not asked for the quote of a code with one.
+    undated = {STOCK: Manual(1)}
+    for quotes, typed in (({}, {}), (now.quotes, undated)):
+        out = daily_assets(
+            trades, [_day(9)], closes, manual=typed, now=Now(_day(9), quotes), slots=2
+        )
+        assert _totals(out) == [497_000 + 520_000 + 3000]
+
+
+def test_todays_rate_is_the_one_of_now_else_the_last_past_one() -> None:
+    trades = [Trade(_day(2), "A", Kind.FX_BUY, "USD", None, 100, 130_000)]
+    past = {"USD": {_day(2): 1300.0}}
+    for now, total in ((Now(_day(9), rates={"USD": 1400.0}), 10_000), (Now(_day(9)), 0)):
+        out = daily_assets(trades, [_day(8), _day(9)], {}, past, today={"USD": 1.0}, now=now)
+        assert _totals(out) == [0, total]
 
 
 def test_past_the_slots_the_codes_held_now_come_first_and_the_rest_count_at_cost() -> None:

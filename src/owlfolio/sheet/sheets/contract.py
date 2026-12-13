@@ -139,7 +139,8 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "one code per row: code, name, asset class, target weight, manual price"),
     Entry("owl_manual_price_dates", layout.TICKER_PRICE_DATES, "write",
           "one day per owl_ticker_settings row, in its order: the day the row's manual price "
-          "was typed, or empty; no calculation reads it"),
+          "was typed, or empty; the daily history of total assets uses the price from that day "
+          "on, and not at all when empty; the current total does not read the day"),
     Entry("owl_goal", layout.GOAL, "write", "the target assets, in the base currency"),
     Entry("owl_contribution", layout.CONTRIBUTION, "write",
           "the next amount to put in, in the base currency"),
