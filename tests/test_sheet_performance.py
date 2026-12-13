@@ -10,6 +10,7 @@ from openpyxl import Workbook
 
 from old_build import KINDS, built_digest, stored_digest
 from owlfolio.sheet import layout
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.sheets import performance
 from shared_builds import Builds
@@ -72,8 +73,7 @@ def test_the_cards_read_the_history(book: Workbook) -> None:
 def test_the_old_record_is_empty_and_no_formula_reads_it(book: Workbook) -> None:
     area = layout.RECORD
     ws = book[sheet_name(area.on)]
-    cells = ws[f"{area.first_col}{area.first_row}:{area.last_col}{area.last_row}"]
-    assert all(c.value is None for row in cells for c in row)
-    text = [str(c.value) for s in book.worksheets for row in s.iter_rows() for c in row if c.value]
-    readers = [v for v in text if v.startswith("=") and "환율과 목록'!$AB" in v]
-    assert readers == []
+    record = ws[f"{area.first_col}{area.first_row}:{area.last_col}{area.last_row}"]
+    assert all(c.value is None for row in record for c in row)
+    text = [str(getattr(c.value, "text", c.value)) for s in book.worksheets for c in cells(s)]
+    assert [v for v in text if v.startswith("=") and "환율과 목록'!$AB" in v] == []
