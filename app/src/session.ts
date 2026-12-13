@@ -13,6 +13,8 @@ import {
   takeDraft,
 } from "./draftKept";
 import { openDrive } from "./drive";
+import { fromKept, startEdit } from "./editForm";
+import { openTrade } from "./editTrade";
 import { type Found, findSheet } from "./find";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
 import { HOME_NAMES, type Values } from "./homeFigures";
@@ -30,6 +32,7 @@ import { RATE_NAMES } from "./rates";
 import { openReading } from "./reading";
 import type { FindView } from "./SheetFinder";
 import type { Save, SheetShown } from "./SheetLines";
+import { type EditDone, saveEdit } from "./saveEdit";
 import { saveTrade, type Writer } from "./saveTrade";
 import { openSheet, type Read, type Value } from "./sheets";
 import {
@@ -289,6 +292,10 @@ export function openSession(
   // The save of a new trade, one writer per sheet: the writer's lock is what
   // keeps two saves from racing for one row (write.ts).
   let saver: Save | undefined;
+  // The save of an edited trade, by the same writer, and the trade open to be
+  // edited, until its screen is left (#179).
+  let editor: NonNullable<SheetShown["edit"]>["save"] | undefined;
+  let editing: Omit<NonNullable<SheetShown["edit"]>, "save"> | undefined;
   // The form was left by a save: the screen it returns to says so, and the
   // screen after it does not.
   let leftSaved = false;
@@ -296,8 +303,8 @@ export function openSession(
   // The last trade saved: once it is asked about as missing, the screen no
   // longer says it saved (#177, decided 2026-12-10).
   let lastSaved: string | undefined;
-  // How many times the add-a-trade screen has been shown: a save leaves only
-  // the form it was pressed on.
+  // How many times a form's screen has been shown: a save leaves only the form
+  // it was pressed on.
   let forms = 0;
   // The form holds input a leave would lose, read by this, and a "back" off
   // it was undone to ask whether to discard it (#177).
@@ -340,6 +347,33 @@ export function openSession(
   // last turn left when it did not take, until the next turn or sign-out.
   let switcher: ((on: boolean) => void) | undefined;
   let ratesSaid: RatesView["said"];
+  // After a save that landed, pressed on the form shown as the `form`th.
+  // Decided 2026-12-06: it always reads, so what was saved shows.
+  async function savedRead(
+    done: { said?: unknown; unchecked?: true },
+    asked: number,
+    form: number,
+  ) {
+    const read = reading?.signal("save").done;
+    // A sentence, or a check not read, stays on the form, said at once.
+    if (done.said || done.unchecked) return;
+    // With nothing to say, back to where the form was opened, saying saved
+    // (#177), once that read has ended: the screen returned to never shows
+    // figures from before the save. Not if the person has left this form
+    // meanwhile, or opened another.
+    await read;
+    if (asked === signOuts && form === forms) leftSaved = frame.leaveForm();
+  }
+
+  // A trade tapped on Trades, by its row in the read shown (#179).
+  function openEdit(index: number) {
+    const opened = openTrade(reading?.view().values ?? {}, index);
+    if (!opened) return;
+    editing = { start: startEdit(opened) };
+    moved = true;
+    frame.go("edit");
+  }
+
   // After a read that gave values; never waited for, so Home does not wait
   // for it. A save that was running (`busy`) or a sheet of another version
   // leaves the line as it was; nothing to write clears it.
@@ -518,17 +552,25 @@ export function openSession(
         // show it without waiting for the next return or pull (#177).
         if (done.state === "kept") reading?.signal("save");
         if (done.state !== "saved") return done;
-        // Decided 2026-12-06: a save always reads, so what was saved shows.
-        const read = reading?.signal("save").done;
-        // A sentence, or a check not read, stays on the form, said at once.
-        if (done.said || done.unchecked) return done;
-        // With nothing to say, back to where the form was opened, saying
-        // saved (#177), once that read has ended: the screen returned to
-        // never shows figures from before the save. Not if the person has
-        // left this form meanwhile, or opened another.
-        await read;
-        if (asked !== signOuts || form !== forms) return done;
-        leftSaved = frame.leaveAdd();
+        await savedRead(done, asked, form);
+        return done;
+      };
+      editor = async (edit) => {
+        const asked = signOuts;
+        const form = forms;
+        const done = await saveEdit(writer, checks, edit).catch(
+          (): EditDone => ({ state: "again", why: "failed" }),
+        );
+        if (asked !== signOuts) return done;
+        if (done.state === "saved") {
+          lastSaved = done.id;
+          watch.edited(done.cells, done.id);
+          dropDraft();
+          await savedRead(done, asked, form);
+        } else if (done.state !== "again" || done.sent) {
+          // The sheet is not what the screens show, or may not be: read.
+          reading?.signal("save");
+        }
         return done;
       };
     }
@@ -593,7 +635,7 @@ export function openSession(
     // app's version: Home shows, waiting for its values.
     const other = reading?.view().other;
     const sheetVersion = other ? (other.sheet ?? null) : contract.version;
-    return { signedIn: true, sheetVersion };
+    return { signedIn: true, sheetVersion, editing: editing !== undefined };
   };
 
   // Whether this opening is Google's answer, and whether it left to renew.
@@ -647,8 +689,16 @@ export function openSession(
     queueMicrotask(() => {
       // Moved on meanwhile: a kept price is not put back on a later opening.
       if (screen !== "home" || sheetId() !== id) return dropPrice();
-      restored = takeDraft(id);
+      const draft = takeDraft(id);
       restoredPrice = takePrice(id);
+      if (draft?.edit) {
+        // Over Trades, as it was opened; showing Trades forgets a trade.
+        frame.go("trades");
+        const start = fromKept(draft.draft, draft.edit);
+        editing = { start, restored: true };
+        return frame.go("edit");
+      }
+      restored = draft;
       if (restored) frame.go("add");
       else if (restoredPrice) redraw();
     });
@@ -695,6 +745,8 @@ export function openSession(
     failure = undefined;
     reading = undefined;
     saver = undefined;
+    editor = undefined;
+    editing = undefined;
     pricer = undefined;
     rateKeeper = undefined;
     ratesFailed = false;
@@ -782,7 +834,7 @@ export function openSession(
               leave: () => {
                 asking = false;
                 dropDraft(); // discarded, kept or not
-                frame.leaveAdd();
+                frame.leaveForm();
               },
               stay: () => {
                 asking = false;
@@ -794,12 +846,17 @@ export function openSession(
           ...(unsplitRows.length > 0 && { unsplit: unsplitRows }),
           ...(pricer && { price: pricer }),
           ...(ratesFailed && { ratesFailed: true as const }),
+          ...(editor && {
+            open: openEdit,
+            ...(screen === "edit" &&
+              editing && { edit: { ...editing, save: editor } }),
+          }),
           ...(saver && {
             save: saver,
             // A second tap before the step back lands takes no second step,
             // which from Home would leave the app.
             keep: () => {
-              if (!leftSaved) leftSaved = frame.leaveAdd();
+              if (!leftSaved) leftSaved = frame.leaveForm();
             },
           }),
           // Opened by the file's ID, which is all the app holds of it.
@@ -844,11 +901,12 @@ export function openSession(
       screen = next;
       asking = false;
       if (next !== "add") restored = undefined;
+      if (next !== "edit") editing = undefined;
       if (next !== "home") restoredPrice = undefined;
       missing?.seen();
       saidSaved = leftSaved;
       leftSaved = false;
-      if (next === "add") forms += 1;
+      if (next === "add" || next === "edit") forms += 1;
       if (!shown && !answered) {
         arrivedBack(); // a page loaded anew there renews just below
         renew();

@@ -1,8 +1,9 @@
-// The add-a-trade form's input, kept on this phone while the app leaves to sign
+// The add-a-trade or the edit form's input, kept on this phone while the app leaves to sign
 // in again (#177, from #163). Decided 2026-12-11: kept until a signed-in
 // opening on the same sheet puts it back in the form, or until sign-out; and
 // for one hour at most (#381, keptAge.ts).
 import { keptAt, stillKept } from "./keptAge";
+import type { Value } from "./sheets";
 import type { Draft } from "./trade";
 
 const KEY = "owlfolio.draft";
@@ -12,6 +13,14 @@ export type FormKept = {
   dateTouched: boolean;
   // The ID a troubled save gave: the retry still looks for it first.
   earlier?: string | undefined;
+  // The edit form's input (#179): the row as it opened, so a save after the
+  // sign-in is still compared with that, what may have landed, and the
+  // person's changes kept aside.
+  edit?: {
+    cells: Value[];
+    tried: readonly (readonly Value[])[];
+    yours?: Partial<Draft>;
+  };
 };
 
 // The sheet the kept input is for, and the input; storage blocked, holding

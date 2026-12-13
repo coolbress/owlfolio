@@ -1,5 +1,6 @@
 // The edit form's state (#179), with no screen: the add form's, opened with a
 // trade, and what the answer of `saveEdit` does to it.
+import type { FormKept } from "./draftKept";
 import {
   editedRow,
   editStops,
@@ -44,6 +45,26 @@ export const startEdit = (opened: Opened): Editing => ({
   saving: { busy: false },
   tried: [],
 });
+
+// The form as it is kept over a sign-in, and back from it.
+export const keptEdit = ({
+  opened,
+  form,
+  tried,
+  yours,
+}: Editing): FormKept => ({
+  draft: form.draft,
+  dateTouched: true,
+  edit: { cells: opened.cells, tried, ...(yours && { yours }) },
+});
+
+export const fromKept = (
+  draft: Draft,
+  { cells, ...rest }: NonNullable<FormKept["edit"]>,
+): Editing => {
+  const start = startEdit(openRow(cells));
+  return { ...start, form: { ...start.form, draft }, ...rest };
+};
 
 const changes = ({ opened, form }: Editing) =>
   "draft" in opened ? changedIn(form.draft, opened.draft) : [];

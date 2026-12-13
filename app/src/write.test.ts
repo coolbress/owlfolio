@@ -1735,6 +1735,22 @@ function watching(fake: FakeSheets) {
   return { missing, saved, phone, later, clock };
 }
 
+test("a trade edited while watched is asked about with its new cells; one not watched is not", async () => {
+  const fake = new FakeSheets();
+  const { missing, saved, phone, clock } = watching(fake);
+  const row = [...typed].with(3, "tAAAAAAA1").with(8, 250);
+  missing.edited(row, "tAAAAAAA1");
+  expect(openUnsaved(phone).list("sheet-id")).toEqual([]);
+  const id = await saved();
+  missing.edited(row.with(3, id).with(1, 7), id.toLowerCase());
+  clock.at += 1;
+  missing.read([], clock.at);
+  // Added again, it gets an ID of its own, and no hidden Order.
+  expect(missing.list()).toMatchObject([
+    { cells: [...typed].with(3, null).with(1, null).with(8, 250) },
+  ]);
+});
+
 test("a few seconds after a save, the check asks about a trade the sheet lost", async () => {
   const fake = new FakeSheets();
   const { missing, saved, phone, later, clock } = watching(fake);
