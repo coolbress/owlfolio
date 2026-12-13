@@ -16,6 +16,7 @@ from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import labels, layout
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import Sheet
 from owlfolio.sheet.layout import Check, In
 from owlfolio.sheet.sheets import inputs, settings
@@ -161,7 +162,7 @@ def test_only_the_trade_calculation_and_the_app_read_the_input_sheet(
     # A lists-sheet cell is named by its address, so no other cell there can name the input.
     texts = [(f"{ws.title}!{c.coordinate}" if ws.title == lists else ws.title,
               str(getattr(c.value, "text", c.value)))
-             for ws in wb.worksheets if ws.title != name for row in ws.iter_rows() for c in row
+             for ws in wb.worksheets if ws.title != name for c in cells(ws)
              if c.data_type == "f"]  # fmt: skip
     texts += [(ws.title, f) for ws in wb.worksheets if ws.title != name
               for cf in ws.conditional_formatting for rule in cf.rules

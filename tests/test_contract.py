@@ -17,6 +17,7 @@ import pytest
 from openpyxl import Workbook
 
 from owlfolio.sheet import labels_en, layout
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import SHEET_NAMES, Sheet
 from owlfolio.sheet.layout import Area, Cell
 from owlfolio.sheet.sheets.contract import CONTRACT_VERSION, ENTRIES, OWN
@@ -229,8 +230,7 @@ def test_the_save_rates_switch_is_true_checked_labelled_and_read_by_no_formula(
     pointing = [
         f"{sheet.title}!{c.coordinate}"
         for sheet in wb
-        for row in sheet.iter_rows()
-        for c in row
+        for c in cells(sheet)
         if isinstance(c.value, str) and c.value.startswith("=") and reading.search(c.value)
     ]
     # The contract sheet's own name for it is a defined name, not a mirror, so nothing points.

@@ -30,6 +30,7 @@ from openpyxl.utils import get_column_letter
 from owlfolio import markets
 from owlfolio.money import BRIDGE, DECIMALS, GUESSES, PER_100
 from owlfolio.sheet import layout
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import BASE_NAMES, DASHBOARD, Sheet, currencies, language, sheet_name
 from shared_builds import Builds
 
@@ -77,7 +78,7 @@ def guess_cell(built: Built) -> tuple[str, str]:
 def test_no_formula_names_a_currency_but_the_guess_table(built: Built) -> None:
     found, guessed = {}, guess_cell(built)
     for ws in built.wb.worksheets:
-        for c in (c for row in ws.iter_rows() for c in row):
+        for c in cells(ws):
             text = str(getattr(c.value, "text", c.value) or "")
             if text.startswith("=") and (words := built.in_strings(text)):
                 found[(ws.title, c.coordinate)] = sorted(set(words))
@@ -134,7 +135,7 @@ def test_no_list_rule_or_format_names_a_currency_but_the_currency_list(built: Bu
     for ws in built.wb.worksheets:
         lists = [str(dv.formula1) for dv in ws.data_validations.dataValidation]
         rules = [f for cf in ws.conditional_formatting for r in cf.rules for f in r.formula or []]
-        formats = {c.number_format for row in ws.iter_rows() for c in row}  # empty cells too
+        formats = {c.number_format for c in cells(ws)}  # a styled empty cell too
         found += [
             (ws.title, "list", f)
             for f in lists

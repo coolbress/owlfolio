@@ -10,6 +10,7 @@ from __future__ import annotations
 import pytest
 
 from owlfolio.money import base_currency
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import BASE_MARK, KIND_NAMES, in_base, language
 from owlfolio.trades import Kind
 from shared_builds import Builds
@@ -38,8 +39,7 @@ def test_the_mark_names_the_base_with_the_right_particle(
 @pytest.mark.parametrize("lang", ["ko", "en"])
 def test_a_usd_build_names_the_dollar_where_it_named_the_won(lang: str, builds: Builds) -> None:
     wb = builds.read(lang, base="USD")
-    text = [str(c.value) for ws in wb.worksheets for row in ws.iter_rows() for c in row
-            if isinstance(c.value, str)]  # fmt: skip
+    text = [c.value for ws in wb.worksheets for c in cells(ws) if isinstance(c.value, str)]
     assert [t for t in text if BASE_MARK in t] == []
     won, dollar = ("(원)", "(달러)") if lang == "ko" else ("(KRW)", "(USD)")
     assert [t for t in text if won in t] == []
@@ -53,8 +53,7 @@ def test_an_english_build_calls_a_base_currency_stock_domestic(base: str, builds
     wb = builds.read("en", base=base)
     lists = [str(dv.formula1) for dv in wb["Settings"].data_validations.dataValidation]
     assert '"Domestic stocks,Foreign stocks,ETF,Bonds,Options,Other"' in lists
-    text = [str(c.value) for ws in wb.worksheets for row in ws.iter_rows() for c in row
-            if isinstance(c.value, str)]  # fmt: skip
+    text = [c.value for ws in wb.worksheets for c in cells(ws) if isinstance(c.value, str)]
     assert any('"Domestic stocks"' in t for t in text)  # the holdings' class formula
     assert [t for t in text + lists if "Korean stocks" in t] == []
 

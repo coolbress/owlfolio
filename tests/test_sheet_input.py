@@ -18,6 +18,7 @@ from old_build import KINDS, built_digest, stored_digest
 from owlfolio import sample
 from owlfolio.sheet import labels, layout, style
 from owlfolio.sheet.context import Build, new_build
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import INPUT, Sheet, language
 from owlfolio.sheet.layout import Check, Found, Hold, In, Set, Tx
 from owlfolio.sheet.sheets import inputs, settings
@@ -85,7 +86,7 @@ def test_no_calculation_reads_the_hidden_id_column(builds: Builds) -> None:
     name = "'" + labels.sheet_name(Sheet.INPUT) + "'!"
     reads = re.compile(re.escape(name) + r"\$?(?:[A-C]\$?\d*:\$?[D-Z]|D)\b")
     found = [f"{ws.title}!{c.coordinate}" for ws in wb.worksheets if ws.title != "입력"
-             for row in ws.iter_rows() for c in row
+             for c in cells(ws)
              if isinstance(c.value, str) and reads.search(c.value)]  # fmt: skip
     assert found == []
 

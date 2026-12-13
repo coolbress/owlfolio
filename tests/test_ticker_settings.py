@@ -15,6 +15,7 @@ from openpyxl import Workbook
 
 from owlfolio.sheet import labels, layout, style
 from owlfolio.sheet.context import new_build
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Hold, Set
 from owlfolio.sheet.refs import down, normal_code, sheet
@@ -55,8 +56,7 @@ def _formulas(wb: Workbook) -> dict[tuple[str, str], str]:
     return {
         (ws.title, c.coordinate): c.value
         for ws in wb.worksheets
-        for row in ws.iter_rows()
-        for c in row
+        for c in cells(ws)
         if isinstance(c.value, str) and c.value.startswith("=")
     }
 

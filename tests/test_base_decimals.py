@@ -12,6 +12,7 @@ import re
 import pytest
 
 from owlfolio.money import BASES, DECIMALS, base_currency, shown
+from owlfolio.sheet.digest import cells
 from shared_builds import Builds
 
 WHOLE = re.compile(r"#,##0(?![.0-9])")
@@ -51,7 +52,7 @@ def formats(base: str, builds: Builds) -> dict[str, str]:
         wb = builds.read("en", base=base)
         _FORMATS[base] = {
             f"{ws.title}!{c.coordinate}": f"{c.number_format}\t{getattr(c.value, 'text', c.value)}"
-            for ws in wb.worksheets for row in ws.iter_rows() for c in row
+            for ws in wb.worksheets for c in cells(ws)
         }  # fmt: skip
     return _FORMATS[base]
 
