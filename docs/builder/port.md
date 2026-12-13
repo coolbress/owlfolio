@@ -899,3 +899,11 @@ its pull request.
   while none is blocked. Both are on row 3, above every result area, and row 2 stays empty so
   that its line of text still runs on to the right. The app does not read `N3`, and no
   contract name is added. `입력` / `Input` changes in the three digest files.
+- #407 (decided 2026-12-13), English words that were cut off in Google Sheets are shorter, no
+  column is wider and no Korean word changes. `Input` `M3`: `Auto · do not type or paste`.
+  `Dashboard`: `N6` `Same period · in KRW` for a converted index as for an unconverted one (the
+  currency is the number's either way) and `Same period · currency?` for an unknown currency,
+  `D8` `Another currency`, `F8` `Buys - sells - income` (interest is taken off too), and the
+  currency line `Avg buy 1,300.0 KRW per 1 USD, now ...`. The performance sheet's index card
+  reads the note from `Rates and lists`. `Dashboard`, `Input` and `Rates and lists` change in
+  the English and other-base digest files.
