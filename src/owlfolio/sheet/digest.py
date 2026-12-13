@@ -23,7 +23,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 
 
 def cells(ws: Worksheet) -> Iterator[Cell | MergedCell]:
-    """The cells the sheet holds, with a value or a style, row by row.
+    """The cells that exist in the sheet (one with a value or a style does), row by row.
 
     `ws.iter_rows()` gives every cell of the block they span and makes, for good, the ones
     that were not there: hundreds of thousands on a hidden sheet that leaves thousands of
