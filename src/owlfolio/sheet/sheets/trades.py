@@ -738,15 +738,19 @@ def _summaries() -> list[Column]:
     track = layout.TRACK_CASH.ref()
     dep, wd, buy = k(Kind.DEPOSIT), k(Kind.WITHDRAWAL), k(Kind.BUY)
     fee = k(Kind.FEE)
+
     # Money from outside, negative when it goes in. Without cash tracking, buys and
-    # sales stand in for deposits and withdrawals.
-    flow = (f'IF({kind}="",0,IF({track}="{layout.TRACKED}",IF({kind}="{dep}",-{net_krw},'
-            f'IF({kind}="{wd}",{net_krw},0)),IF({any_of(kind, buy, fee)},-{net_krw},'
-            f"IF({ty(Kind.SELL, Kind.DIVIDEND, Kind.INTEREST, Kind.RETURN_OF_CAPITAL)},"
-            f"{net_krw},0))))")  # fmt: skip
+    # sales stand in for deposits and withdrawals. In the base, then in the row's currency.
+    def flow(net: str) -> str:
+        return (f'IF({kind}="",0,IF({track}="{layout.TRACKED}",IF({kind}="{dep}",-{net},'
+                f'IF({kind}="{wd}",{net},0)),IF({any_of(kind, buy, fee)},-{net},'
+                f"IF({ty(Kind.SELL, Kind.DIVIDEND, Kind.INTEREST, Kind.RETURN_OF_CAPITAL)},"
+                f"{net},0))))")  # fmt: skip
+
     return [
         (Tx.INCOME_KRW, f"IF({income},{net_krw},)", F_KRW),
-        (Tx.FLOW, flow, F_KRW),
+        (Tx.FLOW, flow(net_krw), F_KRW),
+        (Tx.FLOW_OWN, flow(c(Tx.NET)), F_LOCAL),
         (Tx.MONTH, f'IF({day}="",,TEXT({day},"yyyy-mm"))', None),
         (Tx.TAX, f"IF({income},({c(Tx.GROSS)}-{c(Tx.NET)})*{c(Tx.RATE)},)", F_KRW),
         (Tx.MONTH_NUM, f'IF({day}="",,MONTH({day}))', "0"),
@@ -757,7 +761,7 @@ def _summaries() -> list[Column]:
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.TRADES]
-    paint(ws, 8, 99)
+    paint(ws, 8, 100)
     title(ws, TRADES_CALC["title"], TRADES_CALC["sub"])
     for col, body, fmt in [*_pulled(), *_settled(), *_foreign_cash(), *_received(),
                            *_positions(), *_transfers(), _corporate(), *_summaries(),

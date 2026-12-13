@@ -317,6 +317,7 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "CO": "거래의\n가중 원가", "CP": "거래의\n가중 원가 (¤)",
     "CQ": "옛 종목\n원가 변화", "CR": "옛 종목\n원가 변화 (¤)", "CS": "수량 잘못돼\n뺀 줄",
     "CT": "금액 없는\n앞선 줄", "CU": "그날 환율",
+    "CV": "밖에서 오간 돈\n(그 통화)",
 })  # fmt: skip
 HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",
@@ -385,6 +386,12 @@ DAILY_ASSETS = Words("DAILY_ASSETS", {
     "h_cash": "현금 (¤)",
     "h_quoted": "종가로 친 값 (¤)",
     "h_hand": "직접 적은 가격\n또는 원가 (¤)",
+    "h_put_in": "그날 넣은 돈 (¤)",
+    "h_taken_out": "그날 뺀 돈 (¤)",
+    "h_return": "하루 수익률",
+    "h_index": "누적 지수",
+    "h_peak": "지수 고점",
+    "h_drawdown": "낙폭",
     "end": "날짜는 이 줄 위까지 채워집니다.",
 })  # fmt: skip
 

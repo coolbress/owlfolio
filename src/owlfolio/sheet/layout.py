@@ -213,6 +213,7 @@ class Tx:
     # message (#372): the warning counts it beside the rows marked for their amount.
     NO_AMOUNT = "CT"
     DAY_RATE = "CU"  # the currency's past rate on the row's day, "" when there is none (#50)
+    FLOW_OWN = "CV"  # FLOW in the row's currency: the history values it at the day's rate
     # fmt: on
 
 
@@ -362,6 +363,9 @@ DAILY_CODE_ROW: Final = 3  # the currency or the code, over its columns
 DAILY_ASSETS: Final = Area(Sheet.DAILY_ASSETS, "A", 5,
                            get_column_letter(5 + 2 * CURRENCY_SLOTS + 2 * CLOSE_SLOTS),
                            5 + 366 * HISTORY_YEARS)  # fmt: skip
+#: Right of the codes: money put in and taken out on the day, its return, the index the days
+#: chain into, the index's highest so far and the drawdown from it.
+DAILY_RETURN_COLS: Final = tuple(get_column_letter(DAILY_ASSETS.cols + n) for n in range(1, 7))
 
 
 def daily_currency_cols(slot: int) -> tuple[str, str]:
