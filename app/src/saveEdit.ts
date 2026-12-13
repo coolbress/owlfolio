@@ -23,11 +23,9 @@ export type EditDone =
   // unseen, so its values are in the sheet.
   | { state: "changed"; now: Opened; first?: true }
   | (Extract<Edited, { state: "formula" }> & { first?: true })
-  | Extract<
-      Edited,
-      { state: "gone" | "shared" | "outside" | "moved" | "other" }
-    >
+  | Extract<Edited, { state: "gone" | "shared" | "outside" | "other" }>
   // Not saved, or not known to be: `sent` is what may have landed.
+  | (Extract<Edited, { state: "moved" }> & { sent: readonly Value[] })
   | {
       state: "again";
       why: Extract<Done, { state: "again" }>["why"];
@@ -70,10 +68,7 @@ export async function saveEdit(
   }
   switch (done.state) {
     case "edited":
-      // Read back otherwise: what the row holds is not known.
-      return done.differs.length === 0
-        ? saved(done.index, done.row)
-        : { state: "again", why: "failed", sent: next };
+      return saved(done.index, done.row);
     case "changed": {
       const [now, other] = done.rows;
       return {
@@ -87,9 +82,10 @@ export async function saveEdit(
     case "gone":
     case "shared":
     case "outside":
-    case "moved":
     case "other":
       return done;
+    case "moved":
+      return { ...done, sent: next };
     default:
       return {
         state: "again",

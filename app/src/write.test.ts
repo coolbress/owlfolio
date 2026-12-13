@@ -1066,7 +1066,7 @@ test("an edit of an ID two matching rows share writes nothing", async () => {
   expect(fake.writes).toHaveLength(1);
 });
 
-test("an edit read back otherwise names the cells that differ", async () => {
+test("an edit read back otherwise tells the row to check", async () => {
   const fake = new FakeSheets();
   fake.rows = [trade("tAAAAAAA1")];
   // Another writer changes the quantity between the update and the read-back.
@@ -1075,7 +1075,7 @@ test("an edit read back otherwise names the cells that differ", async () => {
   };
   expect(
     await writer(fake).edit("tAAAAAAA1", trade("tAAAAAAA1"), typed),
-  ).toMatchObject({ state: "edited", differs: ["H"] });
+  ).toEqual({ state: "moved", row: 5, written: true });
 });
 
 test("an edit of a sheet of another version is refused, nothing written", async () => {

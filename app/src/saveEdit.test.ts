@@ -85,12 +85,17 @@ test("a refusal comes back as the writer gave it", async () => {
     { state: "shared", indexes: [0, 2] },
     { state: "outside", indexes: [900] },
     { state: "formula", columns: [8] },
-    { state: "moved", row: 12, written: true },
     { state: "other", sheet: 9, app: 8 },
   ];
   for (const refusal of refusals) {
     expect(await saveEdit(writerOf(refusal), quiet, EDIT)).toEqual(refusal);
   }
+  // Cells were sent here: some may be on the trade.
+  const moved: Edited = { state: "moved", row: 12, written: true };
+  expect(await saveEdit(writerOf(moved), quiet, EDIT)).toEqual({
+    ...moved,
+    sent: NEXT,
+  });
 });
 
 test("trouble says which cells may have landed, if any were sent", async () => {
@@ -101,10 +106,6 @@ test("trouble says which cells may have landed, if any were sent", async () => {
     ...again,
     sent: NEXT,
   });
-  // Read back otherwise: what the row holds is not known.
-  expect(
-    await answer({ state: "edited", index: 0, row: SHOWN, differs: ["I"] }),
-  ).toEqual({ ...again, sent: NEXT });
   expect(await answer({ state: "saving" })).toEqual({
     state: "again",
     why: "saving",
