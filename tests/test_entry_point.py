@@ -339,7 +339,7 @@ def test_build_with_sample_in_dollars_writes_the_dollar_example(tmp_path: Path) 
     assert [(r["base"], r["sample"]) for r in records(done)] == [("USD", True)]
     with opened(out) as wb:
         assert wb["입력"][f"{In.CODE}7"].value == "KRW"  # the won bought with dollars
-        assert "모두 일치 (20개)" in str(wb["검증"]["A2"].value)
+        assert "모두 일치 (18개)" in str(wb["검증"]["A2"].value)
 
 
 def test_build_in_english_in_dollars_names_the_sheets_and_the_base(tmp_path: Path) -> None:

@@ -202,9 +202,7 @@ from its exchange whatever the base (below).
   2026-12-13): the part beyond the cost left, and what the exchange rate moved since the
   purchase. A code not held is all gain. Worked: shares bought for 1,000 USD at 1,200 KRW,
   then 100 USD returned on a day at 1,400: cash gains 140,000 KRW, the cost falls by
-  120,000 and 20,000 is realised, so the gain's parts add up to the total gain. The
-  reference model does this; the sheet's formulas do not yet, and book only the part
-  beyond the cost left.
+  120,000 and 20,000 is realised, so the gain's parts add up to the total gain.
 - A position is one per code across accounts. An account keeps only its cash by currency
   and its quantity by code; its cost is that quantity at the code's average cost
   (decided 2026-12-07). A transfer (#75) moves cash or quantity between two accounts and
@@ -269,16 +267,15 @@ from its exchange whatever the base (below).
 
 ## Exchange rates for foreign trades
 
-- No row holds a rate (#47). A foreign trade's won value uses the average
-  rate of the foreign currency held at the time (the currency's won cost over
-  its balance); an exchange's is its own, the won over the foreign amount.
-- Only when none of that currency is held does it use today's rate. The
-  reference model leaves such a trade out of what it can check: its value
-  depends on the day the sheet is opened.
-- The dated rate, step ③ of #47's order (#50). The reference model follows it when
-  it is given past rates; the sheet's formulas do not yet, and value rows as the
-  two lines above say. A day's rate is the last one on or before that day, so a
-  weekend takes Friday's.
+- No row holds a rate (#47). A foreign trade's won value uses its day's rate (#50), the
+  average rate of the foreign currency held at the time (the currency's won cost over
+  its balance) or, as the last resort, today's rate, in the order the next lines give; an
+  exchange's is its own, the won over the foreign amount.
+- A day's rate is the last one on or before that day in the past rates below, so a weekend
+  takes Friday's (`거래 계산` CU). When Google gives none, a row is valued by the rest of
+  the order, as before #50 (decided 2026-12-13): the average held, or today's rate with
+  none held, which the row notes in grey. The reference model refuses a row that comes to
+  today's rate, as its value depends on the day the sheet is opened.
   - Money coming in (a deposit, a sale's proceeds, a dividend, interest, a return
     of capital) takes its day's rate, then the average held, then today's rate.
     A return of capital is among them by the decision of 2026-12-13. One of these
@@ -293,6 +290,8 @@ from its exchange whatever the base (below).
   Worked: 1,000 USD bought for 1,200,000 KRW, then a dividend of 100 USD on a day
   at 1,400 is worth 140,000 KRW, not 120,000, and the 1,100 USD held cost
   1,340,000 KRW.
+- The check sheet leaves out what past rates decide (decided 2026-12-13): the model is run
+  at two sets of them far apart, and an item the two give differently is not compared.
 - Rates are kept into the base and only shown otherwise (#47, `money.rate_way`):
   the won and the yen per 100 JPY, any other pair the way that is 1 or more,
   decided by today's rate so an average reads the same way, with both codes
@@ -322,8 +321,7 @@ from its exchange whatever the base (below).
   in the base on or before that day. It starts 10 days before the first trade, so that
   a first trade on a holiday finds a rate, and ends today. It holds 8,000 days, almost
   22 years: with an older first trade it starts later, and an earlier day has no rate.
-  A day without a rate has no row; its rate is the last row's before it. No formula
-  reads the table yet.
+  A day without a rate has no row; its rate is the last row's before it.
 
 ## Past closes
 
@@ -359,24 +357,24 @@ total assets (#50). No formula reads it yet.
   for the money to come back to won. Base KRW: 1,300,000 KRW → 1,000 USD →
   920 EUR, later sold for 1,600,000 KRW: the euros cost 1,300,000, and the
   last row books +300,000. A cost may come back into the currency it left
-  (EUR → JPY → EUR). With none of the currency given held, its cost would be
-  today's rate, which the reference model is not given: it refuses such a row,
-  as it does a withdrawal with none held.
+  (EUR → JPY → EUR). With none of the currency given held, its cost is its
+  value at the day's rate, as a withdrawal's is.
 - Money going out beyond what is held (a withdrawal or an exchange back to
   won larger than the balance) is flagged in red on its row, and the part
   beyond leaves at a cost equal to its value: an exchange's at its own rate,
   any other at the average held. It books no FX gain, and the balance and its
   won cost both go below zero, so a later deposit or exchange from won adds
   to what is owed (#47).
-- A buy larger than the cash held converts the rest from won at today's rate
-  first (the integrated-margin case, #47), noted in grey on its row: the
+- A buy larger than the cash held converts the rest from won at its day's rate
+  first (the integrated-margin case, #47 and #50), noted in grey on its row: the
   currency is at zero after it, and the stock costs the won cost held plus
-  the shortfall at today's rate, so it moves daily and books no FX gain. A
+  the shortfall at that rate, and books no FX gain. With no past rate for the
+  day it is today's, the note says so, and the cost moves daily. A
   currency already below zero is brought back to zero by the same buy. The
   formulas cannot read the balance a buy leaves (it would read itself): the
   won converted up to a buy is the most that any buy of the currency left its
   running sum without conversions below zero, and a buy's shortfall is what
-  it adds to that. The reference model is given today's rate for it.
+  it adds to that.
 - What remains is valued at today's rate.
 - So the money made is: unrealised gain + realised gain + dividends and
   interest + FX gain.

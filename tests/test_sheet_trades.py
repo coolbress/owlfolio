@@ -11,6 +11,7 @@ from old_build import KINDS, built_digest, stored_digest
 from owlfolio.reference import DUST
 from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Check, Cur, Found, Hold, In, Tx
 from owlfolio.sheet.refs import down
@@ -105,15 +106,60 @@ def test_each_codes_running_values_follow_the_holdings_key() -> None:
 
 
 def test_the_rate_today_flag_is_the_rates_last_branch_where_money_moves() -> None:
-    """#47: the rate is the exchange's own, else the average held, else today's; the flag
-    the input sheet notes in grey is 1 on that last branch, for a row that moves money."""
+    """#47 and #50: the rate is the exchange's own; the day's for money coming in; the average
+    held; with none held the day's, else today's. The flag the input sheet notes in grey is
+    1 on that last branch, for a row that moves money: no past rate for its day."""
     f = _formulas()
-    before, net = (down(c, trades.FIRST) for c in (Tx.FX_BEFORE, Tx.NET))
+    before, net, dated = (down(c, trades.FIRST) for c in (Tx.FX_BEFORE, Tx.NET, Tx.DAY_RATE))
     rate, flag = f[f"{Tx.RATE}{trades.FIRST}"], f[f"{Tx.AT_TODAY}{trades.FIRST}"]
-    assert f"IF({before}>0," in rate
+    spot = f"IF(ISNUMBER({dated}),{dated},IFERROR(VLOOKUP("
+    assert f"*({net}>=0)*ISNUMBER({dated})+({before}<=0)>0,{spot}" in rate
     assert "(1-((" in flag
     assert '="fx_buy")+(' in flag
-    assert flag.endswith(f"*({before}<=0)*({net}<>0)>0,1,0)))")
+    assert flag.endswith(f"*({before}<=0)*(1-ISNUMBER({dated}))*({net}<>0)>0,1,0)))")
+
+
+def test_the_days_rate_comes_from_the_currencys_own_two_columns() -> None:
+    """#50: the last rate on or before the day (a sorted VLOOKUP), from the slot whose code is
+    the row's currency; "" with no rate, so that the row is valued as before."""
+    rate = _formulas()[f"{Tx.DAY_RATE}{trades.FIRST}"]
+    cur, day = (down(x, trades.FIRST) for x in (Tx.CUR, Tx.DAY))
+    past = f"'{sheet_name(Sheet.PAST_RATES)}'!"
+    last = layout.PAST_RATES.last_row
+    for a, b in (layout.past_rate_cols(n) for n in range(1, layout.CURRENCY_SLOTS)):
+        assert f"IF({cur}={past}${a}$3,VLOOKUP({day},{past}${a}$5:${b}${last},2,TRUE)," in rate
+    assert rate.startswith(f'=ARRAYFORMULA(IF({cur}="","",IFERROR(')
+    assert rate.endswith(',""' + ")" * (layout.CURRENCY_SLOTS - 1) + ',"")))')
+
+
+def test_money_coming_in_adds_its_worth_at_the_days_rate_to_the_currencys_cost() -> None:
+    """#50: with a past rate the row's own worth is added, and the cost held is not scaled
+    (FX_LOG); interest charged and a fee above the amount (a net below 0) go out instead."""
+    f = _formulas()
+    kind, net, dated = (down(x, trades.FIRST) for x in (Tx.KIND, Tx.NET, Tx.DAY_RATE))
+    kinds = (Kind.DEPOSIT, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST, Kind.RETURN_OF_CAPITAL)
+    comes_in = f"({'+'.join(f'({kind}="{x.value}")' for x in kinds)}>0)*({net}>=0)"
+    for col in (Tx.FX_ADD, Tx.FX_LOG, Tx.RATE):
+        assert f"{comes_in}*ISNUMBER({dated})" in f[f"{col}{trades.FIRST}"], col
+
+
+def test_the_fx_gain_weighs_the_cash_out_not_the_net() -> None:
+    """Interest of -50 USD charged with 1,000 held at 1,300 booked a loss of 130,000 won: its
+    net is below 0, so the cost that left was taken off twice."""
+    gain = _formulas()[f"{Tx.FX_GAIN}{trades.FIRST}"]
+    cash, rate, net_krw = (down(x, trades.FIRST) for x in (Tx.CASH, Tx.RATE, Tx.NET_KRW))
+    assert f",-{cash}*{rate}-" in gain
+    assert net_krw not in gain
+
+
+def test_a_return_of_capital_books_the_rates_difference_as_a_sale_does() -> None:
+    """Decided 2026-12-13 (#50): its worth less the base cost removed, not the share of its
+    worth beyond the cost."""
+    gain = _formulas()[f"{Tx.REALIZED_KRW}{trades.FIRST}"]
+    net_krw, before, after = (down(x, trades.FIRST) for x in (
+        Tx.NET_KRW, Tx.COST_KRW_BEFORE, Tx.COST_KRW))  # fmt: skip
+    assert '="return_of_capital")' in gain
+    assert gain.endswith(f">0)>0,{net_krw}-({before}-{after}),))")
 
 
 def test_a_row_of_an_unknown_type_hands_on_no_code() -> None:
@@ -191,7 +237,7 @@ def test_the_same_day_note_reads_the_day_and_its_numbers_from_the_order_keys() -
 
 
 def test_a_buys_shortfall_is_read_without_the_balance_reading_itself() -> None:
-    """#47: a buy spending more than is held converts the rest from the base at today's
+    """#47: a buy spending more than is held converts the rest from the base at its day's
     rate, so the currency is at zero after it. The balances add up the conversions, so
     the shortfall comes from the running sum without them (FX_RAW), less what earlier
     buys converted: the most any of them left that sum below zero (FX_COVER)."""
@@ -209,20 +255,22 @@ def test_a_buys_shortfall_is_read_without_the_balance_reading_itself() -> None:
     assert f"LET(s,-{raw}-{cover},IF(s<{DUST},0,s))" in f(Tx.FX_SHORT)
     assert f"LET(s,{raw}-{cash}+{cover},IF(ABS(s)<{DUST},0,s))" in f(Tx.FX_BEFORE)
     assert f"LET(s,{before}+{cash}+{short},IF(ABS(s)<{DUST},0,s))" in f(Tx.FX_AFTER)
-    assert f"-{short}*IFERROR(VLOOKUP({cur}," in f(Tx.KRW_FX)  # the base pays it
+    dated = down(Tx.DAY_RATE, trades.FIRST)
+    spot = f"IF(ISNUMBER({dated}),{dated},IFERROR(VLOOKUP({cur},"
+    assert f"-{short}*{spot}" in f(Tx.KRW_FX)  # the base pays it
 
 
 def test_a_shortfall_carries_the_cost_held_into_the_stock_with_no_gain() -> None:
     """#47's worked example: the 1,000 USD held leave with their cost, 1,300,000, and the
-    850 short at today's rate; the currency's cost starts again at zero."""
+    850 short at the day's rate (#50); the currency's cost starts again at zero."""
     f = _formulas()
     short, net, cost_before = (down(x, trades.FIRST) for x in (Tx.FX_SHORT, Tx.NET,
                                                                 Tx.FX_COST_BEFORE))  # fmt: skip
     at = trades.FIRST
-    assert f"IF({short}>0,({cost_before}+{short}*IFERROR(" in f[f"{Tx.RATE}{at}"]
+    assert f"IF({short}>0,({cost_before}+{short}*IF(ISNUMBER(" in f[f"{Tx.RATE}{at}"]
     assert f"/{net},IF(" in f[f"{Tx.RATE}{at}"]
     assert f"+({short}>0)>0,1,0)" in f[f"{Tx.FX_GONE}{at}"]
-    assert f"-{short}*IFERROR(" in f[f"{Tx.FX_GAIN}{at}"]
+    assert f"-{short}*IF(ISNUMBER(" in f[f"{Tx.FX_GAIN}{at}"]
     assert f"*({short}=0)" in f[f"{Tx.FX_EXCESS}{at}"]  # converted, so not beyond the pool
 
 
@@ -255,19 +303,21 @@ def test_the_two_calculation_sheets_read_no_column_of_theirs_in_a_loop(builds: B
     had one: the holdings' codes sorted by the holdings key, the key read the type column,
     and the type column read the holdings' codes (review of 11a-2). The two calculation
     sheets fill whole columns, so their column-to-column references must have no loop. A
-    column reading its own other rows is not one. Other sheets fill cells one by one,
-    where a column-level loop need not be a real one, so they are left out."""
+    column reading its own other rows is not one. The trades read the past rates (#50), which
+    list the currency sheet's codes and start at the first trade day, so those two sheets and
+    that cell are in it too. Other sheets fill cells one by one, where a column-level loop
+    need not be a real one, so they are left out."""
     wb = builds.read("ko")
-    calc = {sheet_name(Sheet.TRADES), sheet_name(Sheet.HOLDINGS)}
+    lists = sheet_name(Sheet.LISTS)
+    calc = {lists, *(sheet_name(x) for x in (Sheet.TRADES, Sheet.HOLDINGS, Sheet.PAST_RATES,
+                                             Sheet.CURRENCIES))}  # fmt: skip
     edges: dict[tuple[str, str], set[tuple[str, str]]] = {}
     for ws in (wb[name] for name in calc):
-        for row in ws.iter_rows():
-            for cell in row:
-                if isinstance(cell.value, str) and cell.value.startswith("="):
-                    node = (ws.title, cell.column_letter)
-                    reads = {(s or ws.title, c) for s, c in _columns_read(cell.value)}
-                    edges.setdefault(node, set()).update(r for r in reads - {node}
-                                                         if r[0] in calc)  # fmt: skip
+        for cell in [ws[layout.FIRST_DAY.a1]] if ws.title == lists else cells(ws):
+            if isinstance(cell.value, str) and cell.value.startswith("="):
+                node = (ws.title, cell.column_letter)
+                reads = {(s or ws.title, c) for s, c in _columns_read(cell.value)}
+                edges.setdefault(node, set()).update(r for r in reads - {node} if r[0] in calc)
     done: set[tuple[str, str]] = set()
 
     def visit(node: tuple[str, str], path: list[tuple[str, str]]) -> None:

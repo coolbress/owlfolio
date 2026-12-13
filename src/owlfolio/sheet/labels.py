@@ -286,7 +286,7 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "AC": "외화 잔고\n(거래 전)", "AD": "외화 잔고\n(거래 뒤)",
     "AE": "외화 원가\n(¤, 거래 뒤)", "AF": "오늘 환율로\n계산",
     "AG": "외화 잔고\n부호 바뀜", "AH": "외화 원가\n부호", "AI": "가진 것보다\n더 나감",
-    "AJ": "외화 잔고 누적\n(환전 전)", "AK": "앞 매수가\n환전한 양", "AL": "오늘 환율로\n환전한 양",
+    "AJ": "외화 잔고 누적\n(환전 전)", "AK": "앞 매수가\n환전한 양", "AL": "모자라서\n환전한 양",
     "AM": "뗀 세금\n(¤)",
     "AN": "월 (숫자)",
     "AO": "수익률용\n날짜", "AP": "종목 순서\n(날짜, 번호, 구분, 줄)", "AQ": "연도",
@@ -314,7 +314,7 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "CL": "옛 종목에\n남는 비율", "CM": "남는 비율\n로그", "CN": "원가 모두\n옮김",
     "CO": "거래의\n가중 원가", "CP": "거래의\n가중 원가 (¤)",
     "CQ": "옛 종목\n원가 변화", "CR": "옛 종목\n원가 변화 (¤)", "CS": "수량 잘못돼\n뺀 줄",
-    "CT": "금액 없는\n앞선 줄",
+    "CT": "금액 없는\n앞선 줄", "CU": "그날 환율",
 })  # fmt: skip
 HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",
@@ -450,7 +450,9 @@ INPUT = Words("INPUT", {
     "over_withdrawn": " 더 뺌",
     "over_sold": " 더 팖",
     "over_changed": " 더 바꿈",  # given by an exchange between two foreign currencies (#49)
-    # "850 USD 오늘 환율로 환전": a buy's shortfall, after its amount and currency (#47).
+    # "850 USD 그날 환율로 환전": a buy's shortfall, after its amount and currency (#47); at
+    # today's rate only when the past rates have none for the day (#50).
+    "dated_end": " 그날 환율로 환전",
     "converted_end": " 오늘 환율로 환전",
     "retry": "다시 적어 주세요",
     "date_error": "날짜를 2026-01-05 처럼 적습니다.",

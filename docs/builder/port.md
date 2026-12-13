@@ -920,3 +920,13 @@ its pull request.
   row 3
   ([calculation-rules.md](calculation-rules.md#past-closes)). No formula reads it yet. Every
   digest file gains this sheet; no other sheet changes. No contract name changes.
+- #50 piece 3 (decided 2026-12-13), a foreign row is valued at its own day's rate
+  ([calculation-rules.md](calculation-rules.md#exchange-rates-for-foreign-trades)): `거래 계산`
+  gains CU, the past rate of the row's currency on its day, which M, R, AF, AR, AS, V and BT
+  read; AL's heading no longer names today's rate. T books a return of capital's
+  exchange-rate difference as a sale's. V weighs the cash out, not the net, so interest
+  charged (typed below zero) books no FX loss, as the reference always had it. `입력` M's grey
+  note reads `850 USD 그날 환율로 환전` / `850 USD at the rate that day`, and `오늘 환율로` only
+  when there is no past rate. `검증` drops what past rates decide: in the won example 26 items
+  become 20, in the dollar one 20 become 18. `사용법` says the same in two rows. `거래 계산`,
+  `입력`, `사용법` and `검증` change in the three digest files. No contract name changes.

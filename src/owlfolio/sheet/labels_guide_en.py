@@ -232,8 +232,9 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     ("Check says Over held by", "More was withdrawn, sold or changed than held. Check for a "
      "missing "
      "Buy currency or deposit."),
-    ("Check: at the rate today","A buy spent more than held: the rest is bought with "
-     "the base currency at the rate today. Add the Buy currency row if you exchanged."),
+    ("Check: at the rate that day","A buy spent more than held: the rest is bought with the "
+     "base currency at the rate that day, or today's if Google gives none. Add the Buy "
+     "currency row if you exchanged."),
     ("Check: Same-day buy & sell", "The day's buy was counted first. If the sale came first, "
      "unhide column B (right-click the A to C headings) and number that day's rows 1, 2, 3 …"),
     ("Check: Duplicate ID", "The Input sheet's hidden ID column (D) is how the app finds a "
@@ -276,8 +277,9 @@ GUIDE_HOW: tuple[tuple[str, str], ...] = (
     ("Realized gain", "What a sale brought, less its fees and tax and its average cost."),
     ("¤ and foreign","Average cost and price are in the currency of the code; value and gain in "
      "¤ (FX moves included)."),
-    ("Foreign in ¤", "A foreign trade is valued at the average cost of its currency held; "
-     "with none held, at today's rate, noted in grey."),
+    ("Foreign in ¤", "Foreign money coming in (a deposit, a sale, a dividend) is valued at the "
+     "rate that day; money going out at the average cost of what is held, or the rate that day "
+     "with none held. With no rate for the day: the average cost, else today's rate."),
     ("FX gain", "Taken only when foreign cash is sold for ¤; a stock bought with it carries its "
      "cost. The foreign cash left is valued today."),
     ("Cash", "With any deposit or exchange, cash is counted too; with none, only stocks are."),
