@@ -5,6 +5,7 @@ import google from "../google.json" with { type: "json" };
 import { type CurrencyView, openCurrency, type Sheet } from "./bases";
 import { checkSheet } from "./check";
 import { makeSheet } from "./create";
+import { deleteTrade } from "./deleteTrade";
 import {
   dropDraft,
   type FormKept,
@@ -91,6 +92,8 @@ export type View = {
   sheetZone?: string;
   // On the screen a saved trade's form returned to, until the next (#177).
   saved?: true;
+  // The same for a trade deleted (#180).
+  deleted?: true;
 };
 
 type Shown = (type: "pageshow", listener: (e: PageShown) => void) => void;
@@ -163,7 +166,7 @@ export type SheetFile = {
   // few seconds after a save; `fillIds` gives trades typed by hand their IDs
   // (#170) and `splitIds` a copied row its own (#171), and without them none
   // is given; `price` writes a typed price (#174), and without it Home shows
-  // no price field.
+  // no price field; `empty` deletes a trade (#180).
   write?: (
     id: string,
     token: () => string | undefined,
@@ -172,7 +175,7 @@ export type SheetFile = {
     Partial<
       Pick<
         ReturnType<typeof openWriter>,
-        "fillIds" | "splitIds" | "price" | "rates" | "update"
+        "empty" | "fillIds" | "splitIds" | "price" | "rates" | "update"
       >
     >;
 };
@@ -296,10 +299,12 @@ export function openSession(
   // edited, until its screen is left (#179).
   let editor: NonNullable<SheetShown["edit"]>["save"] | undefined;
   let editing: Omit<NonNullable<SheetShown["edit"]>, "save"> | undefined;
-  // The form was left by a save: the screen it returns to says so, and the
-  // screen after it does not.
-  let leftSaved = false;
-  let saidSaved = false;
+  // Its delete, by the same writer (#180).
+  let remover: NonNullable<SheetShown["edit"]>["remove"] | undefined;
+  // The form was left by a save or a delete: the screen it returns to says so,
+  // and the screen after it does not.
+  let left: "saved" | "deleted" | undefined;
+  let saidLeft: typeof left;
   // The last trade saved: once it is asked about as missing, the screen no
   // longer says it saved (#177, decided 2026-12-10).
   let lastSaved: string | undefined;
@@ -359,6 +364,7 @@ export function openSession(
     done: { said?: unknown; unchecked?: true },
     asked: number,
     form: number,
+    as: "saved" | "deleted" = "saved",
   ) {
     const read = reading?.signal("save").done;
     // A sentence, or a check not read, stays on the form, said at once.
@@ -368,7 +374,7 @@ export function openSession(
     // figures from before the save. Not if the person has left this form
     // meanwhile, or opened another.
     await read;
-    if (asked === signOuts && form === forms) leftSaved = frame.leaveForm();
+    if (asked === signOuts && form === forms && frame.leaveForm()) left = as;
   }
 
   // A trade tapped on Trades, by its row in the read shown (#179).
@@ -594,6 +600,28 @@ export function openSession(
         }
         return done;
       };
+      const { empty } = writer;
+      remover =
+        empty &&
+        (async (deletion) => {
+          const asked = signOuts;
+          const form = forms;
+          const done = await deleteTrade({ empty }, deletion);
+          if (asked !== signOuts) return done;
+          const { state } = done;
+          const sent = state === "again" && done.sent;
+          // Gone, or perhaps gone, as the person asked: never asked about.
+          if (state === "deleted" || state === "gone" || sent) {
+            watch.deleted(deletion.id);
+          }
+          if (state === "deleted") {
+            dropDraft();
+            await savedRead({}, asked, form, "deleted");
+          } else if (state !== "again" || sent) {
+            reading?.signal("save");
+          }
+          return done;
+        });
     }
     zoning ??= openZoneAsk({
       api: openZone(id, token),
@@ -747,7 +775,7 @@ export function openSession(
   // person asks for leaves then, the input kept, and a renewal over that same
   // input once kept loses nothing.
   function renew() {
-    const lost = unsaved && !(formNow && isKept(formNow()));
+    const lost = formNow ? !isKept(formNow()) : unsaved;
     if (!hasClientId || navigator.onLine === false || lost) return;
     const renewal = renewSignIn(leave);
     waiting = renewal === "leaving";
@@ -768,6 +796,7 @@ export function openSession(
     reading = undefined;
     saver = undefined;
     editor = undefined;
+    remover = undefined;
     editing = undefined;
     formulaIds = new Set();
     pricer = undefined;
@@ -805,7 +834,9 @@ export function openSession(
     // The question about the trade says more than "saved", and outlasts it.
     const isLast = (id: string) =>
       id.toUpperCase() === lastSaved?.toUpperCase();
-    if (missing?.list().some(({ id }) => isLast(id))) saidSaved = false;
+    if (missing?.list().some(({ id }) => isLast(id)) && saidLeft === "saved") {
+      saidLeft = undefined;
+    }
     const sheetZone = zoning?.zone();
     const findShown = screen === "find" ? findView() : undefined;
     const readValues = reading?.view().values;
@@ -832,7 +863,7 @@ export function openSession(
       ...(hasClientId && { signIn }),
       ...(failure && { failure }),
       ...(waiting && { waiting }),
-      ...(saidSaved && { saved: true as const }),
+      ...(saidLeft && { [saidLeft]: true as const }),
       ...(screen === "currency" && { currency: currency.view(language) }),
       ...(screen === "currency" &&
         search?.state === "none" &&
@@ -844,7 +875,7 @@ export function openSession(
           retry: () => reading?.signal("pull"),
           unsaved: (has: boolean, form?: () => FormKept) => {
             unsaved = has;
-            formNow = has ? form : undefined;
+            formNow = form;
           },
           ...(hasClientId && { renew: renewForm }),
           ...(screen === "add" && restored && { restored }),
@@ -872,14 +903,20 @@ export function openSession(
           ...(editor && {
             open: openEdit,
             ...(screen === "edit" &&
-              editing && { edit: { ...editing, save: editor } }),
+              editing && {
+                edit: {
+                  ...editing,
+                  save: editor,
+                  ...(remover && { remove: remover }),
+                },
+              }),
           }),
           ...(saver && {
             save: saver,
             // A second tap before the step back lands takes no second step,
             // which from Home would leave the app.
             keep: () => {
-              if (!leftSaved) leftSaved = frame.leaveForm();
+              if (!left && frame.leaveForm()) left = "saved";
             },
           }),
           // Opened by the file's ID, which is all the app holds of it.
@@ -923,12 +960,14 @@ export function openSession(
     (next) => {
       screen = next;
       asking = false;
+      // A form held for its delete is left unasked: not put back later (#180).
+      if (formNow && !unsaved) dropDraft();
       if (next !== "add") restored = undefined;
       if (next !== "edit") editing = undefined;
       if (next !== "home") restoredPrice = undefined;
       missing?.seen();
-      saidSaved = leftSaved;
-      leftSaved = false;
+      saidLeft = left;
+      left = undefined;
       if (next === "add" || next === "edit") forms += 1;
       if (!shown && !answered) {
         arrivedBack(); // a page loaded anew there renews just below

@@ -1450,13 +1450,15 @@ const EDIT = {
 };
 const TRADES: Read = { state: "read", values: { owl_trades: [TRADE] } };
 
-// The app on that trade, opened from Trades; its edit answers `edited`.
+// The app on that trade, opened from Trades; its edit and its delete answer
+// `edited`.
 async function editingWith(edited: Edited, read = TRADES, formulas?: number[]) {
   const check = async (): Promise<Checked> => ({ state: "failed" });
   const writer: SheetFile["write"] = () => ({
     save: async () => ({ state: "failed" }),
     find: async () => ({ state: "failed" }),
     edit: async () => edited,
+    empty: async () => edited,
     check,
     ...(formulas && { fillIds: async () => ({ ...ided([]), formulas }) }),
   });
@@ -1529,6 +1531,69 @@ test.each([
       read && edited.state === "gone" ? "gone" : "again",
     );
     if (read) await reads(AFTER);
+    const shows = read ? AFTER : TRADES;
+    expect(app.now().sheet?.values).toEqual(
+      shows.state === "read" && shows.values,
+    );
+    expect(app.now().screen).toBe("edit");
+    expect(app.gone).toEqual([]);
+  },
+);
+
+const DELETION = { id: "tA1", shown: TRADE };
+
+test("a deleted trade returns to Trades once the sheet is read, and is not asked about", async () => {
+  // Saved as new a moment ago, so still watched; and input kept before.
+  const watched = { key: "k", sheet: "sheet-1", id: "tA1", cells: [] };
+  const list = [{ ...watched, at: Date.now() }];
+  kept.set("owlfolio.unsaved", JSON.stringify(list));
+  kept.set("owlfolio.draft", "{}");
+  const blank = Array<Value>(12).fill(null);
+  const { app, reads } = await editingWith({
+    state: "edited",
+    index: 0,
+    row: blank,
+    differs: [],
+  });
+  const done = app.now().sheet?.edit?.remove?.(DELETION);
+  await settle();
+  // Still on the form until that read has ended.
+  expect(app.gone).toEqual([]);
+  await reads({ state: "read", values: { owl_trades: [blank] } });
+  expect(await done).toEqual({ state: "deleted" });
+  expect(app.gone).toEqual([-1]);
+  app.stepBack();
+  expect(app.now().screen).toBe("trades");
+  expect(app.now().sheet?.values?.owl_trades).toEqual([blank]);
+  expect(app.now().sheet?.missing).toBeUndefined();
+  expect(kept.get("owlfolio.unsaved")).toBe("[]");
+  expect(kept.has("owlfolio.draft")).toBe(false);
+  // Said as deleted, not as saved, and on that screen only.
+  expect(app.html()).toContain(
+    '<h1>거래</h1><p role="status" class="saved">삭제했습니다.</p>',
+  );
+  expect(app.now().saved).toBeUndefined();
+  app.now().go("settings");
+  expect(app.now().deleted).toBeUndefined();
+});
+
+test.each([
+  ["already gone", { state: "gone" }, "gone", true],
+  ["perhaps landed", { state: "failed", written: true }, "again", true],
+  ["not sent", { state: "failed" }, "again", false],
+] as const)(
+  "a delete %s stays on the form; the sheet is read if it may differ",
+  async (_, emptied, state, read) => {
+    const watched = { key: "k", sheet: "sheet-1", id: "tA1", cells: [] };
+    const list = [{ ...watched, at: Date.now() }];
+    kept.set("owlfolio.unsaved", JSON.stringify(list));
+    const { app, reads } = await editingWith(emptied);
+    const done = await app.now().sheet?.edit?.remove?.(DELETION);
+    expect(done?.state).toBe(state);
+    if (read) await reads(AFTER);
+    // Never offered back while the form says to try the delete again.
+    expect(app.now().sheet?.missing).toBeUndefined();
+    expect(kept.get("owlfolio.unsaved") === "[]").toBe(read);
     const shows = read ? AFTER : TRADES;
     expect(app.now().sheet?.values).toEqual(
       shows.state === "read" && shows.values,
@@ -2256,6 +2321,24 @@ test("a silent renewal never leaves a form holding input; with that input kept, 
   kept.set("owlfolio.signin.back", "going");
   app.shown(true);
   expect(app.how).toEqual(["replace"]);
+});
+
+test("a form with nothing typed is kept too when a delete waits for a sign-in (#180)", async () => {
+  const { file } = expiring();
+  named();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  app.now().go("add");
+  app.now().sheet?.unsaved?.(false, () => TYPED);
+  // No silent renewal drops it.
+  kept.set("owlfolio.signin.back", "going");
+  app.shown(true);
+  expect(app.left).toEqual([]);
+  app.now().sheet?.renew?.();
+  expect(JSON.parse(kept.get("owlfolio.draft") ?? "{}").form).toEqual(TYPED);
+  // Back from Google and left unasked: a later sign-in does not open it.
+  app.stepBack();
+  expect(kept.has("owlfolio.draft")).toBe(false);
 });
 
 test("kept input goes back only to its sheet, and sign-out forgets it", async () => {

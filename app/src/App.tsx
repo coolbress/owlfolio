@@ -1,6 +1,7 @@
 import { AddTrade } from "./AddTrade";
 import { BUILD } from "./build";
 import { Currency } from "./Currency";
+import { deleteWords } from "./deleteWords";
 import { EditTrade } from "./EditScreen";
 import { Home } from "./Home";
 import { homeRead, readHome } from "./homeFigures";
@@ -64,6 +65,7 @@ export function App({
   zone,
   sheetZone,
   saved,
+  deleted,
   update,
 }: View & {
   // Given when a new version waits; calling it takes that version.
@@ -81,10 +83,10 @@ export function App({
     <>
       <main>
         <h1>{word[screen === "start" ? "name" : screen]}</h1>
-        {/* The screen a saved trade's form returned to (#177). */}
-        {saved && (
+        {/* The screen a saved (#177) or deleted (#180) trade's form returned to. */}
+        {(saved || deleted) && (
           <p role="status" class="saved">
-            {word.trade.save.saved}
+            {saved ? word.trade.save.saved : deleteWords[language].deleted}
           </p>
         )}
         {update && (

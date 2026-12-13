@@ -1,6 +1,8 @@
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
 import { App } from "./App";
+import { answeredDelete, askDelete, pressDelete } from "./deleteForm";
+import type { DeleteDone } from "./deleteTrade";
 import { type Editing, startEdit } from "./editForm";
 import { openRow } from "./editTrade";
 import { yourChanges } from "./editWords";
@@ -30,7 +32,10 @@ const draw = (
       choose={() => {}}
       signOut={() => {}}
       sheet={{
-        values: { owl_kinds: [["매수"], ["매도"]] },
+        values: {
+          owl_kinds: [["매수"], ["매도"]],
+          owl_base_currency: [["KRW"]],
+        },
         retry() {},
         url: "https://sheet",
         edit: { start, save: async () => ({ state: "gone" }), ...more },
@@ -39,6 +44,59 @@ const draw = (
     />,
   );
 const SAVE = "disabled>저장</button>";
+const remove = async () => ({ state: "deleted" }) as const;
+const DELETE = '<div class="delete"><button type="button">거래 삭제</button>';
+
+test("an opened trade has a delete button under Save; a read-only one has none", () => {
+  const html = draw(opened, { remove });
+  expect(html.split(SAVE)[1]).toContain(DELETE);
+  expect(draw(opened, { remove }, {}, "en")).toContain(">Delete trade<");
+  // Nothing can write yet: no button.
+  expect(draw(opened)).not.toContain("거래 삭제");
+  for (const by of [openRow(ROW, "shared"), openRow(ROW.with(4, "이체"))]) {
+    expect(draw(startEdit(by), { remove })).not.toContain("거래 삭제");
+  }
+});
+
+test("the question takes the button's place and names the trade as the sheet has it", () => {
+  const html = draw(askDelete(changed), { remove });
+  // The sheet's amount, not the 3000 typed and not saved.
+  expect(html).toContain(
+    "2026-01-15 매수 005930 ₩1,000 거래를 삭제할까요? 시트에서 지워지며,",
+  );
+  expect(html).toContain(
+    '<button type="button">삭제</button> <button type="button">취소</button>',
+  );
+  expect(html).not.toContain("거래 삭제</button>");
+  expect(draw(askDelete(changed), { remove }, {}, "en")).toContain(
+    '<button type="button">Delete</button> <button type="button">Cancel</button>',
+  );
+});
+
+test("a delete refused says why, the button there to try again; one running waits", () => {
+  const { remove: _, ...running } = pressDelete(askDelete(changed));
+  expect(draw(running, { remove })).toContain("disabled>거래 삭제</button>");
+  const after = (done: DeleteDone) =>
+    draw(answeredDelete(running, done), { remove }, { renew() {} });
+  const formula = after({ state: "formula", columns: [8] });
+  expect(formula).toContain(
+    "시트의 금액 칸에 수식이 있어 삭제하지 않았습니다.",
+  );
+  expect(formula).toContain('<button type="button">거래 삭제</button>');
+  expect(formula).toContain('value="3000"');
+  expect(after({ state: "again", why: "signedOut" })).toContain(
+    '삭제하려면 다시 로그인해 주세요. <button type="button">다시 로그인</button>',
+  );
+  // Read-only by now, it still says the delete was refused.
+  const now = openRow(ROW, "shared");
+  const blocked = after({ state: "changed", now });
+  expect(blocked).toContain("바뀌어 삭제하지 않았습니다.");
+  expect(blocked).not.toContain("거래 삭제</button>");
+  // Deleted, the form has only to be left.
+  const gone = after({ state: "deleted" });
+  expect(gone).toContain('<p role="status">삭제했습니다.</p>');
+  expect(gone).not.toContain("거래 삭제</button>");
+});
 
 test("a trade opens filled, its type in the screen's language", () => {
   const html = draw(opened);
