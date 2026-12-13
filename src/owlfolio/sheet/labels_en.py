@@ -137,6 +137,7 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "CQ": "Old code\ncost change", "CR": "Old code\ncost change (¤)",
     "CS": "Left out:\nquantity",
     "CT": "No amount,\nearlier check", "CU": "Rate that day",
+    "CV": "Money in or out\n(its currency)",
 }  # fmt: skip
 HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",
@@ -207,6 +208,12 @@ DAILY_ASSETS: dict[str, str] = {
     "h_cash": "Cash (¤)",
     "h_quoted": "At the close (¤)",
     "h_hand": "At a typed price\nor at cost (¤)",
+    "h_put_in": "Put in on\nthe day (¤)",
+    "h_taken_out": "Taken out on\nthe day (¤)",
+    "h_return": "Daily return",
+    "h_index": "Cumulative index",
+    "h_peak": "Index peak",
+    "h_drawdown": "Drawdown",
     "end": "The days fill the rows above this one.",
 }
 SHORT: dict[str, str] = {
