@@ -408,6 +408,48 @@ const landed =
     );
   };
 
+// The rows, read as formulas, whose ID cell one formula to its left may fill
+// with the cells around it: an ID written there would turn all it fills into
+// an error (decided 2026-12-13, #170). A formula's area is empty as typed but
+// for its first cell, so it reaches a row only while every cell down to it,
+// from the formula's column to the type's, is empty. One ending at the ID
+// column itself is not told from one ending before it, and is missed. A
+// formula in the ID column reaches the empty cells under it once one of them
+// shows something (`shown`, the same rows as shown).
+function underFormula(
+  rows: readonly RawRow[],
+  shown: readonly RawRow[],
+): Set<number> {
+  const under = new Set<number>();
+  const reaching = new Set<number>();
+  let below: number[] | undefined;
+  let fills = false;
+  rows.forEach((row, index) => {
+    const id = row[ID_COLUMN] ?? "";
+    if (id !== "") {
+      below = typeof id === "string" && id.startsWith("=") ? [] : undefined;
+      fills = false;
+    } else if (below) {
+      below.push(index);
+      fills ||= (shown[index]?.[ID_COLUMN] ?? "") !== "";
+      if (fills) for (const one of below) under.add(one);
+    }
+    for (let column = 0; column < ID_COLUMN; column++) {
+      const cell = row[column] ?? "";
+      const empty = Array.from(
+        { length: ID_COLUMN + 1 - column },
+        (_, c) => row[column + 1 + c] ?? "",
+      ).every((beside) => beside === "");
+      if (!empty) reaching.delete(column);
+      else if (typeof cell === "string" && cell.startsWith("="))
+        reaching.add(column);
+      else if (cell !== "") reaching.delete(column);
+    }
+    if (reaching.size > 0) under.add(index);
+  });
+  return under;
+}
+
 // The rows of each ID two or more rows show, case aside, in row order: as the
 // read module sees them, a formula's ID included.
 function sharing(rows: readonly RawRow[]): number[][] {
@@ -971,12 +1013,15 @@ export function openWriter(
   // only ID cells a fresh read still finds blank, in one request. The trades
   // are then read again, and an ID counts as landed only on a row whose other
   // cells are those its row was read with: a sort or a hand edit in between is
-  // reported, and nothing more is written for it.
+  // reported, and nothing more is written for it. A row a formula elsewhere
+  // fills gets none: whole, it reads as empty; its ID cell alone, or with the
+  // cells around it, it is left out here.
   async function giveIds(sending: { written: boolean }): Promise<Ided> {
     // Rows are chosen, and checked after, as formulas: one read says both
     // what a row holds and whether its ID cell is a formula, which is the
-    // person's even when it shows nothing. What IDs show is read apart, only
-    // so a new one repeats none: a sort between the two reads changes nothing.
+    // person's even when it shows nothing. What IDs show is read apart, so a
+    // new one repeats none and an ID a formula elsewhere fills is seen: a sort
+    // between the two reads can at most leave a row for a later try.
     const got = await readTrades("FORMULA");
     if (got.state !== "read") return got;
     const { block, rows } = got;
@@ -993,11 +1038,15 @@ export function openWriter(
     });
     const content = (row: RawRow) => contentOf(row, size);
     const inUse = takenIds(shown);
+    const under = underFormula(rows, shown);
     const made: Given[] = [];
     for (let index = 0; index < named; index++) {
       const row = rows[index] ?? [];
       // A formula's text is not blank: a formula ID cell gets nothing.
       if ((row[ID_COLUMN] ?? "") !== "") continue;
+      // Empty as typed but showing something: a formula elsewhere fills it.
+      if ((shown[index]?.[ID_COLUMN] ?? "") !== "" || under.has(index))
+        continue;
       if (content(row).every((cell) => cell === "")) continue;
       const id = newId(inUse, clock.random);
       inUse.add(id.toUpperCase());
@@ -1374,7 +1423,7 @@ export function openWriter(
       locked((sending) => change(id, shown, "empty", sending)),
     fill: (name: string, blanks: readonly Blank[]) =>
       locked((sending) => fillIn(name, blanks, sending)),
-    // Every trade row typed without an ID given one, once a sheet is opened.
+    // Every trade row typed without an ID given one.
     fillIds: () => locked(giveIds),
     // Each row but the first sharing an ID given a new one (#171).
     // `shown` is the trades as the app read them.

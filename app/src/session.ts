@@ -49,7 +49,7 @@ import {
 } from "./signin";
 import { loadTemplates } from "./templates";
 import { FORM_NAMES } from "./tradeLists";
-import { idOf, TRADE_NAMES, type Unsplit } from "./trades";
+import { idOf, TRADE_NAMES, type Unsplit, withoutId } from "./trades";
 import { type PriceSave, savePrice } from "./typedPrice";
 import { openUnsaved } from "./unsaved";
 import type { Language } from "./words";
@@ -324,10 +324,13 @@ export function openSession(
   // whose values are shown was asked.
   let missing: ReturnType<typeof openMissing> | undefined;
   let askedAt: number | undefined;
-  // Trades typed by hand get their IDs once each opening, after a read shows
-  // the sheet is this app's version (#170); tried again on the next read
-  // while trouble or a save kept them from being given.
-  let giveIds: (() => void) | undefined;
+  // Trades typed by hand get their IDs after a read shows the sheet is this
+  // app's version (#170): on the opening's read, and on a later one showing a
+  // trade without an ID not tried yet (decided 2026-12-13). Tried again on
+  // the next read while trouble or a save kept them from being given.
+  let giveIds:
+    | ((trades: Value[][] | "missing" | undefined) => void)
+    | undefined;
   // The IDs, in upper case, that giving found to be a formula's (#179): their
   // trades open read-only. A later one is refused by the save.
   let formulaIds: ReadonlySet<string> = new Set();
@@ -419,12 +422,20 @@ export function openSession(
       let sentUnseen = false;
       // The trades of the last read, for a split once the IDs are given.
       let lastTrades: Value[][] | "missing" | undefined;
-      giveIds = () => {
-        if (ids !== "waiting" || !writer.fillIds) return;
+      // The trades without an ID at the last try that a read still shows, such
+      // as a formula's rows: not tried again until they change, so the
+      // writer's lock stays free for a save.
+      let tried: string[] = [];
+      giveIds = (trades) => {
+        if (ids === "giving" || !writer.fillIds) return;
+        const without = Array.isArray(trades) ? withoutId(trades) : [];
+        tried = tried.filter((row) => without.includes(row));
+        if (ids === "done" && tried.length === without.length) return;
         ids = "giving";
         void writer.fillIds().then((done) => {
           const given = done.state === "ided" || done.state === "other";
           ids = given ? "done" : "waiting";
+          if (given) tried = without;
           if ("written" in done) sentUnseen = true;
           if (opening !== signOuts || done.state !== "ided") return;
           const rows = Array.isArray(lastTrades) ? lastTrades : [];
@@ -433,6 +444,7 @@ export function openSession(
           );
           // Written, on its row or off it: read, so the screens hold the IDs.
           if (sentUnseen || done.given.length + done.moved.length > 0) {
+            sentUnseen = false;
             reading?.signal("save");
           } else splitIds?.(lastTrades);
         });
@@ -601,7 +613,7 @@ export function openSession(
         askedAt = at;
         // Only a read that gave values: a pull's spinner, or a failed read
         // keeping the last values, gives no IDs (#170).
-        giveIds?.();
+        giveIds?.(answer.values.owl_trades);
         splitIds?.(answer.values.owl_trades);
         keepRates(answer.values);
         // A later read shows the sheet's value on its own: the sentence of an
