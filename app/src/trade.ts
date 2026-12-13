@@ -68,8 +68,8 @@ export const kindWord = (kind: Kind, language: Language): string =>
   KIND_WORDS[language][kind];
 
 // The types to offer, from the words `owl_kinds` lists: each word matched to a
-// code by any language's word, shown as the sheet wrote it, so the row written
-// carries the sheet's own word. A word with no code is left out.
+// code by any language's word, and kept as the sheet wrote it, so the row
+// written carries the sheet's own word. A word with no code is left out.
 export function offeredKinds(listed: readonly Value[]): Offered[] {
   const offered: Offered[] = [];
   for (const cell of listed) {
@@ -353,6 +353,13 @@ export function tradeRow(draft: Draft, kinds: readonly Offered[]): Value[] {
   ) {
     throw new Error("a row needs a day, an offered type and its needed fields");
   }
+  return rowOf({ ...draft, kind }, word);
+}
+
+// A draft's twelve cells, `word` the type's, with nothing asked of them: an
+// edit (#179) then puts back the cells it does not change.
+export function rowOf(draft: Draft & { kind: Kind }, word: string): Value[] {
+  const { kind, date } = draft;
   const shown = shownFields(kind);
   const cell = (field: Field): Value => {
     const typed = draft[field].trim();
@@ -370,7 +377,7 @@ export function tradeRow(draft: Draft, kinds: readonly Offered[]): Value[] {
   };
   const optional = (value: string): Value => value.trim() || null;
   return [
-    date,
+    date ?? null,
     null,
     optional(draft.account),
     null,

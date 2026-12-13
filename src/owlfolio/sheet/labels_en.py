@@ -38,6 +38,7 @@ SHEET_NAMES: dict[str, str] = {
     "trades": "Trade calc",
     "holdings": "Holding calc",
     "currencies": "Currency calc",
+    "past_rates": "Past rates",
     "lists": "Rates and lists",
     "contract": "App contract",
 }
@@ -171,6 +172,14 @@ CURRENCY_CALC_HEADS: dict[str, str] = {
     "AC": "Day of saved\nrate (script)", "AD": "Day of the\nsaved rate used",
     "AE": "Saved rate used,\nday unknown", "AF": "Shown order\n(base, then largest)",
 }  # fmt: skip
+PAST_RATES: dict[str, str] = {
+    "title": "Past rates",
+    "sub": "The rate of each currency in the base currency, one row a day from around the first "
+    "trade to today. Nothing here is edited.",
+    "h_day": "Date",
+    "h_rate": "Rate (¤)",
+    "end": "The rates fill the rows above this one.",
+}
 SHORT: dict[str, str] = {
     "dash": "More was sold than bought of some tickers: ",
     "dash_end": ". Check the input sheet for a missing buy row of each.  ",

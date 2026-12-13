@@ -907,3 +907,9 @@ its pull request.
   currency line `Avg buy 1,300.0 KRW per 1 USD, now ...`. The performance sheet's index card
   reads the note from `Rates and lists`. `Dashboard`, `Input` and `Rates and lists` change in
   the English and other-base digest files.
+- #50 piece 1 (decided 2026-12-13), a new hidden sheet `지난 환율` / `Past rates`, after
+  `통화 계산` / `Currency calc`: two columns, the day and the rate into the base, for each of
+  the eleven foreign-currency slots of the currency sheet, the code over them on row 3
+  ([calculation-rules.md](calculation-rules.md#exchange-rates-for-foreign-trades)). No formula
+  reads it yet. Every digest file gains this sheet; no other sheet changes. No contract name
+  changes.

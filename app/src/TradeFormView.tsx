@@ -3,8 +3,9 @@
 // labels are the sheet's column names; the type is a native select and the date
 // a native date input; an account and a currency are text fields with the
 // sheet's list under them as buttons that fill the field. The form has no
-// button: saving is another ticket's (#177).
-import { type Kind, NUMBERS, type Part, shownFields } from "./trade";
+// button: saving is another ticket's (#177). Decided 2026-12-13 (#179): a type
+// is named in the screen's language; the row still takes the sheet's word.
+import { type Kind, kindWord, NUMBERS, type Part, shownFields } from "./trade";
 import {
   dayFromText,
   type FormState,
@@ -189,7 +190,7 @@ export function TradeFormView({
         <option value="">{say.chooseKind}</option>
         {lists.kinds.map((one) => (
           <option key={one.kind} value={one.kind}>
-            {one.word}
+            {kindWord(one.kind, language)}
           </option>
         ))}
       </select>
