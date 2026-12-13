@@ -14,7 +14,7 @@ import type { Value } from "./sheets";
 import { type Draft, kindOf, kindWord } from "./trade";
 import { tradeWords } from "./tradeWords";
 import type { Language } from "./words";
-import { ID_COLUMN } from "./write";
+import { ID_COLUMN, ORDER_COLUMN } from "./write";
 
 type Why = Exclude<Blocked["why"], "unused">;
 
@@ -22,6 +22,7 @@ const editWords = {
   en: {
     // The sheet's To account column, which no form field shows.
     to: "To account",
+    order: "Order",
     blocked: {
       kind: "The app doesn't know this type, so it can't be edited here.",
       noKind: "The type is empty, so it can't be edited here.",
@@ -45,6 +46,7 @@ const editWords = {
   },
   ko: {
     to: "받는 계좌",
+    order: "순서",
     blocked: {
       kind: "앱이 모르는 구분이라 여기서 고칠 수 없습니다.",
       noKind: "구분이 비어 있어 여기서 고칠 수 없습니다.",
@@ -70,6 +72,7 @@ const editWords = {
   Language,
   {
     to: string;
+    order: string;
     blocked: Record<Why, string>;
     unused: (cells: string) => string;
     outside: string;
@@ -139,6 +142,22 @@ export function cannotEdit(blocked: Blocked, language: Language): string {
   return say.unused(blocked.cells.map(name).join(", "));
 }
 
+// Columns by the names the form gives them, the two hidden ones by the sheet's
+// own headings (#180).
+export function columnNames(
+  columns: readonly number[],
+  language: Language,
+): string {
+  const say = editWords[language];
+  const name = (column: number) => {
+    if (column === ID_COLUMN) return "ID";
+    if (column === ORDER_COLUMN) return say.order;
+    const [found] = NAMES.find(([, c]) => c === column) ?? ["to"];
+    return found === "to" ? say.to : tradeWords[language].label[found];
+  };
+  return columns.map(name).join(", ");
+}
+
 // Why a save wrote nothing, or where to look; none for a saved trade, and none
 // for trouble, which the add form's words say (`SaveLine`).
 export function notSaved(
@@ -161,13 +180,7 @@ export function notSaved(
       return say.moved(done.row);
     case "formula": {
       if (done.columns.includes(ID_COLUMN)) return say.blocked.formula;
-      const { label } = tradeWords[language];
-      const at = Object.entries({ ...COL, ...FIELD_COL });
-      const names = done.columns.map((column) => {
-        const name = at.find(([, c]) => c === column)?.[0] as Unused;
-        return name === "to" ? say.to : label[name];
-      });
-      return say.formula(names.join(", "));
+      return say.formula(columnNames(done.columns, language));
     }
     default:
       return undefined;
