@@ -13,6 +13,7 @@
       "Trade calc hidden",
       "Holding calc hidden",
       "Currency calc hidden",
+      "Past rates hidden",
       "Rates and lists hidden",
       "App contract hidden"
     ],
@@ -29,6 +30,7 @@
       "Trade calc": "897c3fdcb7654f2981448c7d278ef848bd0f5a74fc014aa1c3f550dabeb407ce",
       "Holding calc": "40d84a39ed09d306dcb3b47be5b532708707c9d641208656ea6f4d276b2ab07f",
       "Currency calc": "97e7cc03ccd9deea1ea298746a59856cce262943995345172afb4f2b05bb5dcf",
+      "Past rates": "111384db11dac43294405d3e5fc6eee8421b08cbb71b521ba8f51137779d2e5c",
       "Rates and lists": "180f1b1dfc4e23a702751fbed8f205187985fdbd03ac755c81f8116fe7903954",
       "App contract": "d4e2484fac00e09f393505bef20149d7953702393c654ccb6b117b5a4fbb7349"
     }
@@ -48,6 +50,7 @@
       "Trade calc hidden",
       "Holding calc hidden",
       "Currency calc hidden",
+      "Past rates hidden",
       "Rates and lists hidden",
       "App contract hidden"
     ],
@@ -65,6 +68,7 @@
       "Trade calc": "897c3fdcb7654f2981448c7d278ef848bd0f5a74fc014aa1c3f550dabeb407ce",
       "Holding calc": "40d84a39ed09d306dcb3b47be5b532708707c9d641208656ea6f4d276b2ab07f",
       "Currency calc": "97e7cc03ccd9deea1ea298746a59856cce262943995345172afb4f2b05bb5dcf",
+      "Past rates": "111384db11dac43294405d3e5fc6eee8421b08cbb71b521ba8f51137779d2e5c",
       "Rates and lists": "180f1b1dfc4e23a702751fbed8f205187985fdbd03ac755c81f8116fe7903954",
       "App contract": "d4e2484fac00e09f393505bef20149d7953702393c654ccb6b117b5a4fbb7349"
     }

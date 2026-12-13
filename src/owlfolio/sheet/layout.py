@@ -314,6 +314,21 @@ class Cur:
     RANK = "AF"
 
 
+# ---- Past rates ("지난 환율", #50): two columns, the day and the rate, per foreign currency
+#: Days before the first trade the rates start, so that a trade on a holiday finds one.
+PAST_RATE_LEAD: Final = 10
+PAST_RATE_CODE_ROW: Final = 3  # each currency's code, over its first column
+#: A row a day at most, almost 22 years; a longer history starts later, not past the end.
+PAST_RATES: Final = Area(Sheet.PAST_RATES, "A", 5, get_column_letter(2 * (CURRENCY_SLOTS - 1)),
+                         8004)  # fmt: skip
+
+
+def past_rate_cols(slot: int) -> tuple[str, str]:
+    """The day's and the rate's column of the currency `slot` rows below the base on the
+    currency sheet (1 is the first foreign currency)."""
+    return get_column_letter(2 * slot - 1), get_column_letter(2 * slot)
+
+
 # ---- Lists and core values ("환율과 목록")
 CURRENCY_LIST: Final = Area(Sheet.LISTS, "A", 5, "A", 10)
 ACCOUNT_LIST: Final = Area(Sheet.LISTS, "F", 5, "F", 14)  # the app reads ten

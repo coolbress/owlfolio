@@ -292,6 +292,14 @@ from its exchange whatever the base (below).
   that day; a day that is not a date above 0 (text, empty) is named as unknown. When
   Google gives a rate again the saved one is not used and the line goes. With nothing
   saved the order is as before: the exchange's rate, else 0 with the red warning.
+- Past rates (#50) are one table, the hidden sheet `지난 환율` / `Past rates`: for each
+  foreign currency in the trades, Google's daily rates of its pair with the base; when
+  that pair has no rate at all, its rates in dollars, each times the dollar's last rate
+  in the base on or before that day. It starts 10 days before the first trade, so that
+  a first trade on a holiday finds a rate, and ends today. It holds 8,000 days, almost
+  22 years: with an older first trade it starts later, and an earlier day has no rate.
+  A day without a rate has no row; its rate is the last row's before it. No formula
+  reads the table yet.
 
 ## Foreign cash
 

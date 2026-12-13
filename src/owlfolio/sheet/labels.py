@@ -146,6 +146,7 @@ class Sheet(StrEnum):
     TRADES = "trades"  # hidden calculation sheets from here on
     HOLDINGS = "holdings"
     CURRENCIES = "currencies"
+    PAST_RATES = "past_rates"
     LISTS = "lists"
     CONTRACT = "contract"  # what the app reads and writes, by name (#37)
 
@@ -164,6 +165,7 @@ SHEET_NAMES: dict[Sheet, str] = {
     Sheet.TRADES: "거래 계산",
     Sheet.HOLDINGS: "보유 계산",
     Sheet.CURRENCIES: "통화 계산",
+    Sheet.PAST_RATES: "지난 환율",
     Sheet.LISTS: "환율과 목록",
     Sheet.CONTRACT: "앱 계약",
 }
@@ -345,6 +347,14 @@ CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
     "Z": "달러 거친\n환율", "AA": "마지막 환전의\n환율", "AB": "쓴 환전의\n날짜",
     "AC": "저장된 환율의\n날짜 (스크립트)", "AD": "쓴 저장 환율의\n날짜",
     "AE": "날짜 모르는\n저장 환율", "AF": "보이는 순서\n(기준 다음 큰 순)",
+})  # fmt: skip
+PAST_RATES = Words("PAST_RATES", {
+    "title": "지난 환율",
+    "sub": "첫 거래 무렵부터 오늘까지 통화마다 하루 한 줄씩, 기준 통화로 친 환율입니다. 여기는 "
+    "고치지 않습니다.",
+    "h_day": "날짜",
+    "h_rate": "환율 (¤)",
+    "end": "환율은 이 줄 위까지 채워집니다.",
 })  # fmt: skip
 
 
