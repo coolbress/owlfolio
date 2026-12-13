@@ -78,6 +78,11 @@ export const maySave = (now: Editing) =>
   "draft" in now.opened &&
   (isEdited(now) || now.tried.length > 0);
 
+// What a leave would lose; while a save runs, nothing is asked.
+export const isUnsaved = (now: Editing) =>
+  maySave(now) ||
+  (!now.saving.busy && "draft" in now.opened && now.yours !== undefined);
+
 // Pressing save: the edit to send, or every part that stops it told as if it
 // had been left.
 export function pressEdit(

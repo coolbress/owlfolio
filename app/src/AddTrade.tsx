@@ -33,19 +33,22 @@ const phoneZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 // Decided 2026-12-10: above the form, and focus on staying, which brings it
 // into view wherever the form was scrolled.
-function LeaveAsk({
+export function LeaveAsk({
   language,
   asking,
+  ask,
 }: {
   language: Language;
   asking: NonNullable<SheetShown["asking"]>;
+  // The question; the add form's unless given.
+  ask?: string;
 }) {
   const say = words[language].trade.save;
   const stay = useRef<HTMLButtonElement>(null);
   useEffect(() => stay.current?.focus(), []);
   return (
     <p role="alert" class="problem">
-      {say.leave}{" "}
+      {ask ?? say.leave}{" "}
       <button type="button" onClick={asking.leave}>
         {say.discard}
       </button>{" "}
@@ -54,6 +57,34 @@ function LeaveAsk({
       </button>
     </p>
   );
+}
+
+// Input a leave would lose: the app's "back" asks (frame.ts), and a reload or a
+// closed tab is asked by the browser, in its own words. `kept` is the input as
+// it stands, for the session to keep over a sign-in.
+export function useUnsaved(
+  has: boolean,
+  kept: FormKept,
+  tell: SheetShown["unsaved"] | undefined,
+) {
+  // The session's callback is new on each draw: only a change of `has` tells.
+  const teller = useRef(tell);
+  teller.current = tell;
+  const current = useRef(kept);
+  current.current = kept;
+  useEffect(() => {
+    teller.current?.(has, () => current.current);
+    if (!has) return;
+    // Kept as it stands for a sign-in, leaving loses nothing: not asked.
+    const ask = (event: Event) => {
+      if (!isKept(current.current)) event.preventDefault();
+    };
+    addEventListener("beforeunload", ask);
+    return () => {
+      removeEventListener("beforeunload", ask);
+      teller.current?.(false);
+    };
+  }, [has]);
 }
 
 export function TradeForm({
@@ -111,29 +142,7 @@ export function TradeForm({
       setNow((was) => answered(was, done)),
     );
   };
-  // Input a leave would lose: the app's "back" asks (frame.ts), and a reload
-  // or a closed tab is asked by the browser, in its own words.
-  // The session's callback is new on each draw: only a change of `has` tells.
-  const has = unsaved(now);
-  const teller = useRef(tell);
-  teller.current = tell;
-  // The input as it stands, for the session to keep over a sign-in.
-  const kept: FormKept = { ...now.form, earlier: now.saving.earlier };
-  const current = useRef(kept);
-  current.current = kept;
-  useEffect(() => {
-    teller.current?.(has, () => current.current);
-    if (!has) return;
-    // Kept as it stands for a sign-in, leaving loses nothing: not asked.
-    const ask = (event: Event) => {
-      if (!isKept(current.current)) event.preventDefault();
-    };
-    addEventListener("beforeunload", ask);
-    return () => {
-      removeEventListener("beforeunload", ask);
-      teller.current?.(false);
-    };
-  }, [has]);
+  useUnsaved(unsaved(now), { ...now.form, earlier: now.saving.earlier }, tell);
   return (
     <>
       {asking && <LeaveAsk language={language} asking={asking} />}

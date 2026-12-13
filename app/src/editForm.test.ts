@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import {
   answeredEdit,
   isEdited,
+  isUnsaved,
   maySave,
   pressEdit,
   startEdit,
@@ -156,6 +157,14 @@ test("a value typed back after a change that landed unseen is kept aside too", (
   const held = openRow(ROW.with(9, 30));
   const same = answeredEdit(back, { state: "changed", now: held });
   expect(same).not.toHaveProperty("yours");
+});
+
+test("a change, one kept aside and one that may have landed are unsaved", () => {
+  expect(isUnsaved(opened)).toBe(false);
+  expect(isUnsaved(amount("3000"))).toBe(true);
+  expect(isUnsaved({ ...opened, yours: { note: "" } })).toBe(true);
+  expect(isUnsaved({ ...opened, tried: [ROW.with(8, 3000)] })).toBe(true);
+  expect(isUnsaved(pressEdit(amount("3000"), KINDS))).toBe(false);
 });
 
 test("a refusal keeps the form, the changes kept aside and what may have landed", () => {
