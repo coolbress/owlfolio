@@ -102,6 +102,9 @@ class Result:
     #: sheet's settled-amount column shows it: an exchange's is its amount, the money paid
     #: or received. A split's is 0; a row left out (unknown currency, wrong quantity) has none.
     worth: dict[int, float] = field(default_factory=dict)
+    #: Each split of a code held: its day, its code and the shares after it over those before
+    #: (#50), what a past day's shares are multiplied by to count them in today's.
+    splits: list[tuple[date, str, float]] = field(default_factory=list)
 
     def account_cost(self, account: str, code: str) -> float:
         """The base-currency cost of the shares of `code` an account holds: their quantity
@@ -433,30 +436,43 @@ def _corporate(trade: Trade, out: Result) -> None:
     _credit(out, trade.account, {old: -gone, new: got}, "quantity")
 
 
-def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
-    """Codes keyed as the sheet keys them, each carrying its code's written currency.
+def _keyed(trades: Iterable[Trade]) -> list[Trade]:
+    """The trades with their codes, and a corporate action's old stock, as the sheet keys them."""
+    return [replace(t, code=normal_code(t.code),
+                    currency=normal_code(t.currency) if t.kind in CORPORATE_KINDS else t.currency)
+            for t in trades]  # fmt: skip
+
+
+def _names_a_stock(trade: Trade) -> bool:
+    """Whether the row's currency is its stock's. An exchange's code is a currency and its
+    currency the money's; a corporate action's currency is the old stock."""
+    return trade.code is not None and trade.kind not in FX_KINDS | CORPORATE_KINDS
+
+
+def code_currencies(trades: Iterable[Trade]) -> dict[str, str | None]:
+    """Each stock's currency, None when it is unknown.
 
     A currency written on a code's rows holds for every row of that code; written
     on several, the bottom row on the sheet wins (the ticker table's rule), whatever
     the dates. A code with none written and none guessed takes the currency of the old
     stock its bottom corporate action names, if that one's is written or guessed (#75).
     """
-    rows = [replace(t, code=normal_code(t.code),
-                    currency=normal_code(t.currency) if t.kind in CORPORATE_KINDS else t.currency)
-            for t in trades]  # fmt: skip
-    # An exchange's code is a currency and its currency the money's: neither is a stock's.
-    # A corporate action's currency is the old stock, so it writes no currency for its code.
-    stock = [t.code is not None and t.kind not in FX_KINDS | CORPORATE_KINDS for t in rows]
-    written = {t.code: t.currency for t, s in zip(rows, stock, strict=True) if s and t.currency}
+    rows = _keyed(trades)
+    written = {t.code: t.currency for t in rows if _names_a_stock(t) and t.currency}
     # The sheet looks the old stock up among the codes of the rows, so one with no row gives none.
     own = {t.code: written.get(t.code) or guess(t.code)
            for t in rows if t.code and t.kind not in FX_KINDS}  # fmt: skip
     old = {t.code: t.currency for t in rows
            if t.kind in CORPORATE_KINDS and t.code and t.currency}  # fmt: skip
-    inherited = {new: own[gave] for new, gave in old.items() if not own[new] and own.get(gave)}
-    given = inherited | written
-    return [replace(t, currency=given.get(t.code, t.currency)) if s else t
-            for t, s in zip(rows, stock, strict=True)]  # fmt: skip
+    return {code: cur or own.get(old.get(code, "")) for code, cur in own.items()}
+
+
+def _as_the_sheet_reads(trades: Iterable[Trade]) -> list[Trade]:
+    """Codes keyed as the sheet keys them, each row of a stock carrying its currency."""
+    rows = _keyed(trades)
+    known = code_currencies(rows)
+    return [replace(t, currency=known[t.code]) if t.code and _names_a_stock(t) else t
+            for t in rows]  # fmt: skip
 
 
 #: One day's trades in two orders (#47 piece 11a, decided 2026-12-05). Cash counts money
@@ -534,8 +550,12 @@ def one_name_per_account(trades: Iterable[Trade]) -> list[Trade]:
 
 def calculate(trades: Iterable[Trade], base: str = "KRW",
               today: Mapping[str, float] | None = None,
-              dated: DatedRates | None = None) -> Result:  # fmt: skip
+              dated: DatedRates | None = None,
+              until: date | None = None) -> Result:  # fmt: skip
     """Run the trades in date order and return what they decide, in `base`.
+
+    With `until`, only those up to that day, each read as with all of them: a currency
+    written on a later row holds for a code's earlier ones too (#50).
 
     One day's trades are run in two orders (`order_key`): the money in `CASH_ORDER`, the
     holdings in `HOLDINGS_ORDER`; a buy or a sale is worth in the holdings what the cash
@@ -557,7 +577,8 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
             if (cur := "" if t.kind in CORPORATE_KINDS else currency_of(t, base))
             is not None
             # unknown currency or wrong quantity: left out; a corporate action has no currency
-            and not wrong_quantity(t)]  # fmt: skip
+            and not wrong_quantity(t)
+            and (until is None or t.day <= until)]  # fmt: skip
     worth = out.worth
     for row, trade, cur in sorted(rows, key=lambda r: order_key(r[1], r[0], CASH_ORDER, base)):
         if trade.kind in CORPORATE_KINDS:  # moves no money; its shares move below
@@ -586,7 +607,10 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
         code = trade.code or ""
         quantity_before = out.positions.get(code, Position()).quantity
         if trade.kind is Kind.SPLIT:
-            out.positions.setdefault(code, Position()).quantity += trade.quantity or 0
+            split = out.positions.setdefault(code, Position())
+            split.quantity += trade.quantity or 0
+            if quantity_before > 0 and split.quantity > 0:
+                out.splits.append((trade.day, code, split.quantity / quantity_before))
         elif trade.kind in (Kind.BUY, Kind.SELL):
             _hold(trade, _net(trade), worth[row], out)
         elif trade.kind is Kind.RETURN_OF_CAPITAL:
