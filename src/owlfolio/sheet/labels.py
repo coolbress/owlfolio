@@ -567,7 +567,7 @@ DASHBOARD = Words("DASHBOARD", {
     "goal_unset": "목표 자산 (설정 시트 ③ 에 적기)",
     "reached": "달성 ",
     "trend": "자산 추이",
-    "trend_wait": "자산 추이 (기록이 2줄 쌓이면 표시)",
+    "trend_wait": "자산 추이 (첫 거래 다음 날부터 표시)",
     "watch": "지금 눈여겨볼 것  ·  각 시트의 결론을 한 줄로",
     "view_off": "다른 통화로 보기",
     "view_mid": "  ·  ≈ ",
@@ -603,11 +603,10 @@ DASHBOARD = Words("DASHBOARD", {
     "div_12": "¤, 최근 12개월 ",
     "div_end": "¤을 받았습니다.  → 배당 시트",
     "drawdown": "낙폭",
-    "dd_wait": "자산 기록이 쌓이면 고점 대비 얼마나 내려와 있는지 알려 줍니다 "
-    "(사용법 시트의 자동 기록).",
-    "dd_peak": "지금이 기록상 가장 높은 자산입니다.",
-    "dd_below": "지금 자산은 기록상 고점보다 ",
-    "dd_end": " 낮습니다.",
+    "dd_wait": "거래를 적으면 고점 대비 얼마나 내려와 있는지 알려 줍니다.",
+    "dd_peak": "지금이 최근 5년 중 고점입니다 (입금·출금은 빼고 봅니다).",
+    "dd_below": "지금은 최근 5년 고점보다 ",
+    "dd_end": " 낮습니다 (입금·출금은 빼고 봅니다).",
     "dd_link": "  → 성과 시트",
     "classes": "자산군",
     "currencies": "통화",
@@ -683,13 +682,13 @@ PERFORMANCE = Words("PERFORMANCE", {
     "xirr_sub": "입출금 시점 반영",
     "xirr_short": "1년 미만: 연환산하지 않음",
     "twr": "시간가중 수익률",
-    "twr_sub": "자산 기록 기준",
+    "twr_sub": "최근 5년, 날마다 계산",
     "bench": "같은 기간 지수",
     "from_peak": "고점 대비",
-    "mdd_wait": "기록이 쌓이면 표시",
+    "mdd_wait": "거래를 적으면 표시",
     "mdd": "최대 낙폭 ",
     "parts": "번 돈은 어디서 왔나",
-    "charts": "자산 기록 그림  ·  기록이 2줄 이상 쌓이면 표시",
+    "charts": "자산 추이 그림  ·  첫 거래 다음 날부터 표시",
     "item": "항목",
     "amount": "금액 (¤)",
     "share": "비중",
@@ -711,16 +710,19 @@ PERFORMANCE = Words("PERFORMANCE", {
     "worst": "덜 번 종목, 잃은 종목",
     "code": "종목",
     "total_pl": "총손익 (¤)",
-    "record": "자산 기록  ·  하루 한 줄. 사용법 시트의 자동 기록을 켜면 알아서 쌓입니다",
+    "history": "자산 추이  ·  하루 한 줄, 거래와 지난 시세·환율로 계산",
+    "history_note": "직접 매긴 비중은 적은 가격이나 원가로 친 몫입니다. 수동 현재가는 설정 시트에 "
+    "가격 날짜를 적어야 그날부터 들어갑니다. 맨 윗줄은 오늘이고, 카드의 지금 자산과 다를 수 "
+    "있습니다.",
 })  # fmt: skip
 #: The by-year and by-account tables' columns: net deposits, buys, sells, realised, income, FX.
 PERFORMANCE_FLOWS = Heads("PERFORMANCE_FLOWS", (
     "넣은 돈 (입금 - 출금)", "매수", "매도", "실현손익", "배당·이자", "실현 환차손익",
 ))  # fmt: skip
-#: The asset record's headings, by column.
-PERFORMANCE_RECORD_HEADS = Words("PERFORMANCE_RECORD_HEADS", {
-    "B": "날짜", "C": "총자산 (¤)", "D": "넣은 돈 (¤)", "E": "번 돈 (¤)", "F": "기간 수익률",
-    "G": "누적 지수", "H": "지수 고점", "I": "낙폭", "J:N": "메모",
+#: The history table's headings, by column.
+PERFORMANCE_HISTORY_HEADS = Words("PERFORMANCE_HISTORY_HEADS", {
+    "B": "날짜", "C": "총자산 (¤)", "D": "넣은 돈 (¤)", "E": "번 돈 (¤)", "F": "하루 수익률",
+    "G": "누적 지수", "H": "지수 고점", "I": "낙폭", "J": "직접 매긴 비중",
 })  # fmt: skip
 
 
@@ -939,10 +941,11 @@ LISTS = Words("LISTS", {
     "note_conv_pre": "",
     "note_conv_post": " 환산",
     "note_unknown": "통화 모름",
-    "from_peak": "고점 대비 (기록 기준)",
+    "from_peak": "고점 대비 (최근 5년)",
     "first_day": "첫 거래일",
-    "twr": "시간가중 수익률 (기록 기준)",
-    "max_drawdown": "최대 낙폭 (기록 기준)",
+    "twr": "시간가중 수익률 (최근 5년)",
+    "max_drawdown": "최대 낙폭 (최근 5년)",
+    "h_record": "옛 자산 기록",
     "warnings": "대시보드 경고 전체 (아래: 종류별)",
 })  # fmt: skip
 

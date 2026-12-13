@@ -390,7 +390,8 @@ total assets (#50), which `날짜별 자산` / `Daily assets` computes from them
 
 The history of total assets is computed from the trades, never recorded (#50). The hidden
 sheet `날짜별 자산` / `Daily assets` and the reference model (`owlfolio.reference_daily`) follow
-these rules; no other sheet shows the history yet. The sheet has one row for each day on the
+these rules; `성과` / `Performance` shows the history, newest day first, and its cards and
+charts and the dashboard's read the hidden sheet. The sheet has one row for each day on the
 calendar from the history's first day to today, whether or not the rates and the closes have
 that day.
 
@@ -458,6 +459,11 @@ Decided 2026-12-13, one formula for every day:
   highest so far, less 1, so taking money out is not a fall.
 - When the first trade is older than the history, the first row has a return of 0: the total of
   the day before it is not computed.
+- The time-weighted return card is the index today less 1, "from peak" is today's drawdown and
+  the largest drawdown is the lowest of the history, so all three cover the last five years.
+  The index of the same period beside them starts at the first trade, however old.
+- `성과` / `Performance` shows the share valued by hand: the part at a typed price or at cost
+  over the total, empty on a day whose total is 0 or less.
 
 ## How the calculation sheets compute
 

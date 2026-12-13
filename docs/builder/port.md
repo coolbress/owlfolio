@@ -60,8 +60,8 @@ Text that still refers to automatic recording is kept as it was, since the
 port changes no words: the guide's time-zone line ("자동 기록을 켜면 알아서
 바뀝니다"), the dashboard's drawdown hint ("사용법 시트의 자동 기록") and the
 performance sheet's asset record table title ("자산 기록  ·  하루 한 줄.
-사용법 시트의 자동 기록을 켜면 알아서 쌓입니다"). They are left for the change
-that redesigns recording. So is the guide's "입력 시트는 2,000줄까지 꾸며
+사용법 시트의 자동 기록을 켜면 알아서 쌓입니다"). They were left for the change
+that redesigns recording; #50 piece 7-2 below replaced the last two. So is the guide's "입력 시트는 2,000줄까지 꾸며
 두었고", which says 2,000 where the input sheet styles 1,000 rows.
 
 ## Changed on purpose since the port
@@ -955,3 +955,13 @@ its pull request.
   from outside (W) in the row's own currency, which the first two value at the day's rate. No
   other formula reads them yet. `거래 계산` and `날짜별 자산` change in the stored digests. No
   contract name changes.
+- #50 piece 7-2 (decided 2026-12-13), the calculated history takes the place of the typed asset
+  record on `성과`: B48's formula fills B48:J1878, newest day first, under a new title (B45), a
+  line that explains it (B46) and the headings, which move from row 46 to row 47. `기간 수익률`
+  becomes `하루 수익률`, and J, the note over J:N, becomes `직접 매긴 비중` in J alone. The two
+  charts (J9, J12), the dashboard's trend (L10, L11) and, on `환율과 목록`, the time-weighted
+  return, the fall from the peak and the largest fall (B21, B23, B24) read `날짜별 자산`; their
+  captions and the dashboard's drawdown line say so. `owl_asset_record` keeps its name and size
+  and stands on `환율과 목록` AB5:AD504, where nothing reads it. `대시보드`, `성과` and
+  `환율과 목록` change in the stored digests. `app/contract.json` describes four names anew; no
+  contract name or version changes.
