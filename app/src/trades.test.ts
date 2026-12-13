@@ -196,6 +196,7 @@ test("a row's figures are kept as read, the amount with the row's currency", () 
   expect(listed(rows, "oldest")).toEqual([
     // A blank currency is the base's.
     {
+      index: 1,
       date: 46001,
       kind: "Deposit",
       quantity: null,
@@ -203,6 +204,7 @@ test("a row's figures are kept as read, the amount with the row's currency", () 
       currency: "KRW",
     },
     {
+      index: 0,
       date: "46000",
       kind: "Buy",
       code: "005930",

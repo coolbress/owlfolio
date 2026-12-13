@@ -1,5 +1,5 @@
 // The edit screen's content (#179): the add form filled with a trade, or its
-// reason it cannot be edited here. It stays drawn through a read that
+// values and why it cannot be edited here. It stays drawn through a read that
 // failed, so nothing typed is lost.
 import { useState } from "preact/hooks";
 import { LeaveAsk, useUnsaved } from "./AddTrade";
@@ -12,8 +12,14 @@ import {
   pressEdit,
 } from "./editForm";
 import type { Opened } from "./editTrade";
-import { cannotEdit, leaveWords, notSaved, yourChanges } from "./editWords";
-import { SaveLine } from "./SaveLine";
+import {
+  cannotEdit,
+  heldCells,
+  leaveWords,
+  notSaved,
+  yourChanges,
+} from "./editWords";
+import { SaidLine, SaveLine } from "./SaveLine";
 import type { SheetShown } from "./SheetLines";
 import { typed } from "./saveForm";
 import type { Done } from "./saveTrade";
@@ -80,7 +86,11 @@ export function EditTrade({
       {edit.restored && !done && ready && (
         <p role="status">{word.trade.save.restored}</p>
       )}
-      {open && (
+      {/* Of the row as it opened: once the sheet's row is another, unsaid. */}
+      {edit.said && opened === edit.start.opened && (
+        <SaidLine said={edit.said} />
+      )}
+      {open ? (
         <TradeFormView
           language={language}
           lists={lists}
@@ -93,6 +103,15 @@ export function EditTrade({
             reverse: (on) => set((form) => reverse(form, on)),
           }}
         />
+      ) : (
+        <dl class="opened">
+          {heldCells(opened.cells, language).map(([name, value]) => (
+            <>
+              <dt>{name}</dt>
+              <dd>{value}</dd>
+            </>
+          ))}
+        </dl>
       )}
       {refusal && (
         <p role="alert" class="problem">

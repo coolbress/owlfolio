@@ -534,7 +534,10 @@ test("a read asks for Home's names with the gate", async () => {
   await settle();
   expect(app.now().screen).toBe("home");
   expect(asked).toEqual([
-    [...HOME_NAMES, ...FORM_NAMES, ...TRADE_NAMES, ...RATE_NAMES],
+    [
+      ...[...HOME_NAMES, ...FORM_NAMES, ...TRADE_NAMES],
+      ...["owl_trade_checks", "owl_trade_check_levels", ...RATE_NAMES],
+    ],
   ]);
 });
 
@@ -1399,21 +1402,38 @@ const EDIT = {
 const TRADES: Read = { state: "read", values: { owl_trades: [TRADE] } };
 
 // The app on that trade, opened from Trades; its edit answers `edited`.
-async function editingWith(edited: Edited) {
+async function editingWith(edited: Edited, read = TRADES, formulas?: number[]) {
   const check = async (): Promise<Checked> => ({ state: "failed" });
   const writer: SheetFile["write"] = () => ({
     save: async () => ({ state: "failed" }),
     find: async () => ({ state: "failed" }),
     edit: async () => edited,
     check,
+    ...(formulas && { fillIds: async () => ({ ...ided([]), formulas }) }),
   });
-  const { file, answer: reads } = saving(writer, check, TRADES);
+  const { file, answer: reads } = saving(writer, check, read);
   const app = open(answer(), undefined, 1, undefined, file);
   await settle();
   app.now().go("trades");
   app.now().sheet?.open?.(0);
   return { app, reads };
 }
+
+test("a trade opens with its row's check message, read-only when its ID is a formula", async () => {
+  const values = {
+    owl_trades: [TRADE],
+    owl_trade_checks: [["too many"]],
+    owl_trade_check_levels: [[1]],
+  };
+  const read: Read = { state: "read", values };
+  const { app } = await editingWith({ state: "gone" }, read, []);
+  const said = '<p role="alert" class="problem">too many</p>';
+  expect(app.html()).toContain(said);
+  expect(app.html()).toContain('value="1000"');
+  const formula = await editingWith({ state: "gone" }, read, [0]);
+  expect(formula.app.html()).toContain("ID 칸에 수식이 있어");
+  expect(formula.app.html()).toContain(said);
+});
 
 test("a trade opened from Trades and saved returns there, saying saved", async () => {
   // Saved as new a moment ago, so still watched; and input kept before.

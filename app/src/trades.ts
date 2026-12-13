@@ -45,6 +45,9 @@ export type Listed = {
   shared?: true;
 };
 
+// A trade of the list, with its row in the read, by which it opens (#179).
+export type Placed = Listed & { index: number };
+
 const text = (value: Value | undefined) =>
   typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
 
@@ -189,19 +192,19 @@ export function readTrades(
   values: Values,
   sorting: Sorting,
   language: Language,
-): Listed[] | "missing" | undefined {
+): Placed[] | "missing" | undefined {
   const rows = values.owl_trades;
   if (rows === undefined || rows === "missing") return rows;
   const base = baseOf(values);
   const shared = sharedIds(rows);
-  const dated: { trade: Listed; day: number; place: number; row: number }[] =
+  const dated: { trade: Placed; day: number; place: number; row: number }[] =
     [];
   // A date the sheet cannot count: last, in row order, whichever way.
-  const undated: Listed[] = [];
+  const undated: Placed[] = [];
   rows.forEach((row, i) => {
     if (!isTrade(row)) return;
     const date = row[COL.date];
-    const trade = listedRow(row, base, shared, language);
+    const trade = { ...listedRow(row, base, shared, language), index: i };
     if (typeof date !== "number") undated.push(trade);
     else {
       // INT drops a time of day, as the sheet's order does.
