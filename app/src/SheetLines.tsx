@@ -69,7 +69,8 @@ export type SheetShown = SheetView & {
   // spoke of, kept as it is (#177).
   keep?: () => void;
   // Told by a form whether leaving would lose input (#177), and
-  // how to read that input, to keep it over a sign-in.
+  // how to read that input, to keep it over a sign-in; a form given with
+  // nothing to lose is kept too, for its delete (#180).
   unsaved?: (has: boolean, form?: () => FormKept) => void;
   // Signs in again, the form's input kept (#177); absent with no client ID.
   renew?: () => void;

@@ -3,6 +3,7 @@ import {
   answeredDelete,
   askDelete,
   cancelDelete,
+  holdsDelete,
   mayDelete,
   pressDelete,
 } from "./deleteForm";
@@ -122,6 +123,19 @@ test("a refusal or trouble keeps every field; a retry says the first may have la
   // Another write still running: nothing is said.
   const quiet = answer({ state: "again", why: "saving" });
   expect(quiet).toEqual(changing);
+});
+
+test("a form is kept over a sign-in for a delete that waits for one, or may have landed", () => {
+  const opened = startEdit(openRow(ROW));
+  const { remove: _, ...running } = pressDelete(askDelete(opened));
+  const after = (done: DeleteDone) => answeredDelete(running, done);
+  expect(holdsDelete(opened)).toBe(false);
+  expect(holdsDelete(after({ state: "again", why: "failed" }))).toBe(false);
+  expect(holdsDelete(after({ state: "again", why: "signedOut" }))).toBe(true);
+  const sent = after({ state: "again", why: "failed", sent: true });
+  expect(holdsDelete(sent)).toBe(true);
+  // Leaving it still asks nothing: no input would be lost.
+  expect(isUnsaved(sent)).toBe(false);
 });
 
 test("a save pressed after a refused delete takes its sentence away", () => {

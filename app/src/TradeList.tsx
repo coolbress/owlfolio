@@ -131,8 +131,12 @@ export function TradeList({
   // so until the list is back it is told not to ("manual").
   const rows = useRef<HTMLUListElement>(null);
   const left = useRef<{ place: number; top: number } | undefined>(undefined);
-  const topOf = (place: number) =>
-    rows.current?.children[place]?.getBoundingClientRect().top ?? 0;
+  // The last row's when the one there is gone, as its trade was deleted (#180).
+  const topOf = (place: number) => {
+    const all = rows.current?.children;
+    const row = all?.[place] ?? all?.[all.length - 1];
+    return row?.getBoundingClientRect().top ?? 0;
+  };
   useLayoutEffect(() => {
     // None for a trade opened again after a sign-in: the page is not moved.
     if (!left.current) return;

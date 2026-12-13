@@ -27,6 +27,12 @@ export function pressDelete(now: Editing): Editing & { remove?: Deletion } {
   };
 }
 
+// The form is kept over a sign-in, with nothing typed too: the delete waits for
+// one, or may have landed, which its retry has to know.
+export const holdsDelete = ({ deleting, maybeDeleted }: Editing): boolean =>
+  maybeDeleted === true ||
+  (deleting?.done?.state === "again" && deleting.done.why === "signedOut");
+
 // The answer to a delete. Changed in the sheet, the form goes on from the row
 // as it is now, as after a save; a refusal leaves every field as typed.
 export function answeredDelete(now: Editing, done: DeleteDone): Editing {

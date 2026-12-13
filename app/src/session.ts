@@ -608,14 +608,16 @@ export function openSession(
           const form = forms;
           const done = await deleteTrade({ empty }, deletion);
           if (asked !== signOuts) return done;
-          // Gone as the person asked, whoever did it: never asked about.
-          if (done.state === "deleted" || done.state === "gone") {
+          const { state } = done;
+          const sent = state === "again" && done.sent;
+          // Gone, or perhaps gone, as the person asked: never asked about.
+          if (state === "deleted" || state === "gone" || sent) {
             watch.deleted(deletion.id);
           }
-          if (done.state === "deleted") {
+          if (state === "deleted") {
             dropDraft();
             await savedRead({}, asked, form, "deleted");
-          } else if (done.state !== "again" || done.sent) {
+          } else if (state !== "again" || sent) {
             reading?.signal("save");
           }
           return done;
@@ -773,7 +775,7 @@ export function openSession(
   // person asks for leaves then, the input kept, and a renewal over that same
   // input once kept loses nothing.
   function renew() {
-    const lost = unsaved && !(formNow && isKept(formNow()));
+    const lost = formNow ? !isKept(formNow()) : unsaved;
     if (!hasClientId || navigator.onLine === false || lost) return;
     const renewal = renewSignIn(leave);
     waiting = renewal === "leaving";
@@ -873,7 +875,7 @@ export function openSession(
           retry: () => reading?.signal("pull"),
           unsaved: (has: boolean, form?: () => FormKept) => {
             unsaved = has;
-            formNow = has ? form : undefined;
+            formNow = form;
           },
           ...(hasClientId && { renew: renewForm }),
           ...(screen === "add" && restored && { restored }),
