@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from ...reference import DUST
 from ...trades import Kind
 from .. import layout
 from ..context import Build
@@ -25,6 +26,7 @@ tc, hc = layout.trades, layout.holdings
 AREA = layout.DAILY_ASSETS
 FIRST, LAST = AREA.first_row, AREA.last_row
 CODES = layout.DAILY_CODE_ROW
+F_RETURN, F_INDEX = "+0.00%;-0.00%;0.00%", "0.0000"
 COUNT = f"${layout.DAILY_COUNT.col}${layout.DAILY_COUNT.row}"
 
 
@@ -115,9 +117,45 @@ def _value(result: str, closes: str | None) -> str:
     )
 
 
+def _returns() -> list[tuple[str, str, str]]:
+    """Each day's return and the index the days chain into: the columns right of the codes, each
+    with its formula and format, in the order of `layout.DAILY_RETURN_COLS`.
+
+    Money put in is there from the start of its day, money taken out until its end (decided
+    2026-12-13). A day with nothing to earn on earns 0, and so does the first one when trades
+    came before it: what was there at its start is not computed."""
+    put_in, taken_out, earned, index, peak, drawdown = layout.DAILY_RETURN_COLS
+    total, flow, day = layout.DAILY_COLS[1], tc(Tx.FLOW_OWN), tc(Tx.FLOW_DAY)
+
+    def flows(sign: str, side: str) -> str:
+        """Each currency's at the day's rate, as the total has it: at its average cost, money
+        taken out after a rise of the currency would read as a loss."""
+        parts = []
+        for slot in range(layout.CURRENCY_SLOTS):
+            rate = layout.daily_currency_cols(slot)[0]
+            code = f"${rate}${CODES}"
+            of_day = (f'SUMIFS({flow},{tc(Tx.CUR)},{code},{day},">="&x,{day},"<"&(x+1),'
+                      f'{flow},"{side}")')  # fmt: skip
+            parts.append(f'IF({code}="",0,MAP(t,LAMBDA(x,{of_day}))*{_rows(rate)})')
+        return f"{sign}({'+'.join(parts)})"
+
+    # The total of the day before: one row up, so over the first day stands a heading.
+    before = f"${total}${FIRST - 1}:INDEX(${total}${FIRST - 1}:${total}${LAST - 1},MAX({COUNT},1))"
+    cut = f"(t=MIN(t))*(INT({layout.HISTORY_START.ref()})>INT({layout.FIRST_DAY.ref()}))"
+    return [
+        (put_in, flows("-", "<0"), F_KRW),
+        (taken_out, flows("", ">0"), F_KRW),
+        (earned, f"LET(p,{before},d,IF(ISNUMBER(p),p,0)+{_rows(put_in)},IF((d<{DUST})+{cut}>0,0,"
+                 f"({_rows(total)}+{_rows(taken_out)})/d-1))", F_RETURN),
+        (index, f"SCAN(1,{_rows(earned)},LAMBDA(j,x,j*(1+x)))", F_INDEX),
+        (peak, f"SCAN(1,{_rows(index)},LAMBDA(j,x,MAX(j,x)))", F_INDEX),
+        (drawdown, f"{_rows(index)}/{_rows(peak)}-1", F_RETURN),
+    ]  # fmt: skip
+
+
 def build(ctx: Build) -> None:
     ws, t = ctx[Sheet.DAILY_ASSETS], DAILY_ASSETS
-    paint(ws, FIRST, AREA.cols)
+    paint(ws, FIRST, AREA.cols + len(layout.DAILY_RETURN_COLS))
     title(ws, t["title"], t["sub"])
     start = layout.HISTORY_START.ref()
     put(ws, layout.DAILY_COUNT.a1, f"=IF(N({start})=0,0,MAX(TODAY()-INT({start})+1,0))", "0",
@@ -170,5 +208,10 @@ def build(ctx: Build) -> None:
         value = f"LET(c,{code},{_value('HSTACK(a,b)', closes)})"
         put_arr(ws, f"{quoted}{FIRST}", _on_days(value, f'{code}=""'), F_KRW)
         put(ws, f"{hand}{FIRST}", None, F_KRW, kind="help")
+    named = ("h_put_in", "h_taken_out", "h_return", "h_index", "h_peak", "h_drawdown")
+    for key, (col, body, fmt) in zip(named, _returns(), strict=True):
+        heads(ws, {col: t[key]})
+        put_arr(ws, f"{col}{FIRST}", _on_days(body), fmt)
+        column_format(ws, col, fmt)
     # Makes the rows a full history fills, as on the past-rates sheet.
     put(ws, f"A{LAST + 1}", t["end"], kind="help")

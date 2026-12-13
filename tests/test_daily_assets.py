@@ -111,6 +111,42 @@ def test_a_corporate_actions_old_code_loses_its_shares_and_cost(daily: Worksheet
         assert f"LET(x,VSTACK({','.join(pair)}),IF(ISNUMBER(x),x,0))" in formula
 
 
+def test_a_daily_return_has_money_in_at_the_start_and_out_at_the_end(daily: Worksheet) -> None:
+    """Decided 2026-12-13: each on its own, not netted, and by one formula for every day."""
+    put_in, taken_out, earned, *_ = layout.DAILY_RETURN_COLS
+    flow, day = layout.trades(Tx.FLOW_OWN), layout.trades(Tx.FLOW_DAY)
+    last = layout.DAILY_ASSETS.last_row
+    for col, side in ((put_in, "<0"), (taken_out, ">0")):
+        for slot in range(layout.CURRENCY_SLOTS):  # each currency's at the day's rate
+            rate = layout.daily_currency_cols(slot)[0]
+            of = f'{layout.trades(Tx.CUR)},${rate}$3,{day},">="&x,{day},"<"&(x+1),{flow},"{side}"'
+            assert (
+                f"MAP(t,LAMBDA(x,SUMIFS({flow},{of})))*${rate}$5:INDEX(${rate}$5:${rate}${last},"
+            ) in _formula(daily, f"{col}5")
+    assert _formula(daily, f"{put_in}5").count("-(IF(") == 1  # money in is below 0 there
+
+    def days(col: str) -> str:
+        return f"${col}$5:INDEX(${col}$5:${col}${last},MAX($A$3,1))"
+
+    before = f"$B$4:INDEX($B$4:$B${last - 1},MAX($A$3,1))"  # the heading over the first day
+    start, first = layout.HISTORY_START.ref(), layout.FIRST_DAY.ref()
+    assert (
+        f"LET(p,{before},d,IF(ISNUMBER(p),p,0)+{days(put_in)},"
+        f"IF((d<0.001)+(t=MIN(t))*(INT({start})>INT({first}))>0,0,"
+        f"({days('B')}+{days(taken_out)})/d-1))"
+    ) in _formula(daily, f"{earned}5")
+
+
+def test_the_index_starts_from_one_and_the_drawdown_from_its_peak(daily: Worksheet) -> None:
+    *_, earned, index, peak, down = layout.DAILY_RETURN_COLS
+    assert f"SCAN(1,${earned}$5:" in _formula(daily, f"{index}5")
+    assert "LAMBDA(j,x,j*(1+x))" in _formula(daily, f"{index}5")
+    assert f"SCAN(1,${index}$5:" in _formula(daily, f"{peak}5")
+    assert f"/${peak}$5:" in _formula(daily, f"{down}5")
+    # Beside the codes, not among the columns the total sums.
+    assert earned not in _formula(daily, "B5")
+
+
 def test_the_sheet_is_hidden_and_has_the_rows_the_history_fills(daily: Worksheet) -> None:
     assert daily.sheet_state == "hidden"
     assert layout.DAILY_ASSETS.rows >= 5 * 365 + 2 + 1

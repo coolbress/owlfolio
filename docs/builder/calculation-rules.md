@@ -432,6 +432,33 @@ that day.
   valued by hand shows, by a manual price with no day, by a saved quote or rate, and by a row
   dated after today or with text for its date, which the cards count.
 
+### Daily returns
+
+Decided 2026-12-13, one formula for every day:
+
+    1 + return = (total at the end of the day + money taken out) / (total of the day before + money put in)
+
+- Money put in on a day is there from its start, and money taken out until its end; the two are
+  not netted first. Worked: 10,000 held, 5,000,000 put in and a purchase that closes 1% lower is
+  -1%; a first day bought at 1,000,000 and closed at 1,020,000 is +2%; 1,000 held, 1,000 put in,
+  1,000 taken out and 1,100 left is 2,100 / 2,000, +5%.
+- Foreign money put in or taken out counts at its day's rate, as the totals do, not at the
+  average cost that net deposits have. Worked: 2,000 USD put in at 1,300 and 1,000 of it taken
+  out on a day at 1,400, the same as the day before, is (1,400,000 + 1,400,000) / 2,800,000, 0%;
+  at its cost of 1,300,000 it would read as -3.57%.
+- A day whose divisor is 0 or less (below 0.001, a rounding remainder) has a return of 0, and
+  the index goes on from where it was.
+- With cash tracked, only deposits and withdrawals are money put in and taken out: dividends,
+  interest and fees are earned or lost, and a transfer between accounts moves nothing. With cash
+  tracking off, buys and fees stand in for money put in, and sales, dividends, interest and
+  returned capital for money taken out; a dividend is then still earned, as its money leaves
+  what is counted.
+- The index starts from 1 before the first day and multiplies each day's 1 + return: the
+  time-weighted return. Its peak starts from that 1 too, and the drawdown is the index over its
+  highest so far, less 1, so taking money out is not a fall.
+- When the first trade is older than the history, the first row has a return of 0: the total of
+  the day before it is not computed.
+
 ## How the calculation sheets compute
 
 - One formula per column, an array formula in its first data row, which grows
