@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
 import { App } from "./App";
@@ -167,10 +168,15 @@ test("a trade saved with nothing to say is announced under the heading", () => {
       />,
     );
   expect(shown("ko")).toContain(
-    '<h1>거래</h1><p role="status">저장했습니다.</p>',
+    '<h1>거래</h1><p role="status" class="saved">저장했습니다.</p>',
   );
-  expect(shown("en")).toContain('<h1>Trades</h1><p role="status">Saved.</p>');
+  expect(shown("en")).toContain(
+    '<h1>Trades</h1><p role="status" class="saved">Saved.</p>',
+  );
   expect(page("trades")).not.toContain("저장했습니다.");
+  // In sight wherever the list is scrolled to.
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  expect(css).toMatch(/^\.saved \{\s+position: sticky;\s+top: 0;/m);
 });
 
 test("a waiting version is announced under the heading, with a button", () => {
