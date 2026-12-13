@@ -91,6 +91,15 @@ export const idOf = (row: readonly Value[]) => {
   return typeof id === "string" && id !== "" ? id.toUpperCase() : undefined;
 };
 
+// The trades with no ID, each as one text that changes when its place or a
+// cell does (#170).
+export const withoutId = (rows: readonly Value[][]): string[] =>
+  rows.flatMap((row, index) =>
+    isTrade(row) && idOf(row) === undefined
+      ? [JSON.stringify([index, row])]
+      : [],
+  );
+
 // The IDs two or more trades hold, in upper case. A row that is not a trade
 // is left out, so a sentence never names a trade alone.
 export function sharedIds(rows: readonly Value[][]): Set<string> {

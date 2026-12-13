@@ -901,7 +901,7 @@ test("with no writer of typed prices, Home is given no price save", async () => 
 // hand their IDs as `ided` answers, counting reads and calls (#170).
 function typedByHand(
   ided: () => Promise<Ided>,
-  read: Read = { state: "read", values: {} },
+  read: Read | (() => Read) = { state: "read", values: {} },
 ) {
   const calls = { reads: 0, fills: 0 };
   const file: SheetFile = {
@@ -909,7 +909,7 @@ function typedByHand(
     open: () => ({
       read: async () => {
         calls.reads += 1;
-        return read;
+        return typeof read === "function" ? read() : read;
       },
     }),
     write: () => ({
@@ -935,8 +935,8 @@ const ided = (given: Given[], moved: Given[] = []): Ided => ({
 });
 
 // The next pull reads: the last read started longer ago than a refresh lasts.
-function later() {
-  const at = performance.now() + MERGE_MS;
+function later(pulls = 1) {
+  const at = performance.now() + pulls * MERGE_MS;
   return vi.spyOn(performance, "now").mockReturnValue(at);
 }
 
@@ -950,6 +950,55 @@ test("an opening gives typed trades their IDs once, then reads again", async () 
   await settle();
   clock.mockRestore();
   expect(sheet.calls).toEqual({ reads: 3, fills: 1 });
+});
+
+// A trade typed in the sheet, as a read gives it.
+const typedRow = (id: string | null, amount: number): Value[] => [
+  ...[46000, null, null, id, "매수", "AAPL", "USD", 1, amount],
+];
+
+test("a trade typed after the opening gets its ID on the next read, once", async () => {
+  let rows = [typedRow("tA1", 1)];
+  const sheet = typedByHand(
+    async () => {
+      const index = rows.findIndex((row) => row[3] === null);
+      if (index < 0) return ided([]);
+      rows = [typedRow("tA1", 1), typedRow("tA2", 2)];
+      return ided([{ index, id: "tA2" }]);
+    },
+    () => ({ state: "read", values: { owl_trades: rows } }),
+  );
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  expect(sheet.calls).toEqual({ reads: 1, fills: 1 });
+  rows = [...rows, typedRow(null, 2)];
+  const clock = later();
+  app.now().sheet?.retry();
+  await settle();
+  clock.mockRestore();
+  // The pull's read, and one after the ID so the screens hold it.
+  expect(sheet.calls).toEqual({ reads: 3, fills: 2 });
+});
+
+test("a trade left without an ID is tried again only once it changes", async () => {
+  let rows = [typedRow(null, 1)];
+  const sheet = typedByHand(
+    async () => ided([]),
+    () => ({ state: "read", values: { owl_trades: rows } }),
+  );
+  const app = open(answer(), undefined, 1, undefined, sheet.file);
+  await settle();
+  const pull = async (nth: number) => {
+    const clock = later(nth);
+    app.now().sheet?.retry();
+    await settle();
+    clock.mockRestore();
+  };
+  await pull(1);
+  expect(sheet.calls).toEqual({ reads: 2, fills: 1 });
+  rows = [typedRow(null, 2)];
+  await pull(2);
+  expect(sheet.calls).toEqual({ reads: 3, fills: 2 });
 });
 
 test("an ID landing off its row is written too: the sheet is read again", async () => {

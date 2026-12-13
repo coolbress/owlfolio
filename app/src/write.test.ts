@@ -2087,6 +2087,60 @@ test("a formula sorted onto a chosen row before the write is kept", async () => 
   expect(done).toMatchObject({ state: "ided", given: [], taken: [1] });
 });
 
+// `rows` as one formula in A5 fills them, as far as its `columns`: every other
+// cell of its area is empty as typed.
+function spillFromA5(fake: FakeSheets, rows: unknown[][], columns = 12) {
+  fake.rows = rows;
+  rows.forEach((_, r) => {
+    for (const c of "ABCDEFGHIJKL".slice(0, columns)) {
+      fake.typedAs.set(`${c}${r + 5}`, "");
+    }
+  });
+  fake.typedAs.set("A5", "={Other!A2:L}");
+}
+
+test("a formula filling the ID column keeps its cells, the blank ones too", async () => {
+  const fake = new FakeSheets();
+  // D5's formula shows nothing on row 6 and an ID on row 7.
+  fake.rows = [byHand(1), byHand(2), byHand(3)];
+  fake.rows[2]?.splice(3, 1, "t7");
+  fake.formulas.set(0, '=ARRAYFORMULA(IF(C5:C="ISA","t"&ROW(C5:C),""))');
+  fake.typedAs.set("D7", "");
+  const done = await writer(fake).fillIds();
+  expect(fake.writes).toEqual([]);
+  expect(done).toMatchObject({ state: "ided", given: [], formulas: [0] });
+});
+
+test("a row one formula fills, its blank ID cell included, gets no ID", async () => {
+  const fake = new FakeSheets();
+  // The formula's own row shows only a date: an ID there would turn the whole
+  // area into an error.
+  spillFromA5(fake, [[46000, "", "", ""], byHand(2)]);
+  const done = await writer(fake).fillIds();
+  expect(fake.writes).toEqual([]);
+  expect(done).toMatchObject({ state: "ided", given: [], moved: [] });
+});
+
+test("a trade typed under a formula's rows gets an ID, the rows none", async () => {
+  const fake = new FakeSheets();
+  spillFromA5(fake, [byHand(1), byHand(2)]);
+  fake.rows.push(byHand(3));
+  const done = await writer(fake).fillIds();
+  expect(fake.rows.map((row) => row[3])).toEqual([
+    "",
+    "",
+    expect.stringMatching(ID),
+  ]);
+  expect(done).toMatchObject({ given: [{ index: 2 }], moved: [] });
+});
+
+test("a formula filling only the dates leaves typed trades their IDs", async () => {
+  const fake = new FakeSheets();
+  spillFromA5(fake, [byHand(1), byHand(2)], 1);
+  await writer(fake).fillIds();
+  for (const row of fake.rows) expect(row[3]).toMatch(ID);
+});
+
 test("a trade typed under the last one gets an ID; one under the block none", async () => {
   const fake = new FakeSheets();
   fake.size = 3;
