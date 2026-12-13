@@ -2336,6 +2336,9 @@ test("a form with nothing typed is kept too when a delete waits for a sign-in (#
   expect(app.left).toEqual([]);
   app.now().sheet?.renew?.();
   expect(JSON.parse(kept.get("owlfolio.draft") ?? "{}").form).toEqual(TYPED);
+  // Back from Google and left unasked: a later sign-in does not open it.
+  app.stepBack();
+  expect(kept.has("owlfolio.draft")).toBe(false);
 });
 
 test("kept input goes back only to its sheet, and sign-out forgets it", async () => {
