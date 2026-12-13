@@ -122,8 +122,9 @@ def _returns() -> list[tuple[str, str, str]]:
     with its formula and format, in the order of `layout.DAILY_RETURN_COLS`.
 
     Money put in is there from the start of its day, money taken out until its end (decided
-    2026-12-13). A day with nothing to earn on earns 0, and so does the first one when trades
-    came before it: what was there at its start is not computed."""
+    2026-12-13). A day with nothing to earn on earns 0, and so does one that starts or ends
+    below 0, where a row is missing, and the first one when trades came before it: what was
+    there at its start is not computed."""
     put_in, taken_out, earned, index, peak, drawdown = layout.DAILY_RETURN_COLS
     total, flow, day = layout.DAILY_COLS[1], tc(Tx.FLOW_OWN), tc(Tx.FLOW_DAY)
 
@@ -145,8 +146,9 @@ def _returns() -> list[tuple[str, str, str]]:
     return [
         (put_in, flows("-", "<0"), F_KRW),
         (taken_out, flows("", ">0"), F_KRW),
-        (earned, f"LET(p,{before},d,IF(ISNUMBER(p),p,0)+{_rows(put_in)},IF((d<{DUST})+{cut}>0,0,"
-                 f"({_rows(total)}+{_rows(taken_out)})/d-1))", F_RETURN),
+        (earned, f"LET(b,{before},p,IF(ISNUMBER(b),b,0),d,p+{_rows(put_in)},e,{_rows(total)},"
+                 f"IF((d<{DUST})+(p<-{DUST})+(e<-{DUST})+{cut}>0,0,"
+                 f"(e+{_rows(taken_out)})/d-1))", F_RETURN),
         (index, f"SCAN(1,{_rows(earned)},LAMBDA(j,x,j*(1+x)))", F_INDEX),
         (peak, f"SCAN(1,{_rows(index)},LAMBDA(j,x,MAX(j,x)))", F_INDEX),
         (drawdown, f"{_rows(index)}/{_rows(peak)}-1", F_RETURN),

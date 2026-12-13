@@ -971,6 +971,8 @@ export function openSession(
     (next) => {
       screen = next;
       asking = false;
+      // A form held for its delete is left unasked: not put back later (#180).
+      if (formNow && !unsaved) dropDraft();
       if (next !== "add") restored = undefined;
       if (next !== "edit") editing = undefined;
       if (next !== "home") restoredPrice = undefined;

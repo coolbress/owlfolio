@@ -87,13 +87,14 @@ def returns(rows: Sequence[DayAssets], *, cut: bool = False) -> list[DayReturn]:
     """The return of each of `rows`, one for every day on the calendar (decided 2026-12-13).
 
     Money put in is there from the start of its day and money taken out until its end. A day
-    with nothing to earn on earns 0 and the index goes on. With `cut`, trades came before the
-    first row: what was there at its start is not known, so it earns 0."""
+    with nothing to earn on earns 0 and the index goes on, and so does a day that starts or ends
+    below 0, where a row is missing. With `cut`, trades came before the first row: what was
+    there at its start is not known, so it earns 0."""
     out: list[DayReturn] = []
     before, index, peak = 0.0, 1.0, 1.0
     for n, row in enumerate(rows):
         base = before + row.put_in
-        unknown = cut and n == 0
+        unknown = (cut and n == 0) or min(before, row.total) < -DUST
         earned = 0.0 if unknown or base < DUST else (row.total + row.taken_out) / base - 1
         index *= 1 + earned
         peak = max(peak, index)
