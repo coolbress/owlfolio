@@ -2,11 +2,13 @@
 // write.ts' `save`, which makes the ID, writes and reads the row back; then the
 // sheet's own check of that row is read under #153's names. The app judges
 // nothing itself: the sheet's message is the only one.
+import type { Values } from "./homeFigures";
 import type { Read, Value } from "./sheets";
 import { ID_COLUMN, ORDER_COLUMN, type openWriter, type Saved } from "./write";
 
 const CHECKS = "owl_trade_checks";
 const LEVELS = "owl_trade_check_levels";
+export const CHECK_NAMES = [CHECKS, LEVELS] as const;
 
 // The sheet's sentence for the row, as it wrote it.
 export type Said = { text: string; level: "problem" | "note" | "plain" };
@@ -48,9 +50,13 @@ async function checkOf(
   sheet: Sheet,
   index: number,
 ): Promise<Said | "unread" | undefined> {
-  const read = await sheet.read([CHECKS, LEVELS]);
-  if (read.state !== "read") return "unread";
-  const { [CHECKS]: checks, [LEVELS]: levels } = read.values;
+  const read = await sheet.read(CHECK_NAMES);
+  return read.state === "read" ? saidAt(read.values, index) : "unread";
+}
+
+// The same in a read that holds the checks.
+export function saidAt(values: Values, index: number): Said | undefined {
+  const { [CHECKS]: checks, [LEVELS]: levels } = values;
   const text = Array.isArray(checks) ? checks[index]?.[0] : null;
   if (typeof text !== "string" || text === "") return undefined;
   // A sheet without the codes' name shows every message one way.

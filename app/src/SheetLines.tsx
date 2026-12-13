@@ -6,7 +6,7 @@ import type { openMissing } from "./missing";
 import type { PriceKept } from "./priceKept";
 import type { SheetView } from "./reading";
 import type { Edit, EditDone } from "./saveEdit";
-import type { Done } from "./saveTrade";
+import type { Done, Said } from "./saveTrade";
 import type { Value } from "./sheets";
 import type { Unsplit } from "./trades";
 import type { PriceSave } from "./typedPrice";
@@ -54,10 +54,12 @@ export type SheetShown = SheetView & {
   save?: Save;
   // Opens the trade on this row of the trades read, over Trades (#179).
   open?: (index: number) => void;
-  // On the edit screen: the form as it starts, `restored` when that is input
-  // kept over a sign-in, and its save.
+  // On the edit screen: the form as it starts, the sheet's sentence about the
+  // row opened, `restored` when the form is input kept over a sign-in, and its
+  // save.
   edit?: {
     start: Editing;
+    said?: Said;
     restored?: true;
     save: (edit: Edit) => Promise<EditDone>;
   };

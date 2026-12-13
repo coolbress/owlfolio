@@ -113,6 +113,9 @@ test("the Trades screen lists the sheet's trades; Home does not", () => {
   expect(at("trades")).toContain("005930");
   expect(at("trades")).toContain("Newest first");
   expect(at("home")).not.toContain("005930");
+  // Under an open trade the list stays, unseen, to be returned to as it was.
+  expect(at("trades")).not.toContain("<div hidden>");
+  expect(at("edit")).toContain('<div hidden><div class="sorting">');
 });
 
 test("trades sharing an ID are said on every screen of the sheet, not elsewhere", () => {

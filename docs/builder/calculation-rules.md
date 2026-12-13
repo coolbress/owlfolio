@@ -397,7 +397,9 @@ that day.
 - A day's total is the cash and the holdings after that day's trades, each in the base at
   the day's rate (the last one on or before it, else today's). With cash tracking off, only
   the holdings count, and buys and sales stand in for money in and out, as in net deposits.
-  Cash tracking is one setting for every day: a deposit written on any date turns it on.
+  Cash tracking is one setting for every day: a deposit written on any date turns it on, and
+  an exchange between two foreign currencies does not. Cash within a tenth of a cent of zero
+  is zero and needs no rate.
 - A holding is counted in today's shares, because Google's past closes are adjusted for
   splits (decided 2026-12-13): the day's quantity times, for each split row after that day,
   the shares held after the split over those before it. Worked: 10 shares, a split row of

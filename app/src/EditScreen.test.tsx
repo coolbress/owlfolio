@@ -109,8 +109,13 @@ test("trouble is said in the add form's words, and what the sheet said of a save
   expect(html).toContain(">그대로 두기</button>");
 });
 
-test("a trade the app cannot edit shows why and the sheet's link, no form", () => {
-  const html = draw(startEdit(openRow(ROW.with(4, "이체"))));
+test("a trade the app cannot edit shows its values, why and the sheet's link, no form", () => {
+  const transfer = ROW.with(4, "이체").with(10, "IRP");
+  const html = draw(startEdit(openRow(transfer)));
+  expect(html).toContain("<dt>구분</dt><dd>이체</dd>");
+  expect(html).toContain("<dt>날짜</dt><dd>2026-01-15</dd>");
+  expect(html).toContain("<dt>받는 계좌</dt><dd>IRP</dd>");
+  expect(html).not.toContain("tA1");
   expect(html).not.toContain("<input");
   expect(html).not.toContain(">저장<");
   expect(html).toContain("앱이 모르는 구분이라 여기서 고칠 수 없습니다.");

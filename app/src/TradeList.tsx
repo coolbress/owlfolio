@@ -1,7 +1,13 @@
 // The Trades screen (#178): every trade by date, newest first unless the phone
-// keeps the other choice. It only sorts and names; a row does nothing when
-// tapped until #179.
-import { useEffect, useMemo, useState } from "preact/hooks";
+// keeps the other choice. It only sorts and names; a row tapped opens its trade
+// (#179).
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "preact/hooks";
 import { formatDate, formatNumber } from "./format";
 import { money, type Values } from "./homeFigures";
 import { tradeListWords } from "./tradeListWords";
@@ -46,13 +52,16 @@ const figure = (n: Cell, language: Language, currency?: string) =>
 export function Row({
   trade: t,
   language,
+  open,
 }: {
   trade: Listed;
   language: Language;
+  // Opens the trade; without it the row does nothing.
+  open?: () => void;
 }) {
   const quantity = figure(t.quantity, language);
-  return (
-    <li>
+  const lines = (
+    <>
       <span class="line">
         <span>
           <b>{t.kind}</b> {t.code !== undefined && <span>{t.code}</span>}
@@ -70,6 +79,17 @@ export function Row({
           </span>
         )}
       </span>
+    </>
+  );
+  return (
+    <li>
+      {open ? (
+        <button type="button" class="holding" onClick={open}>
+          {lines}
+        </button>
+      ) : (
+        lines
+      )}
     </li>
   );
 }
@@ -78,12 +98,18 @@ export function TradeList({
   language,
   values,
   add,
+  open,
+  hidden = false,
   sorting: given,
 }: {
   language: Language;
   values: Values;
   // Opens add-a-trade.
   add: () => void;
+  // Opens the trade on that row of the read; none while nothing can be written.
+  open?: ((index: number) => void) | undefined;
+  // A trade is open over the list: it stays as it was, unseen.
+  hidden?: boolean;
   // The order to begin with (for a test; by default the one the phone keeps).
   sorting?: Sorting;
 }) {
@@ -99,10 +125,32 @@ export function TradeList({
     const next = setTimeout(() => setShown(shown + BATCH), 0);
     return () => clearTimeout(next);
   }, [shown, total]);
+  // Where the list was left for a trade: the place tapped and how far down the
+  // screen it was, since a row off screen has only a guessed height. The trade
+  // shows from its top. The browser puts the page elsewhere after the app does,
+  // so until the list is back it is told not to ("manual").
+  const rows = useRef<HTMLUListElement>(null);
+  const left = useRef<{ place: number; top: number } | undefined>(undefined);
+  const topOf = (place: number) =>
+    rows.current?.children[place]?.getBoundingClientRect().top ?? 0;
+  useLayoutEffect(() => {
+    // None for a trade opened again after a sign-in: the page is not moved.
+    if (!left.current) return;
+    if (hidden) return scrollTo(0, 0);
+    const { place, top } = left.current;
+    left.current = undefined;
+    const back = () => scrollBy(0, topOf(place) - top);
+    back();
+    // Once more when the rows around it have been drawn.
+    requestAnimationFrame(() => {
+      back();
+      history.scrollRestoration = "auto";
+    });
+  }, [hidden]);
 
   const word = words[language];
   const say = tradeListWords[language];
-  if (list === undefined) return null;
+  if (list === undefined || (hidden && total === 0)) return null;
   if (list === "missing") return <p role="alert">{say.missing}</p>;
   if (list.length === 0) {
     return (
@@ -119,8 +167,13 @@ export function TradeList({
     setSorting(next);
     setShown(FIRST);
   };
+  const tap = (place: number, index: number) => {
+    left.current = { place, top: topOf(place) };
+    history.scrollRestoration = "manual";
+    open?.(index);
+  };
   return (
-    <>
+    <div hidden={hidden}>
       <div class="sorting">
         {(["newest", "oldest"] as const).map((choice) => (
           <button
@@ -133,12 +186,17 @@ export function TradeList({
           </button>
         ))}
       </div>
-      <ul class="trades">
+      <ul class="trades" ref={rows}>
         {list.slice(0, shown).map((trade, i) => (
           // Rows have no ID yet (#70): the place in the list is the key.
-          <Row key={i} trade={trade} language={language} />
+          <Row
+            key={i}
+            trade={trade}
+            language={language}
+            {...(open && { open: () => tap(i, trade.index) })}
+          />
         ))}
       </ul>
-    </>
+    </div>
   );
 }

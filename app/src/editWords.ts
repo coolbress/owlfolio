@@ -1,9 +1,17 @@
 // The words of editing a trade (#179), decided 2026-12-13: why a trade opens
 // read-only, and why a save wrote nothing, one sentence each.
-import { type Blocked, COL, FIELD_COL, type Unused } from "./editTrade";
+import {
+  asText,
+  type Blocked,
+  COL,
+  FIELD_COL,
+  isBlank,
+  type Unused,
+} from "./editTrade";
 import { formatDate } from "./format";
 import type { EditDone } from "./saveEdit";
-import { type Draft, kindWord } from "./trade";
+import type { Value } from "./sheets";
+import { type Draft, kindOf, kindWord } from "./trade";
 import { tradeWords } from "./tradeWords";
 import type { Language } from "./words";
 import { ID_COLUMN } from "./write";
@@ -99,6 +107,28 @@ export function yourChanges(yours: Partial<Draft>, language: Language): string {
     return [`${tradeWords[language].label[name]} ${text || say.empty}`];
   });
   return say.yours(values.join(", "));
+}
+
+// What a read-only trade's cells hold, each with its column's name; an empty
+// one is left out, and so are the hidden Order and the ID.
+export function heldCells(
+  cells: readonly Value[],
+  language: Language,
+): [string, string][] {
+  return NAMES.flatMap(([name, column]) => {
+    const cell = cells[column];
+    if (isBlank(cell)) return [];
+    const kind = name === "kind" && kindOf(String(cell));
+    const text =
+      name === "date" && typeof cell === "number"
+        ? formatDate(cell)
+        : kind
+          ? kindWord(kind, language)
+          : asText(cell);
+    const label =
+      name === "to" ? editWords[language].to : tradeWords[language].label[name];
+    return [[label, text]];
+  });
 }
 
 export function cannotEdit(blocked: Blocked, language: Language): string {

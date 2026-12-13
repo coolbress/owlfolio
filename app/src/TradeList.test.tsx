@@ -1,3 +1,4 @@
+import { options } from "preact";
 import { renderToString } from "preact-render-to-string";
 import { afterEach, expect, test, vi } from "vitest";
 import type { Values } from "./homeFigures";
@@ -71,6 +72,39 @@ test("a row shows date, type, code, quantity, amount with its currency, and acco
   expect(html).toContain("₩1,000,000");
   expect(html).toContain("Quantity 3");
   expect(html).toContain("ISA");
+});
+
+test("a row is a button once the app can open its trade, and opens that row of the sheet", () => {
+  // A row that is no trade still counts as a row.
+  const values = sheet([row(46000, "AAA"), [], row(46001, "CCC")]);
+  expect(show(values)).not.toContain('class="holding"');
+  // No DOM here: what each row's button does is taken as it is made.
+  const taps: (() => void)[] = [];
+  options.vnode = ({ type, props }) => {
+    const button = props as { class?: string; onClick?: () => void };
+    if (type === "button" && button.class === "holding" && button.onClick)
+      taps.push(button.onClick);
+  };
+  vi.stubGlobal("history", {});
+  const opened: number[] = [];
+  const open = (index: number) => opened.push(index);
+  renderToString(
+    <TradeList language="en" values={values} add={() => {}} open={open} />,
+  );
+  delete options.vnode;
+  for (const tap of taps) tap();
+  // The newest is first.
+  expect(opened).toEqual([2, 0]);
+});
+
+test("under an open trade, an emptied list offers nothing over the form", () => {
+  for (const trades of [[], "missing"] as const) {
+    const values = sheet(trades === "missing" ? trades : []);
+    const list = (
+      <TradeList language="en" values={values} add={() => {}} hidden />
+    );
+    expect(renderToString(list)).toBe("");
+  }
 });
 
 test("what a cell holds instead of a number or a date is shown as written", () => {
