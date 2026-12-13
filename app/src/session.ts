@@ -94,6 +94,8 @@ export type View = {
   saved?: true;
   // The same for a trade deleted (#180).
   deleted?: true;
+  // The sheet row where a delete left running may have erased another trade.
+  erased?: number;
 };
 
 type Shown = (type: "pageshow", listener: (e: PageShown) => void) => void;
@@ -305,6 +307,9 @@ export function openSession(
   // and the screen after it does not.
   let left: "saved" | "deleted" | undefined;
   let saidLeft: typeof left;
+  // The input sheet's row where a delete may have erased another trade, its
+  // form left before the answer: said until the next screen (#180).
+  let erased: number | undefined;
   // The last trade saved: once it is asked about as missing, the screen no
   // longer says it saved (#177, decided 2026-12-10).
   let lastSaved: string | undefined;
@@ -608,6 +613,11 @@ export function openSession(
           const form = forms;
           const done = await deleteTrade({ empty }, deletion);
           if (asked !== signOuts) return done;
+          // Its form left, no form says it: the screen shown does (#180).
+          if (done.state === "moved" && (form !== forms || screen !== "edit")) {
+            erased = done.row;
+            redraw();
+          }
           const { state } = done;
           const sent = state === "again" && done.sent;
           // Gone, or perhaps gone, as the person asked: never asked about.
@@ -864,6 +874,7 @@ export function openSession(
       ...(failure && { failure }),
       ...(waiting && { waiting }),
       ...(saidLeft && { [saidLeft]: true as const }),
+      ...(erased !== undefined && { erased }),
       ...(screen === "currency" && { currency: currency.view(language) }),
       ...(screen === "currency" &&
         search?.state === "none" &&
@@ -968,6 +979,7 @@ export function openSession(
       missing?.seen();
       saidLeft = left;
       left = undefined;
+      erased = undefined;
       if (next === "add" || next === "edit") forms += 1;
       if (!shown && !answered) {
         arrivedBack(); // a page loaded anew there renews just below

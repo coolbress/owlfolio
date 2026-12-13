@@ -1603,6 +1603,31 @@ test.each([
   },
 );
 
+test("another trade perhaps erased is told on the screen left for, until the next", async () => {
+  const moved = { state: "moved", row: 12, written: true } as const;
+  const told =
+    '<p role="alert" class="saved">삭제하는 사이 시트가 바뀌어 다른 거래가 지워졌을 수 있습니다. 버전 기록에서 입력 시트 12행을 확인해 주세요.</p>';
+  const { app } = await editingWith(moved);
+  const done = app.now().sheet?.edit?.remove?.(DELETION);
+  app.stepBack();
+  await done;
+  expect(app.now().screen).toBe("trades");
+  expect(app.html()).toContain(`<h1>거래</h1>${told}`);
+  app.now().go("settings");
+  expect(app.html()).not.toContain("12행");
+  // Another trade opened meanwhile is not the form that deleted.
+  const other = (await editingWith(moved)).app;
+  const late = other.now().sheet?.edit?.remove?.(DELETION);
+  other.stepBack();
+  other.now().sheet?.open?.(0);
+  await late;
+  expect(other.html()).toContain(`<h1>거래 고치기</h1>${told}`);
+  // Still on its form, the form says it, once.
+  const stays = (await editingWith(moved)).app;
+  await stays.now().sheet?.edit?.remove?.(DELETION);
+  expect(stays.html()).not.toContain("12행");
+});
+
 test("a save whose form was left before its answer moves no screen", async () => {
   const sheet = saving();
   const app = open(answer(), undefined, 1, undefined, sheet.file);
