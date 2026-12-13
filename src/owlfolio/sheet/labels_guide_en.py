@@ -222,7 +222,8 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
     # The mark beside a price that is not a live quote (#301, decided 2026-12-10).
     ("Holdings: Manual price, Saved price", "The row's price is not a live quote, and its value "
      "is worked out from it. Manual price is the one typed in ② on the Settings sheet, followed "
-     "by its Price date when one is written. Saved price is the last quote the app saved."),
+     "by its Price date when one is written. The day-by-day record of total assets uses it only "
+     "with a Price date, from that day on. Saved price is the last quote the app saved."),
     ("A name shows wrong", "Write the code in ② on the Settings sheet and the name you want in "
      "its Name cell."),
     ("An asset class is wrong", "Write the code in ② on the Settings sheet and pick its asset "

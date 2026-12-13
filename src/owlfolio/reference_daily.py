@@ -1,9 +1,10 @@
 """Total assets on past days in plain Python, independent of the sheet's formulas (#50).
 
 The history is computed from the trades, never recorded: a day's total is what the trades
-up to it leave (`reference.calculate`), at that day's closes and rates. Today's row is not
-computed here: it is the current total the sheet's cards show (decided 2026-12-13). The rules
-are in docs/builder/calculation-rules.md, "Total assets on past days".
+up to it leave (`reference.calculate`), at that day's closes and rates. Today is valued in the
+same way, at the quotes and rates of now (`Now`), so it may differ from the total on the cards
+(decided 2026-12-13). The rules are in docs/builder/calculation-rules.md, "Total assets on
+past days".
 """
 
 from __future__ import annotations
@@ -37,7 +38,16 @@ class Manual:
     """A price typed for a code, in its currency, and the day it was typed."""
 
     price: float
-    since: date | None = None  # with no day it counts only today, so on no day here
+    since: date | None = None  # with no day it counts on no day of the history
+
+
+@dataclass(frozen=True)
+class Now:
+    """Today, and what Google gives at this moment: quotes by code, rates by currency."""
+
+    day: date
+    quotes: Mapping[str, float] = field(default_factory=dict)
+    rates: Mapping[str, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -78,14 +88,15 @@ def _past_the_slots(whole: Result, on: Sequence[Result], known: Mapping[str, str
 def daily_assets(trades: Iterable[Trade], days: Iterable[date],
                  closes: Mapping[str, Mapping[date, float]], dated: DatedRates | None = None, *,
                  manual: Mapping[str, Manual] | None = None, base: str = "KRW",
-                 today: Mapping[str, float] | None = None, slots: int = SLOTS,
-                 ) -> Daily:  # fmt: skip
+                 today: Mapping[str, float] | None = None, now: Now | None = None,
+                 slots: int = SLOTS) -> Daily:  # fmt: skip
     """Total assets, net deposits and the part valued by hand on each of `days`.
 
     `closes` holds each code's past closes by day, in its currency (a minor unit already
     divided) and adjusted for every split so far, as Google gives them. `dated` and `today`
     are rates into `base` as `calculate` takes them; a day with no dated rate takes today's,
-    and without one ValueError is raised."""
+    and without one ValueError is raised. On the day of `now`, its rates and quotes come first,
+    a quote only for a code with a close."""
     rows, days = list(trades), list(days)
     whole = calculate(rows, base, today, dated)
     known = code_currencies(rows)
@@ -113,6 +124,8 @@ def daily_assets(trades: Iterable[Trade], days: Iterable[date],
     def rate(cur: str, day: date) -> float:
         if cur == base:
             return 1
+        if now and day == now.day and cur in now.rates:
+            return now.rates[cur]
         found = rate_on(dated, cur, day)
         found = (today or {}).get(cur) if found is None else found
         if found is None:
@@ -135,6 +148,8 @@ def daily_assets(trades: Iterable[Trade], days: Iterable[date],
             typed = (manual or {}).get(code)
             # The last close on or before the day, however old (decided 2026-12-13).
             close = None if code in past_slots else rate_on(closes, code, day)
+            if now and day == now.day and close is not None:
+                close = now.quotes.get(code, close)
             hand = True
             if typed and typed.since and typed.since <= day:
                 value = shares * typed.price * rate(cur, day)

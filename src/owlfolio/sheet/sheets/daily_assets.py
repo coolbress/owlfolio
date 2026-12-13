@@ -1,9 +1,10 @@
 """The hidden daily-assets sheet ("날짜별 자산"): total assets on each day of the history (#50).
 
 One row a day on the calendar, oldest first, computed from the trades and never recorded: the
-cash and the shares the trades up to the day leave, at the day's rates and closes. Today's row
-is the current total the cards show. The rules are in docs/builder/calculation-rules.md, "Total
-assets on past days"; `owlfolio.reference_daily` computes the same apart from these formulas.
+cash and the shares the trades up to the day leave, at the day's rates and closes. The last row
+is today, valued in the same way at the quotes and rates of now. The rules are in
+docs/builder/calculation-rules.md, "Total assets on past days"; `owlfolio.reference_daily`
+computes the same apart from these formulas.
 
 Each currency and each code with closes has columns of its own, so that no formula works
 through every code and every day at once.
@@ -43,13 +44,16 @@ def _on_days(body: str, when: str = "") -> str:
 
 
 def _rate(code: str, slot: int) -> str:
-    """A currency's rate each day: the last past one on or before it, else today's."""
-    listed = layout.Cell(Sheet.CURRENCIES, Cur.RATE, layout.CURRENCY_FIRST_ROW + slot).ref()
+    """A currency's rate each day: the last past one on or before it, else the current one. On
+    the last day, today, Google's live one comes first, never a saved one."""
+    live, via, listed = (layout.Cell(Sheet.CURRENCIES, c, layout.CURRENCY_FIRST_ROW + slot).ref()
+                         for c in (layout.CURRENCY_LIVE, Cur.VIA_USD, Cur.RATE))  # fmt: skip
     if slot == 0:
         return _on_days("t*0+1")
     day, rate = layout.past_rate_cols(slot)
     table = replace(layout.PAST_RATES, first_col=day, last_col=rate).ref()
-    return _on_days(f"IFERROR(VLOOKUP(t,{table},2,TRUE),{listed})", f'{code}=""')
+    return _on_days(f"LET(x,IFERROR(VLOOKUP(t,{table},2,TRUE),{listed}),IF(t=MAX(t),"
+                    f"IF(N({live})>0,{live},IF(N({via})>0,{via},x)),x))", f'{code}=""')  # fmt: skip
 
 
 def _cash(code: str, rate: str) -> str:
@@ -85,7 +89,11 @@ def _value(result: str, closes: str | None) -> str:
     since = f"INDEX({layout.settings(Set.PRICE_DATE)},INDEX({hc(Hold.SET_ROW)},i))"
     one, end = (layout.daily_currency_cols(n)[0] for n in (0, layout.CURRENCY_SLOTS - 1))
     top, rates = f"${one}${CODES}:${end}${CODES}", _rows(one, end)
-    close = f'IFERROR(VLOOKUP(t,{closes},2,TRUE),"")' if closes else '""'
+    close = 'v,""'
+    if closes:  # today the quote of now, when Google gives one and there is a close to follow
+        close = (f'x,IFERROR(VLOOKUP(t,{closes},2,TRUE),""),'
+                 f"n,IFERROR(N(INDEX({hc(Hold.LIVE)},i)),0),"
+                 f'v,IF((t=MAX(t))*(n>0)*(x<>"")>0,n,x)')  # fmt: skip
     return (
         f"LET(i,{at},d,{_of_code(day, day)},"
         f"q,{_of_code(tc(Tx.QTY_CHANGE), tc(Tx.CHANGE2))},"
@@ -100,7 +108,7 @@ def _value(result: str, closes: str | None) -> str:
         f"u,IFERROR(INDEX({rates},,MATCH(INDEX({hc(Hold.CUR)},i),{top},0)),0),"
         f"y,INDEX({hc(Hold.MANUAL)},i),z,IFERROR({since},0),"
         f"e,IF(ISNUMBER(y),IF(N(z)=0,0,IF(t>=z,1,0)),0),"
-        f"v,{close},"
+        f"{close},"
         f'a,IF(e=1,0,IF(v="",0,h*f*v*u)),'
         f'b,IF(e=1,h*f*y*u,IF(v="",IF(h=0,0,MMULT(m,k)),0)),'
         f"{result})"
@@ -129,15 +137,13 @@ def build(ctx: Build) -> None:
                 f"TRANSPOSE({weight.format(numbers)})))")  # fmt: skip
 
     past = f'IF({_rows(beyond)}="",0,{_rows(beyond)})'
-    typed = f'SUM(IF({hc(Hold.MANUAL)}="",0,{hc(Hold.VALUE_KRW)}))'
     odd = f"MOD({{}}-COLUMN(${slots}${CODES}),2)"  # 1 on a code's second column
-    columns = [
-        (total, layout.TOTAL.ref(), f"{past}+{summed(cash, '{}*0+1')}"),
-        (net_in, layout.NET_IN.ref(), f'-SUMIF({tc(Tx.FLOW_DAY)},"<"&(t+1),{tc(Tx.FLOW)})'),
-        (by_hand, typed, f"{past}+{summed(slots, odd)}"),
-    ]
-    for col, now, then in columns:
-        put_arr(ws, f"{col}{FIRST}", _on_days(f"IF(t=TODAY(),{now},{then})"), F_KRW)
+    for col, body in (
+        (total, f"{past}+{summed(cash, '{}*0+1')}"),
+        (net_in, f'-SUMIF({tc(Tx.FLOW_DAY)},"<"&(t+1),{tc(Tx.FLOW)})'),
+        (by_hand, f"{past}+{summed(slots, odd)}"),
+    ):
+        put_arr(ws, f"{col}{FIRST}", _on_days(body), F_KRW)
     codes = layout.CLOSE_CODES
     past_slots = replace(codes, first_row=codes.first_row + layout.CLOSE_SLOTS).ref()
     put_arr(ws, f"{beyond}{FIRST}", _on_days(
