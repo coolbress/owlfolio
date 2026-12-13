@@ -195,7 +195,9 @@ PAST_CLOSES: dict[str, str] = {
 DAILY_ASSETS: dict[str, str] = {
     "title": "Daily assets",
     "sub": "Total assets, one row a day: the trades up to that day at its closes and rates. The "
-    "last row is the total now; A3 counts the days. Nothing here is edited.",
+    "last row is today, at the quotes and rates of now. It can differ from the total on "
+    "the dashboard: a ticker with no past close counts at cost (the Valued by hand column), and a "
+    "manual price with no Price date is not used. A3 counts the days. Nothing here is edited.",
     "h_day": "Date",
     "h_total": "Total assets (¤)",
     "h_net_in": "Money put in (¤)",

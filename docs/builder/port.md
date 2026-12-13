@@ -941,3 +941,10 @@ its pull request.
   ([calculation-rules.md](calculation-rules.md#total-assets-on-past-days)). No formula reads it
   yet. Every digest file gains this sheet; no other sheet's content changes. The day columns
   of `지난 환율` and `지난 시세` show as dates down to the last row. No contract name changes.
+- #50, the last row of `날짜별 자산` (decided 2026-12-13): B:D value today as the past days, no
+  longer from the cards; the rates (G:Q) take Google's live rate on that row and the codes
+  with closes (AD:HU) its live quote
+  ([calculation-rules.md](calculation-rules.md#total-assets-on-past-days)). Its subtitle says
+  so, and `사용법` that a manual price needs its Price date to count there. `날짜별 자산` and
+  `사용법` change in the stored digests. `app/contract.json` says what the history does with
+  `owl_manual_price_dates`; no contract name or version changes.

@@ -41,11 +41,27 @@ def test_the_days_are_counted_on_the_calendar_to_today(daily: Worksheet) -> None
     assert _formula(daily, "A5") == f'=ARRAYFORMULA(IF($A$3=0,"",SEQUENCE($A$3,1,INT({start}))))'
 
 
-def test_todays_row_is_the_current_total_the_cards_show(daily: Worksheet) -> None:
-    for col, now in (("B", layout.TOTAL.ref()), ("C", layout.NET_IN.ref())):
-        assert f"IF(t=TODAY(),{now}," in _formula(daily, f"{col}5")
-    typed = f'SUM(IF({layout.holdings(Hold.MANUAL)}="",0,{layout.holdings(Hold.VALUE_KRW)}))'
-    assert f"IF(t=TODAY(),{typed}," in _formula(daily, "D5")
+def test_todays_row_is_valued_as_the_past_days_are(daily: Worksheet) -> None:
+    """Decided 2026-12-13: the cards' total on the last row alone made its return wrong."""
+    for col in "BCDE":
+        formula = _formula(daily, f"{col}5")
+        for cards in (layout.TOTAL.ref(), layout.NET_IN.ref(), layout.holdings(Hold.VALUE_KRW)):
+            assert cards not in formula
+        assert "=TODAY()" not in formula
+        assert "MAX(t)" not in formula
+
+
+def test_todays_row_takes_the_quote_and_the_rate_of_now_when_there_is_one(
+    daily: Worksheet,
+) -> None:
+    """The last of the days is today. Only a code with a past close takes its quote."""
+    code = _formula(daily, f"{layout.daily_code_cols(1)[0]}5")
+    assert f"n,IFERROR(N(INDEX({layout.holdings(Hold.LIVE)},i)),0)," in code
+    assert 'v,IF((t=MAX(t))*(n>0)*(x<>"")>0,n,x),' in code
+    rate = _formula(daily, f"{layout.daily_currency_cols(1)[0]}5")
+    row = layout.CURRENCY_FIRST_ROW + 1
+    live, via = (f"'통화 계산'!${c}${row}" for c in (layout.CURRENCY_LIVE, Cur.VIA_USD))
+    assert f"IF(t=MAX(t),IF(N({live})>0,{live},IF(N({via})>0,{via},x)),x)" in rate
 
 
 def test_the_total_sums_the_cash_and_the_codes_and_not_the_rates(daily: Worksheet) -> None:

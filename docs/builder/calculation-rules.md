@@ -410,8 +410,9 @@ that day.
   different days and the code is traded between them, the days before are miscounted.
 - A day without a close takes the last one before it, however old (decided 2026-12-13).
 - A code with a typed price counts at it from the day the price was typed; before that day
-  at the close, else at its cost in the base. With no day typed, the price counts only today
-  (decided 2026-12-13). A code with no close by a day counts at cost on that day.
+  at the close, else at its cost in the base. With no day typed, the history never uses the
+  price, today included (decided 2026-12-13); the cards do. A code with no close by a day
+  counts at cost on that day.
 - 100 codes get their past closes: of those held on any day of the history, the ones held
   now first, then in order of their first trade. A code past them counts at cost (decided
   2026-12-13), or at its typed price from that price's day; the warning names those that
@@ -419,10 +420,17 @@ that day.
 - The part valued by hand is what counts at a typed price or at cost.
 - On the sheet, a split with no number in its quantity changes nothing, and a row whose date is
   text (pasted, not read as a date) is in no past day, neither its shares nor its money.
-- Today's row is the current total the cards show (decided 2026-12-13), so it is not
-  computed by these rules. Its part valued by hand is the codes with a typed price. A code
-  with no price at all counts at cost on the days before and at 0 today, as on the cards,
-  which warn of it.
+- Today's row follows these rules too (decided 2026-12-13): valued in another way on the last
+  row alone, the total would jump there and make the last return and the drawdown wrong. Only
+  the prices are of now: a code with a past close counts at Google's live quote, and a
+  currency at its live rate; when one cannot be read, at the last close or past rate. A
+  saved quote is never used, and a saved rate only where no past one is, on every day alike,
+  as they can be older than the last close or past rate. Google's quote is not
+  asked for a code with a manual price, so with no price day, or one still to come, it counts
+  at its last close.
+- So today's row may differ from the total on the cards: by a code at cost, which the part
+  valued by hand shows, by a manual price with no day, by a saved quote or rate, and by a row
+  dated after today or with text for its date, which the cards count.
 
 ## How the calculation sheets compute
 
