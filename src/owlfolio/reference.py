@@ -345,17 +345,18 @@ def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str,
 
 
 def _return_capital(trade: Trade, worth: float, out: Result) -> None:
-    """Money back from a code lowers its cost, not income (#75). The part of it beyond the
-    cost left is a realised gain, at the money's worth in the base."""
+    """Money back from a code lowers its cost, not income (#75). Its worth in the base less
+    the base cost removed is a realised gain, as a sale's is: the part beyond the cost left,
+    and the difference between its rate and the cost's (#50, decided 2026-12-13)."""
     held = out.positions.get(trade.code or "", Position())  # not held: no position is made
     amount = trade.amount or 0
     if amount <= 0:
         return
     take = min(amount, held.cost) if held.cost > 0 else 0
-    out.totals.realized += worth * (amount - take) / amount
-    if take:
-        held.cost_krw -= held.cost_krw * take / held.cost
-        held.cost -= take
+    gone = held.cost_krw * take / held.cost if take else 0
+    out.totals.realized += worth - gone
+    held.cost_krw -= gone
+    held.cost -= take
 
 
 def _credit(out: Result, account: str, delta: Mapping[str, float], where: str) -> None:

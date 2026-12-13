@@ -197,8 +197,14 @@ from its exchange whatever the base (below).
   deposits stay, the total gain falls. In a foreign currency it leaves the pool at its
   average, as a withdrawal does, and books no FX gain.
 - A return of capital (#75) is money in that lowers the code's cost, not income: the cost
-  falls by the amount, in the code's currency and, in proportion, in the base. The part
-  beyond the cost left is a realised gain at its base value. A code not held is all gain.
+  falls by the amount, in the code's currency and, in proportion, in the base. Its base
+  value less the base cost removed is a realised gain, as a sale's is (#50, decided
+  2026-12-13): the part beyond the cost left, and what the exchange rate moved since the
+  purchase. A code not held is all gain. Worked: shares bought for 1,000 USD at 1,200 KRW,
+  then 100 USD returned on a day at 1,400: cash gains 140,000 KRW, the cost falls by
+  120,000 and 20,000 is realised, so the gain's parts add up to the total gain. The
+  reference model does this; the sheet's formulas do not yet, and book only the part
+  beyond the cost left.
 - A position is one per code across accounts. An account keeps only its cash by currency
   and its quantity by code; its cost is that quantity at the code's average cost
   (decided 2026-12-07). A transfer (#75) moves cash or quantity between two accounts and

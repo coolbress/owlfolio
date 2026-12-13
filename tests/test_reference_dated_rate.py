@@ -64,6 +64,24 @@ def test_a_sale_is_worth_its_days_rate_and_so_is_its_gain() -> None:
     assert out.totals.realized == pytest.approx(240_000)
 
 
+@pytest.mark.parametrize(
+    ("amount", "realized"), [(100, 20_000), (1100, 340_000)], ids=["below the cost", "beyond it"]
+)
+def test_a_return_of_capital_books_the_rates_difference(amount: float, realized: float) -> None:
+    """1,000 dollars of shares at 1,200: the cost falls at 1,200, the money comes at 1,400."""
+    out = _run(
+        replace(HELD, quantity=2000, amount=2_400_000),
+        _usd(2, Kind.BUY, 1000, "AAPL", 5),
+        _usd(5, Kind.RETURN_OF_CAPITAL, amount, "AAPL"),
+    )
+    cost = out.positions["AAPL"].cost_krw
+    assert cost == pytest.approx(1_200_000 - 1200 * min(amount, 1000))
+    assert out.totals.realized == pytest.approx(realized)
+    # What is held at cost, less the money put in (none), is the gain the parts add up to.
+    held = out.cash["KRW"] + out.pools["USD"].basis_krw + cost
+    assert held == pytest.approx(out.totals.realized + out.totals.income + out.totals.fx_gain)
+
+
 def test_tax_on_a_dividend_is_at_the_same_rate() -> None:
     out = _run(HELD, _usd(5, Kind.DIVIDEND, 100, "AAPL", fee=15))
     assert out.totals.income == 119_000
