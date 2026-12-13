@@ -1137,6 +1137,78 @@ test("an emptying writes nothing when a cell differs from what was shown", async
   expect(fake.writes).toHaveLength(0);
 });
 
+test("an emptying never clears a formula: the cells are named, nothing written", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [withCells(trade("tAAAAAAA1"), { 9: "#REF!", 11: "filled" })];
+  // The amount is worked out, the fee shows an error, and the note is filled
+  // by a formula elsewhere.
+  fake.typedAs.set("I5", "=3*100").set("J5", "=#REF!+1").set("L5", "");
+  const shown = shownOf(fake.rows[0] as Value[]);
+  const save = writer(fake);
+  expect(await save.empty("tAAAAAAA1", shown)).toEqual({
+    state: "formula",
+    columns: [8, 9, 11],
+  });
+  fake.formulas.set(0, '="tAAAAAAA1"');
+  expect(await save.empty("tAAAAAAA1", shown)).toEqual({
+    state: "formula",
+    columns: [3],
+  });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("a trade sorted away just before its emptying: the row cleared instead is told", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1"), trade("tAAAAAAA2")];
+  // After the last read before the write.
+  fake.afterRead = (n) => {
+    if (n === 2) fake.rows.reverse();
+  };
+  expect(await writer(fake).empty("tAAAAAAA1", trade("tAAAAAAA1"))).toEqual({
+    state: "moved",
+    row: 5,
+    written: true,
+  });
+  expect(fake.rows[1]).toEqual(trade("tAAAAAAA1"));
+});
+
+test("a shared ID refuses an emptying, though one row alone matches", async () => {
+  // A sort before the write could swap the two, and the ID would not tell.
+  const fake = new FakeSheets();
+  fake.rows = [
+    trade("tAAAAAAA1"),
+    withCells(trade("tAAAAAAA1"), { 8: 300 }) as unknown[],
+  ];
+  expect(await writer(fake).empty("tAAAAAAA1", trade("tAAAAAAA1"))).toEqual({
+    state: "shared",
+    indexes: [0, 1],
+  });
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("a trade on the row right after its emptying is no difference; a cell typed there is", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1"), trade("tAAAAAAA2")];
+  const save = writer(fake);
+  // A sort, or another phone's new trade, puts a trade there.
+  fake.afterWrite = () => {
+    fake.rows.reverse();
+  };
+  expect(await save.empty("tAAAAAAA1", trade("tAAAAAAA1"))).toEqual({
+    state: "edited",
+    index: 0,
+    row: Array(12).fill(null),
+    differs: [],
+  });
+  fake.afterWrite = (index) => {
+    (fake.rows[index] ?? [])[11] = "typed since";
+  };
+  expect(await save.empty("tAAAAAAA2", trade("tAAAAAAA2"))).toMatchObject({
+    state: "edited",
+    differs: ["L"],
+  });
+});
+
 const settingsRow = (code: string): unknown[] => [code, "", "주식", 0.1];
 
 test("cells that must still be blank go in one request over three rows", async () => {
@@ -1286,14 +1358,11 @@ test("a row holding an error is never written over, a trade's included", async (
   );
   fake.rows = [[...trade("tAAAAAAA1").slice(0, 11), "#REF!"]];
   const save = writer(fake);
-  // An error shows as nothing: an edit writing that cell names it.
-  expect(await save.edit("tAAAAAAA1", trade("tAAAAAAA1"), typed)).toEqual({
-    state: "formula",
-    columns: [11],
-  });
-  expect(await save.empty("tAAAAAAA1", trade("tAAAAAAA1"))).toMatchObject({
-    state: "changed",
-  });
+  // An error shows as nothing: what would write that cell names it.
+  const refused = { state: "formula", columns: [11] };
+  const shown = trade("tAAAAAAA1");
+  expect(await save.edit("tAAAAAAA1", shown, typed)).toEqual(refused);
+  expect(await save.empty("tAAAAAAA1", shown)).toEqual(refused);
   expect(fake.writes).toHaveLength(0);
 });
 

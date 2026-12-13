@@ -21,7 +21,8 @@
 // and write remains. Nothing on Google's side closes it: a change typed in
 // that gap is overwritten, and only the read-back after the write notices it.
 // A trade's edit sends only the cells it changes, and none that a formula
-// fills (#179, decided 2026-12-13).
+// fills (#179, decided 2026-12-13); a trade with a formula in any cell is not
+// emptied (#180, decided 2026-12-13).
 import contract from "../contract.json" with { type: "json" };
 import { Busy, type Clock, type Fetch, realClock, send } from "./request";
 import { GATE, value as shownAs, type Value, versionOf } from "./sheets";
@@ -202,17 +203,20 @@ export type Edited =
   // No row holds the ID: nothing written.
   | { state: "gone" }
   // These rows hold the ID and all show what the app showed: nothing written,
-  // since which one the person meant is unknown.
+  // since which one the person meant is unknown. An emptying answers it for
+  // every row holding the ID, whatever the others show (#180).
   | { state: "shared"; indexes: number[] }
   // Only rows below the write name hold the ID and show what the app showed:
   // nothing written, since a write there is outside the name.
   | { state: "outside"; indexes: number[] }
-  // A trade's cells the edit changes, or its ID cell, hold a formula: the
-  // person's, nothing written. `columns` count from the block's first (#179).
+  // A trade's cells to be written, or its ID cell, hold a formula: the
+  // person's, nothing written. `columns` count from the block's first (#179);
+  // an emptying writes all twelve (decided 2026-12-13, #180).
   | { state: "formula"; columns: number[] }
   // The sheet changed during a trade's write, on this row as the sheet numbers
   // it (#179): the trade was moved just before it, as by a sort, and the cells
-  // may be on another trade; or a cell written reads back otherwise.
+  // may be on another trade, or an emptying may have cleared another; or a
+  // cell an edit wrote reads back otherwise.
   | { state: "moved"; row: number; written: true }
   | Other
   | { state: "saving" }
@@ -368,7 +372,8 @@ const holding = (rows: readonly RawRow[], id: string, size: number): Row[] =>
 // module leaves out a row's empty cells at its end, and shows an error such
 // as `#N/A` as no value, as it does an empty cell: a cell holding an error
 // never matches, since writing over it would destroy a person's formula. With
-// `errors` it does where nothing was shown: a trade's edit writes no such cell.
+// `errors` it does where nothing was shown: a trade's write refuses that cell
+// by its formula, and so can name it.
 const stillShows = (
   row: RawRow,
   shown: readonly Value[],
@@ -805,22 +810,21 @@ export function openWriter(
     next: readonly Value[] | "empty",
     sending: { written: boolean },
   ): Promise<Edited> {
-    // An edit reads the formulas first, so that the values it compares are the
-    // last read before its write.
-    const editing = next !== "empty";
-    const got = await readTrades(editing ? "FORMULA" : undefined);
+    // The formulas are read first, so that the values compared are the last
+    // read before the write.
+    const got = await readTrades("FORMULA");
     if (got.state !== "read") return got;
     const { block } = got;
     const { endRowIndex: _, ...open } = grid(block);
-    const rows = editing ? ((await cells([open]))[0] ?? []) : got.rows;
+    const [rows = []] = await cells([open]);
     const size = width(block);
-    if (shown.length > size || (editing && next.length !== size)) {
+    if (shown.length > size || (next !== "empty" && next.length !== size)) {
       throw new Error("an edit gives each of the block's cells");
     }
     const held = holding(rows, id, size);
     if (held.length === 0) return { state: "gone" };
     const matching = held.filter(({ index }) =>
-      stillShows(rows[index] ?? [], shown, size, editing),
+      stillShows(rows[index] ?? [], shown, size, true),
     );
     if (matching.length === 0) return { state: "changed", rows: held };
     // The rows are read to the sheet's end; only the name's own are written.
@@ -833,25 +837,23 @@ export function openWriter(
     if (same.length > 1) {
       return { state: "shared", indexes: same.map(({ index }) => index) };
     }
-    const { index } = only;
-    const column = (c: number) => letters(block.startColumnIndex + c);
-    if (!editing) {
-      // A clear cannot be conditional: a hand edit after the re-read goes too.
-      sending.written = true;
-      await put(rowAddress(block, index), Array<string>(size).fill(""));
-      const back = await rowAt(block, index);
-      const differs = back.flatMap((cell, c) =>
-        (cell ?? "") === "" ? [] : [column(c)],
-      );
-      return { state: "edited", index, row: shownRow(back, size), differs };
+    // An emptying takes no shared ID, though one row alone matches: should a
+    // sort swap them before the write, the ID could not tell which was cleared.
+    if (next === "empty" && held.length > 1) {
+      return { state: "shared", indexes: held.map(({ index }) => index) };
     }
-    // The cells that change. The ID and the hidden Order are not the screen's.
+    const { index } = only;
+    // The cells that change: all of an emptied row's. The ID and the hidden
+    // Order are not the screen's to edit.
     const read = rows[index] ?? [];
-    const changes = next.flatMap((cell, c) =>
-      c === ID_COLUMN || c === ORDER_COLUMN || cell === (shown[c] ?? null)
-        ? []
-        : [{ c, cell: sent(cell) }],
-    );
+    const changes =
+      next === "empty"
+        ? Array.from({ length: size }, (_, c) => ({ c, cell: "" }))
+        : next.flatMap((cell, c) =>
+            c === ID_COLUMN || c === ORDER_COLUMN || cell === (shown[c] ?? null)
+              ? []
+              : [{ c, cell: sent(cell) }],
+          );
     // The row as its cells were typed, found by its ID, since a sort between
     // the two reads moves it. No typed ID: the ID cell holds a formula. With
     // another row showing the ID, only the same place will do, and only while
@@ -874,6 +876,28 @@ export function openWriter(
       byFormula(typed[c] ?? "", read[c] ?? "") ? [c] : [],
     );
     if (columns.length > 0) return { state: "formula", columns };
+    const moved = {
+      state: "moved",
+      row: block.startRowIndex + index + 1,
+      written: true,
+    } as const;
+    if (next === "empty") {
+      // A clear cannot be conditional: a hand edit after the re-read goes too.
+      sending.written = true;
+      await put(rowAddress(block, index), Array<string>(size).fill(""));
+      // The ID still there: a sort just before the write moved the trade, and
+      // another row was cleared. Gone, the trade is emptied, and a row holding
+      // an ID there now is another trade's.
+      const [after = []] = await cells([open]);
+      if (holding(after, id, size).length > 0) return moved;
+      const back = after[index] ?? [];
+      const another = (back[ID_COLUMN] ?? "") !== "";
+      const left = another ? [] : back;
+      const differs = left.flatMap((cell, c) =>
+        (cell ?? "") === "" ? [] : [letters(block.startColumnIndex + c)],
+      );
+      return { state: "edited", index, row: shownRow(left, size), differs };
+    }
     if (changes.length === 0) {
       return { state: "edited", index, row: shownRow(read, size), differs: [] };
     }
@@ -898,10 +922,7 @@ export function openWriter(
     const now = typedId(after[index])
       ? index
       : after.findIndex((row) => typedId(row) && differing(row).length === 0);
-    if (now < 0 || differing(after[now]).length > 0) {
-      const row = block.startRowIndex + index + 1;
-      return { state: "moved", row, written: true };
-    }
+    if (now < 0 || differing(after[now]).length > 0) return moved;
     const found = shownRow(after[now] ?? [], size);
     return { state: "edited", index: now, row: found, differs: [] };
   }
