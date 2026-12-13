@@ -12,7 +12,7 @@ from .. import layout
 from ..context import Build
 from ..labels import PAST_RATES, Sheet
 from ..layout import Cur
-from ..style import F_FX, heads, paint, put, put_arr, title
+from ..style import F_FX, column_format, heads, paint, put, put_arr, title
 
 FIRST = layout.PAST_RATES.first_row
 
@@ -58,6 +58,7 @@ def build(ctx: Build) -> None:
         put(ws, code, f'=IF({listed}={base},"",{listed}&"")', kind="help", bold=True)
         heads(ws, {day: PAST_RATES["h_day"], rate: PAST_RATES["h_rate"]})
         put_arr(ws, f"{day}{FIRST}", _rates(f"${day}${layout.PAST_RATE_CODE_ROW}"), "yyyy-mm-dd")
+        column_format(ws, day, "yyyy-mm-dd")
         put(ws, f"{rate}{FIRST}", None, F_FX, kind="help")
     # Google Sheets gives an imported sheet the rows its file uses, and a result that runs past
     # the last one is refused whole: this mark, under the last row the rates can fill, makes room.

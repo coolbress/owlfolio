@@ -95,7 +95,7 @@ TICKER_ROWS: Final = 200  # one per holdings slot
 TICKER_LAST_ROW: Final = TRADE_FIRST_ROW + TICKER_ROWS - 1
 TICKER_SETTINGS: Final = Area(Sheet.SETTINGS, "A", TRADE_FIRST_ROW, "E", TICKER_LAST_ROW)
 #: The day each row's manual price was typed, right of the table on the same rows (#154):
-#: a name of its own, so the table keeps five columns. Stored and shown only.
+#: a name of its own, so the table keeps five columns. The history reads it (#50).
 TICKER_PRICE_DATES: Final = Area(Sheet.SETTINGS, "F", TRADE_FIRST_ROW, "F", TICKER_LAST_ROW)
 #: The codes found in the trades, read-only, right of ③.
 TICKERS_FOUND: Final = Area(Sheet.SETTINGS, "L", TRADE_FIRST_ROW, "M", TICKER_LAST_ROW)
@@ -351,6 +351,30 @@ def past_close_cols(slot: int) -> tuple[str, str]:
     """The day's and the close's column of slot `slot`, from 1. Over them, on row 3, the code
     and how many of Google's units make one of the code's currency (100 for pence)."""
     return get_column_letter(2 * slot + 1), get_column_letter(2 * slot + 2)
+
+
+# ---- Daily assets ("날짜별 자산", #50): one row for each day of the history, oldest first
+#: The day, total assets, net deposits, the part valued by hand, and the worth of the codes
+#: past the hundred that get their closes.
+DAILY_COLS: Final = ("A", "B", "C", "D", "E")
+DAILY_COUNT: Final = Cell(Sheet.DAILY_ASSETS, "A", 3)  # how many days; 0 without a trade
+DAILY_CODE_ROW: Final = 3  # the currency or the code, over its columns
+DAILY_ASSETS: Final = Area(Sheet.DAILY_ASSETS, "A", 5,
+                           get_column_letter(5 + 2 * CURRENCY_SLOTS + 2 * CLOSE_SLOTS),
+                           5 + 366 * HISTORY_YEARS)  # fmt: skip
+
+
+def daily_currency_cols(slot: int) -> tuple[str, str]:
+    """The rate's column of currency slot `slot`, from 0, the base, and its cash's: the rates
+    stand side by side, then the cash, which ends where the codes start."""
+    return get_column_letter(6 + slot), get_column_letter(6 + CURRENCY_SLOTS + slot)
+
+
+def daily_code_cols(slot: int) -> tuple[str, str]:
+    """The columns of the code with the closes of slot `slot`, from 1: its worth at the close,
+    then at a typed price or at cost."""
+    first = 4 + 2 * CURRENCY_SLOTS + 2 * slot
+    return get_column_letter(first), get_column_letter(first + 1)
 
 
 # ---- Lists and core values ("환율과 목록")

@@ -933,3 +933,11 @@ its pull request.
   when there is no past rate. `검증` drops what past rates decide: in the won example 26 items
   become 20, in the dollar one 20 become 18. `사용법` says the same in two rows. `거래 계산`,
   `입력`, `사용법` and `검증` change in the three digest files. No contract name changes.
+- #50 piece 6 (decided 2026-12-13), a new hidden sheet `날짜별 자산` / `Daily assets`, after
+  `지난 시세` / `Past closes`: one row a day, oldest first, with total assets, net deposits and
+  the part valued by hand in B:D, the worth of the codes past the hundredth in E, then for each
+  currency slot its rate (F:Q) and its cash (R:AC), and for each code with closes its worth at
+  the close and at a typed price or at cost (AD:HU); `A3` counts the days
+  ([calculation-rules.md](calculation-rules.md#total-assets-on-past-days)). No formula reads it
+  yet. Every digest file gains this sheet; no other sheet's content changes. The day columns
+  of `지난 환율` and `지난 시세` show as dates down to the last row. No contract name changes.

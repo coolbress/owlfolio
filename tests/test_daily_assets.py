@@ -1,0 +1,110 @@
+"""The hidden daily-assets sheet (#50): total assets on each day of the history.
+
+Google Sheets is not run here: these read the formulas as text.
+"""
+
+from __future__ import annotations
+
+import pytest
+from openpyxl import Workbook
+from openpyxl.worksheet.worksheet import Worksheet
+
+from owlfolio.sheet import layout
+from owlfolio.sheet.labels import Sheet, sheet_name
+from owlfolio.sheet.layout import Cur, Hold, Tx
+from shared_builds import Builds
+
+FIRST = layout.DAILY_ASSETS.first_row
+
+
+@pytest.fixture(scope="module")
+def book(builds: Builds) -> Workbook:
+    return builds.read("ko")
+
+
+@pytest.fixture(scope="module")
+def daily(book: Workbook) -> Worksheet:
+    ws = book[sheet_name(Sheet.DAILY_ASSETS)]
+    assert isinstance(ws, Worksheet)
+    return ws
+
+
+def _formula(ws: Worksheet, cell: str) -> str:
+    value = ws[cell].value
+    return str(getattr(value, "text", value))
+
+
+def test_the_days_are_counted_on_the_calendar_to_today(daily: Worksheet) -> None:
+    """Not taken from the rates or the closes, which can end days before today."""
+    start = layout.HISTORY_START.ref()
+    assert daily["A3"].value == f"=IF(N({start})=0,0,MAX(TODAY()-INT({start})+1,0))"
+    assert _formula(daily, "A5") == f'=ARRAYFORMULA(IF($A$3=0,"",SEQUENCE($A$3,1,INT({start}))))'
+
+
+def test_todays_row_is_the_current_total_the_cards_show(daily: Worksheet) -> None:
+    for col, now in (("B", layout.TOTAL.ref()), ("C", layout.NET_IN.ref())):
+        assert f"IF(t=TODAY(),{now}," in _formula(daily, f"{col}5")
+    typed = f'SUM(IF({layout.holdings(Hold.MANUAL)}="",0,{layout.holdings(Hold.VALUE_KRW)}))'
+    assert f"IF(t=TODAY(),{typed}," in _formula(daily, "D5")
+
+
+def test_the_total_sums_the_cash_and_the_codes_and_not_the_rates(daily: Worksheet) -> None:
+    assert layout.daily_currency_cols(11) == ("Q", "AC")  # so the cash starts at R
+    block = f"$HU$5:$HU${layout.DAILY_ASSETS.last_row},MAX($A$3,1))"
+    assert f"LET(v,$R$5:INDEX({block}" in _formula(daily, "B5")
+    assert f"LET(v,$AD$5:INDEX({block}" in _formula(daily, "D5")  # the codes'
+
+
+def test_a_currency_takes_its_days_rate_and_its_cash_only_when_tracked(daily: Worksheet) -> None:
+    for slot in range(1, layout.CURRENCY_SLOTS):
+        rate, cash = layout.daily_currency_cols(slot)
+        assert f'{layout.TRACK_CASH.ref()}<>"yes"),""' in _formula(daily, f"{cash}5")
+        day, past = layout.past_rate_cols(slot)
+        row = layout.CURRENCY_FIRST_ROW + slot
+        table = f"'지난 환율'!${day}$5:${past}${layout.PAST_RATES.last_row}"
+        formula = _formula(daily, f"{rate}5")
+        assert f"IFERROR(VLOOKUP(t,{table},2,TRUE),'통화 계산'!${Cur.RATE}${row})" in formula
+        assert daily[f"{rate}3"].value == f"='통화 계산'!${Cur.CODE}${row}&\"\""
+
+
+def test_every_code_with_closes_reads_its_own(daily: Worksheet) -> None:
+    for slot in range(1, layout.CLOSE_SLOTS + 1):
+        quoted, _ = layout.daily_code_cols(slot)
+        day, close = layout.past_close_cols(slot)
+        assert daily[f"{quoted}3"].value == f"='지난 시세'!$A${FIRST + slot - 1}&\"\""
+        formula = _formula(daily, f"{quoted}5")
+        assert f"LET(c,${quoted}$3," in formula
+        table = f"'지난 시세'!${day}$5:${close}${layout.PAST_CLOSES.last_row}"
+        assert f'IFERROR(VLOOKUP(t,{table},2,TRUE),"")' in formula
+    assert layout.daily_code_cols(layout.CLOSE_SLOTS)[1] == layout.DAILY_ASSETS.last_col
+
+
+def test_the_codes_past_the_hundred_count_without_a_close(daily: Worksheet) -> None:
+    formula = _formula(daily, "E5")
+    listed = f"'지난 시세'!$A$105:$A${layout.PAST_CLOSES.last_row}"
+    assert f'REDUCE(t*0,FILTER({listed},{listed}<>""),' in formula
+    assert "VLOOKUP" not in formula
+
+
+def test_a_corporate_actions_old_code_loses_its_shares_and_cost(daily: Worksheet) -> None:
+    """And a blank or a text among them is 0: MMULT would refuse the whole history."""
+    formula = _formula(daily, f"{layout.daily_code_cols(1)[0]}5")
+    for own, old in ((Tx.QTY_CHANGE, Tx.CHANGE2), (Tx.COST_KRW_CHANGE, Tx.COST2_KRW_CHANGE)):
+        pair = [f"IFERROR(FILTER({layout.trades(what)},{layout.trades(code)}=c),0)"
+                for what, code in ((own, Tx.CODE), (old, Tx.CODE2))]  # fmt: skip
+        assert f"LET(x,VSTACK({','.join(pair)}),IF(ISNUMBER(x),x,0))" in formula
+
+
+def test_the_sheet_is_hidden_and_has_the_rows_the_history_fills(daily: Worksheet) -> None:
+    assert daily.sheet_state == "hidden"
+    assert layout.DAILY_ASSETS.rows >= 5 * 365 + 2 + 1
+    assert daily.max_row == layout.DAILY_ASSETS.last_row + 1
+
+
+def test_every_day_of_the_history_sheets_shows_as_a_date(book: Workbook) -> None:
+    """The column has the format, not only the cell whose formula fills it."""
+    days = [(Sheet.DAILY_ASSETS, "A"), (Sheet.PAST_CLOSES, "B")]
+    days += [(Sheet.PAST_RATES, layout.past_rate_cols(s)[0]) for s in range(1, 12)]
+    days += [(Sheet.PAST_CLOSES, layout.past_close_cols(s)[0]) for s in range(1, 101)]
+    for on, col in days:
+        assert book[sheet_name(on)].column_dimensions[col].number_format == "yyyy-mm-dd", col
