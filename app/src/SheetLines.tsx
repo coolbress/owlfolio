@@ -1,5 +1,6 @@
 // What the app says of the open sheet (#164). Decided 2026-12-08: the words,
 // and that they sit under the heading.
+import type { DeleteDone, Deletion } from "./deleteTrade";
 import type { FormKept } from "./draftKept";
 import type { Editing } from "./editForm";
 import type { openMissing } from "./missing";
@@ -56,12 +57,13 @@ export type SheetShown = SheetView & {
   open?: (index: number) => void;
   // On the edit screen: the form as it starts, the sheet's sentence about the
   // row opened, `restored` when the form is input kept over a sign-in, and its
-  // save.
+  // save and its delete (#180).
   edit?: {
     start: Editing;
     said?: Said;
     restored?: true;
     save: (edit: Edit) => Promise<EditDone>;
+    remove?: (deletion: Deletion) => Promise<DeleteDone>;
   };
   // Leaves a form for where it was opened, saying saved: a trade the sheet
   // spoke of, kept as it is (#177).
