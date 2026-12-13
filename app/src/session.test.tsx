@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
 import type { Sheet } from "./bases";
 import type { Made } from "./create";
+import { keptEdit } from "./editForm";
 import type { Found } from "./find";
 import { HOME_NAMES } from "./homeFigures";
 import { CHECK_MS } from "./missing";
@@ -1164,6 +1165,7 @@ function saving(
   check: (ids: readonly string[]) => Promise<Checked> = async () => ({
     state: "failed",
   }),
+  first: Read = { state: "read", values: {} },
 ) {
   const waiting: ((read: Read) => void)[] = [];
   let reads = 0;
@@ -1172,7 +1174,7 @@ function saving(
     open: () => ({
       read: () => {
         reads += 1;
-        if (reads === 1) return Promise.resolve({ state: "read", values: {} });
+        if (reads === 1) return Promise.resolve(first);
         return new Promise<Read>((answer) => waiting.push(answer));
       },
     }),
@@ -1373,12 +1375,99 @@ test("back off a form with unsaved input asks; staying keeps it, discarding retu
   expect(app.now().sheet?.asking).toBeUndefined();
   app.stepBack();
   app.stepForward();
-  app.now().sheet?.asking?.leave();
+  // A quick second tap, before the step back lands, takes no second step.
+  const leave = app.now().sheet?.asking?.leave;
+  leave?.();
+  leave?.();
   expect(app.gone).toEqual([1, 1, -1]);
   app.stepBack();
   expect(app.now().screen).toBe("home");
   expect(app.now().saved).toBeUndefined();
 });
+
+// One trade in the sheet, and an edit of its amount.
+const TRADE: Value[] = [
+  ...[46037, 3, null, "tA1", "Buy", "AAPL"],
+  ...["USD", 2, 1000, null, null, null],
+];
+const EDIT = {
+  id: "tA1",
+  shown: TRADE,
+  next: TRADE.with(8, 3000),
+  tried: [],
+};
+const TRADES: Read = { state: "read", values: { owl_trades: [TRADE] } };
+
+// The app on that trade, opened from Trades; its edit answers `edited`.
+async function editingWith(edited: Edited) {
+  const check = async (): Promise<Checked> => ({ state: "failed" });
+  const writer: SheetFile["write"] = () => ({
+    save: async () => ({ state: "failed" }),
+    find: async () => ({ state: "failed" }),
+    edit: async () => edited,
+    check,
+  });
+  const { file, answer: reads } = saving(writer, check, TRADES);
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  app.now().go("trades");
+  app.now().sheet?.open?.(0);
+  return { app, reads };
+}
+
+test("a trade opened from Trades and saved returns there, saying saved", async () => {
+  // Saved as new a moment ago, so still watched; and input kept before.
+  const watched = { key: "k", sheet: "sheet-1", id: "tA1", cells: [] };
+  const list = [{ ...watched, at: Date.now() }];
+  kept.set("owlfolio.unsaved", JSON.stringify(list));
+  kept.set("owlfolio.draft", "{}");
+  const { app, reads } = await editingWith({
+    state: "edited",
+    index: 0,
+    row: EDIT.next,
+    differs: [],
+  });
+  expect(app.now().screen).toBe("edit");
+  expect(app.html()).toContain("<h1>거래 고치기</h1>");
+  expect(app.now().sheet?.edit?.start.opened.cells).toEqual(TRADE);
+  const done = app.now().sheet?.edit?.save(EDIT);
+  await reads({ state: "read", values: {} }); // the row's check
+  expect(app.gone).toEqual([]);
+  await reads(AFTER);
+  expect((await done)?.state).toBe("saved");
+  expect(kept.get("owlfolio.unsaved")).toContain("3000");
+  expect(kept.has("owlfolio.draft")).toBe(false);
+  expect(app.gone).toEqual([-1]);
+  app.stepBack();
+  expect(app.now().screen).toBe("trades");
+  expect(app.now().saved).toBe(true);
+  // "Forward" opens no form on the old cells: stepped back off.
+  app.stepForward();
+  expect(app.now().screen).toBe("trades");
+  expect(app.gone).toEqual([-1, -1]);
+});
+
+test.each([
+  ["changed in the sheet", { state: "gone" }, true],
+  ["perhaps landed", { state: "failed", written: true }, true],
+  ["not sent", { state: "failed" }, false],
+] as const)(
+  "an edit %s stays on the form; the sheet is read if it may differ",
+  async (_, edited, read) => {
+    const { app, reads } = await editingWith(edited);
+    const done = await app.now().sheet?.edit?.save(EDIT);
+    expect(done?.state).toBe(
+      read && edited.state === "gone" ? "gone" : "again",
+    );
+    if (read) await reads(AFTER);
+    const shows = read ? AFTER : TRADES;
+    expect(app.now().sheet?.values).toEqual(
+      shows.state === "read" && shows.values,
+    );
+    expect(app.now().screen).toBe("edit");
+    expect(app.gone).toEqual([]);
+  },
+);
 
 test("a save whose form was left before its answer moves no screen", async () => {
   const sheet = saving();
@@ -2116,6 +2205,34 @@ test("kept input goes back only to its sheet, and sign-out forgets it", async ()
 
 // Back from Google's page to this page as it was, the input saved or
 // discarded there: the next opening must not offer it again (a second row).
+test("an edit kept over a sign-in opens again over Trades, with the row as it opened", async () => {
+  const { google, file } = expiring();
+  named();
+  const app = open(answer(), undefined, 1, undefined, file);
+  await settle();
+  const form = {
+    draft: { ...TYPED.draft, code: "AAPL", amount: "3000" },
+    dateTouched: true,
+    edit: { cells: TRADE, tried: [EDIT.next], yours: { note: "mine" } },
+  };
+  app.now().sheet?.unsaved?.(true, () => form);
+  app.now().signIn?.();
+  google.valid = "ya29.new";
+  const back = open(silently(), undefined, 1, undefined, file);
+  await settle();
+  await settle();
+  expect(back.now().screen).toBe("edit");
+  const edit = back.now().sheet?.edit;
+  expect(edit?.restored).toBe(true);
+  expect(edit?.start.opened).toMatchObject({ id: "tA1", cells: TRADE });
+  expect(edit && keptEdit(edit.start)).toEqual(form);
+  // Once: "back" to Trades opens nothing again.
+  back.stepBack();
+  expect(back.now().screen).toBe("trades");
+  expect(back.now().sheet?.edit).toBeUndefined();
+  expect(kept.has("owlfolio.draft")).toBe(false);
+});
+
 test("kept input saved or discarded since is never put back", async () => {
   const draft = JSON.stringify({
     sheet: "sheet-1",

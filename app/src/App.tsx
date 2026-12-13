@@ -24,7 +24,13 @@ const ICONS = {
 
 const BAR = ["home", "trades", "settings"] as const;
 // The screens of an open sheet: its lines are said under their heading.
-const OPEN_SHEET: readonly string[] = ["home", "add", "trades", "settings"];
+const OPEN_SHEET: readonly string[] = [
+  "home",
+  "add",
+  "trades",
+  "edit",
+  "settings",
+];
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
   return (

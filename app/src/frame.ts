@@ -10,6 +10,8 @@ export type Screen =
   | "home"
   | "add"
   | "trades"
+  // A trade opened from Trades (#179).
+  | "edit"
   | "settings"
   | "version";
 
@@ -20,11 +22,21 @@ export type Facts = {
   sheetVersion?: number | null;
   // With no sheet open: whether one may still be found in Drive (#184).
   finding?: boolean;
+  // A trade is open to be edited (#179): without one its screen is Trades.
+  editing?: boolean;
 };
 
 // Each screen's address is `#/` and its name: Pages cannot send an unknown path
 // to the first page, and a hash works offline.
-const OPEN_SHEET: readonly Screen[] = ["home", "add", "trades", "settings"];
+const OPEN_SHEET: readonly Screen[] = [
+  "home",
+  "add",
+  "trades",
+  "edit",
+  "settings",
+];
+// The screens over another, left for it by "back" and by a save.
+const FORMS: readonly (Screen | undefined)[] = ["add", "edit"];
 
 function screenFor(facts: Facts, hash: string): Screen {
   if (!facts.signedIn) return "start";
@@ -32,7 +44,8 @@ function screenFor(facts: Facts, hash: string): Screen {
     return facts.finding ? "find" : "currency";
   }
   if (facts.sheetVersion !== contract.version) return "version";
-  return OPEN_SHEET.find((screen) => hash === `#/${screen}`) ?? "home";
+  const asked = OPEN_SHEET.find((screen) => hash === `#/${screen}`) ?? "home";
+  return asked === "edit" && !facts.editing ? "trades" : asked;
 }
 
 // Where in the tab's history the app began, for this opening of it (#163).
@@ -54,7 +67,7 @@ export function openFrame(
   // Given the address's fragment when Google's answer is in it (#162).
   readSignIn: (fragment: string) => void,
   show: (screen: Screen) => void,
-  // The add-a-trade form holds input a leave would lose (#177): the phone's
+  // A form holds input a leave would lose (#177, #179): the phone's
   // "back" off it steps forward again, nothing shown, and asks.
   hold?: { unsaved: () => boolean; ask: () => void },
 ) {
@@ -62,6 +75,7 @@ export function openFrame(
   // The screen last shown; the step taken next is the app's own, not the
   // person's "back"; the step forward that undid a "back" is under way.
   let shownLast: Screen | undefined;
+  let shownDepth = 0;
   let own = false;
   let undoing = false;
   const step = (steps: number) => {
@@ -70,6 +84,7 @@ export function openFrame(
   };
   const showing = (screen: Screen) => {
     shownLast = screen;
+    shownDepth = depth();
     show(screen);
   };
 
@@ -90,6 +105,10 @@ export function openFrame(
     if (depth() > 0 && !OPEN_SHEET.includes(screen)) {
       return step(-depth()); // `popstate` comes here again
     }
+    // "Forward" to a trade left, no longer open: back to the Trades under it.
+    if (depth() > 1 && screen === "trades" && location.hash === "#/edit") {
+      return step(-1);
+    }
     put(screen, depth(), "replace");
     showing(screen);
   }
@@ -106,12 +125,12 @@ export function openFrame(
     }
     if (
       !mine &&
-      shownLast === "add" &&
-      current() !== "add" &&
+      FORMS.includes(shownLast) &&
+      current() !== shownLast &&
       hold?.unsaved()
     ) {
       undoing = true;
-      return history.go(1); // `popstate` comes here again
+      return history.go(shownDepth - depth()); // `popstate` comes here again
     }
     refresh();
     const to = next;
@@ -124,21 +143,22 @@ export function openFrame(
     if (to === from) return;
     // Home is the bottom of the history, so "back" there leaves the app.
     if (to === "home" && depth() > 0) return step(-depth());
-    // Add-a-trade over Trades: leave it first, or Trades stays behind `to`.
-    if (from === "add" && depth() > 1) {
+    // A form over Trades: leave it first, or Trades stays behind `to`.
+    if (FORMS.includes(from) && depth() > 1) {
       next = to;
       return step(-1);
     }
     // Trades and Settings take each other's place, one step above Home.
-    const swap = to !== "add" && from !== "home";
+    const swap = !FORMS.includes(to) && from !== "home";
     put(to, swap ? depth() : depth() + 1, swap ? "replace" : "push");
     showing(current());
   }
 
-  // Off add-a-trade to the screen it was opened from (#177): the step "back"
-  // would take. From any other screen, nothing; false when nothing was done.
-  function leaveAdd(): boolean {
-    if (current() !== "add" || depth() === 0) return false;
+  // Off a form to the screen it was opened from (#177): the step "back" would
+  // take. From any other screen, or with a step under way, nothing; false when
+  // nothing was done.
+  function leaveForm(): boolean {
+    if (own || !FORMS.includes(current()) || depth() === 0) return false;
     step(-1);
     return true;
   }
@@ -188,5 +208,5 @@ export function openFrame(
   browser.addEventListener("popstate", popped);
   refresh();
 
-  return { go, leaveAdd, refresh, toFirst };
+  return { go, leaveForm, refresh, toFirst };
 }
