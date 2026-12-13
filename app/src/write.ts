@@ -20,6 +20,8 @@
 // what the app showed, and is read back. Measured in #4: a gap between check
 // and write remains. Nothing on Google's side closes it: a change typed in
 // that gap is overwritten, and only the read-back after the write notices it.
+// A trade's edit sends only the cells it changes, and none that a formula
+// fills (#179, decided 2026-12-13).
 import contract from "../contract.json" with { type: "json" };
 import { Busy, type Clock, type Fetch, realClock, send } from "./request";
 import { GATE, value as shownAs, type Value, versionOf } from "./sheets";
@@ -204,6 +206,12 @@ export type Edited =
   // Only rows below the write name hold the ID and show what the app showed:
   // nothing written, since a write there is outside the name.
   | { state: "outside"; indexes: number[] }
+  // A trade's cells the edit changes, or its ID cell, hold a formula: the
+  // person's, nothing written. `columns` count from the block's first (#179).
+  | { state: "formula"; columns: number[] }
+  // The trade was moved just before the write, as by a sort: the cells may be
+  // on another trade, on this row as the sheet numbers it (#179).
+  | { state: "moved"; row: number; written: true }
   | Other
   | { state: "saving" }
   // `written` once the update was sent: it may have landed unseen, so a fresh
@@ -357,13 +365,27 @@ const holding = (rows: readonly RawRow[], id: string, size: number): Row[] =>
 // Whether a row read fresh still holds what the app showed of it. The read
 // module leaves out a row's empty cells at its end, and shows an error such
 // as `#N/A` as no value, as it does an empty cell: a cell holding an error
-// never matches, since writing over it would destroy a person's formula.
-const stillShows = (row: RawRow, shown: readonly Value[], size: number) =>
+// never matches, since writing over it would destroy a person's formula. With
+// `errors` it does where nothing was shown: a trade's edit writes no such cell.
+const stillShows = (
+  row: RawRow,
+  shown: readonly Value[],
+  size: number,
+  errors = false,
+) =>
   Array.from({ length: size }, (_, c) => row[c] ?? "").every(
     (cell, c) =>
-      (cell === "" || shownAs(cell) !== null) &&
+      (errors || cell === "" || shownAs(cell) !== null) &&
       shownAs(cell) === (shown[c] ?? null),
   );
+
+// Whether what a cell shows comes from a formula, given it read as typed: its
+// own (a text that begins with "=" shows itself), one elsewhere that fills it,
+// or one that shows an error.
+const byFormula = (typed: unknown, shows: unknown) =>
+  (typeof typed === "string" && typed.startsWith("=") && typed !== shows) ||
+  (typed === "" && shows !== "") ||
+  (shows !== "" && shownAs(shows) === null);
 
 // A row's cells but its ID, as read: an error cell counts as content.
 const contentOf = (row: RawRow, size: number) =>
@@ -739,17 +761,22 @@ export function openWriter(
     next: readonly Value[] | "empty",
     sending: { written: boolean },
   ): Promise<Edited> {
-    const got = await readTrades();
+    // An edit reads the formulas first, so that the values it compares are the
+    // last read before its write.
+    const editing = next !== "empty";
+    const got = await readTrades(editing ? "FORMULA" : undefined);
     if (got.state !== "read") return got;
-    const { block, rows } = got;
+    const { block } = got;
+    const { endRowIndex: _, ...open } = grid(block);
+    const rows = editing ? ((await cells([open]))[0] ?? []) : got.rows;
     const size = width(block);
-    if (shown.length > size || (next !== "empty" && next.length !== size)) {
+    if (shown.length > size || (editing && next.length !== size)) {
       throw new Error("an edit gives each of the block's cells");
     }
     const held = holding(rows, id, size);
     if (held.length === 0) return { state: "gone" };
     const matching = held.filter(({ index }) =>
-      stillShows(rows[index] ?? [], shown, size),
+      stillShows(rows[index] ?? [], shown, size, editing),
     );
     if (matching.length === 0) return { state: "changed", rows: held };
     // The rows are read to the sheet's end; only the name's own are written.
@@ -762,28 +789,80 @@ export function openWriter(
     if (same.length > 1) {
       return { state: "shared", indexes: same.map(({ index }) => index) };
     }
-    // The ID and the hidden Order go back as read: neither is the screen's.
-    // A clear cannot be conditional: a hand edit after the re-read goes too.
-    const read = rows[only.index] ?? [];
-    const row =
-      next === "empty"
-        ? Array<string>(size).fill("")
-        : next.map((cell, c) =>
-            c === ID_COLUMN || c === ORDER_COLUMN
-              ? (read[c] ?? "")
-              : sent(cell),
-          );
-    sending.written = true;
-    await put(rowAddress(block, only.index), row);
-    const back = await rowAt(block, only.index);
-    const differs = row.flatMap((cell, c) =>
-      (back[c] ?? "") === cell ? [] : [letters(block.startColumnIndex + c)],
+    const { index } = only;
+    const column = (c: number) => letters(block.startColumnIndex + c);
+    if (!editing) {
+      // A clear cannot be conditional: a hand edit after the re-read goes too.
+      sending.written = true;
+      await put(rowAddress(block, index), Array<string>(size).fill(""));
+      const back = await rowAt(block, index);
+      const differs = back.flatMap((cell, c) =>
+        (cell ?? "") === "" ? [] : [column(c)],
+      );
+      return { state: "edited", index, row: shownRow(back, size), differs };
+    }
+    // The cells that change. The ID and the hidden Order are not the screen's.
+    const read = rows[index] ?? [];
+    const changes = next.flatMap((cell, c) =>
+      c === ID_COLUMN || c === ORDER_COLUMN || cell === (shown[c] ?? null)
+        ? []
+        : [{ c, cell: sent(cell) }],
     );
+    // The row as its cells were typed, found by its ID, since a sort between
+    // the two reads moves it. No typed ID: the ID cell holds a formula. With
+    // another row showing the ID, only the same place will do, and only while
+    // each cell typed there shows here: else it is the other row's.
+    const typedId = (row: RawRow | undefined) => sameId(row?.[ID_COLUMN], id);
+    const alone = held.length === 1;
+    const typed = typedId(got.rows[index])
+      ? got.rows[index]
+      : alone
+        ? got.rows.find(typedId)
+        : undefined;
+    if (!typed) return { state: "formula", columns: [ID_COLUMN] };
+    const agrees = Array.from({ length: size }, (_, c) => c).every(
+      (c) =>
+        (typed[c] ?? "") === (read[c] ?? "") ||
+        byFormula(typed[c] ?? "", read[c] ?? ""),
+    );
+    if (!alone && !agrees) return { state: "changed", rows: held };
+    const columns = changes.flatMap(({ c }) =>
+      byFormula(typed[c] ?? "", read[c] ?? "") ? [c] : [],
+    );
+    if (columns.length > 0) return { state: "formula", columns };
+    if (changes.length === 0) {
+      return { state: "edited", index, row: shownRow(read, size), differs: [] };
+    }
+    sending.written = true;
+    await ask(`${base}/values:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({
+        valueInputOption: "RAW",
+        data: changes.map(({ c, cell }) => ({
+          range: `${quoted(block.title)}!${cellName(block, index, c)}`,
+          majorDimension: "ROWS",
+          values: [[cell]],
+        })),
+      }),
+    });
+    // Read back whole: a sort after the write took the trade to another row,
+    // and one just before it put the cells on another trade's. Only the cells
+    // sent are compared, since a formula left in place may follow them.
+    const [after = []] = await cells([open]);
+    const differing = (row: RawRow = []) =>
+      changes.filter(({ c, cell }) => (row[c] ?? "") !== cell);
+    const now = typedId(after[index])
+      ? index
+      : after.findIndex((row) => typedId(row) && differing(row).length === 0);
+    if (now < 0) {
+      const row = block.startRowIndex + index + 1;
+      return { state: "moved", row, written: true };
+    }
     return {
       state: "edited",
-      index: only.index,
-      row: shownRow(back, size),
-      differs,
+      index: now,
+      row: shownRow(after[now] ?? [], size),
+      differs: differing(after[now]).map(({ c }) => column(c)),
     };
   }
 
