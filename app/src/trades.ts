@@ -90,7 +90,7 @@ export const idOf = (row: readonly Value[]) => {
 
 // The IDs two or more trades hold, in upper case. A row that is not a trade
 // is left out, so a sentence never names a trade alone.
-function sharedIds(rows: readonly Value[][]): Set<string> {
+export function sharedIds(rows: readonly Value[][]): Set<string> {
   const seen = new Set<string>();
   const twice = new Set<string>();
   for (const row of rows) {
