@@ -43,8 +43,8 @@ by hand in Settings ②.
 
 The dollar example (`--base USD --sample`) holds US and Korean stocks and yen
 cash, with one buy of a Korean stock paid partly from dollars; its check sheet
-leaves out the two values today's rate moves (the dollars held and that stock's
-cost in dollars). The English template is still partly Korean while its words
+leaves out the four values Google's past rates move (the dollars held, that stock's
+cost in dollars, and the totals of dividends and interest and of tax). The English template is still partly Korean while its words
 are being translated (#36).
 
 Import the file into Google Sheets (File > Import > Upload). With `--sample`,

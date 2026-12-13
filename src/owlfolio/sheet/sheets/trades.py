@@ -98,14 +98,15 @@ def _spot() -> str:
 
 def _day_rate() -> Column:
     """The past rate of the row's currency: the last one on or before its day, from that
-    currency's two columns of the past-rates sheet; "" when there is none."""
+    currency's two columns of the past-rates sheet; "" when there is none. INT reads a date
+    typed as text as the order keys do."""
     cur, day = c(Tx.CUR), c(Tx.DAY)
     found = '""'
     for slot in range(layout.CURRENCY_SLOTS - 1, 0, -1):
         days, rates = layout.past_rate_cols(slot)
         code = Cell(Sheet.PAST_RATES, days, layout.PAST_RATE_CODE_ROW).ref()
         table = replace(layout.PAST_RATES, first_col=days, last_col=rates).ref()
-        found = f"IF({cur}={code},VLOOKUP({day},{table},2,TRUE),{found})"
+        found = f"IF({cur}={code},VLOOKUP(INT({day}),{table},2,TRUE),{found})"
     return Tx.DAY_RATE, f'IF({cur}="","",IFERROR({found},""))', F_FX
 
 

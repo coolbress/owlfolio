@@ -127,7 +127,8 @@ def test_the_days_rate_comes_from_the_currencys_own_two_columns() -> None:
     past = f"'{sheet_name(Sheet.PAST_RATES)}'!"
     last = layout.PAST_RATES.last_row
     for a, b in (layout.past_rate_cols(n) for n in range(1, layout.CURRENCY_SLOTS)):
-        assert f"IF({cur}={past}${a}$3,VLOOKUP({day},{past}${a}$5:${b}${last},2,TRUE)," in rate
+        table = f"{past}${a}$5:${b}${last}"
+        assert f"IF({cur}={past}${a}$3,VLOOKUP(INT({day}),{table},2,TRUE)," in rate
     assert rate.startswith(f'=ARRAYFORMULA(IF({cur}="","",IFERROR(')
     assert rate.endswith(',""' + ")" * (layout.CURRENCY_SLOTS - 1) + ',"")))')
 
