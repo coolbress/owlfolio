@@ -713,7 +713,8 @@ PERFORMANCE = Words("PERFORMANCE", {
     "history": "자산 추이  ·  하루 한 줄, 거래와 지난 시세·환율로 계산",
     "history_note": "직접 매긴 비중은 적은 가격이나 원가로 친 몫입니다. 수동 현재가는 설정 시트에 "
     "가격 날짜를 적어야 그날부터 들어갑니다. 맨 윗줄은 오늘이고, 카드의 지금 자산과 다를 수 "
-    "있습니다.",
+    "있습니다. 총자산이 0보다 작게 나온 날은 빠진 거래가 있다는 뜻이라, 그날과 다음 날의 하루 "
+    "수익률을 0으로 둡니다.",
 })  # fmt: skip
 #: The by-year and by-account tables' columns: net deposits, buys, sells, realised, income, FX.
 PERFORMANCE_FLOWS = Heads("PERFORMANCE_FLOWS", (
@@ -738,6 +739,9 @@ SHORT = Words("SHORT", {
     "unknown": "통화를 몰라 합계에서 뺀 종목: ",
     "unknown_end": " (그 종목의 현금 이동도 뺐습니다). 입력 시트에서 그 종목의 한 줄에 통화를 "
     "적으세요.  ",
+    # "자산 추이에서 시세 없이 원가로 친 종목 (100개까지 계산합니다): AAA, BBB 외 3개." (#50)
+    "at_cost": "자산 추이에서 시세 없이 원가로 친 종목 (100개까지 계산합니다): ",
+    "at_cost_end": ".  ",
 })  # fmt: skip
 
 #: The holdings view's own words.

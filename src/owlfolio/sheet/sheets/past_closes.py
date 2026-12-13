@@ -10,9 +10,10 @@ from __future__ import annotations
 
 from .. import layout
 from ..context import Build
-from ..labels import PAST_CLOSES, Sheet
-from ..layout import Hold, Tx
+from ..labels import PAST_CLOSES, SHORT, Sheet
+from ..layout import Hold, Set, Tx
 from ..refs import Later
+from ..short import NAMED
 from ..style import F_LOCAL, column_format, heads, paint, put, put_arr, title
 from .holdings import minor_count
 from .past_rates import history
@@ -57,6 +58,22 @@ def _starts() -> str:
     slots = f"${col}${FIRST}:${col}${FIRST + layout.CLOSE_SLOTS - 1}"
     start = f"MAX({START},{FIRST_CHANGE})-{layout.PAST_RATE_LEAD}"
     return f'MAP({slots},LAMBDA(x,IF(x="","",{start})))'
+
+
+def at_cost_line() -> str:
+    """The warning naming the codes past the slots that the history counts at cost on a day
+    (`reference_daily.Daily.without_slot`), the first few and how many more; "" when there are
+    none. One with a typed price from its first day in the history on, or before, never is."""
+    past, hc, t = layout.CLOSE_CODES_PAST.ref(), layout.holdings, SHORT
+    since = f"INDEX({layout.settings(Set.PRICE_DATE)},INDEX({hc(Hold.SET_ROW)},i))"
+    first = f"MAX({layout.HISTORY_START.ref()},{FIRST_CHANGE})"
+    at_cost = (f"LET(i,MATCH(x,{hc(Hold.CODE)},0),z,IFERROR(N({since}),0),"
+               f"IF(ISNUMBER(INDEX({hc(Hold.MANUAL)},i))*(z>0)*(z<={first})>0,0,1))")  # fmt: skip
+    more = f'IF(n>{NAMED},"{t["more"]}"&(n-{NAMED})&"{t["more_end"]}","")'
+    return (f'IF(COUNTIF({past},"?*")=0,"",LET(c,FILTER({past},{past}<>""),'
+            f'k,MAP(c,LAMBDA(x,{at_cost})),n,SUM(k),IF(n=0,"","{t["at_cost"]}"&'
+            f'TEXTJOIN(", ",TRUE,CHOOSEROWS(FILTER(c,k=1),SEQUENCE(MIN({NAMED},n))))&{more}&'
+            f'"{t["at_cost_end"]}")))')  # fmt: skip
 
 
 def _closes(code: str, start: str, count: str) -> str:

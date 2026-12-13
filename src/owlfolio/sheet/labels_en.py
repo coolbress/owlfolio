@@ -226,6 +226,8 @@ SHORT: dict[str, str] = {
     "unknown": "Left out of the totals, currency unknown: ",
     # Shortened so three long codes and "and 99 more" fit the dashboard's line alone (#365).
     "unknown_end": " (their cash too). Type the currency on the input sheet.  ",
+    "at_cost": "At cost, with no price, in Assets over time (100 codes at most are priced): ",
+    "at_cost_end": ".  ",
 }
 LISTS: dict[str, str] = {
     "title": "Rates and lists",
@@ -584,7 +586,8 @@ PERFORMANCE: dict[str, str] = {
     "history": "Assets over time  ·  one row a day, from trades and past prices and rates",
     "history_note": "Valued by hand is the share at a typed price or at cost. A manual price "
     "counts from the price date typed for it on the Settings sheet. The top row is today and may "
-    "differ from Assets now on the card.",
+    "differ from Assets now on the card. A day with total assets below 0 means a trade is missing, "
+    "so the daily return is 0 that day and the next.",
 }
 PERFORMANCE_FLOWS: tuple[str, ...] = (
     "Money in (deposits - withdrawals)", "Buys", "Sells", "Realized gain",

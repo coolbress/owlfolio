@@ -94,8 +94,14 @@ def _cards(ui: Ui) -> None:
         f'" · "&{layout.BENCH_NOTE.ref()})',
         colored=True,
     )
-    ui.kpi("M", "N", t["from_peak"], f"={layout.FROM_PEAK.ref()}", SIGNED_PCT,
-           f'=IF({mdd}="","{t["mdd_wait"]}","{t["mdd"]}"&TEXT({mdd},"+0.0%;-0.0%;0.0%"))',
+
+    def fall(of: str) -> str:
+        """0 where it would show as -0.0%, as the dashboard's line has it."""
+        return f"IF({of}>-{layout.AT_PEAK},0,{of})"
+
+    now = layout.FROM_PEAK.ref()
+    ui.kpi("M", "N", t["from_peak"], f'=IF({now}="","",{fall(now)})', SIGNED_PCT,
+           f'=IF({mdd}="","{t["mdd_wait"]}","{t["mdd"]}"&TEXT({fall(mdd)},"{SIGNED_PCT}"))',
            colored=True)  # fmt: skip
     updown(ui.ws, "E5")
 
