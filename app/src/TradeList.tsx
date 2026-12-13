@@ -139,7 +139,9 @@ export function TradeList({
     if (hidden) return scrollTo(0, 0);
     const { place, top } = left.current;
     left.current = undefined;
-    const back = () => scrollBy(0, topOf(place) - top);
+    // Not under "Saved.", which stays at the top of the screen.
+    const line = document.querySelector(".saved")?.clientHeight ?? top;
+    const back = () => scrollBy(0, topOf(place) - Math.max(top, line));
     back();
     // Once more when the rows around it have been drawn.
     requestAnimationFrame(() => {
