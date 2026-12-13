@@ -134,6 +134,24 @@ def test_without_tracked_cash_only_the_holdings_count() -> None:
     assert _totals(later) == [10_000]
 
 
+def test_an_exchange_between_two_foreign_currencies_does_not_turn_cash_tracking_on() -> None:
+    """Only a deposit and a currency bought with the base do, as on the sheet."""
+    trades = [Trade(_day(2), "A", Kind.FX_BUY, "EUR", "USD", 920, 1000)]
+    rates = {"USD": {_day(2): 1300.0}, "EUR": {_day(2): 1400.0}}
+    assert _totals(daily_assets(trades, [_day(2)], {}, rates)) == [0]
+    out = daily_assets([IN, *trades], [_day(2)], {}, rates)
+    assert _totals(out) == [1_000_000 - 1_300_000 + 1_288_000]
+
+
+def test_a_rounding_remainder_is_not_cash() -> None:
+    """0.1 + 0.2 - 0.3 dollars is no dollar: with no rate to value it, none is needed."""
+    usd = [
+        Trade(_day(2), "A", kind, "USD", None, quantity, quantity * 1000)
+        for kind, quantity in ((Kind.FX_BUY, 0.1), (Kind.FX_BUY, 0.2), (Kind.FX_SELL, 0.3))
+    ]
+    assert _totals(daily_assets([IN, *usd], [_day(2)], {})) == [pytest.approx(1_000_000)]
+
+
 def test_a_currency_written_on_a_later_row_holds_for_the_days_before_it() -> None:
     code = "LON:VOD"
     first = Trade(_day(2), "A", Kind.BUY, code, None, 1, 100)

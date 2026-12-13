@@ -12,7 +12,16 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from .reference import DatedRates, Result, calculate, code_currencies, normal_code, rate_on
+from .reference import (
+    DUST,
+    DatedRates,
+    Result,
+    between,
+    calculate,
+    code_currencies,
+    normal_code,
+    rate_on,
+)
 from .trades import Kind, Trade
 
 #: How many codes get their past closes; one past these counts at its cost.
@@ -80,8 +89,9 @@ def daily_assets(trades: Iterable[Trade], days: Iterable[date],
     rows, days = list(trades), list(days)
     whole = calculate(rows, base, today, dated)
     known = code_currencies(rows)
-    # The sheet's setting, one for the whole of it: the type of any row it counts.
-    counted = {rows[i].kind for i in whole.worth}
+    # The sheet's setting, one for the whole of it: the type of any row it counts. A currency
+    # bought with another foreign one (#49) is a type of its own there and turns nothing on.
+    counted = {rows[i].kind for i in whole.worth if between(rows[i], base) is None}
     tracked = bool(counted & {Kind.DEPOSIT, Kind.FX_BUY})
     on = [calculate(rows, base, today, dated, until=day) for day in days]
     past_slots, at_cost = _past_the_slots(whole, on, known, slots), set()
@@ -113,7 +123,8 @@ def daily_assets(trades: Iterable[Trade], days: Iterable[date],
     for day, then in zip(days, on, strict=True):
         total = by_hand = 0.0
         if tracked:
-            total = sum(v * rate(cur, day) for cur, v in then.cash.items() if v)
+            cash = then.cash.items()
+            total = sum(v * rate(cur, day) for cur, v in cash if abs(v) >= DUST)
         for code, held in then.positions.items():
             cur, shares = known.get(code), _shares(then, code)
             if not shares or not cur:
