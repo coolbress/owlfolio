@@ -44,8 +44,8 @@ def _on_days(body: str, when: str = "") -> str:
 
 
 def _rate(code: str, slot: int) -> str:
-    """A currency's rate each day: the last past one on or before it, else the current one. On
-    the last day, today, Google's live one comes first, never a saved one."""
+    """A currency's rate each day: the last past one on or before it, else the currency
+    sheet's. On the last day, today, Google's live one comes first."""
     live, via, listed = (layout.Cell(Sheet.CURRENCIES, c, layout.CURRENCY_FIRST_ROW + slot).ref()
                          for c in (layout.CURRENCY_LIVE, Cur.VIA_USD, Cur.RATE))  # fmt: skip
     if slot == 0:

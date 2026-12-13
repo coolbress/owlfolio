@@ -423,8 +423,9 @@ that day.
 - Today's row follows these rules too (decided 2026-12-13): valued in another way on the last
   row alone, the total would jump there and make the last return and the drawdown wrong. Only
   the prices are of now: a code with a past close counts at Google's live quote, and a
-  currency at its live rate; when one cannot be read, at the last close or past rate. The
-  saved quotes and rates are not used, as they can be older than those. Google's quote is not
+  currency at its live rate; when one cannot be read, at the last close or past rate. A
+  saved quote is never used, and a saved rate only where no past one is, on every day alike,
+  as they can be older than the last close or past rate. Google's quote is not
   asked for a code with a manual price, so with no price day, or one still to come, it counts
   at its last close.
 - So today's row may differ from the total on the cards: by a code at cost, which the part

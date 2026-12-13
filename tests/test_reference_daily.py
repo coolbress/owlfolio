@@ -105,9 +105,14 @@ def test_today_is_valued_as_the_days_before_at_the_quote_and_rate_of_now() -> No
     # STOCK moves with its quote; no past close, or no slot, is at cost today too.
     assert _totals(out) == [497_000 + 520_000 + 3000, 497_000 + 530_000 + 3000]
     assert [row.by_hand for row in out.rows] == [3000, 3000]
-    # A quote that cannot be read leaves the last close.
-    unread = daily_assets(trades, [_day(9)], closes, now=Now(_day(9)), slots=2)
-    assert _totals(unread) == [497_000 + 520_000 + 3000]
+    # A quote that cannot be read leaves the last close, and so does a typed price with no
+    # day: Google is not asked for the quote of a code with one.
+    undated = {STOCK: Manual(1)}
+    for quotes, typed in (({}, {}), (now.quotes, undated)):
+        out = daily_assets(
+            trades, [_day(9)], closes, manual=typed, now=Now(_day(9), quotes), slots=2
+        )
+        assert _totals(out) == [497_000 + 520_000 + 3000]
 
 
 def test_todays_rate_is_the_one_of_now_else_the_last_past_one() -> None:

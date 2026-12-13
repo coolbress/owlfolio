@@ -96,7 +96,7 @@ def daily_assets(trades: Iterable[Trade], days: Iterable[date],
     divided) and adjusted for every split so far, as Google gives them. `dated` and `today`
     are rates into `base` as `calculate` takes them; a day with no dated rate takes today's,
     and without one ValueError is raised. On the day of `now`, its rates and quotes come first,
-    a quote only for a code with a close."""
+    a quote only for a code with a close and no typed price."""
     rows, days = list(trades), list(days)
     whole = calculate(rows, base, today, dated)
     known = code_currencies(rows)
@@ -148,7 +148,8 @@ def daily_assets(trades: Iterable[Trade], days: Iterable[date],
             typed = (manual or {}).get(code)
             # The last close on or before the day, however old (decided 2026-12-13).
             close = None if code in past_slots else rate_on(closes, code, day)
-            if now and day == now.day and close is not None:
+            # The sheet asks Google for no quote of a code with a typed price.
+            if now and day == now.day and close is not None and not typed:
                 close = now.quotes.get(code, close)
             hand = True
             if typed and typed.since and typed.since <= day:
