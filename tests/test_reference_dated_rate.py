@@ -82,10 +82,11 @@ def test_a_return_of_capital_books_the_rates_difference(amount: float, realized:
     assert held == pytest.approx(out.totals.realized + out.totals.income + out.totals.fx_gain)
 
 
-def test_tax_on_a_dividend_is_at_the_same_rate() -> None:
-    out = _run(HELD, _usd(5, Kind.DIVIDEND, 100, "AAPL", fee=15))
-    assert out.totals.income == 119_000
-    assert out.totals.tax == 21_000
+@pytest.mark.parametrize("tax", [15, 100])  # 100: nothing is left, and the tax still counts
+def test_tax_on_a_dividend_is_at_the_same_rate(tax: float) -> None:
+    out = _run(HELD, _usd(5, Kind.DIVIDEND, 100, "AAPL", fee=tax))
+    assert out.totals.income == (100 - tax) * 1400
+    assert out.totals.tax == tax * 1400
 
 
 def test_money_going_out_keeps_the_average_while_some_is_held() -> None:

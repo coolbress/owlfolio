@@ -281,7 +281,9 @@ from its exchange whatever the base (below).
   weekend takes Friday's.
   - Money coming in (a deposit, a sale's proceeds, a dividend, interest, a return
     of capital) takes its day's rate, then the average held, then today's rate.
-    A return of capital is among them by the decision of 2026-12-13.
+    A return of capital is among them by the decision of 2026-12-13. One of these
+    rows that takes money out (interest typed below zero, a fee above the amount)
+    follows the next line instead.
   - Money going out (a withdrawal, a buy, a fee, the currency an exchange between
     two foreign currencies gives) takes the average held, and its day's rate only
     when none is held, then today's.

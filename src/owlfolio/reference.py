@@ -249,7 +249,7 @@ def _base_rate(trade: Trade, cur: str, pool: Pool, base: str, day_rate: float | 
         return 1
     average = pool.basis_krw / pool.units if pool.units > 0 else None
     # Interest charged (typed below zero) or a sale its fee outweighs takes money out.
-    comes_in = trade.kind in _INFLOW and _net(trade) > 0
+    comes_in = trade.kind in _INFLOW and _net(trade) >= 0  # 0: all of a dividend was tax
     order = (day_rate, average) if comes_in else (average, day_rate)
     for rate in order:
         if rate is not None:
