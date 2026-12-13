@@ -50,14 +50,14 @@ export type Opened = {
   id?: string;
 } & ({ draft: Draft } | { blocked: Blocked });
 
-const isBlank = (cell: Value | undefined) =>
+export const isBlank = (cell: Value | undefined) =>
   cell === null ||
   cell === undefined ||
   (typeof cell === "string" && cell.trim() === "");
 
 // A cell as a field shows it. A number has at most the 15 digits a person may
 // type (`readNumber`), so one worked out by a formula reads back as a number.
-const asText = (cell: Value | undefined) =>
+export const asText = (cell: Value | undefined) =>
   typeof cell === "number"
     ? plainForm(Number(cell.toPrecision(15)))
     : String(cell ?? "");
