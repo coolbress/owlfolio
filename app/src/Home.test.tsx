@@ -332,7 +332,9 @@ test.each(["ko", "en"] as const)(
     entry("total", `${word.homeTotal} (¤)`);
     entry("net_in", word.homeNetIn);
     entry("net_in_cash", word.homeNetInCash);
-    entry("net_in_stock", word.homeNetInStock);
+    // But one (#407, decided 2026-12-13): the English sheet's is shorter, to fit its card.
+    if (language === "en") entry("net_in_stock", "Buys - sells - income");
+    else entry("net_in_stock", word.homeNetInStock);
     entry("made", word.homeGain);
     entry("div", word.homeDividends);
     // The sentence's three pieces, with ¤ where the amount goes.

@@ -105,6 +105,7 @@ const en = {
   homeTotal: "Total assets",
   homeNetIn: "Money in",
   homeNetInCash: "Deposits - withdrawals",
+  // The sheet says `income`, which fits its card; this line keeps its words (#407).
   homeNetInStock: "Buys - sells - dividends",
   homeGain: "Gain",
   homeDividends: "Dividends",
