@@ -4,17 +4,10 @@
 // row per ID. A copy the app cannot give one, below the block or with a
 // formula ID, gets its own sentence in its place, naming its sheet row (#373).
 
-import { formatDate } from "./format";
 import type { Values } from "./homeFigures";
 import { tradeListWords } from "./tradeListWords";
-import { type Listed, sharedTrades, type Unsplit } from "./trades";
+import { nameOf, sharedTrades, type Unsplit } from "./trades";
 import type { Language } from "./words";
-
-// A trade by its date, type and code.
-const nameOf = ({ date, kind, code }: Listed) =>
-  [typeof date === "number" ? formatDate(date) : date, kind, code]
-    .filter((part) => part !== undefined && part !== "")
-    .join(" ");
 
 export function SharedIds({
   language,
