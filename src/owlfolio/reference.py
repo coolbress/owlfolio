@@ -102,9 +102,6 @@ class Result:
     #: sheet's settled-amount column shows it: an exchange's is its amount, the money paid
     #: or received. A split's is 0; a row left out (unknown currency, wrong quantity) has none.
     worth: dict[int, float] = field(default_factory=dict)
-    #: Each split of a code held: its day, its code and the shares after it over those before
-    #: (#50), what a past day's shares are multiplied by to count them in today's.
-    splits: list[tuple[date, str, float]] = field(default_factory=list)
 
     def account_cost(self, account: str, code: str) -> float:
         """The base-currency cost of the shares of `code` an account holds: their quantity
@@ -607,10 +604,7 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
         code = trade.code or ""
         quantity_before = out.positions.get(code, Position()).quantity
         if trade.kind is Kind.SPLIT:
-            split = out.positions.setdefault(code, Position())
-            split.quantity += trade.quantity or 0
-            if quantity_before > 0 and split.quantity > 0:
-                out.splits.append((trade.day, code, split.quantity / quantity_before))
+            out.positions.setdefault(code, Position()).quantity += trade.quantity or 0
         elif trade.kind in (Kind.BUY, Kind.SELL):
             _hold(trade, _net(trade), worth[row], out)
         elif trade.kind is Kind.RETURN_OF_CAPITAL:

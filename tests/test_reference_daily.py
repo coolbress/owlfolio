@@ -75,6 +75,26 @@ def test_two_accounts_split_rows_make_one_ratio() -> None:
     assert _totals(out) == [pytest.approx(23_000)] * 2
 
 
+@pytest.mark.parametrize(("kind", "quantity"), [(Kind.BUY, 100), (Kind.SELL, 5), (Kind.SELL, 50)])
+def test_a_numbered_trade_on_the_day_of_a_split_leaves_its_ratio(kind: Kind, quantity: int) -> None:
+    """A split is made before the market opens, whatever the day's rows are numbered."""
+    trades = [
+        _won(2, Kind.BUY, 10_000, STOCK, 10),
+        Trade(_day(10), "A", kind, STOCK, "KRW", quantity, 1000, order=1),
+        Trade(_day(10), "A", Kind.SPLIT, STOCK, None, 90),
+    ]
+    assert _totals(daily_assets(trades, [_day(9)], {STOCK: {_day(2): 115.0}})) == [11_500]
+
+
+def test_more_sold_than_bought_is_counted_in_todays_shares_too() -> None:
+    trades = [
+        _won(2, Kind.SELL, 10_000, STOCK, 10),
+        Trade(_day(10), "A", Kind.SPLIT, STOCK, None, -90),
+    ]
+    out = daily_assets(trades, [_day(9), _day(10)], {STOCK: {_day(2): 115.0}})
+    assert _totals(out) == [-11_500, -11_500]
+
+
 def test_a_manual_price_counts_from_its_date_and_before_it_the_close_else_the_cost() -> None:
     days = [_day(2), _day(5), _day(9)]
     typed = {STOCK: Manual(60_000, _day(9))}
@@ -108,6 +128,22 @@ def test_past_the_slots_the_codes_held_now_come_first_and_the_rest_count_at_cost
     assert out.rows[0].by_hand == 100_000
     # A code sold before the period takes no slot from one held in it.
     assert daily_assets(trades, [_day(9)], closes, slots=2).without_slot == []
+    # One at its typed price on every day is not at cost, so the warning does not name it.
+    typed = {sold: Manual(130_000, _day(1))}
+    out = daily_assets(trades, [_day(5)], closes, manual=typed, slots=2)
+    assert (out.without_slot, out.rows[0].by_hand) == ([], 130_000)
+
+
+def test_a_rounding_remainder_is_not_a_holding() -> None:
+    parts, held = "KRX:000001", "KRX:000002"
+    trades = [
+        _won(2, Kind.BUY, 100, parts, 0.1),
+        _won(2, Kind.BUY, 200, parts, 0.2),
+        _won(3, Kind.BUY, 100, held, 1),
+        _won(9, Kind.SELL, 300, parts, 0.3),
+    ]
+    closes = {code: {_day(2): 500.0} for code in (parts, held)}
+    assert daily_assets(trades, [_day(5)], closes, slots=1).without_slot == [parts]
 
 
 def test_without_tracked_cash_only_the_holdings_count() -> None:

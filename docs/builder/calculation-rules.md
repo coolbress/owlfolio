@@ -375,15 +375,19 @@ history yet.
 - A holding is counted in today's shares, because Google's past closes are adjusted for
   splits (decided 2026-12-13): the day's quantity times, for each split row after that day,
   the shares held after the split over those before it. Worked: 10 shares, a split row of
-  +90 later, and a past close of 115 give 11,500, not 1,150. Only split rows do this, not
-  corporate actions.
+  +90 later, and a past close of 115 give 11,500, not 1,150. A split comes before its day's
+  trades, whatever their Order numbers: the shares before it are those the day before left,
+  and the shares after it add the day's split rows. Only split rows do this, not corporate
+  actions. The ratio is the code's, across accounts: when two accounts write one split on
+  different days and the code is traded between them, the days before are miscounted.
 - A day without a close takes the last one before it, however old (decided 2026-12-13).
 - A code with a typed price counts at it from the day the price was typed; before that day
   at the close, else at its cost in the base. With no day typed, the price counts only today
   (decided 2026-12-13). A code with no close by a day counts at cost on that day.
 - 100 codes get their past closes: of those held on any day of the history, the ones held
   now first, then in order of their first trade. A code past them counts at cost (decided
-  2026-12-13), or at its typed price from that price's day.
+  2026-12-13), or at its typed price from that price's day; the warning names those that
+  counted at cost on a day.
 - The part valued by hand is what counts at a typed price or at cost.
 - Today's row is the current total the cards show (decided 2026-12-13), so it is not
   computed by these rules.
