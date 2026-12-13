@@ -131,9 +131,10 @@ def test_a_daily_return_has_money_in_at_the_start_and_out_at_the_end(daily: Work
     before = f"$B$4:INDEX($B$4:$B${last - 1},MAX($A$3,1))"  # the heading over the first day
     start, first = layout.HISTORY_START.ref(), layout.FIRST_DAY.ref()
     assert (
-        f"LET(p,{before},d,IF(ISNUMBER(p),p,0)+{days(put_in)},"
-        f"IF((d<0.001)+(t=MIN(t))*(INT({start})>INT({first}))>0,0,"
-        f"({days('B')}+{days(taken_out)})/d-1))"
+        f"LET(b,{before},p,IF(ISNUMBER(b),b,0),d,p+{days(put_in)},e,{days('B')},"
+        # Nothing to earn on, or a start or an end below 0.
+        f"IF((d<0.001)+(p<-0.001)+(e<-0.001)+(t=MIN(t))*(INT({start})>INT({first}))>0,0,"
+        f"(e+{days(taken_out)})/d-1))"
     ) in _formula(daily, f"{earned}5")
 
 

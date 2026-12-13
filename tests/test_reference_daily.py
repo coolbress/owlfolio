@@ -190,6 +190,19 @@ def test_a_daily_return_has_money_in_at_the_start_and_out_at_the_end(
     assert returns(_rows(*days))[-1].earned == pytest.approx(last)
 
 
+def test_days_that_start_or_end_below_zero_earn_nothing_and_the_index_goes_on() -> None:
+    """Decided 2026-12-13: assets below 0 mean a missing row, not a loss."""
+    days = [(1000, 1000, 0), (1100, 0, 0)]
+    days += [(-500, 0, 0)]  # into it: -145% otherwise
+    days += [(-400, 0, 0), (-300, 1000, 0)]  # in it, money put in or not
+    days += [(700, 600, 0)]  # out of it: 700 / 300, +133% otherwise
+    out = returns(_rows(*days, (770, 0, 0)))
+    assert [r.earned for r in out] == pytest.approx([0, 0.1, 0, 0, 0, 0, 0.1])
+    assert [r.index for r in out] == pytest.approx([1, 1.1, 1.1, 1.1, 1.1, 1.1, 1.21])
+    # A rounding remainder below 0 is 0: all of it sold and taken out still earns.
+    assert returns(_rows((1000, 1000, 0), (-1e-10, 0, 1100)))[-1].earned == pytest.approx(0.1)
+
+
 def test_the_index_chains_the_days_and_the_drawdown_is_from_its_peak() -> None:
     days = _rows((90, 100, 0), (99, 0, 0), (0, 0, 108.9), (0, 0, 0), (198, 200, 0))
     out = returns(days)
