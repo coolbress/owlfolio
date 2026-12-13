@@ -1,5 +1,6 @@
 // The edit form's state (#179), with no screen: the add form's, opened with a
 // trade, and what the answer of `saveEdit` does to it.
+import type { DeleteDone } from "./deleteTrade";
 import type { FormKept } from "./draftKept";
 import {
   editedRow,
@@ -32,7 +33,21 @@ export type Editing = {
   // The person's changes a row changed in the sheet took out of the form, a
   // split's shares with their sign, until a save lands.
   yours?: Partial<Draft>;
+  // The delete (#180, deleteForm.ts): its question is open, or the last one's
+  // answer, until the next press of either button.
+  deleting?: { asking?: true; done?: DeleteDone };
+  // A delete that ended in trouble may have landed unseen.
+  maybeDeleted?: true;
 };
+
+// What a refused or failed press, and a sign-in, leave as it was.
+const aside = ({
+  yours,
+  maybeDeleted,
+}: Pick<Editing, "yours" | "maybeDeleted">) => ({
+  ...(yours && { yours }),
+  ...(maybeDeleted && { maybeDeleted }),
+});
 
 export const startEdit = (opened: Opened): Editing => ({
   opened,
@@ -51,11 +66,11 @@ export const keptEdit = ({
   opened,
   form,
   tried,
-  yours,
+  ...now
 }: Editing): FormKept => ({
   draft: form.draft,
   dateTouched: true,
-  edit: { cells: opened.cells, tried, ...(yours && { yours }) },
+  edit: { cells: opened.cells, tried, ...aside(now) },
 });
 
 export const fromKept = (
@@ -89,9 +104,9 @@ export function pressEdit(
   now: Editing,
   kinds: readonly Offered[],
 ): Editing & { send?: Edit } {
-  const { opened, form, saving, tried, yours } = now;
+  const { opened, form, saving, tried } = now;
   // Built anew: an edit given with the last press is never given again.
-  const kept = { opened, form, saving, tried, ...(yours && { yours }) };
+  const kept = { opened, form, saving, tried, ...aside(now) };
   if (!maySave(now) || !opened.id) return kept;
   const { id, cells: shown } = opened;
   const stops = editStops(shown, form.draft, kinds);
@@ -133,7 +148,7 @@ function yoursOf(now: Editing, sheet: Opened): Partial<Draft> {
 // the row as the sheet has it; anything else leaves every field as typed.
 export function answeredEdit(now: Editing, done: EditDone): Editing {
   const { opened, form, tried, yours } = now;
-  const kept = { opened, form, tried, ...(yours && { yours }) };
+  const kept = { opened, form, tried, ...aside(now) };
   switch (done.state) {
     case "saved":
       return {

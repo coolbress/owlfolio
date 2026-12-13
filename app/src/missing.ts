@@ -59,16 +59,20 @@ export function openMissing({
   // A saved trade, watched from now; a trade saved again under its ID (the
   // form's change after the sheet's sentence) replaces the cells watched.
   function saved(cells: readonly Value[], id: string) {
-    const same = (t: { id?: string }) =>
-      t.id?.toUpperCase() === id.toUpperCase();
     // Its question goes too: "add it again" would write the old cells.
+    deleted(id);
+    kept.mark(kept.keep(sheet, [...cells], now()), id);
+    later(delayed, CHECK_MS);
+  }
+
+  // A trade the person deleted (#180) is watched no more, its question gone:
+  // the sheet no longer holds it because they asked.
+  function deleted(id: string) {
     for (const t of kept.list(sheet)) {
-      if (!same(t)) continue;
+      if (t.id?.toUpperCase() !== id.toUpperCase()) continue;
       kept.forget(t.key);
       shown.delete(t.key);
     }
-    kept.mark(kept.keep(sheet, [...cells], now()), id);
-    later(delayed, CHECK_MS);
   }
 
   // A trade edited (#179), `cells` its row: one still watched is watched with
@@ -165,6 +169,7 @@ export function openMissing({
   return {
     saved,
     edited,
+    deleted,
     read,
     add,
     drop,
