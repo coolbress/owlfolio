@@ -177,7 +177,7 @@ test("the money-in caption follows the sheet's cash setting, in both languages",
   expect(withCash("yes", "ko")).toContain("입금 - 출금");
   expect(withCash("no", "ko")).toContain("매수 - 매도 - 배당");
   expect(withCash("yes", "en")).toContain("Deposits - withdrawals");
-  expect(withCash("no", "en")).toContain("Buys - sells - dividends");
+  expect(withCash("no", "en")).toContain("Buys - sells - income");
 });
 
 test("the four parts show the sheet's labels, signed and in Up and Down", () => {

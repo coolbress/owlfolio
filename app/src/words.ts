@@ -105,7 +105,7 @@ const en = {
   homeTotal: "Total assets",
   homeNetIn: "Money in",
   homeNetInCash: "Deposits - withdrawals",
-  homeNetInStock: "Buys - sells - dividends",
+  homeNetInStock: "Buys - sells - income",
   homeGain: "Gain",
   homeDividends: "Dividends",
   homeDividendLine: (year: string, twelve: string) =>
