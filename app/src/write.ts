@@ -193,8 +193,9 @@ export type Found =
 
 export type Edited =
   // Written, and read back: `differs` names each cell that read back
-  // otherwise, as when another write lands in between: a trade's by its
-  // column (its row moves), another name's as the sheet names it (`E4`).
+  // otherwise, as when another write lands in between: an emptied trade's by
+  // its column, another name's as the sheet names it (`E4`). None for a
+  // trade's edit, which answers `moved` then.
   | { state: "edited"; index: number; row: Value[]; differs: string[] }
   // No row holding the ID still shows what the app showed: nothing written.
   | { state: "changed"; rows: Row[] }
@@ -209,8 +210,9 @@ export type Edited =
   // A trade's cells the edit changes, or its ID cell, hold a formula: the
   // person's, nothing written. `columns` count from the block's first (#179).
   | { state: "formula"; columns: number[] }
-  // The trade was moved just before the write, as by a sort: the cells may be
-  // on another trade, on this row as the sheet numbers it (#179).
+  // The sheet changed during a trade's write, on this row as the sheet numbers
+  // it (#179): the trade was moved just before it, as by a sort, and the cells
+  // may be on another trade; or a cell written reads back otherwise.
   | { state: "moved"; row: number; written: true }
   | Other
   | { state: "saving" }
@@ -854,16 +856,12 @@ export function openWriter(
     const now = typedId(after[index])
       ? index
       : after.findIndex((row) => typedId(row) && differing(row).length === 0);
-    if (now < 0) {
+    if (now < 0 || differing(after[now]).length > 0) {
       const row = block.startRowIndex + index + 1;
       return { state: "moved", row, written: true };
     }
-    return {
-      state: "edited",
-      index: now,
-      row: shownRow(after[now] ?? [], size),
-      differs: differing(after[now]).map(({ c }) => column(c)),
-    };
+    const found = shownRow(after[now] ?? [], size);
+    return { state: "edited", index: now, row: found, differs: [] };
   }
 
   // A name the contract gives the app to write, and where it is; throws for

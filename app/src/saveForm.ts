@@ -67,10 +67,17 @@ export async function send(
 
 // A change the person makes to the form. None while a save runs: its answer
 // may empty the form, and an edit made meanwhile would be lost unsaid.
-export const typed = (
-  now: Saver,
+export const typed = <T extends { form: FormState; saving: { busy: boolean } }>(
+  now: T,
   change: (form: FormState) => FormState,
-): Saver => (now.saving.busy ? now : { ...now, form: change(now.form) });
+): T => (now.saving.busy ? now : { ...now, form: change(now.form) });
+
+// What differs between two inputs. An empty field, an unset choice and a
+// switch turned off are all nothing.
+export const changedIn = (draft: Draft, from: Draft) =>
+  [...new Set([...Object.keys(draft), ...Object.keys(from)])]
+    .map((key) => key as keyof Draft)
+    .filter((key) => (draft[key] || undefined) !== (from[key] || undefined));
 
 // The answer to a save. A saved trade empties the form, its date kept, for
 // the next one; anything else leaves every field as typed. So does a saved
@@ -110,11 +117,5 @@ export function answered(now: Saver, done: Done): Saver {
 export function unsaved({ form, saving, asSaved }: Saver): boolean {
   if (saving.busy) return false;
   const { draft } = form;
-  const from: Draft = asSaved ?? emptyDraft(draft.date);
-  const keys = new Set([...Object.keys(draft), ...Object.keys(from)]);
-  // An empty field, an unset choice and a switch turned off are all nothing.
-  return [...keys].some((key) => {
-    const field = key as keyof Draft;
-    return (draft[field] || undefined) !== (from[field] || undefined);
-  });
+  return changedIn(draft, asSaved ?? emptyDraft(draft.date)).length > 0;
 }
