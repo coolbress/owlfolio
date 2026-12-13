@@ -13,7 +13,7 @@ from ..context import Build
 from ..labels import PAST_CLOSES, Sheet
 from ..layout import Hold, Tx
 from ..refs import Later
-from ..style import F_LOCAL, heads, paint, put, put_arr, title
+from ..style import F_LOCAL, column_format, heads, paint, put, put_arr, title
 from .holdings import minor_count
 from .past_rates import history
 
@@ -76,6 +76,7 @@ def build(ctx: Build) -> None:
     heads(ws, {codes: t["h_code"], starts: t["h_start"]})
     put_arr(ws, f"{codes}{FIRST}", _codes())
     put_arr(ws, f"{starts}{FIRST}", _starts(), "yyyy-mm-dd")
+    column_format(ws, starts, "yyyy-mm-dd")
     row = layout.HISTORY_START.row
     for slot in range(1, layout.CLOSE_SLOTS + 1):
         day, close = layout.past_close_cols(slot)
@@ -89,6 +90,7 @@ def build(ctx: Build) -> None:
         heads(ws, {day: t["h_day"], close: t["h_close"]})
         closes = _closes(code, f"${starts}${listed}", count)
         put_arr(ws, f"{day}{FIRST}", closes, "yyyy-mm-dd")
+        column_format(ws, day, "yyyy-mm-dd")
         put(ws, f"{close}{FIRST}", None, F_LOCAL, kind="help")
     # Makes the rows a full history fills, as on the past-rates sheet.
     put(ws, f"A{area.last_row + 1}", t["end"], kind="help")

@@ -233,6 +233,12 @@ def put(
     return c
 
 
+def column_format(ws: Worksheet, col: str, fmt: str) -> None:
+    """The number format of the column's cells with no style of their own: an array formula
+    fills them, and the format of its first cell does not reach them (days showed as 46018)."""
+    ws.column_dimensions[col].number_format = shown(fmt)
+
+
 def put_arr(ws: Worksheet, cell: str, body: str, fmt: str | None = None) -> Cell:
     """A calculation sheet's column: one array formula in its first data cell."""
     return put(ws, cell, arr(body), fmt, kind="help")

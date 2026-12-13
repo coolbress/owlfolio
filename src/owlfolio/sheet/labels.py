@@ -148,6 +148,7 @@ class Sheet(StrEnum):
     CURRENCIES = "currencies"
     PAST_RATES = "past_rates"
     PAST_CLOSES = "past_closes"
+    DAILY_ASSETS = "daily_assets"
     LISTS = "lists"
     CONTRACT = "contract"  # what the app reads and writes, by name (#37)
 
@@ -168,6 +169,7 @@ SHEET_NAMES: dict[Sheet, str] = {
     Sheet.CURRENCIES: "통화 계산",
     Sheet.PAST_RATES: "지난 환율",
     Sheet.PAST_CLOSES: "지난 시세",
+    Sheet.DAILY_ASSETS: "날짜별 자산",
     Sheet.LISTS: "환율과 목록",
     Sheet.CONTRACT: "앱 계약",
 }
@@ -367,6 +369,21 @@ PAST_CLOSES = Words("PAST_CLOSES", {
     "h_day": "날짜",
     "h_close": "종가\n(종목 통화)",
     "end": "종가는 이 줄 위까지 채워집니다.",
+})  # fmt: skip
+DAILY_ASSETS = Words("DAILY_ASSETS", {
+    "title": "날짜별 자산",
+    "sub": "하루 한 줄씩, 그날까지의 거래를 그날의 종가와 환율로 친 총자산입니다. 마지막 줄은 "
+    "지금 총자산이고, A3 은 날 수입니다. 여기는 고치지 않습니다.",
+    "h_day": "날짜",
+    "h_total": "총자산 (¤)",
+    "h_net_in": "넣은 돈 (¤)",
+    "h_by_hand": "직접 매긴 값 (¤)",
+    "h_beyond": "100개 밖의\n종목 (¤)",
+    "h_rate": "환율 (¤)",
+    "h_cash": "현금 (¤)",
+    "h_quoted": "종가로 친 값 (¤)",
+    "h_hand": "직접 적은 가격\n또는 원가 (¤)",
+    "end": "날짜는 이 줄 위까지 채워집니다.",
 })  # fmt: skip
 
 

@@ -10,7 +10,7 @@ from owlfolio.sheet.context import Build
 from owlfolio.sheet.labels import Sheet, sheet_name
 
 HIDDEN = {Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.PAST_RATES,
-          Sheet.PAST_CLOSES, Sheet.LISTS, Sheet.CONTRACT}  # fmt: skip
+          Sheet.PAST_CLOSES, Sheet.DAILY_ASSETS, Sheet.LISTS, Sheet.CONTRACT}  # fmt: skip
 
 
 def expected_sheets(*, sample: bool) -> list[str]:

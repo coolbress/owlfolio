@@ -120,12 +120,12 @@ def test_each_settings_row_has_an_empty_date_cell_for_its_manual_price(
     assert (rule.type, str(rule.sqref)) == ("date", f"F{first}:F{last}")
 
 
-def test_nothing_reads_the_manual_price_date_but_the_holdings_views_mark(builds: Builds) -> None:
-    """#154: stored and shown only; valuing at cost before it is #50's. The one reader is
-    the holdings view's mark beside the price (#301), which shows the date as words."""
-    column = layout.settings(Set.PRICE_DATE)
+def test_the_history_and_the_holdings_mark_read_the_manual_price_date(builds: Builds) -> None:
+    """#154: no value of today rests on it. The history counts the price from it (#50), and
+    the holdings view's mark beside the price (#301) shows the date as words."""
+    column, history = layout.settings(Set.PRICE_DATE), sheet_name(Sheet.DAILY_ASSETS)
     formulas = _formulas(builds.book("ko", sample=True))
-    readers = {where: f for where, f in formulas.items() if column in f}
+    readers = {at: f for at, f in formulas.items() if column in f and at[0] != history}
     held = layout.HV_BLOCK  # any row of it can be a held code (#347)
     view = sheet_name(Sheet.HOLDINGS_VIEW)
     rows = range(held.first_row, held.last_row + 1)

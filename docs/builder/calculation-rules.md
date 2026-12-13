@@ -326,7 +326,7 @@ from its exchange whatever the base (below).
 ## Past closes
 
 The hidden sheet `지난 시세` / `Past closes` holds Google's daily closes for the history of
-total assets (#50). No formula reads it yet.
+total assets (#50), which `날짜별 자산` / `Daily assets` computes from them.
 
 - The history goes back to the first trade, five years at most.
 - Its codes are those of known currency held at the end of one of its days: the ones held
@@ -388,9 +388,11 @@ total assets (#50). No formula reads it yet.
 
 ## Total assets on past days
 
-The history of total assets is computed from the trades, never recorded (#50). The reference
-model (`owlfolio.reference_daily`) follows these rules; the sheet does not compute the
-history yet.
+The history of total assets is computed from the trades, never recorded (#50). The hidden
+sheet `날짜별 자산` / `Daily assets` and the reference model (`owlfolio.reference_daily`) follow
+these rules; no other sheet shows the history yet. The sheet has one row for each day on the
+calendar from the history's first day to today, whether or not the rates and the closes have
+that day.
 
 - A day's total is the cash and the holdings after that day's trades, each in the base at
   the day's rate (the last one on or before it, else today's). With cash tracking off, only
@@ -415,8 +417,12 @@ history yet.
   2026-12-13), or at its typed price from that price's day; the warning names those that
   counted at cost on a day.
 - The part valued by hand is what counts at a typed price or at cost.
+- On the sheet, a split with no number in its quantity changes nothing, and a row whose date is
+  text (pasted, not read as a date) is in no past day, neither its shares nor its money.
 - Today's row is the current total the cards show (decided 2026-12-13), so it is not
-  computed by these rules.
+  computed by these rules. Its part valued by hand is the codes with a typed price. A code
+  with no price at all counts at cost on the days before and at 0 today, as on the cards,
+  which warn of it.
 
 ## How the calculation sheets compute
 
