@@ -14,10 +14,23 @@ from __future__ import annotations
 import difflib
 import hashlib
 import sys
+from collections.abc import Iterator
 from datetime import date, datetime, time
 
 from openpyxl import Workbook, load_workbook
+from openpyxl.cell import Cell, MergedCell
 from openpyxl.worksheet.worksheet import Worksheet
+
+
+def cells(ws: Worksheet) -> Iterator[Cell | MergedCell]:
+    """The cells the sheet holds, with a value or a style, row by row.
+
+    `ws.iter_rows()` gives every cell of the block they span and makes, for good, the ones
+    that were not there: hundreds of thousands on a hidden sheet that leaves thousands of
+    rows for its formulas to fill (#50).
+    """
+    for at in sorted(ws._cells):
+        yield ws._cells[at]
 
 
 def _value(v: object) -> str:
@@ -37,9 +50,8 @@ def lines(ws: Worksheet, before_row: int | None = None) -> list[str]:
     """
     out = [
         f"cell {c.coordinate} {_value(c.value)}"
-        for row in ws.iter_rows(max_row=None if before_row is None else before_row - 1)
-        for c in row
-        if c.value is not None
+        for c in cells(ws)
+        if c.value is not None and (before_row is None or c.row < before_row)
     ]
     for dv in ws.data_validations.dataValidation:
         out.append(

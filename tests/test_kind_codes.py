@@ -11,6 +11,7 @@ import pytest
 from openpyxl import Workbook
 
 from owlfolio.sheet import labels, labels_en, layout
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Check, In, Tx
 from owlfolio.sheet.sheets import lists
@@ -37,10 +38,9 @@ def workbook(request: pytest.FixtureRequest, builds: Builds) -> Workbook:
 def formulas(wb: Workbook) -> Iterator[tuple[str, str]]:
     """Every formula: cells, data validations and conditional formats."""
     for ws in wb.worksheets:
-        for row in ws.iter_rows():
-            for c in row:
-                if isinstance(c.value, str) and c.value.startswith("="):
-                    yield f"{ws.title}!{c.coordinate}", c.value
+        for c in cells(ws):
+            if isinstance(c.value, str) and c.value.startswith("="):
+                yield f"{ws.title}!{c.coordinate}", c.value
         for dv in ws.data_validations.dataValidation:
             yield f"{ws.title} validation {dv.sqref}", str(dv.formula1 or "")
         for cf in ws.conditional_formatting:

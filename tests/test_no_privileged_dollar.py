@@ -15,6 +15,7 @@ from openpyxl import Workbook
 from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import layout
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import Sheet, language, sheet_name
 from owlfolio.sheet.sheets import contract
 from shared_builds import Builds
@@ -42,8 +43,8 @@ def built(request: pytest.FixtureRequest, builds: Builds) -> Built:
 
 
 def test_no_cell_asks_for_the_dollars_rate_or_shows_a_dollar_sign(built: Built) -> None:
-    cells = [c for ws in built.wb.worksheets for row in ws.iter_rows() for c in row]
-    texts = [f"{getattr(c.value, 'text', c.value)}\t{c.number_format}" for c in cells]
+    texts = [f"{getattr(c.value, 'text', c.value)}\t{c.number_format}"
+             for ws in built.wb.worksheets for c in cells(ws)]  # fmt: skip
     assert [t for t in texts if "USDKRW" in t or "$#,##0" in t or '"$"' in t] == []
 
 

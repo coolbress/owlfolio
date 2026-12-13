@@ -11,6 +11,7 @@ import pytest
 from openpyxl.worksheet.worksheet import Worksheet
 
 from owlfolio.sheet import layout
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Cur
 from shared_builds import Builds
@@ -88,8 +89,7 @@ def test_the_sheet_is_hidden_and_the_only_one_with_a_rate_history(builds: Builds
     having = {
         ws.title
         for ws in wb.worksheets
-        for row in ws.iter_rows()
-        for c in row
+        for c in cells(ws)
         if daily.search(str(getattr(c.value, "text", c.value)))
     }
     assert having == {sheet_name(Sheet.PAST_RATES)}

@@ -13,6 +13,7 @@ from openpyxl import Workbook
 
 from old_build import KINDS
 from owlfolio.sheet import layout, style
+from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import Sheet, sheet_name
 from owlfolio.sheet.layout import Check
 from shared_builds import Builds
@@ -30,15 +31,14 @@ def wb(request: pytest.FixtureRequest, builds: Builds) -> Workbook:
 def used_colours(wb: Workbook) -> Iterator[tuple[str, str]]:
     """Every colour a cell, a conditional format or a cell's text uses, with its place."""
     for ws in wb.worksheets:
-        for row in ws.iter_rows():
-            for c in row:
-                for colour in (c.font.color, c.fill.start_color):
-                    if colour is not None and isinstance(colour.rgb, str):
-                        yield f"{ws.title}!{c.coordinate}", colour.rgb[-6:]
-                if isinstance(c.value, str):
-                    for old in OLD:
-                        if old in c.value.upper():
-                            yield f"{ws.title}!{c.coordinate} text", old
+        for c in cells(ws):
+            for colour in (c.font.color, c.fill.start_color):
+                if colour is not None and isinstance(colour.rgb, str):
+                    yield f"{ws.title}!{c.coordinate}", colour.rgb[-6:]
+            if isinstance(c.value, str):
+                for old in OLD:
+                    if old in c.value.upper():
+                        yield f"{ws.title}!{c.coordinate} text", old
         for cf in ws.conditional_formatting:
             for rule in cf.rules:
                 dxf = rule.dxf
