@@ -195,9 +195,9 @@ GOAL, NEXT_CONTRIBUTION = 50000000, 1000000
 #: `--base USD --sample` (#47 piece 13b): the dollar's walkthrough, holding US stocks, won
 #: stocks and yen cash. Only quoted codes (decided 2026-12-05): Google gives a Tokyo stock
 #: no quote (#136), so the yen are held as cash. The last buy of a won stock spends more
-#: won than are held, so its shortfall is converted from the dollars at today's rate
+#: won than are held, so its shortfall is converted from the dollars at its day's rate
 #: (the integrated-margin case): the dollars held and that stock's cost in dollars depend
-#: on today's rate, and the check sheet leaves them out.
+#: on Google's past rates, and the check sheet leaves them out.
 DOLLAR_TRADES: tuple[Trade, ...] = (
     Trade(date(2026, 1, 5), GENERAL, Kind.DEPOSIT, None, "USD", None, 20000, None, None,
           "예시 (파란 칸을 지우고 씁니다)"),

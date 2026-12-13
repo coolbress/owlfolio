@@ -64,8 +64,8 @@ class Trade:
     dividend or interest the amount. A currency exchange (#47) holds the currency
     bought or sold in `code`, the money's currency in `currency` (the base, or blank
     for it), the foreign amount in `quantity` and the money paid or received in
-    `amount`. No row holds a rate (#47): a foreign row's base value comes from the
-    currency held. `to_account` is where a transfer goes (#75).
+    `amount`. No row holds a rate (#47): a foreign row's base value comes from its
+    day's rate or the currency held (#50). `to_account` is where a transfer goes (#75).
     `order` is the hidden Order column (B): a number puts the row before the other rows
     of its day, by that number (#47 piece 11a, #72). `id` is the hidden ID column (D, #70): `t`
     and 8 upper-case Crockford base32 characters, written by the app and read by no calculation.

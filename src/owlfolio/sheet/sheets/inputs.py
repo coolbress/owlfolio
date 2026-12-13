@@ -77,7 +77,7 @@ ANCHOR = get_column_letter(column_index_from_string(Check.CODE) + 1)
 #: The messages that are notes, grey and code 2, not problems: these whole, and those that
 #: end so, after an amount or a part of a share.
 NOTES = ("at_today", "same_day", "dup_id", "dup_id_below", "new_to")
-NOTE_ENDS = ("converted_end", "fraction_end")
+NOTE_ENDS = ("dated_end", "converted_end", "fraction_end")
 
 
 def k(kind: Kind) -> str:
@@ -229,8 +229,11 @@ def _check_message() -> str:
     over_text = (f'"{t["over_start"]}"&{amount_of(over)}&IF({paid_out},'
                  f'"{t["over_withdrawn"]}",IF({fx}*{between}>0,"{t["over_changed"]}",'
                  f'"{t["over_sold"]}"))')  # fmt: skip
-    # A buy's shortfall converted from the base at today's rate (#47): a note, in grey.
-    converted = f'{amount_of(short)}&"{t["converted_end"]}"'
+    # A buy's shortfall converted from the base (#47) at its day's rate, or today's when the
+    # past rates have none (#50): a note, in grey.
+    day_col = layout.column(Sheet.TRADES, Tx.DAY_RATE, FIRST)
+    dated = f'ISNUMBER(XLOOKUP(ROW({kind}),ROW({day_col}),{day_col},""))'
+    converted = f'{amount_of(short)}&IF({dated},"{t["dated_end"]}","{t["converted_end"]}")'
     typed = f"TRIM({code})"
     # A Currency value the currency sheet has no rate for counts as 0 (#75, decided
     # 2026-12-08), looked up as the calculation reads it: an exchange's money trimmed, any

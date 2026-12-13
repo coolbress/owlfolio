@@ -2,9 +2,9 @@
 
 Base USD, holding won stocks, yen cash and US stocks, with one buy of a won stock made
 with too few won (the integrated-margin case): its shortfall is converted from the
-dollars at today's rate. Only quoted codes (decided 2026-12-05): no Tokyo stock, as
-Google gives none a quote (#136), so the yen is held as cash. Each expected value is
-worked out by hand from the rows, with the sum beside it.
+dollars, here with no past rates given, so at today's. Only quoted codes (decided
+2026-12-05): no Tokyo stock, as Google gives none a quote (#136), so the yen is held as
+cash. Each expected value is worked out by hand from the rows, with the sum beside it.
 """
 
 from __future__ import annotations
@@ -94,11 +94,11 @@ def built(builds: Builds) -> Workbook:
     return builds.book("ko", base="USD", sample=True)
 
 
-#: The check sheet's rows from row 5. Left out, as they depend on today's rate: the
-#: dollars held, and KRX:000660's cost in dollars.
+#: The check sheet's rows from row 5. Left out, as they depend on Google's past rates: the
+#: dollars held and KRX:000660's cost in dollars (the shortfall), and the won dividend's
+#: worth and tax.
 CHECKED = [
     ("넣은 돈 (달러)", 20000), ("실현손익 합계 (달러)", 1199.7 - 4601 / 4),
-    ("배당·이자 합계 (달러)", 15228 / 1400 + 21.07), ("뗀 세금 합계 (달러)", 2772 / 1400 + 1.53),
     ("실현 환차손익 합계 (달러)", 680 - 2000 / 3),
     ("현금 JPY", 200000), ("현금 KRW", 0),
     ("외화 현금 원가 JPY (달러)", 4000 / 3), ("외화 현금 원가 KRW (달러)", 0),
@@ -111,16 +111,16 @@ CHECKED = [
 ]  # fmt: skip
 
 
-def test_the_check_sheet_leaves_out_only_what_today_s_rate_decides(built: Workbook) -> None:
+def test_the_check_sheet_leaves_out_only_what_past_rates_decide(built: Workbook) -> None:
     """What should happen: once imported, the check sheet says every item matches; the
-    two values today's rate moves are not compared (#47, decided 2026-12-03)."""
+    four values Google's past rates move are not compared (#50, decided 2026-12-13)."""
     ws = built["검증"]
     last = 4 + len(CHECKED)
     assert [ws[f"A{r}"].value for r in range(5, last + 1)] == [label for label, _ in CHECKED]
     written = [ws[f"B{r}"].value for r in range(5, last + 1)]
     assert written == pytest.approx([value for _, value in CHECKED], abs=1e-4)
     assert ws[f"A{last + 1}"].value is None
-    assert ',"모두 일치 (20개)",' in str(ws["A2"].value)
+    assert ',"모두 일치 (18개)",' in str(ws["A2"].value)
 
 
 def test_its_goal_and_contribution_are_in_dollars(built: Workbook) -> None:
