@@ -213,6 +213,7 @@ class Tx:
     # message (#372): the warning counts it beside the rows marked for their amount.
     NO_AMOUNT = "CT"
     DAY_RATE = "CU"  # the currency's past rate on the row's day, "" when there is none (#50)
+    FLOW_OWN = "CV"  # FLOW in the row's currency: the history values it at the day's rate
     # fmt: on
 
 

@@ -317,6 +317,7 @@ TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
     "CO": "거래의\n가중 원가", "CP": "거래의\n가중 원가 (¤)",
     "CQ": "옛 종목\n원가 변화", "CR": "옛 종목\n원가 변화 (¤)", "CS": "수량 잘못돼\n뺀 줄",
     "CT": "금액 없는\n앞선 줄", "CU": "그날 환율",
+    "CV": "밖에서 오간 돈\n(그 통화)",
 })  # fmt: skip
 HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
     "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",

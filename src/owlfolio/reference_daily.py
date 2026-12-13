@@ -20,6 +20,7 @@ from .reference import (
     between,
     calculate,
     code_currencies,
+    net_money,
     normal_code,
     rate_on,
 )
@@ -60,7 +61,7 @@ class DayAssets:
     total: float
     net_in: float
     by_hand: float  # the part of the total at a typed price or at cost
-    put_in: float = 0.0  # on the day itself, apart from what was taken out
+    put_in: float = 0.0  # on the day itself, at its rate, apart from what was taken out
     taken_out: float = 0.0
 
     @property
@@ -170,6 +171,10 @@ def daily_assets(trades: Iterable[Trade], days: Iterable[date],
             raise ValueError(msg)
         return found
 
+    def money_of(trade: Trade) -> str:
+        """The currency of a row the totals count: its code's, else the one written."""
+        return known.get(normal_code(trade.code) or "") or trade.currency or base
+
     for day, then in zip(days, on, strict=True):
         total = by_hand = 0.0
         if tracked:
@@ -199,9 +204,11 @@ def daily_assets(trades: Iterable[Trade], days: Iterable[date],
             total += value
             by_hand += value if hand else 0
         signs = _IN_OUT if tracked else _STANDS_IN
-        flows = {i: signs.get(rows[i].kind, 0) * v for i, v in then.worth.items()}
-        of_day = [v for i, v in flows.items() if rows[i].day == day]
-        put_in, taken_out = (sum(max(sign * v, 0) for v in of_day) for sign in (1, -1))
-        out.rows.append(DayAssets(day, total, sum(flows.values()), by_hand, put_in, taken_out))
+        net_in = sum(signs.get(rows[i].kind, 0) * v for i, v in then.worth.items())
+        # At the day's rate, as the total is: not at the average cost net deposits have.
+        of_day = [rows[i] for i in then.worth if rows[i].day == day and rows[i].kind in signs]
+        flows = [signs[t.kind] * net_money(t) * rate(money_of(t), day) for t in of_day]
+        put_in, taken_out = (sum(max(sign * v, 0) for v in flows) for sign in (1, -1))
+        out.rows.append(DayAssets(day, total, net_in, by_hand, put_in, taken_out))
     out.without_slot = [code for code in past_slots if code in at_cost]
     return out

@@ -125,11 +125,19 @@ def _returns() -> list[tuple[str, str, str]]:
     2026-12-13). A day with nothing to earn on earns 0, and so does the first one when trades
     came before it: what was there at its start is not computed."""
     put_in, taken_out, earned, index, peak, drawdown = layout.DAILY_RETURN_COLS
-    total, flow, day = layout.DAILY_COLS[1], tc(Tx.FLOW), tc(Tx.FLOW_DAY)
+    total, flow, day = layout.DAILY_COLS[1], tc(Tx.FLOW_OWN), tc(Tx.FLOW_DAY)
 
     def flows(sign: str, side: str) -> str:
-        return (f'MAP(t,LAMBDA(x,{sign}SUMIFS({flow},{day},">="&x,{day},"<"&(x+1),'
-                f'{flow},"{side}")))')  # fmt: skip
+        """Each currency's at the day's rate, as the total has it: at its average cost, money
+        taken out after a rise of the currency would read as a loss."""
+        parts = []
+        for slot in range(layout.CURRENCY_SLOTS):
+            rate = layout.daily_currency_cols(slot)[0]
+            code = f"${rate}${CODES}"
+            of_day = (f'SUMIFS({flow},{tc(Tx.CUR)},{code},{day},">="&x,{day},"<"&(x+1),'
+                      f'{flow},"{side}")')  # fmt: skip
+            parts.append(f'IF({code}="",0,MAP(t,LAMBDA(x,{of_day}))*{_rows(rate)})')
+        return f"{sign}({'+'.join(parts)})"
 
     # The total of the day before: one row up, so over the first day stands a heading.
     before = f"${total}${FIRST - 1}:INDEX(${total}${FIRST - 1}:${total}${LAST - 1},MAX({COUNT},1))"
@@ -204,5 +212,6 @@ def build(ctx: Build) -> None:
     for key, (col, body, fmt) in zip(named, _returns(), strict=True):
         heads(ws, {col: t[key]})
         put_arr(ws, f"{col}{FIRST}", _on_days(body), fmt)
+        column_format(ws, col, fmt)
     # Makes the rows a full history fills, as on the past-rates sheet.
     put(ws, f"A{LAST + 1}", t["end"], kind="help")

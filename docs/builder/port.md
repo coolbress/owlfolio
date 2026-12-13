@@ -951,5 +951,7 @@ its pull request.
 - #50 piece 7-1 (decided 2026-12-13), `날짜별 자산` gains six columns right of the codes, HV:IA:
   money put in and taken out on the day, its return, the index the days chain into, the index's
   highest so far and the drawdown
-  ([calculation-rules.md](calculation-rules.md#daily-returns)). No formula reads them yet. Only
-  `날짜별 자산` changes in the stored digests. No contract name changes.
+  ([calculation-rules.md](calculation-rules.md#daily-returns)). `거래 계산` gains CV, the money
+  from outside (W) in the row's own currency, which the first two value at the day's rate. No
+  other formula reads them yet. `거래 계산` and `날짜별 자산` change in the stored digests. No
+  contract name changes.

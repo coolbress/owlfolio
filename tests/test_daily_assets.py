@@ -114,11 +114,16 @@ def test_a_corporate_actions_old_code_loses_its_shares_and_cost(daily: Worksheet
 def test_a_daily_return_has_money_in_at_the_start_and_out_at_the_end(daily: Worksheet) -> None:
     """Decided 2026-12-13: each on its own, not netted, and by one formula for every day."""
     put_in, taken_out, earned, *_ = layout.DAILY_RETURN_COLS
-    flow, day = layout.trades(Tx.FLOW), layout.trades(Tx.FLOW_DAY)
-    for col, sign, side in ((put_in, "-", "<0"), (taken_out, "", ">0")):
-        summed = f'{sign}SUMIFS({flow},{day},">="&x,{day},"<"&(x+1),{flow},"{side}")'
-        assert f"MAP(t,LAMBDA(x,{summed}))" in _formula(daily, f"{col}5")
+    flow, day = layout.trades(Tx.FLOW_OWN), layout.trades(Tx.FLOW_DAY)
     last = layout.DAILY_ASSETS.last_row
+    for col, side in ((put_in, "<0"), (taken_out, ">0")):
+        for slot in range(layout.CURRENCY_SLOTS):  # each currency's at the day's rate
+            rate = layout.daily_currency_cols(slot)[0]
+            of = f'{layout.trades(Tx.CUR)},${rate}$3,{day},">="&x,{day},"<"&(x+1),{flow},"{side}"'
+            assert (
+                f"MAP(t,LAMBDA(x,SUMIFS({flow},{of})))*${rate}$5:INDEX(${rate}$5:${rate}${last},"
+            ) in _formula(daily, f"{col}5")
+    assert _formula(daily, f"{put_in}5").count("-(IF(") == 1  # money in is below 0 there
 
     def days(col: str) -> str:
         return f"${col}$5:INDEX(${col}$5:${col}${last},MAX($A$3,1))"

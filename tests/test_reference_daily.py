@@ -223,6 +223,33 @@ def test_only_deposits_and_withdrawals_are_money_in_and_out() -> None:
     assert returns(out.rows)[-1].earned == pytest.approx(7200 / 800_000)
 
 
+USD_IN = Trade(_day(2), "A", Kind.DEPOSIT, None, "USD", None, 2000)
+SHARES = Trade(_day(2), "A", Kind.BUY, "AAPL", "USD", 10, 1000)
+
+
+@pytest.mark.parametrize(
+    "trades",
+    [
+        [USD_IN, replace(USD_IN, day=_day(4), kind=Kind.WITHDRAWAL, amount=1000)],
+        [USD_IN, replace(USD_IN, day=_day(4), kind=Kind.WITHDRAWAL)],
+        # Without tracked cash, and with no currency on the later row: the code's holds.
+        [SHARES, replace(SHARES, day=_day(4), currency=None)],
+        [
+            replace(SHARES, day=_day(1)),
+            replace(SHARES, kind=Kind.SELL),
+            replace(SHARES, day=_day(4)),
+        ],
+    ],
+)
+def test_foreign_money_in_and_out_is_worth_its_days_rate(trades: list[Trade]) -> None:
+    """As the totals are. At its average cost, as net deposits have it, taking dollars out
+    after a rise of the dollar would read as a loss."""
+    rates = {"USD": {_day(1): 1300.0, _day(3): 1400.0}}
+    closes = {"AAPL": {_day(1): 100.0}}
+    out = daily_assets(trades, [_day(n) for n in (1, 2, 3, 4)], closes, rates)
+    assert returns(out.rows)[-1].earned == pytest.approx(0)
+
+
 def test_without_tracked_cash_a_dividend_is_earned_though_no_cash_is_counted() -> None:
     """Its money leaves what is counted, as a sale's does, so it stands as taken out."""
     trades = [BUY, _won(5, Kind.DIVIDEND, 5100, STOCK)]

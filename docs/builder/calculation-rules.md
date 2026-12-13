@@ -442,6 +442,10 @@ Decided 2026-12-13, one formula for every day:
   not netted first. Worked: 10,000 held, 5,000,000 put in and a purchase that closes 1% lower is
   -1%; a first day bought at 1,000,000 and closed at 1,020,000 is +2%; 1,000 held, 1,000 put in,
   1,000 taken out and 1,100 left is 2,100 / 2,000, +5%.
+- Foreign money put in or taken out counts at its day's rate, as the totals do, not at the
+  average cost that net deposits have. Worked: 2,000 USD put in at 1,300 and 1,000 of it taken
+  out on a day at 1,400, the same as the day before, is (1,400,000 + 1,400,000) / 2,800,000, 0%;
+  at its cost of 1,300,000 it would read as -3.57%.
 - A day whose divisor is 0 or less (below 0.001, a rounding remainder) has a return of 0, and
   the index goes on from where it was.
 - With cash tracked, only deposits and withdrawals are money put in and taken out: dividends,
