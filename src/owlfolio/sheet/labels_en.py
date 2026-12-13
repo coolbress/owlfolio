@@ -108,7 +108,7 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "AC": "FX balance\n(before)", "AD": "FX balance\n(after)", "AE": "FX cost\n(¤, after)",
     "AF": "At the rate\ntoday", "AG": "FX balance\nturns negative", "AH": "FX cost\nsign",
     "AI": "Beyond\nwhat is held", "AJ": "FX running sum\n(unconverted)",
-    "AK": "Converted by\nearlier buys", "AL": "Converted at\nthe rate today",
+    "AK": "Converted by\nearlier buys", "AL": "Shortfall\nconverted",
     "AM": "Tax withheld\n(¤)", "AN": "Month (number)", "AO": "Date\nfor returns",
     "AP": "Holdings order\n(date, no., type, row)", "AQ": "Year", "AR": "FX cost added",
     "AS": "FX ratio log", "AT": "FX all spent",
@@ -135,7 +135,7 @@ TRADES_CALC_HEADS: dict[str, str] = {
     "CO": "Trade\nweighted", "CP": "Trade\nweighted (¤)",
     "CQ": "Old code\ncost change", "CR": "Old code\ncost change (¤)",
     "CS": "Left out:\nquantity",
-    "CT": "No amount,\nearlier check",
+    "CT": "No amount,\nearlier check", "CU": "Rate that day",
 }  # fmt: skip
 HOLDINGS_CALC_HEADS: dict[str, str] = {
     "A": "Code", "B": "Name", "C": "Currency", "D": "Asset class", "E": "Manual price",
@@ -308,6 +308,7 @@ INPUT: dict[str, str] = {
     "over_withdrawn": "",
     "over_sold": "",
     "over_changed": "",
+    "dated_end": " at the rate that day",
     "converted_end": " at the rate today",
     "retry": "Please type it again",
     "date_error": "Write the date like 2026-01-05.",

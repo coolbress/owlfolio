@@ -211,11 +211,11 @@ def test_a_row_at_the_rate_today_is_noted_in_grey_when_nothing_else_is_wrong(
     rules = [r for cf in ws.conditional_formatting if str(cf.sqref).startswith(first)
              for r in cf.rules]  # fmt: skip
     # A buy's shortfall converted (#47) and a demerger's part of a share (#75), also notes.
-    end, part = INPUT["converted_end"], INPUT["fraction_end"]
+    that_day, end, part = (INPUT[x] for x in ("dated_end", "converted_end", "fraction_end"))
     grey = (f'OR(${first}="{INPUT["at_today"]}",${first}="{INPUT["same_day"]}",'
             f'${first}="{INPUT["dup_id"]}",${first}="{INPUT["dup_id_below"]}",'
             f'${first}="{INPUT["new_to"]}",'
-            f'RIGHT(${first},{len(end)})="{end}",'
+            f'RIGHT(${first},{len(that_day)})="{that_day}",RIGHT(${first},{len(end)})="{end}",'
             f'RIGHT(${first},{len(part)})="{part}")')  # fmt: skip
     assert [(r.formula, r.dxf.font.color.rgb[-6:]) for r in rules] == [([grey], style.MUTED)]
 
@@ -279,15 +279,18 @@ def test_a_row_whose_currency_another_row_of_its_code_overrides_names_the_one_co
 def test_a_buys_shortfall_is_noted_with_its_amount_after_every_red_message(
     builds: Builds,
 ) -> None:
-    """#47: "850 USD 오늘 환율로 환전", from the calculation's shortfall and currency,
-    rounded to cents before it is shown, as the excess is (#109)."""
+    """#47: "850 USD 그날 환율로 환전", from the calculation's shortfall and currency,
+    rounded to cents before it is shown, as the excess is (#109); `오늘 환율로` only where the
+    past rates have none for the row's day (#50)."""
     ctx = builds.alone(inputs.build)
     formula = str(ctx[Sheet.INPUT][f"{Check.MESSAGE}{inputs.FIRST - 1}"].value)
     short = layout.column(Sheet.TRADES, Tx.FX_SHORT, inputs.FIRST)
     assert f"ROW({short}),{short},0),0),2)>0,TEXT(ROUND(" in formula
     assert f'{short},0),0),2)),"#,###","#,##0.00"))&" "&XLOOKUP(' in formula
-    end = formula.index(INPUT["converted_end"])
-    assert formula.index(INPUT["over_sold"]) < end < formula.index(INPUT["at_today"])
+    dated = layout.column(Sheet.TRADES, Tx.DAY_RATE, inputs.FIRST)
+    ends = f'{dated},"")),"{INPUT["dated_end"]}","{INPUT["converted_end"]}"),'
+    assert formula.index(INPUT["over_sold"]) < formula.index(ends)
+    assert formula.index(ends) < formula.index(INPUT["at_today"])
 
 
 def test_a_withdrawal_or_a_sale_beyond_what_is_held_names_the_excess(builds: Builds) -> None:

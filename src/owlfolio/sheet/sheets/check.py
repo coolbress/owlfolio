@@ -27,19 +27,24 @@ NUMBER = "#,##0.00"
 
 
 def _fixed(trades: tuple[Trade, ...], base: str) -> list[tuple[str, float, str]]:
-    """`_items` the trades alone decide: the model is run at two of today's rates far apart,
-    and an item they give differently depends on today's rate (a buy's shortfall, #47), so
-    it is left out (decided 2026-12-03). Each currency takes its own rates, so that two
-    currencies' shares of one total cannot cancel."""
+    """`_items` the trades alone decide: the model is run at two sets of past rates far apart,
+    and an item they give differently depends on Google's past rates (a sale's proceeds, a
+    dividend, a buy's shortfall, #50), so it is left out (decided 2026-12-13). Each currency
+    and each day takes its own rates, so that two shares of one total cannot cancel."""
     foreign = sorted({reference.currency_of(t, base) or base for t in trades} - {base})
-    low, high = (_items(trades, base, {cur: (i + 2) * step for i, cur in enumerate(foreign)})
-                 for step in (1, 3))  # fmt: skip
+    days = sorted({t.day for t in trades})
+    low, high = (
+        _items(trades, base, {cur: {day: (i + 2) * step + n * step**2
+                                    for n, day in enumerate(days)}
+                              for i, cur in enumerate(foreign)})
+        for step in (1, 3)
+    )  # fmt: skip
     return [item for item, other in zip(low, high, strict=True) if abs(item[1] - other[1]) < 1e-6]
 
 
 def _items(trades: tuple[Trade, ...], base: str,
-           today: dict[str, float]) -> list[tuple[str, float, str]]:  # fmt: skip
-    """(label, the reference model's value in `base` at `today`'s rates, the sheet's
+           dated: reference.DatedRates) -> list[tuple[str, float, str]]:  # fmt: skip
+    """(label, the reference model's value in `base` at the past rates `dated`, the sheet's
     formula), in the old order."""
     tc, hc = layout.trades, layout.holdings
     cur_sheet = sheet(sheet_name(Sheet.CURRENCIES))
@@ -53,7 +58,7 @@ def _items(trades: tuple[Trade, ...], base: str,
         codes = down(Cur.CODE, layout.CURRENCY_FIRST_ROW, cur_sheet)
         return f'=IFERROR(INDEX({rows},MATCH("{cur}",{codes},0)),"{missing}")'
 
-    out = reference.calculate(trades, base, today)
+    out = reference.calculate(trades, base, dated=dated)
     totals = out.totals
     items: list[tuple[str, float, str]] = [
         (t["net_in"], totals.net_in, f"={layout.NET_IN.ref()}"),
