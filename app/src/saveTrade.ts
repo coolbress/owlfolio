@@ -40,7 +40,7 @@ export type Writer = Pick<
   ReturnType<typeof openWriter>,
   "save" | "find" | "edit"
 >;
-type Sheet = { read: (names: readonly string[]) => Promise<Read> };
+export type Sheet = { read: (names: readonly string[]) => Promise<Read> };
 
 // The check of the block's row `index`: nothing when the row has none, or the
 // sheet has no check's name; `unread` when the read failed.
@@ -90,7 +90,11 @@ export async function saveTrade(
 // write's read-back. Measured in #4: a written row's dependent values were
 // worked out within a second; whether the check is ready by this read is the
 // phone check's to show.
-async function checked(sheet: Sheet, id: string, index: number): Promise<Done> {
+export async function checked(
+  sheet: Sheet,
+  id: string,
+  index: number,
+): Promise<Extract<Done, { state: "saved" }>> {
   const said = await checkOf(sheet, index);
   if (said === "unread") return { state: "saved", id, unchecked: true };
   return { state: "saved", id, ...(said && { said }) };
@@ -98,7 +102,7 @@ async function checked(sheet: Sheet, id: string, index: number): Promise<Done> {
 
 // Whether a row of the sheet holds the form's cells, its ID and hidden Order
 // aside: both are the write module's, never the form's.
-const same = (cells: readonly Value[], row: readonly Value[]) =>
+export const same = (cells: readonly Value[], row: readonly Value[]) =>
   row.every(
     (cell, c) =>
       c === ID_COLUMN || c === ORDER_COLUMN || (cells[c] ?? null) === cell,

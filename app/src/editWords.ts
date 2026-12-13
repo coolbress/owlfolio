@@ -1,8 +1,10 @@
 // The words of editing a trade (#179), decided 2026-12-13: why a trade opens
-// read-only, one sentence.
-import type { Blocked, Unused } from "./editTrade";
+// read-only, and why a save wrote nothing, one sentence each.
+import { type Blocked, COL, FIELD_COL, type Unused } from "./editTrade";
+import type { EditDone } from "./saveEdit";
 import { tradeWords } from "./tradeWords";
 import type { Language } from "./words";
+import { ID_COLUMN } from "./write";
 
 type Why = Exclude<Blocked["why"], "unused">;
 
@@ -19,6 +21,14 @@ const editWords = {
     },
     unused: (cells: string) =>
       `A cell this type doesn't use (${cells}) has a value, so it can't be edited here.`,
+    outside: "This row is below the trades block, so it can't be edited here.",
+    changed:
+      "This trade changed in the sheet, so nothing was saved. These are its values now.",
+    gone: "This trade is no longer in the sheet, so nothing was saved.",
+    formula: (cells: string) =>
+      `The sheet has a formula in ${cells}, so nothing was saved. Change it in the sheet.`,
+    moved: (row: number) =>
+      `The sheet changed during the save. Check input sheet row ${row}.`,
   },
   ko: {
     to: "받는 계좌",
@@ -31,6 +41,14 @@ const editWords = {
     },
     unused: (cells: string) =>
       `이 구분이 쓰지 않는 칸(${cells})에 값이 있어 여기서 고칠 수 없습니다.`,
+    outside: "거래 구역 아래에 있는 줄이라 여기서 고칠 수 없습니다.",
+    changed:
+      "시트에서 이 거래가 바뀌어 저장하지 않았습니다. 지금 시트의 값을 보여 드립니다.",
+    gone: "이 거래가 시트에 없어 저장하지 않았습니다.",
+    formula: (cells: string) =>
+      `시트의 ${cells} 칸에 수식이 있어 저장하지 않았습니다. 시트에서 고쳐 주세요.`,
+    moved: (row: number) =>
+      `저장하는 사이 시트가 바뀌었습니다. 입력 시트 ${row}행을 확인해 주세요.`,
   },
 } satisfies Record<
   Language,
@@ -38,6 +56,11 @@ const editWords = {
     to: string;
     blocked: Record<Why, string>;
     unused: (cells: string) => string;
+    outside: string;
+    changed: string;
+    gone: string;
+    formula: (cells: string) => string;
+    moved: (row: number) => string;
   }
 >;
 
@@ -47,4 +70,39 @@ export function cannotEdit(blocked: Blocked, language: Language): string {
   const name = (cell: Unused) =>
     cell === "to" ? say.to : tradeWords[language].label[cell];
   return say.unused(blocked.cells.map(name).join(", "));
+}
+
+// Why a save wrote nothing, or where to look; none for a saved trade, and none
+// for trouble, which the add form's words say (`SaveLine`).
+export function notSaved(
+  done: EditDone,
+  language: Language,
+): string | undefined {
+  const say = editWords[language];
+  // The add form's sentence for the same case (#177).
+  if ("first" in done) return tradeWords[language].save.kept;
+  switch (done.state) {
+    case "changed":
+      return say.changed;
+    case "gone":
+      return say.gone;
+    case "outside":
+      return say.outside;
+    case "shared":
+      return say.blocked.shared;
+    case "moved":
+      return say.moved(done.row);
+    case "formula": {
+      if (done.columns.includes(ID_COLUMN)) return say.blocked.formula;
+      const { label } = tradeWords[language];
+      const at = Object.entries({ ...COL, ...FIELD_COL });
+      const names = done.columns.map((column) => {
+        const name = at.find(([, c]) => c === column)?.[0] as Unused;
+        return name === "to" ? say.to : label[name];
+      });
+      return say.formula(names.join(", "));
+    }
+    default:
+      return undefined;
+  }
 }

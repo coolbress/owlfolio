@@ -23,8 +23,8 @@ import { idOf, sharedIds } from "./trades";
 
 // Column positions in `owl_trades`, as `docs/builder/app-contract.md` lists
 // them. The hidden Order and the ID are the write module's.
-const COL = { date: 0, account: 2, kind: 4, to: 10, note: 11 } as const;
-const FIELD_COL: Record<Field, number> = {
+export const COL = { date: 0, account: 2, kind: 4, to: 10, note: 11 } as const;
+export const FIELD_COL: Record<Field, number> = {
   code: 5,
   currency: 6,
   quantity: 7,
