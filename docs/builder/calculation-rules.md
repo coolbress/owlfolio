@@ -197,8 +197,14 @@ from its exchange whatever the base (below).
   deposits stay, the total gain falls. In a foreign currency it leaves the pool at its
   average, as a withdrawal does, and books no FX gain.
 - A return of capital (#75) is money in that lowers the code's cost, not income: the cost
-  falls by the amount, in the code's currency and, in proportion, in the base. The part
-  beyond the cost left is a realised gain at its base value. A code not held is all gain.
+  falls by the amount, in the code's currency and, in proportion, in the base. Its base
+  value less the base cost removed is a realised gain, as a sale's is (#50, decided
+  2026-12-13): the part beyond the cost left, and what the exchange rate moved since the
+  purchase. A code not held is all gain. Worked: shares bought for 1,000 USD at 1,200 KRW,
+  then 100 USD returned on a day at 1,400: cash gains 140,000 KRW, the cost falls by
+  120,000 and 20,000 is realised, so the gain's parts add up to the total gain. The
+  reference model does this; the sheet's formulas do not yet, and book only the part
+  beyond the cost left.
 - A position is one per code across accounts. An account keeps only its cash by currency
   and its quantity by code; its cost is that quantity at the code's average cost
   (decided 2026-12-07). A transfer (#75) moves cash or quantity between two accounts and
@@ -269,6 +275,24 @@ from its exchange whatever the base (below).
 - Only when none of that currency is held does it use today's rate. The
   reference model leaves such a trade out of what it can check: its value
   depends on the day the sheet is opened.
+- The dated rate, step ③ of #47's order (#50). The reference model follows it when
+  it is given past rates; the sheet's formulas do not yet, and value rows as the
+  two lines above say. A day's rate is the last one on or before that day, so a
+  weekend takes Friday's.
+  - Money coming in (a deposit, a sale's proceeds, a dividend, interest, a return
+    of capital) takes its day's rate, then the average held, then today's rate.
+    A return of capital is among them by the decision of 2026-12-13. One of these
+    rows that takes money out (interest typed below zero, a fee above the amount)
+    follows the next line instead.
+  - Money going out (a withdrawal, a buy, a fee, the currency an exchange between
+    two foreign currencies gives) takes the average held, and its day's rate only
+    when none is held, then today's.
+  - A buy's shortfall is converted at the buy's day's rate, and at today's only
+    when that day has none (decided 2026-12-13): its cost does not move daily.
+  - An exchange with the base keeps its own rate.
+  Worked: 1,000 USD bought for 1,200,000 KRW, then a dividend of 100 USD on a day
+  at 1,400 is worth 140,000 KRW, not 120,000, and the 1,100 USD held cost
+  1,340,000 KRW.
 - Rates are kept into the base and only shown otherwise (#47, `money.rate_way`):
   the won and the yen per 100 JPY, any other pair the way that is 1 or more,
   decided by today's rate so an average reads the same way, with both codes

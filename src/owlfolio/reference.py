@@ -3,9 +3,9 @@
 The check sheet sets these numbers beside the formulas' results for the same
 trades; two separate implementations that agree are the evidence the formulas
 are right. Only what the trades alone decide is computed here: nothing that
-depends on today's prices or exchange rates, but for a buy's shortfall when
-today's rates are given (#47). The rules it follows are in
-docs/builder/calculation-rules.md.
+depends on today's prices or on exchange rates, but for what takes its own
+day's rate when past rates are given (#50), and a buy's shortfall when today's
+are (#47). The rules it follows are in docs/builder/calculation-rules.md.
 
 Every amount is in the base currency the model is given (#38), the won unless
 another is named; the fields ending in `_krw` keep the name of the won, the
@@ -30,6 +30,17 @@ _INFLOW = frozenset({Kind.DEPOSIT, Kind.SELL, Kind.DIVIDEND, Kind.INTEREST,
 #: the pool. A tenth of a cent: no currency here has a smaller unit. Not ROUND: Google
 #: Sheets' ROUND(1300000, 8) gives 1300000.00000001 (#109).
 DUST = 0.001
+
+#: Past rates into the base: a currency's rate by day, with no entry for some days (#50).
+DatedRates = Mapping[str, Mapping[date, float]]
+
+
+def rate_on(dated: DatedRates | None, cur: str, day: date) -> float | None:
+    """The rate of `cur` on `day`: the last one on or before it, as a market closed that
+    day has none of its own. None before the first rate, or for a currency with none."""
+    rates = (dated or {}).get(cur, {})
+    last = max((d for d in rates if d <= day), default=None)
+    return None if last is None else rates[last]
 
 
 def _settled(units: float) -> float:
@@ -206,7 +217,8 @@ def _exchange(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> Non
         _spend(pool, qty, paid, out.totals)
 
 
-def _convert(trade: Trade, got_cur: str, gave_cur: str, out: Result, base: str) -> float:
+def _convert(trade: Trade, got_cur: str, gave_cur: str, out: Result, base: str,
+             day_rate: float | None) -> float:  # fmt: skip
     """An exchange between two foreign currencies (#49): the money given leaves its pool
     at the pool's average, as a withdrawal does, any part beyond the pool at its value
     (#47), and that cost moves into the pool of the money received; no FX gain is booked.
@@ -219,7 +231,7 @@ def _convert(trade: Trade, got_cur: str, gave_cur: str, out: Result, base: str) 
     else:
         got, gave = amount - fee, qty
     gave_pool = out.pools.setdefault(gave_cur, Pool())
-    carried = gave * _base_rate(trade, gave_cur, gave_pool, base)
+    carried = gave * _base_rate(trade, gave_cur, gave_pool, base, day_rate)
     _spend(gave_pool, gave, carried, out.totals)
     got_pool = out.pools.setdefault(got_cur, Pool())
     got_pool.units = _settled(got_pool.units + got)
@@ -229,11 +241,19 @@ def _convert(trade: Trade, got_cur: str, gave_cur: str, out: Result, base: str) 
     return carried
 
 
-def _base_rate(trade: Trade, cur: str, pool: Pool, base: str) -> float:
+def _base_rate(trade: Trade, cur: str, pool: Pool, base: str, day_rate: float | None) -> float:
+    """The rate a row that is no exchange with the base is valued at. Money coming in takes
+    its day's rate, else the average of the currency held; money going out takes the
+    average, and its day's rate only with none held (#47's order, ③ from #50)."""
     if cur == base:
         return 1
-    if pool.units > 0:
-        return pool.basis_krw / pool.units  # the average rate of the currency held
+    average = pool.basis_krw / pool.units if pool.units > 0 else None
+    # Interest charged (typed below zero) or a sale its fee outweighs takes money out.
+    comes_in = trade.kind in _INFLOW and _net(trade) >= 0  # 0: all of a dividend was tax
+    order = (day_rate, average) if comes_in else (average, day_rate)
+    for rate in order:
+        if rate is not None:
+            return rate
     msg = f"{trade.day} {trade.kind}: the base value depends on today's rate"
     raise ValueError(msg)
 
@@ -280,17 +300,20 @@ def _move_cash(trade: Trade, cur: str, pool: Pool, out: Result, net: float, wort
 
 
 def _convert_shortfall(trade: Trade, cur: str, pool: Pool, out: Result, base: str,
-                       today: Mapping[str, float] | None) -> None:  # fmt: skip
+                       today: Mapping[str, float] | None,
+                       day_rate: float | None) -> None:  # fmt: skip
     """A buy spending more of a currency than is held first converts the rest from the
-    base at today's rate (#47, the integrated-margin case), so the buy leaves the currency
-    at zero: one already below zero is brought back too."""
+    base (#47, the integrated-margin case) at its day's rate, or today's when that day has
+    none (#50, decided 2026-12-13), so the buy leaves the currency at zero: one already
+    below zero is brought back too."""
     short = _settled(_net(trade) - pool.units)
     if short <= 0 or _net(trade) <= 0:  # a buy of 0 spends nothing, so converts nothing
         return
-    if today is None or cur not in today:
+    rate = (today or {}).get(cur) if day_rate is None else day_rate
+    if rate is None:
         msg = f"{trade.day} {trade.kind}: the shortfall depends on today's rate"
         raise ValueError(msg)
-    worth = short * today[cur]
+    worth = short * rate
     out.cash[base] = out.cash.get(base, 0) - worth
     out.cash[cur] = out.cash.get(cur, 0) + short
     pool.units = _net(trade)
@@ -298,7 +321,7 @@ def _convert_shortfall(trade: Trade, cur: str, pool: Pool, out: Result, base: st
 
 
 def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str,
-            today: Mapping[str, float] | None) -> float:  # fmt: skip
+            today: Mapping[str, float] | None, day_rate: float | None) -> float:  # fmt: skip
     """Move the trade's money in the cash order and return its worth in the base; the
     holdings take a buy's or a sale's worth in their own order (`calculate`)."""
     kind = trade.kind
@@ -306,8 +329,8 @@ def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str,
         return 0
     net = _net(trade)
     if kind is Kind.BUY and cur != base:
-        _convert_shortfall(trade, cur, pool, out, base, today)
-    rate = _base_rate(trade, cur, pool, base)
+        _convert_shortfall(trade, cur, pool, out, base, today, day_rate)
+    rate = _base_rate(trade, cur, pool, base, day_rate)
     worth = net * rate  # in the base
     totals = out.totals
     if kind in (Kind.DEPOSIT, Kind.WITHDRAWAL):
@@ -322,17 +345,18 @@ def _settle(trade: Trade, cur: str, pool: Pool, out: Result, base: str,
 
 
 def _return_capital(trade: Trade, worth: float, out: Result) -> None:
-    """Money back from a code lowers its cost, not income (#75). The part of it beyond the
-    cost left is a realised gain, at the money's worth in the base."""
+    """Money back from a code lowers its cost, not income (#75). Its worth in the base less
+    the base cost removed is a realised gain, as a sale's is: the part beyond the cost left,
+    and the difference between its rate and the cost's (#50, decided 2026-12-13)."""
     held = out.positions.get(trade.code or "", Position())  # not held: no position is made
     amount = trade.amount or 0
     if amount <= 0:
         return
     take = min(amount, held.cost) if held.cost > 0 else 0
-    out.totals.realized += worth * (amount - take) / amount
-    if take:
-        held.cost_krw -= held.cost_krw * take / held.cost
-        held.cost -= take
+    gone = held.cost_krw * take / held.cost if take else 0
+    out.totals.realized += worth - gone
+    held.cost_krw -= gone
+    held.cost -= take
 
 
 def _credit(out: Result, account: str, delta: Mapping[str, float], where: str) -> None:
@@ -509,7 +533,8 @@ def one_name_per_account(trades: Iterable[Trade]) -> list[Trade]:
 
 
 def calculate(trades: Iterable[Trade], base: str = "KRW",
-              today: Mapping[str, float] | None = None) -> Result:  # fmt: skip
+              today: Mapping[str, float] | None = None,
+              dated: DatedRates | None = None) -> Result:  # fmt: skip
     """Run the trades in date order and return what they decide, in `base`.
 
     One day's trades are run in two orders (`order_key`): the money in `CASH_ORDER`, the
@@ -518,11 +543,14 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
     of one type, and numbered rows go first.
 
     Every currency but `base` is foreign: it is held as a pool carrying its cost
-    in `base`. `today` is each foreign currency's
-    rate into `base`, read only for a buy's shortfall. Raises ValueError for a foreign
-    trade, not an exchange with the base, whose base value depends on today's rate and is
-    not given: a buy beyond what is held, or another trade, an exchange between two
-    foreign currencies included, with none of the currency it spends or brings held.
+    in `base`. `dated` is each foreign currency's past rates into `base` (`rate_on`), which
+    money coming in, money going out with none held and a buy's shortfall take (#50);
+    without it the average held values every row, as before #50. `today` is each one's rate
+    today, read only for a buy's shortfall on a day with no dated rate. Raises ValueError
+    for a foreign trade, not an exchange with the base, whose base value depends on
+    today's rate and is not given: a buy beyond what is held, or another trade, an exchange
+    between two foreign currencies included, with none of the currency it spends or brings
+    held, when its day has no dated rate.
     """
     out = Result(base=base)
     rows = [(row, t, cur) for row, t in enumerate(_as_the_sheet_reads(one_name_per_account(trades)))
@@ -542,14 +570,15 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
             continue
         cash_before = dict(out.cash)
         if (legs := between(trade, base)) is not None:
-            worth[row] = _convert(trade, *legs, out, base)
+            worth[row] = _convert(trade, *legs, out, base, rate_on(dated, legs[1], trade.day))
         else:
             pool = out.pools.setdefault(cur, Pool())
             if trade.kind in FX_KINDS:
                 _exchange(trade, cur, pool, out, base)
                 worth[row] = trade.amount or 0
             else:
-                worth[row] = _settle(trade, cur, pool, out, base, today)
+                day_rate = rate_on(dated, cur, trade.day)
+                worth[row] = _settle(trade, cur, pool, out, base, today, day_rate)
         # The account gets what the row did to the cash in all.
         _credit(out, trade.account,
                 {c: v - cash_before.get(c, 0) for c, v in out.cash.items()}, "cash")  # fmt: skip
