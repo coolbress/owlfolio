@@ -1820,6 +1820,24 @@ test("a trade edited while watched is asked about with its new cells; one not wa
   ]);
 });
 
+test("a trade saved and then deleted is never asked about as missing", async () => {
+  const fake = new FakeSheets();
+  const { missing, saved, phone, later, clock } = watching(fake);
+  const id = await saved();
+  const other = await saved();
+  fake.rows = [];
+  // A read may see the row gone before the delete has answered.
+  clock.at += 1;
+  missing.read([], clock.at);
+  expect(missing.list()).toHaveLength(2);
+  missing.deleted(id.toLowerCase());
+  expect(missing.list()).toMatchObject([{ id: other }]);
+  expect(openUnsaved(phone).list("sheet-id")).toMatchObject([{ id: other }]);
+  clock.at += CHECK_MS;
+  for (const { run } of later) await run();
+  expect(missing.list()).toMatchObject([{ id: other }]);
+});
+
 test("a few seconds after a save, the check asks about a trade the sheet lost", async () => {
   const fake = new FakeSheets();
   const { missing, saved, phone, later, clock } = watching(fake);
