@@ -63,12 +63,19 @@ def _starts() -> str:
 def at_cost_line() -> str:
     """The warning naming the codes past the slots that the history counts at cost on a day
     (`reference_daily.Daily.without_slot`), the first few and how many more; "" when there are
-    none. One with a typed price from its first day in the history on, or before, never is."""
-    past, hc, t = layout.CLOSE_CODES_PAST.ref(), layout.holdings, SHORT
+    none. Such a code is held at the end of the history's first day, or of a later day its shares
+    changed, before the day `z` from which its typed price counts (tomorrow without one)."""
+    past, hc, tc, t = layout.CLOSE_CODES_PAST.ref(), layout.holdings, layout.trades, SHORT
+    day, code, code2 = tc(Tx.DAY), tc(Tx.CODE), tc(Tx.CODE2)
     since = f"INDEX({layout.settings(Set.PRICE_DATE)},INDEX({hc(Hold.SET_ROW)},i))"
-    first = f"MAX({layout.HISTORY_START.ref()},{FIRST_CHANGE})"
-    at_cost = (f"LET(i,MATCH(x,{hc(Hold.CODE)},0),z,IFERROR(N({since}),0),"
-               f"IF(ISNUMBER(INDEX({hc(Hold.MANUAL)},i))*(z>0)*(z<={first})>0,0,1))")  # fmt: skip
+    changes = ((tc(Tx.QTY_CHANGE), code), (tc(Tx.CHANGE2), code2))
+    held = "+".join(f'SUMIFS({change},{of},x,{day},"<"&(INT(e)+1))' for change, of in changes)
+    at_cost = (f"LET(i,MATCH(x,{hc(Hold.CODE)},0),s,{layout.HISTORY_START.ref()},"
+               f"w,IF(ISNUMBER(INDEX({hc(Hold.MANUAL)},i)),IFERROR(N({since}),0),0),"
+               f"z,IF(w>0,MIN(w,TODAY()+1),TODAY()+1),"
+               f"d,VSTACK(s,IFERROR(FILTER({day},(({code}=x)+({code2}=x))*ISNUMBER({day})"
+               f"*({day}>s)>0),s)),"
+               f"MAX(MAP(d,LAMBDA(e,IF(e<z,IF(ABS({held})>0.000000001,1,0),0)))))")  # fmt: skip
     more = f'IF(n>{NAMED},"{t["more"]}"&(n-{NAMED})&"{t["more_end"]}","")'
     return (f'IF(COUNTIF({past},"?*")=0,"",LET(c,FILTER({past},{past}<>""),'
             f'k,MAP(c,LAMBDA(x,{at_cost})),n,SUM(k),IF(n=0,"","{t["at_cost"]}"&'
