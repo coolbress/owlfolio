@@ -2,8 +2,17 @@
 // The sheet's sentence about the saved row is shown as the sheet wrote it: a
 // problem for code 1, a note for code 2, plain on a sheet without the codes.
 import type { Saving } from "./saveForm";
-import { type Done, spoken } from "./saveTrade";
+import { type Done, type Said, spoken } from "./saveTrade";
 import { type Language, words } from "./words";
+
+export const SaidLine = ({ said }: { said: Said }) => (
+  <p
+    role={said.level === "problem" ? "alert" : "status"}
+    class={{ problem: "problem", note: "quiet", plain: undefined }[said.level]}
+  >
+    {said.text}
+  </p>
+);
 
 function Answer({ language, done }: { language: Language; done: Done }) {
   const word = words[language];
@@ -16,18 +25,7 @@ function Answer({ language, done }: { language: Language; done: Done }) {
           {say.saved}
           {done.unchecked && ` ${say.unchecked}`}
         </p>
-        {said && (
-          <p
-            role={said.level === "problem" ? "alert" : "status"}
-            class={
-              { problem: "problem", note: "quiet", plain: undefined }[
-                said.level
-              ]
-            }
-          >
-            {said.text}
-          </p>
-        )}
+        {said && <SaidLine said={said} />}
       </>
     );
   }

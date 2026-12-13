@@ -141,11 +141,13 @@ export function App({
             add={() => go("add")}
           />
         )}
-        {screen === "trades" && sheet?.values && (
+        {(screen === "trades" || screen === "edit") && sheet?.values && (
           <TradeList
             language={language}
             values={sheet.values}
             add={() => go("add")}
+            open={sheet.open}
+            hidden={screen === "edit"}
           />
         )}
         {screen === "add" && sheet && (

@@ -358,6 +358,12 @@ nav button[aria-current="page"] {
   contain-intrinsic-size: auto 56px;
 }
 
+/* A row that opens its trade (#179): one button over the whole row. */
+.trades > li > .holding {
+  margin: -8px 0;
+  border: 0;
+}
+
 .trades .line {
   display: flex;
   justify-content: space-between;

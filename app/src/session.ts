@@ -33,7 +33,7 @@ import { openReading } from "./reading";
 import type { FindView } from "./SheetFinder";
 import type { Save, SheetShown } from "./SheetLines";
 import { type EditDone, saveEdit } from "./saveEdit";
-import { saveTrade, type Writer } from "./saveTrade";
+import { CHECK_NAMES, saidAt, saveTrade, type Writer } from "./saveTrade";
 import { openSheet, type Read, type Value } from "./sheets";
 import {
   arrivedBack,
@@ -328,6 +328,9 @@ export function openSession(
   // the sheet is this app's version (#170); tried again on the next read
   // while trouble or a save kept them from being given.
   let giveIds: (() => void) | undefined;
+  // The IDs, in upper case, that giving found to be a formula's (#179): their
+  // trades open read-only. A later one is refused by the save.
+  let formulaIds: ReadonlySet<string> = new Set();
   // Rows sharing an ID, as a copied row leaves, are split on a read showing
   // them (#171), once the IDs above are given: one write at a time.
   let splitIds:
@@ -367,9 +370,11 @@ export function openSession(
 
   // A trade tapped on Trades, by its row in the read shown (#179).
   function openEdit(index: number) {
-    const opened = openTrade(reading?.view().values ?? {}, index);
+    const values = reading?.view().values ?? {};
+    const opened = openTrade(values, index, formulaIds);
     if (!opened) return;
-    editing = { start: startEdit(opened) };
+    const said = saidAt(values, index);
+    editing = { start: startEdit(opened), ...(said && { said }) };
     moved = true;
     frame.go("edit");
   }
@@ -422,6 +427,10 @@ export function openSession(
           ids = given ? "done" : "waiting";
           if ("written" in done) sentUnseen = true;
           if (opening !== signOuts || done.state !== "ided") return;
+          const rows = Array.isArray(lastTrades) ? lastTrades : [];
+          formulaIds = new Set(
+            done.formulas.flatMap((index) => idOf(rows[index] ?? []) ?? []),
+          );
           // Written, on its row or off it: read, so the screens hold the IDs.
           if (sentUnseen || done.given.length + done.moved.length > 0) {
             reading?.signal("save");
@@ -608,6 +617,7 @@ export function openSession(
         ...HOME_NAMES,
         ...FORM_NAMES,
         ...TRADE_NAMES,
+        ...CHECK_NAMES,
         ...RATE_NAMES,
       ],
       // A refusal changes the screen; anything else only what it shows. A
@@ -747,6 +757,7 @@ export function openSession(
     saver = undefined;
     editor = undefined;
     editing = undefined;
+    formulaIds = new Set();
     pricer = undefined;
     rateKeeper = undefined;
     ratesFailed = false;
