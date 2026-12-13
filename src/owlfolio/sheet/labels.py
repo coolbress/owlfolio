@@ -147,6 +147,7 @@ class Sheet(StrEnum):
     HOLDINGS = "holdings"
     CURRENCIES = "currencies"
     PAST_RATES = "past_rates"
+    PAST_CLOSES = "past_closes"
     LISTS = "lists"
     CONTRACT = "contract"  # what the app reads and writes, by name (#37)
 
@@ -166,6 +167,7 @@ SHEET_NAMES: dict[Sheet, str] = {
     Sheet.HOLDINGS: "보유 계산",
     Sheet.CURRENCIES: "통화 계산",
     Sheet.PAST_RATES: "지난 환율",
+    Sheet.PAST_CLOSES: "지난 시세",
     Sheet.LISTS: "환율과 목록",
     Sheet.CONTRACT: "앱 계약",
 }
@@ -355,6 +357,16 @@ PAST_RATES = Words("PAST_RATES", {
     "h_day": "날짜",
     "h_rate": "환율 (¤)",
     "end": "환율은 이 줄 위까지 채워집니다.",
+})  # fmt: skip
+PAST_CLOSES = Words("PAST_CLOSES", {
+    "title": "지난 시세",
+    "sub": "A3 의 날짜부터 오늘까지 종목마다 하루 한 줄씩, 그날의 종가입니다. A열의 위에서부터 "
+    "100개까지 받습니다. 여기는 고치지 않습니다.",
+    "h_code": "종목코드\n(가진 것 먼저)",
+    "h_start": "종가를 받는\n첫 날짜",
+    "h_day": "날짜",
+    "h_close": "종가\n(종목 통화)",
+    "end": "종가는 이 줄 위까지 채워집니다.",
 })  # fmt: skip
 
 
