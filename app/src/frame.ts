@@ -117,6 +117,12 @@ export function openFrame(
   let next: Screen | undefined;
 
   function popped() {
+    // An address changed by hand has no depth: the browser put a new entry on
+    // the one shown, or, for the address shown, the same entry without it.
+    if (history.state === null) {
+      const same = location.hash === `#/${shownLast}`;
+      put(current(), same ? shownDepth : shownDepth + 1, "replace");
+    }
     const mine = own;
     own = false;
     if (undoing) {

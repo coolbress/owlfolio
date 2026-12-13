@@ -14,6 +14,7 @@ function phone(hash = "") {
   let at = 0;
   let popped = () => {};
   const go = (steps: number) => {
+    if (steps === 0) throw new Error("the page is loaded anew");
     if (entries[at + steps] === undefined) return;
     at += steps;
     popped();
@@ -43,6 +44,14 @@ function phone(hash = "") {
       popped = listener;
     },
     back: () => go(-1),
+    // The address changed by hand: a new entry with no state, or the same
+    // entry without its state when the address is the one it has.
+    type(hash: string) {
+      const same = entries[at]?.hash === hash;
+      if (!same) at += 1;
+      entries.splice(at, same ? 1 : entries.length, { state: null, hash });
+      popped();
+    },
     // How many times "back" stays in the app.
     behind: () => at,
   };
@@ -246,6 +255,54 @@ test("with no trade open, the edit screen's address is Trades", () => {
   app.browser.history.go(1);
   expect(app.screen()).toBe("trades");
   expect(app.browser.behind()).toBe(1);
+});
+
+test.each(["#/edit", "#/settings"])(
+  "after %s typed over Trades, two steps back off a form with input ask, and its leave goes",
+  (typed) => {
+    const app = open(OPEN);
+    app.go("trades");
+    app.browser.type(typed);
+    const under = typed === "#/edit" ? "trades" : "settings";
+    expect(app.screen()).toBe(under);
+    expect(app.browser.location.hash).toBe(`#/${under}`);
+    app.go("add");
+    app.world.unsaved = true;
+    app.browser.history.go(-2);
+    expect(app.world.asked).toBe(1);
+    expect(app.browser.location.hash).toBe("#/add");
+    expect(app.browser.behind()).toBe(3);
+    app.leaveForm();
+    expect(app.screen()).toBe(under);
+    expect(app.browser.behind()).toBe(2);
+    app.world.unsaved = false;
+    app.go("home");
+    expect(app.browser.behind()).toBe(0);
+  },
+);
+
+test.each(["#/trades", "#/edit", "#/nowhere"])(
+  "%s typed over a form with input stays on it and asks",
+  (typed) => {
+    const app = open(OPEN);
+    app.go("add");
+    app.world.unsaved = true;
+    app.browser.type(typed);
+    expect(app.world.asked).toBe(1);
+    expect(app.browser.location.hash).toBe("#/add");
+    app.leaveForm();
+    expect(app.screen()).toBe("home");
+    expect(app.browser.behind()).toBe(0);
+  },
+);
+
+test("the address shown, typed again, adds no step", () => {
+  const app = open(OPEN);
+  app.go("trades");
+  app.browser.type("#/trades");
+  expect(app.screen()).toBe("trades");
+  app.go("home");
+  expect(app.browser.behind()).toBe(0);
 });
 
 test.each([
