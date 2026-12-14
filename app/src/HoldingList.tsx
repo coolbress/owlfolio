@@ -124,6 +124,12 @@ function priceSaid(
   }
 }
 
+// Whether the field stays on a holding that has a quote and no typed price
+// (#445): while it holds text typed, or an answer is shown, until the row is
+// closed. A cleared price is the exception: its field goes with the next read.
+export const keepsField = ({ from, said }: PriceState) =>
+  from === undefined || (said !== undefined && said.state !== "cleared");
+
 // Under the price of a holding with no quote or a typed price (#174).
 function PriceField({
   language,
@@ -162,12 +168,15 @@ function PriceField({
     typed?.(typedKept(h.code, state));
     return () => typed?.(undefined);
   }, [typed, h.code, state]);
-  // Text of the person's own, not the sheet's, keeps the field on its row.
+  // Text of the person's own, not the sheet's, keeps the field on its row;
+  // so does an answer shown until the row is closed, a cleared price apart:
+  // its field goes with the read after it. Decided 2026-12-14 (#445).
   const unsaved = state.from === undefined;
+  const held = keepsField(state);
   useEffect(() => {
-    keep(unsaved);
+    keep(held);
     return () => keep(false);
-  }, [keep, unsaved]);
+  }, [keep, held]);
   const read = readPrice(text);
   const problem = typeof read === "string" ? read : undefined;
   // How the text was read, as the add-a-trade form says it, when it differs
@@ -268,7 +277,8 @@ function Row({
 }) {
   // A price cleared on a holding with a quote takes its field away, but not
   // from under text typed and not saved (#426).
-  const [unsaved, keep] = useState(false);
+  // A field put back after a sign-in (#445) starts held, and lets go by itself.
+  const [unsaved, keep] = useState(!!start?.restored);
   const word = holdingWords[language];
   const dash = word.none;
   // The code's own currency, named beside a price or an average cost.
@@ -378,11 +388,12 @@ export function Holdings({
 }) {
   // A kept price opens its holding's row and starts its field with the text,
   // until a tap on a row; a row the person opened first is left as it is.
-  // Decided 2026-12-11: a kept price whose row is gone or has no field is
-  // dropped unsaid.
+  // Decided 2026-12-11: a kept price whose row is gone is dropped unsaid.
+  // Decided 2026-12-14 (#445): one whose holding has a quote gets its field
+  // back too, with the text, so that "What you typed is kept." is true.
   const [tapped, setTapped] = useState(false);
   const back = tapped ? undefined : restored;
-  const reopen = holdings.some((h) => h.code === back?.code && hasField(h))
+  const reopen = holdings.some((h) => h.code === back?.code)
     ? back?.code
     : undefined;
   const [open, setOpen] = useState<string | undefined>(
