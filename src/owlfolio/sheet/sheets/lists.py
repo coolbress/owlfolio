@@ -177,10 +177,12 @@ def _app_blocks(ws: Worksheet) -> None:
                parts.first_col: t["h_part_share"]})  # fmt: skip
     cls, val, total = hc(Hold.CLASS), hc(Hold.VALUE_KRW), _here(layout.TOTAL)
     cash = f"({total}-SUM({val}))"
-    held = f'IFERROR(UNIQUE(FILTER({cls},{cls}<>"")),"")'
+    # With no class at all, a one-cell array of "" (MAP takes arrays), which is no row below.
+    held = f'IFERROR(UNIQUE(FILTER({cls},{cls}<>"")),{{""}})'
     amounts = f"VSTACK(MAP(k,LAMBDA(x,SUMIFS({val},{cls},x))),{cash})"
-    # A class with no value now (sold out) and cash of 0 are no rows.
-    rows = f"FILTER(HSTACK(n,IF({total}=0,0,a/{total})),ABS(a)>0.000000001)"
+    # A class with no value now (sold out) and cash of 0 are no rows; under 0.005 of the
+    # base counts as 0, so a sum's last digits do not make a cash row of "0.0%".
+    rows = f"FILTER(HSTACK(n,IF({total}=0,0,a/{total})),ABS(a)>0.005)"
     for r in range(classes.first_row, classes.last_row + 1):
         put(ws, f"{classes.last_col}{r}", None, "0.0%", kind="help")
     put(
