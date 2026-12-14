@@ -78,7 +78,8 @@ nav {
   width: 100%;
   max-width: var(--page);
   margin-inline: auto;
-  padding-bottom: var(--inset);
+  padding: 0 env(safe-area-inset-right, 0px) var(--inset)
+    env(safe-area-inset-left, 0px);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   background: #16161a;
@@ -103,7 +104,11 @@ nav button[aria-current="page"] {
 .add {
   position: fixed;
   /* Above the bar, at the right end of the page's column. */
-  right: max(16px, calc((100vw - var(--page)) / 2 + 16px));
+  right: max(
+    16px +
+    env(safe-area-inset-right, 0px),
+    calc((100vw - var(--page)) / 2 + 16px)
+  );
   bottom: calc(88px + var(--inset));
   display: grid;
   place-items: center;
@@ -233,7 +238,6 @@ nav button[aria-current="page"] {
 }
 
 .chip {
-  min-height: 40px;
   padding: 0 16px;
   border: 1px solid #2c2c33;
   border-radius: 999px;
