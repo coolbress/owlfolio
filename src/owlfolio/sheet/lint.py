@@ -218,7 +218,8 @@ def _names(text: str) -> Iterator[str]:
         yield from (a.strip() for a in (args[::2] if call.group(1) == "LET" else args))
 
 
-def _formula_problems(text: str, own: str, heights: dict[str, int]) -> Iterator[tuple[str, str]]:
+def _shape_problems(text: str) -> Iterator[tuple[str, str]]:
+    """Names shaped like a cell, ranges with no last row, TRUE or FALSE against a number."""
     for name in _names(text):
         if _CELL_SHAPED.fullmatch(name):
             yield "name", f"a LET or LAMBDA name is shaped like a cell: {name}"
@@ -226,6 +227,10 @@ def _formula_problems(text: str, own: str, heights: dict[str, int]) -> Iterator[
         yield "open-range", f"a range with no last row, which does not import: {match.group(0)}"
     for found in _bool_numbers(text):
         yield "bool-number", f"compares TRUE or FALSE with a number: {found}"
+
+
+def _sheet_problems(text: str, own: str, heights: dict[str, int]) -> Iterator[tuple[str, str]]:
+    """Sheets that do not exist, and an open-range function reaching onto two sheets."""
     for prefix in _PREFIX_AT.findall(text):
         if _unquote(prefix, own) not in heights:
             yield "sheet", f"names a missing sheet {prefix}"
@@ -235,6 +240,10 @@ def _formula_problems(text: str, own: str, heights: dict[str, int]) -> Iterator[
         for ref in _REF.finditer(inner):
             if _unquote(ref.group(1), own) != outer:
                 yield "one-sheet", f"{match.group(0)}...: {ref.group(0)} is not on {outer}"
+
+
+def _height_problems(text: str, own: str, heights: dict[str, int]) -> Iterator[tuple[str, str]]:
+    """A paired function comparing open ranges on sheets of different heights."""
     for name in _PAIRS:
         for call in re.finditer(rf"(?<![A-Za-z0-9_.]){name}\(", text):
             args = _ranges(name, _args(text, call.end()))
@@ -245,6 +254,12 @@ def _formula_problems(text: str, own: str, heights: dict[str, int]) -> Iterator[
                     "height",
                     f"{name} compares open ranges on {sorted(sheets)} of heights {sized}",
                 )
+
+
+def _formula_problems(text: str, own: str, heights: dict[str, int]) -> Iterator[tuple[str, str]]:
+    yield from _shape_problems(text)
+    yield from _sheet_problems(text, own, heights)
+    yield from _height_problems(text, own, heights)
 
 
 def height(ws: Worksheet) -> int:
