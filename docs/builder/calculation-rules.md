@@ -196,6 +196,10 @@ from its exchange whatever the base (below).
 - A fee (#75) takes money out of its currency and counts as a cost, not as money out: net
   deposits stay, the total gain falls. In a foreign currency it leaves the pool at its
   average, as a withdrawal does, and books no FX gain.
+- A foreign pool spent down to less than 0.001 (DUST) is empty, and an empty pool holds no
+  cost: what is left of its cost is booked as an exchange gain or loss, not carried into the
+  next purchase (decided 2026-12-14, #426). Spending 99.9995 of 100 USD bought at 1,400
+  books a loss of 0.70 KRW, and the next 100 USD bought for 140,000 has a cost of 140,000.
 - A return of capital (#75) is money in that lowers the code's cost, not income: the cost
   falls by the amount, in the code's currency and, in proportion, in the base. Its base
   value less the base cost removed is a realised gain, as a sale's is (#50, decided
@@ -239,6 +243,12 @@ from its exchange whatever the base (below).
   - An action gives up, and moves the cost of, at most all that is held of the old stock
     (decided 2026-12-07): an account's share can pass it after another account sold or sent
     more than it had.
+  - An action that would leave less than 0.001 (DUST) of the old stock gives up all of it,
+    and all its cost (`IF(h-w<0.001,h,w)`); less than 0.001 held, in the account or in all,
+    is none held. Decided 2026-12-14 (#426).
+  - An account's shares are not rounded to zero below 0.001: the sheet adds them up and
+    rounds to 8 places, so 0.0005 of a share stays in its account with its share of the
+    cost. Only cash below 0.001 is zero.
   - In the sheet an action reads what its account holds of the old stock, which an earlier
     action may have given or taken, so the actions are worked out one by one in the
     holdings order, from the trades' and transfers' own quantities (`거래 계산` CJ).

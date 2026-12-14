@@ -204,6 +204,11 @@ def _spend(pool: Pool, amount: float, base_out: float, totals: Totals) -> None:
     totals.fx_gain += each * held - gone
     pool.units = _settled(pool.units - amount)
     pool.basis_krw -= gone + each * (amount - held)
+    if held > 0 and pool.units == 0:
+        # An empty pool holds no cost: what is left of it is an exchange loss (or gain), not
+        # a cost carried into the next purchase (#426).
+        totals.fx_gain -= pool.basis_krw
+        pool.basis_krw = 0
 
 
 def _exchange(trade: Trade, cur: str, pool: Pool, out: Result, base: str) -> None:
@@ -363,11 +368,15 @@ def _return_capital(trade: Trade, worth: float, out: Result) -> None:
 
 
 def _credit(out: Result, account: str, delta: Mapping[str, float], where: str) -> None:
-    """Add `delta` to an account's `where` ("cash" or "quantity")."""
+    """Add `delta` to an account's `where` ("cash" or "quantity").
+
+    Cash below DUST is zero. Shares are not: the sheet adds an account's shares up and
+    rounds them to 8 places, with no DUST (#426)."""
     book = getattr(out.accounts.setdefault(account, Account()), where)
     for key, change in delta.items():
         if change:
-            book[key] = _settled(book.get(key, 0) + change)
+            total = book.get(key, 0) + change
+            book[key] = _settled(total) if where == "cash" else round(total, 8) + 0
 
 
 def _transfer(trade: Trade, cur: str, out: Result) -> None:
@@ -406,7 +415,8 @@ def _corporate(trade: Trade, out: Result) -> None:
     new, old = trade.code or "", trade.currency or ""
     mine = out.accounts.get(trade.account, Account()).quantity.get(old, 0)
     pos = out.positions.get(old)
-    if not new or not old or new == old or pos is None or pos.quantity <= 0 or mine <= 0:
+    # Less than DUST held, in the account or in all, is none held, as on the sheet.
+    if not new or not old or new == old or pos is None or pos.quantity < DUST or mine < DUST:
         return
     got, amount = trade.quantity or 0, trade.amount or 0
     if got <= 0 or amount <= 0:  # nothing received, or nothing given or moved
@@ -424,6 +434,10 @@ def _corporate(trade: Trade, out: Result) -> None:
     # An account's share can pass all that is held, after another account sold or sent more
     # than it had: an action gives up, and moves the cost of, at most all (decided 2026-12-07).
     gone, moved = min(gone, pos.quantity), min(moved, 1)
+    if gone and pos.quantity - gone < DUST:
+        # What would leave less than DUST of the code gives up all of it, and all its cost,
+        # as the sheet does (`IF(h-w<DUST,h,w)`, #426).
+        gone, moved = pos.quantity, 1
     cost, cost_krw = pos.cost * moved, pos.cost_krw * moved
     pos.quantity = _settled(pos.quantity - gone)
     closed = pos.quantity == 0
