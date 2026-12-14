@@ -27,12 +27,12 @@ import contract from "../contract.json" with { type: "json" };
 import { type Clock, type Fetch, realClock } from "./request";
 import { GATE, value as shownAs, type Value } from "./sheets";
 import { openEdit } from "./writeEdit";
+import { NAMES, openNames } from "./writeNames";
 import {
   contentOf,
   holding,
   landed,
   sharing,
-  shownRow,
   stillShows,
   underFormula,
 } from "./writeRows";
@@ -45,7 +45,6 @@ import {
   newId,
   quoted,
   type RawRow,
-  rowAddress,
   sent,
   takenIds,
 } from "./writeRules";
@@ -53,8 +52,6 @@ import { openSave } from "./writeSave";
 import { type Grid, grid, openSheet, Stop, TRADES, width } from "./writeSheet";
 import type {
   Blank,
-  Edited,
-  Filled,
   Found,
   Given,
   Ided,
@@ -113,9 +110,6 @@ const DATE_FORMAT = { type: "DATE", pattern: "yyyy-mm-dd" } as const;
 const SAVED_RATES = "owl_saved_rates";
 const RATE_DATES = "owl_saved_rate_dates";
 
-// Who may write a name: the contract's word for the app (`read` or `write`).
-const NAMES: Record<string, { app: string } | undefined> = contract.names;
-
 export function openWriter(
   id: string,
   token: () => string | undefined,
@@ -123,17 +117,7 @@ export function openWriter(
   clock: Clock = realClock,
 ) {
   const sheet = openSheet(id, token, fetcher, clock);
-  const {
-    base,
-    ask,
-    cells,
-    located,
-    locate,
-    freshAll,
-    fresh,
-    rowAt,
-    readTrades,
-  } = sheet;
+  const { base, ask, cells, located, freshAll, readTrades } = sheet;
   // One save at a time (#168): Sheets has no lock, and two saves from one
   // phone would race each other for the same blank row. The lock is this
   // writer's, so the app keeps one writer per sheet.
@@ -190,6 +174,7 @@ export function openWriter(
 
   const { check, place } = openSave(sheet, put, formatDay, clock);
   const { change } = openEdit(sheet, put, formatDay);
+  const { rewrite, fillIn } = openNames(sheet, put);
 
   // `earlier` is the ID an earlier save of this trade answered with trouble:
   // its update may have landed, so it is looked for before anything is written.
@@ -224,108 +209,6 @@ export function openWriter(
     } catch (error) {
       return { state: error instanceof Stop ? error.state : "failed" };
     }
-  }
-
-  // A name the contract gives the app to write, and where it is; throws for
-  // any other name.
-  async function writable(name: string) {
-    if (NAMES[name]?.app !== "write") {
-      throw new Error("only a name the contract gives the app is written");
-    }
-    const { version, trades: range, title } = await locate(name);
-    if (!version) return { state: "other", app: contract.version } as const;
-    if (!range || title === undefined) return { state: "failed" } as const;
-    return { state: "located", version, range, title } as const;
-  }
-
-  // `update`'s work, run under the lock: throws a `Stop` on trouble.
-  async function rewrite(
-    name: string,
-    index: number,
-    shown: readonly Value[],
-    next: readonly Value[],
-    sending: { written: boolean },
-  ): Promise<Edited> {
-    // A sort moves the trades: they are found by ID (`edit`), never by row.
-    // Only `fillIds` writes a trade's cell by row, its ID, and checks after.
-    if (name === TRADES) throw new Error("a trade is changed by its ID");
-    const got = await writable(name);
-    if (got.state !== "located") return got;
-    const { version, range, title } = got;
-    const size = width(range);
-    const height = range.endRowIndex - range.startRowIndex;
-    if (index < 0 || index >= height || !Number.isInteger(index)) {
-      throw new Error("a row outside its name is never written");
-    }
-    if (shown.length > size || next.length !== size) {
-      throw new Error("an update gives each of the name's columns");
-    }
-    const rows = await fresh(version, range);
-    if (!Array.isArray(rows)) return rows;
-    const read = rows[index] ?? [];
-    if (!stillShows(read, shown, size)) {
-      return {
-        state: "changed",
-        rows: [{ index, cells: shownRow(read, size) }],
-      };
-    }
-    const row = next.map(sent);
-    sending.written = true;
-    await put(rowAddress({ ...range, title }, index), row);
-    const back = await rowAt(range, index);
-    const differs = row.flatMap((cell, c) =>
-      (back[c] ?? "") === cell ? [] : [cellName(range, index, c)],
-    );
-    return { state: "edited", index, row: shownRow(back, size), differs };
-  }
-
-  // Cells of any name the app writes, each sent only if a fresh read finds it
-  // blank, all in one request, then read back. #4's gap holds here too: a
-  // value typed between the fresh read and the write is overwritten, and when
-  // it equals the one sent, not even the read-back tells.
-  async function fillIn(
-    name: string,
-    blanks: readonly Blank[],
-    sending: { written: boolean },
-  ): Promise<Filled> {
-    const got = await writable(name);
-    if (got.state !== "located") return got;
-    const { version, range, title } = got;
-    const height = range.endRowIndex - range.startRowIndex;
-    for (const { row, column } of blanks) {
-      if (row < 0 || row >= height || column < 0 || column >= width(range)) {
-        throw new Error("a cell outside its name is never written");
-      }
-    }
-    // Read as formulas: a formula showing nothing is the person's cell, and
-    // is never written over (#170).
-    const rows = await fresh(version, range, "FORMULA");
-    if (!Array.isArray(rows)) return rows;
-    const named = ({ row, column }: Blank) => cellName(range, row, column);
-    const blank = ({ row, column }: Blank) =>
-      (rows[row]?.[column] ?? "") === "";
-    const open = blanks.filter(blank);
-    const taken = blanks.filter((cell) => !blank(cell)).map(named);
-    if (open.length === 0) return { state: "filled", taken, differs: [] };
-    sending.written = true;
-    await ask(`${base}/values:batchUpdate`, {
-      method: "POST",
-      body: JSON.stringify({
-        valueInputOption: "RAW",
-        data: open.map((cell) => ({
-          range: `${quoted(title)}!${named(cell)}`,
-          majorDimension: "ROWS",
-          values: [[sent(cell.value)]],
-        })),
-      }),
-    });
-    const [back = []] = await cells([range]);
-    const differs = open
-      .filter(({ row, column, value }) => {
-        return (back[row]?.[column] ?? "") !== sent(value);
-      })
-      .map(named);
-    return { state: "filled", taken, differs };
   }
 
   // `fillIds`' work, run under the lock (#170): each trade row of the block
