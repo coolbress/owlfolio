@@ -170,6 +170,155 @@ def headed(ws: Worksheet, col: str, formula: str) -> None:
     cell.value = f"=VSTACK({label},{formula.removeprefix('=')})"
 
 
+def _not_above_zero(x: str) -> str:
+    return f"(1-ISNUMBER({x})*({x}>0))"
+
+
+def _over_parts(kc: str, kind: str, fx: str, between: str) -> tuple[str, str, str, str, str]:
+    """The money messages: a withdrawal or a sale beyond what is held, and a buy's shortfall
+    converted. Returns `over_kind`, `over`, `over_text`, `short` and `converted`."""
+    t = INPUT
+    # A withdrawal or a sale of a currency beyond what is held (#47), named with its amount.
+    over_col, cur_col = (layout.column(Sheet.TRADES, x, FIRST) for x in (Tx.FX_EXCESS, Tx.CUR))
+    # Rounded to cents before it is shown or tested whole: a remainder of 1e-8 showed
+    # 700,000.00 KRW (#109).
+    over, short = (
+        f"ROUND(IFERROR(XLOOKUP(ROW({kind}),ROW({col}),{col},0),0),2)"
+        for col in (over_col, layout.column(Sheet.TRADES, Tx.FX_SHORT, FIRST))
+    )
+    over_cur = f'XLOOKUP(ROW({kind}),ROW({cur_col}),{cur_col},"")'
+    # The currency given, by either word, may run out too (#49): its row's CUR is it.
+    # A fee pays out as a withdrawal does (#75).
+    over_kind = f"({any_of(kc, k(Kind.WITHDRAWAL), k(Kind.FEE), k(Kind.FX_SELL))}+{fx}*{between})"
+
+    def amount_of(x: str) -> str:
+        """In the currency held, not the base: cents only when it has them (always above 0)."""
+        return f'TEXT({x},IF({x}=INT({x}),"#,###","#,##0.00"))&" "&{over_cur}'
+
+    paid_out = any_of(kc, k(Kind.WITHDRAWAL), k(Kind.FEE))
+    over_text = (f'"{t["over_start"]}"&{amount_of(over)}&IF({paid_out},'
+                 f'"{t["over_withdrawn"]}",IF({fx}*{between}>0,"{t["over_changed"]}",'
+                 f'"{t["over_sold"]}"))')  # fmt: skip
+    # A buy's shortfall converted from the base (#47) at its day's rate, or today's when the
+    # past rates have none (#50): a note, in grey.
+    day_col = layout.column(Sheet.TRADES, Tx.DAY_RATE, FIRST)
+    dated = f'ISNUMBER(XLOOKUP(ROW({kind}),ROW({day_col}),{day_col},""))'
+    converted = f'{amount_of(short)}&IF({dated},"{t["dated_end"]}","{t["converted_end"]}")'
+    return over_kind, over, over_text, short, converted
+
+
+def _currency_parts(fx: str, corp: str, money: str) -> tuple[str, str]:
+    """The messages of a Currency cell: `unrated`, a currency with no rate, and `minor`, a
+    minor unit told what to type instead."""
+    t = INPUT
+    # A Currency value the currency sheet has no rate for counts as 0 (#75, decided
+    # 2026-12-08), looked up as the calculation reads it: an exchange's money trimmed, any
+    # other as typed. A corporate action's is its old stock.
+    typed_cur = box(In.CUR)
+    rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
+    # `fx` is already a TRUE or FALSE, so it is the `IF`'s condition as it is (#269).
+    rate = (f"IFERROR(VLOOKUP(IF({fx},{money},{typed_cur}),{rates},"
+            f"{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)")  # fmt: skip
+    unrated = f'({typed_cur}<>"")*(1-{corp})*({rate}=0)'
+    # A minor unit of the table in the Currency cell (#93): told what to type instead, built
+    # from the table, "" for any other value. A corporate action's cell is its old stock.
+    # `corp` is already a TRUE or FALSE, so it becomes a number before it meets the 0.
+    typed_unit = f'IF((1-{corp})>0,UPPER(TRIM({typed_cur})),"")'
+    minor = '""'
+    for unit, major, _ in reversed(MINOR_UNITS):
+        words = f'"{unit}{t["minor_a"]}{major}{t["minor_b"]}{major}{t["minor_c"]}"'
+        minor = f'IF(EXACT({typed_unit},"{unit}"),{words},{minor})'
+    return unrated, minor
+
+
+def _mixed_parts(cd: str, fx: str, corp: str, money: str) -> tuple[str, str]:
+    """`unknown`, a row left out of the totals for its code's unknown currency, and `mixed`,
+    a row whose currency differs from its code's."""
+    t = INPUT
+    # A row left out of the totals because its currency is unknown (#38).
+    # The trade calculation's own test (`trades._pulled`): the same code key and range.
+    curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR)
+    known = f'IFERROR(VLOOKUP({cd},{curs},{layout.nth(Hold.CODE, Hold.CUR)},FALSE),"")'
+    unknown = f'(1-{fx})*({cd}<>"")*({known}="")*(1-{corp})'
+    # A code is counted in the currency on its bottom row that has one (#293): a row whose
+    # own differs, compared as the holdings read it (trimmed, any case), is told that one.
+    # An exchange's and a corporate action's Currency is no code's money.
+    written_curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW,
+                                 Hold.CUR_SET)  # fmt: skip
+    counted = (f"UPPER(TRIM(IFERROR(VLOOKUP({cd},{written_curs},"
+               f'{layout.nth(Hold.CODE, Hold.CUR_SET)},FALSE),"")))')  # fmt: skip
+    mixed = (f'IF((1-{fx})*(1-{corp})*({cd}<>"")*({money}<>"")*({counted}<>"")'
+             f'*({money}<>{counted})>0,'
+             f'"{t["mixed_start"]}"&{counted}&"{t["mixed_end"]}",')  # fmt: skip
+    return unknown, mixed
+
+
+def _transfer_parts(kc: str, code: str, qty: str, amount: str) -> tuple[str, str, str, str]:
+    """A transfer (#75): both accounts, then shares (a code) or money, above zero. Returns
+    `move`, `shares`, `cash_move` and the message `transfer`."""
+    t = INPUT
+    move = f'({kc}="{k(Kind.TRANSFER)}")'
+    sender, receiver = (f"TRIM({box(x)})" for x in (In.ACCOUNT, In.TO_ACCOUNT))
+    shares, cash_move = f'{move}*({code}<>"")', f'{move}*({code}="")'
+    qty_alone = f'{cash_move}*({qty}<>"")'
+    transfer = (f'IF({move}*({sender}="")>0,"{t["need_account"]}",'
+                f'IF({move}*({receiver}="")>0,"{t["need_to"]}",'
+                f'IF({move}*({receiver}={sender})>0,"{t["same_to"]}",'
+                f'IF({qty_alone}*({amount}="")>0,"{t["need_code"]}",'
+                f'IF({qty_alone}>0,"{t["no_qty"]}",'
+                f'IF({shares}*({amount}<>"")>0,"{t["no_amount"]}",')  # fmt: skip
+    return move, shares, cash_move, transfer
+
+
+def _moved_parts(kind: str) -> tuple[str, str]:
+    """`moved_short`, 1 where the sending account had too few shares, and `new_to`, the
+    account a row moved to when no other row names it. Both are looked up by row, as `held`."""
+    moved_col, to_col, names = (
+        layout.column(Sheet.TRADES, x, FIRST) for x in (Tx.MOVED_SHORT, Tx.MOVED_TO, Tx.ACCOUNT)
+    )
+    moved_short = f"IFERROR(XLOOKUP(ROW({kind}),ROW({moved_col}),{moved_col},0),0)"
+    moved_to = f'IFERROR(XLOOKUP(ROW({kind}),ROW({to_col}),{to_col},""),"")'
+    new_to = f'LET(m,{moved_to},(m<>"")*(COUNTIF({names},m)=0)*(COUNTIF({to_col},m)=1))'
+    return moved_short, new_to
+
+
+def _corporate_text(corp: str, merger: str, ratio: str, cd: str, money: str,
+                    amount: str) -> tuple[str, str, str]:  # fmt: skip
+    """The messages of a corporate action (#75): `old_stock`, `corporate_amount` and
+    `bare_old`."""
+    t = INPUT
+    old_stock = (f'IF({corp}*({box(In.CUR)}="")>0,"{t["need_old"]}",'
+                 f'IF({corp}*({cd}={money})>0,"{t["same_old"]}",')  # fmt: skip
+    # A ratio above 1 is a percentage, so above 100 it is more than a whole.
+    corporate_amount = (
+        f'IF({merger}*{_not_above_zero(amount)}>0,"{t["need_given"]}",'
+        f'IF({ratio}*({amount}="")>0,"{t["need_ratio"]}",'
+        f"IF({ratio}*({_not_above_zero(amount)}+IFERROR(({amount}>100)*1,0))>0,"
+        f'"{t["bad_ratio"]}",'
+    )
+    # An old code typed as bare digits: the cell is no text cell, so its zeros are gone.
+    old = f"TRIM({box(In.CUR)})"
+    bare_old = (f'IF({corp}*REGEXMATCH({old}&"","^[0-9]{{1,6}}$")>0,'
+                f'"{t["bare_code_start"]}KRX:"&IFERROR(TEXT(VALUE({old}),"000000"),"")'
+                f'&"{t["bare_code_end"]}",')  # fmt: skip
+    return old_stock, corporate_amount, bare_old
+
+
+def _corporate_held(kind: str, corp: str, merger: str, amount: str) -> tuple[str, str, str]:
+    """What a corporate action does to the old shares: `not_held`, `gave_less` and `part`."""
+    # The old shares the row gave up (`trades._corporate`): no number where none is held.
+    # A date that is no number has no place in the order, so it says nothing of holdings.
+    gone_col = layout.column(Sheet.TRADES, Tx.CORP_GONE, FIRST)
+    gone = f'IFERROR(XLOOKUP(ROW({kind}),ROW({gone_col}),{gone_col},""),"")'
+    not_held = f"{corp}*IFERROR(ISNUMBER(INT({box(In.DAY)}))*1,0)*(1-ISNUMBER({gone}))"
+    gave_less = f"{merger}*IFERROR(({amount}-{gone}>={DUST})*1,0)"
+    # The old shares a demerger leaves its account short of a whole one: what it held is
+    # the part given up over the ratio. Paid for in cash, it is written as a Sell.
+    left = f"LET(p,IF({amount}>1,{amount}/100,{amount}),ROUND({gone}*(1-p)/p,8))"
+    part = f"IFERROR(LET(l,{left},ROUND(l-INT(l),8)),0)"
+    return not_held, gave_less, part
+
+
 def _check_message() -> str:
     """The first problem with a trade row, as words in its check column."""
     t = INPUT
@@ -204,122 +353,24 @@ def _check_message() -> str:
     order, ids = box(In.ORDER), box(In.ID)
     whole = "IFERROR(ISNUMBER(o)*(o>=1)*(o<=99)*(o=INT(o)),0)"
     bad_order = f'LET(o,{order},(o<>"")*(1-{whole}))'
-    # A withdrawal or a sale of a currency beyond what is held (#47), named with its amount.
-    over_col, cur_col = (layout.column(Sheet.TRADES, x, FIRST) for x in (Tx.FX_EXCESS, Tx.CUR))
-    # Rounded to cents before it is shown or tested whole: a remainder of 1e-8 showed
-    # 700,000.00 KRW (#109).
-    over, short = (
-        f"ROUND(IFERROR(XLOOKUP(ROW({kind}),ROW({col}),{col},0),0),2)"
-        for col in (over_col, layout.column(Sheet.TRADES, Tx.FX_SHORT, FIRST))
-    )
-    over_cur = f'XLOOKUP(ROW({kind}),ROW({cur_col}),{cur_col},"")'
     # An exchange's code is the currency bought or sold; its money the base (#47), or
     # another foreign currency (#49), which it then gives or receives.
     base, money = layout.BASE.ref(), f"UPPER(TRIM({box(In.CUR)}))"
     between = f'({money}<>"")*({money}<>{base})'
-    # The currency given, by either word, may run out too (#49): its row's CUR is it.
-    # A fee pays out as a withdrawal does (#75).
-    over_kind = f"({any_of(kc, k(Kind.WITHDRAWAL), k(Kind.FEE), k(Kind.FX_SELL))}+{fx}*{between})"
-
-    def amount_of(x: str) -> str:
-        """In the currency held, not the base: cents only when it has them (always above 0)."""
-        return f'TEXT({x},IF({x}=INT({x}),"#,###","#,##0.00"))&" "&{over_cur}'
-
-    paid_out = any_of(kc, k(Kind.WITHDRAWAL), k(Kind.FEE))
-    over_text = (f'"{t["over_start"]}"&{amount_of(over)}&IF({paid_out},'
-                 f'"{t["over_withdrawn"]}",IF({fx}*{between}>0,"{t["over_changed"]}",'
-                 f'"{t["over_sold"]}"))')  # fmt: skip
-    # A buy's shortfall converted from the base (#47) at its day's rate, or today's when the
-    # past rates have none (#50): a note, in grey.
-    day_col = layout.column(Sheet.TRADES, Tx.DAY_RATE, FIRST)
-    dated = f'ISNUMBER(XLOOKUP(ROW({kind}),ROW({day_col}),{day_col},""))'
-    converted = f'{amount_of(short)}&IF({dated},"{t["dated_end"]}","{t["converted_end"]}")'
+    over_kind, over, over_text, short, converted = _over_parts(kc, kind, fx, between)
     typed = f"TRIM({code})"
-    # A Currency value the currency sheet has no rate for counts as 0 (#75, decided
-    # 2026-12-08), looked up as the calculation reads it: an exchange's money trimmed, any
-    # other as typed. A corporate action's is its old stock.
-    typed_cur = box(In.CUR)
-    rates = layout.column(Sheet.CURRENCIES, Cur.CODE, layout.CURRENCY_FIRST_ROW, Cur.RATE)
-    # `fx` is already a TRUE or FALSE, so it is the `IF`'s condition as it is (#269).
-    rate = (f"IFERROR(VLOOKUP(IF({fx},{money},{typed_cur}),{rates},"
-            f"{layout.nth(Cur.CODE, Cur.RATE)},FALSE),0)")  # fmt: skip
-    unrated = f'({typed_cur}<>"")*(1-{corp})*({rate}=0)'
-    # A minor unit of the table in the Currency cell (#93): told what to type instead, built
-    # from the table, "" for any other value. A corporate action's cell is its old stock.
-    # `corp` is already a TRUE or FALSE, so it becomes a number before it meets the 0.
-    typed_unit = f'IF((1-{corp})>0,UPPER(TRIM({typed_cur})),"")'
-    minor = '""'
-    for unit, major, _ in reversed(MINOR_UNITS):
-        words = f'"{unit}{t["minor_a"]}{major}{t["minor_b"]}{major}{t["minor_c"]}"'
-        minor = f'IF(EXACT({typed_unit},"{unit}"),{words},{minor})'
-    # A row left out of the totals because its currency is unknown (#38).
-    # The trade calculation's own test (`trades._pulled`): the same code key and range.
-    curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW, Hold.CUR)
+    unrated, minor = _currency_parts(fx, corp, money)
     cd = normal_code(code)
-    known = f'IFERROR(VLOOKUP({cd},{curs},{layout.nth(Hold.CODE, Hold.CUR)},FALSE),"")'
-    unknown = f'(1-{fx})*({cd}<>"")*({known}="")*(1-{corp})'
-    # A code is counted in the currency on its bottom row that has one (#293): a row whose
-    # own differs, compared as the holdings read it (trimmed, any case), is told that one.
-    # An exchange's and a corporate action's Currency is no code's money.
-    written_curs = layout.column(Sheet.HOLDINGS, Hold.CODE, layout.HOLDING_FIRST_ROW,
-                                 Hold.CUR_SET)  # fmt: skip
-    counted = (f"UPPER(TRIM(IFERROR(VLOOKUP({cd},{written_curs},"
-               f'{layout.nth(Hold.CODE, Hold.CUR_SET)},FALSE),"")))')  # fmt: skip
-    mixed = (f'IF((1-{fx})*(1-{corp})*({cd}<>"")*({money}<>"")*({counted}<>"")'
-             f'*({money}<>{counted})>0,'
-             f'"{t["mixed_start"]}"&{counted}&"{t["mixed_end"]}",')  # fmt: skip
+    unknown, mixed = _mixed_parts(cd, fx, corp, money)
     not_currency = f'(1-REGEXMATCH({cd}&"","^[A-Z]{{3}}$"))'
     # A Sell currency between two foreign currencies receives its amount less its fee:
     # nothing, and it is left out (`reference.between`). Text there is not this message's.
     receives_none = (f'{fx}*{between}*({kc}="{k(Kind.FX_SELL)}")'
                      f"*IFERROR(({amount}-{box(In.FEE)}<=0)*1,0)")  # fmt: skip
-    # A transfer (#75): both accounts, then shares (a code) or money, above zero.
-    move = f'({kc}="{k(Kind.TRANSFER)}")'
-    sender, receiver = (f"TRIM({box(x)})" for x in (In.ACCOUNT, In.TO_ACCOUNT))
-    shares, cash_move = f'{move}*({code}<>"")', f'{move}*({code}="")'
-    qty_alone = f'{cash_move}*({qty}<>"")'
-
-    def not_above_zero(x: str) -> str:
-        return f"(1-ISNUMBER({x})*({x}>0))"
-
-    transfer = (f'IF({move}*({sender}="")>0,"{t["need_account"]}",'
-                f'IF({move}*({receiver}="")>0,"{t["need_to"]}",'
-                f'IF({move}*({receiver}={sender})>0,"{t["same_to"]}",'
-                f'IF({qty_alone}*({amount}="")>0,"{t["need_code"]}",'
-                f'IF({qty_alone}>0,"{t["no_qty"]}",'
-                f'IF({shares}*({amount}<>"")>0,"{t["no_amount"]}",')  # fmt: skip
-    # Looked up by row, as `held`: 1 where the sending account had too few shares, and
-    # the account a row moved to, noted when no other row names it.
-    moved_col, to_col, names = (
-        layout.column(Sheet.TRADES, x, FIRST) for x in (Tx.MOVED_SHORT, Tx.MOVED_TO, Tx.ACCOUNT)
-    )
-    moved_short = f"IFERROR(XLOOKUP(ROW({kind}),ROW({moved_col}),{moved_col},0),0)"
-    moved_to = f'IFERROR(XLOOKUP(ROW({kind}),ROW({to_col}),{to_col},""),"")'
-    new_to = f'LET(m,{moved_to},(m<>"")*(COUNTIF({names},m)=0)*(COUNTIF({to_col},m)=1))'
-    old_stock = (f'IF({corp}*({box(In.CUR)}="")>0,"{t["need_old"]}",'
-                 f'IF({corp}*({cd}={money})>0,"{t["same_old"]}",')  # fmt: skip
-    # A ratio above 1 is a percentage, so above 100 it is more than a whole.
-    corporate_amount = (
-        f'IF({merger}*{not_above_zero(amount)}>0,"{t["need_given"]}",'
-        f'IF({ratio}*({amount}="")>0,"{t["need_ratio"]}",'
-        f"IF({ratio}*({not_above_zero(amount)}+IFERROR(({amount}>100)*1,0))>0,"
-        f'"{t["bad_ratio"]}",'
-    )
-    # The old shares the row gave up (`trades._corporate`): no number where none is held.
-    # A date that is no number has no place in the order, so it says nothing of holdings.
-    gone_col = layout.column(Sheet.TRADES, Tx.CORP_GONE, FIRST)
-    gone = f'IFERROR(XLOOKUP(ROW({kind}),ROW({gone_col}),{gone_col},""),"")'
-    not_held = f"{corp}*IFERROR(ISNUMBER(INT({box(In.DAY)}))*1,0)*(1-ISNUMBER({gone}))"
-    gave_less = f"{merger}*IFERROR(({amount}-{gone}>={DUST})*1,0)"
-    # The old shares a demerger leaves its account short of a whole one: what it held is
-    # the part given up over the ratio. Paid for in cash, it is written as a Sell.
-    left = f"LET(p,IF({amount}>1,{amount}/100,{amount}),ROUND({gone}*(1-p)/p,8))"
-    part = f"IFERROR(LET(l,{left},ROUND(l-INT(l),8)),0)"
-    # An old code typed as bare digits: the cell is no text cell, so its zeros are gone.
-    old = f"TRIM({box(In.CUR)})"
-    bare_old = (f'IF({corp}*REGEXMATCH({old}&"","^[0-9]{{1,6}}$")>0,'
-                f'"{t["bare_code_start"]}KRX:"&IFERROR(TEXT(VALUE({old}),"000000"),"")'
-                f'&"{t["bare_code_end"]}",')  # fmt: skip
+    move, shares, cash_move, transfer = _transfer_parts(kc, code, qty, amount)
+    moved_short, new_to = _moved_parts(kind)
+    old_stock, corporate_amount, bare_old = _corporate_text(corp, merger, ratio, cd, money, amount)
+    not_held, gave_less, part = _corporate_held(kind, corp, merger, amount)
     return (
         f"=ARRAYFORMULA(LET({kc},{layout.kind_code(kind)},"
         f'IF({kind}="",,IF({kc}="","{t["unknown_kind"]}",IF({day}="","{t["need_date"]}",'
@@ -337,12 +388,12 @@ def _check_message() -> str:
         f'IF({fx}*{between}*(1-REGEXMATCH({money},"^[A-Z]{{3}}$"))>0,"{t["need_currency"]}",'
         f"{transfer}"
         f"{old_stock}"
-        f"IF(({above_zero}+{shares}+{corp})*{not_above_zero(qty)}"
+        f"IF(({above_zero}+{shares}+{corp})*{_not_above_zero(qty)}"
         f'+({kc}="{k(Kind.SPLIT)}")*(1-ISNUMBER({qty})*({qty}<>0))>0,'
         f'"{t["need_qty"]}",'
         f"{corporate_amount}"
         f'IF(({kc}<>"{k(Kind.SPLIT)}")*(1-{move})*({amount}="")'
-        f"+{cash_move}*{not_above_zero(amount)}+{receives_none}>0,"
+        f"+{cash_move}*{_not_above_zero(amount)}+{receives_none}>0,"
         f'"{t["need_amount"]}",'
         f'IF(ISNUMBER({held})*({held}<0)>0,"{t["short"]}",'
         # A sale's own words (#75): the same column marks it and a transfer.

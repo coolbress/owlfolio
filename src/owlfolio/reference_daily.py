@@ -16,6 +16,7 @@ from datetime import date, timedelta
 from .reference import (
     DUST,
     DatedRates,
+    Position,
     Result,
     between,
     calculate,
@@ -124,6 +125,111 @@ def _past_the_slots(whole: Result, on: Sequence[Result], known: Mapping[str, str
     return in_period[slots:]
 
 
+def _rate(cur: str, day: date, *, base: str, dated: DatedRates | None,
+          today: Mapping[str, float] | None, now: Now | None) -> float:  # fmt: skip
+    """`cur` into `base` on `day`: 1 for the base, the rate of `now` on its day, else the
+    dated rate, else today's."""
+    if cur == base:
+        return 1
+    if now and day == now.day and cur in now.rates:
+        return now.rates[cur]
+    found = rate_on(dated, cur, day)
+    found = (today or {}).get(cur) if found is None else found
+    if found is None:
+        msg = f"{day}: no rate for {cur}"
+        raise ValueError(msg)
+    return found
+
+
+def _splits(rows: list[Trade], whole: Result, base: str, today: Mapping[str, float] | None,
+            dated: DatedRates | None) -> list[tuple[date, str, float]]:  # fmt: skip
+    """Each split's day, code and ratio. A split is made before its day's trades, so its
+    ratio is of what the day before left: the shares with the day's split rows over the
+    shares without them."""
+    added: dict[tuple[date, str], float] = {}
+    for i in whole.worth:
+        if rows[i].kind is Kind.SPLIT:
+            key = rows[i].day, normal_code(rows[i].code) or ""
+            added[key] = added.get(key, 0) + (rows[i].quantity or 0)
+    splits: list[tuple[date, str, float]] = []
+    for (day, code), more in added.items():
+        before = _shares(calculate(rows, base, today, dated, until=day - timedelta(1)), code)
+        if before and (before + more) / before > 0:
+            splits.append((day, code, (before + more) / before))
+    return splits
+
+
+@dataclass
+class _Days:
+    """What `daily_assets` reads on every day, so that each day's sums are methods of their own."""
+
+    rows: list[Trade]
+    known: Mapping[str, str | None]
+    base: str
+    dated: DatedRates | None
+    today: Mapping[str, float] | None
+    now: Now | None
+    manual: Mapping[str, Manual] | None
+    tracked: bool
+    past_slots: list[str]
+    splits: list[tuple[date, str, float]]
+    at_cost: set[str] = field(default_factory=set)
+
+    def rate(self, cur: str, day: date) -> float:
+        return _rate(cur, day, base=self.base, dated=self.dated, today=self.today, now=self.now)
+
+    def money_of(self, trade: Trade) -> str:
+        """The currency of a row the totals count: its code's, else the one written."""
+        return self.known.get(normal_code(trade.code) or "") or trade.currency or self.base
+
+    def value(self, code: str, held: Position, then: Result, day: date,
+              closes: Mapping[str, Mapping[date, float]]) -> tuple[float, bool] | None:  # fmt: skip
+        """What `code` is worth on `day`, and whether by hand; None when it counts for nothing."""
+        cur, shares = self.known.get(code), _shares(then, code)
+        if not shares or not cur:
+            return None
+        for split_day, split_code, ratio in self.splits:
+            if split_code == code and split_day > day:
+                shares *= ratio
+        typed = (self.manual or {}).get(code)
+        # The last close on or before the day, however old (decided 2026-12-13).
+        close = None if code in self.past_slots else rate_on(closes, code, day)
+        # The sheet asks Google for no quote of a code with a typed price.
+        if self.now and day == self.now.day and close is not None and not typed:
+            close = self.now.quotes.get(code, close)
+        if typed and typed.since and typed.since <= day:
+            return shares * typed.price * self.rate(cur, day), True
+        if close is not None:
+            return shares * close * self.rate(cur, day), False
+        self.at_cost.add(code)
+        return held.cost_krw, True
+
+    def assets(self, then: Result, day: date,
+               closes: Mapping[str, Mapping[date, float]]) -> tuple[float, float]:  # fmt: skip
+        """The total, and the part of it valued by hand, on `day`."""
+        total = by_hand = 0.0
+        if self.tracked:
+            cash = then.cash.items()
+            total = sum(v * self.rate(cur, day) for cur, v in cash if abs(v) >= DUST)
+        for code, held in then.positions.items():
+            if (got := self.value(code, held, then, day, closes)) is not None:
+                value, hand = got
+                total += value
+                by_hand += value if hand else 0
+        return total, by_hand
+
+    def flows(self, then: Result, day: date) -> tuple[float, float, float]:
+        """Net deposits up to `day`, and the money put in and taken out on it."""
+        rows = self.rows
+        signs = _IN_OUT if self.tracked else _STANDS_IN
+        net_in = sum(signs.get(rows[i].kind, 0) * v for i, v in then.worth.items())
+        # At the day's rate, as the total is: not at the average cost net deposits have.
+        of_day = [rows[i] for i in then.worth if rows[i].day == day and rows[i].kind in signs]
+        flows = [signs[t.kind] * net_money(t) * self.rate(self.money_of(t), day) for t in of_day]
+        put_in, taken_out = (sum(max(sign * v, 0) for v in flows) for sign in (1, -1))
+        return net_in, put_in, taken_out
+
+
 def daily_assets(trades: Iterable[Trade], days: Iterable[date],
                  closes: Mapping[str, Mapping[date, float]], dated: DatedRates | None = None, *,
                  manual: Mapping[str, Manual] | None = None, base: str = "KRW",
@@ -142,74 +248,15 @@ def daily_assets(trades: Iterable[Trade], days: Iterable[date],
     # The sheet's setting, one for the whole of it: the type of any row it counts. A currency
     # bought with another foreign one (#49) is a type of its own there and turns nothing on.
     counted = {rows[i].kind for i in whole.worth if between(rows[i], base) is None}
-    tracked = bool(counted & {Kind.DEPOSIT, Kind.FX_BUY})
     on = [calculate(rows, base, today, dated, until=day) for day in days]
-    past_slots, at_cost = _past_the_slots(whole, on, known, slots), set()
+    ctx = _Days(rows, known, base, dated, today, now, manual,
+                bool(counted & {Kind.DEPOSIT, Kind.FX_BUY}),
+                _past_the_slots(whole, on, known, slots),
+                _splits(rows, whole, base, today, dated))  # fmt: skip
     out = Daily()
-
-    # A split is made before its day's trades, so its ratio is of what the day before left:
-    # the shares with the day's split rows over the shares without them.
-    added: dict[tuple[date, str], float] = {}
-    for i in whole.worth:
-        if rows[i].kind is Kind.SPLIT:
-            key = rows[i].day, normal_code(rows[i].code) or ""
-            added[key] = added.get(key, 0) + (rows[i].quantity or 0)
-    splits: list[tuple[date, str, float]] = []
-    for (day, code), more in added.items():
-        before = _shares(calculate(rows, base, today, dated, until=day - timedelta(1)), code)
-        if before and (before + more) / before > 0:
-            splits.append((day, code, (before + more) / before))
-
-    def rate(cur: str, day: date) -> float:
-        if cur == base:
-            return 1
-        if now and day == now.day and cur in now.rates:
-            return now.rates[cur]
-        found = rate_on(dated, cur, day)
-        found = (today or {}).get(cur) if found is None else found
-        if found is None:
-            msg = f"{day}: no rate for {cur}"
-            raise ValueError(msg)
-        return found
-
-    def money_of(trade: Trade) -> str:
-        """The currency of a row the totals count: its code's, else the one written."""
-        return known.get(normal_code(trade.code) or "") or trade.currency or base
-
     for day, then in zip(days, on, strict=True):
-        total = by_hand = 0.0
-        if tracked:
-            cash = then.cash.items()
-            total = sum(v * rate(cur, day) for cur, v in cash if abs(v) >= DUST)
-        for code, held in then.positions.items():
-            cur, shares = known.get(code), _shares(then, code)
-            if not shares or not cur:
-                continue
-            for split_day, split_code, ratio in splits:
-                if split_code == code and split_day > day:
-                    shares *= ratio
-            typed = (manual or {}).get(code)
-            # The last close on or before the day, however old (decided 2026-12-13).
-            close = None if code in past_slots else rate_on(closes, code, day)
-            # The sheet asks Google for no quote of a code with a typed price.
-            if now and day == now.day and close is not None and not typed:
-                close = now.quotes.get(code, close)
-            hand = True
-            if typed and typed.since and typed.since <= day:
-                value = shares * typed.price * rate(cur, day)
-            elif close is not None:
-                value, hand = shares * close * rate(cur, day), False
-            else:
-                value = held.cost_krw
-                at_cost.add(code)
-            total += value
-            by_hand += value if hand else 0
-        signs = _IN_OUT if tracked else _STANDS_IN
-        net_in = sum(signs.get(rows[i].kind, 0) * v for i, v in then.worth.items())
-        # At the day's rate, as the total is: not at the average cost net deposits have.
-        of_day = [rows[i] for i in then.worth if rows[i].day == day and rows[i].kind in signs]
-        flows = [signs[t.kind] * net_money(t) * rate(money_of(t), day) for t in of_day]
-        put_in, taken_out = (sum(max(sign * v, 0) for v in flows) for sign in (1, -1))
+        total, by_hand = ctx.assets(then, day, closes)
+        net_in, put_in, taken_out = ctx.flows(then, day)
         out.rows.append(DayAssets(day, total, net_in, by_hand, put_in, taken_out))
-    out.without_slot = [code for code in past_slots if code in at_cost]
+    out.without_slot = [code for code in ctx.past_slots if code in ctx.at_cost]
     return out
