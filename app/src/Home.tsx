@@ -28,7 +28,7 @@ function Cell({
   rate: { text: string; tone: string | undefined } | undefined;
 }) {
   return (
-    <div class="cell">
+    <div class="cell" style={`--len:${amount.length}`}>
       <small class="quiet">{label}</small>
       {rate && <b class={`rate ${rate.tone ?? ""}`.trim()}>{rate.text}</b>}
       <span class={amountTone}>{amount}</span>

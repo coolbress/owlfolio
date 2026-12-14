@@ -360,6 +360,20 @@ test("the two figures are read by name, and the rate folds on a narrow cell", ()
   }
   const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
   expect(css).toMatch(/\.cell \{[^}]*container-type: inline-size/);
+  // An amount is never broken: one line, sized from its own length and the
+  // cell's width, never under 0.75rem; the cells stack where that does not fit.
+  expect(css).toMatch(/\.cell > span \{[^}]*white-space: nowrap/);
+  expect(css).toMatch(
+    /\.cell > span \{[^}]*font-size: clamp\(0\.75rem, calc\(100cqw \/ \(var\(--len/,
+  );
+  expect(css).not.toMatch(/\.cell > span \{[^}]*overflow-wrap/);
+  expect(css).toMatch(/\.cells \{[^}]*flex-wrap: wrap/);
+  expect(css).toMatch(/\.cell \{[^}]*min-width: calc\(var\(--len/);
+  expect(css).toMatch(/\.cell \{[^}]*box-sizing: border-box/);
+  // The length it is sized from is the amount as written.
+  expect(show(newer())).toContain(
+    `<div class="cell" style="--len:${"+₩2,345,678".length}">`,
+  );
   expect(css).toMatch(
     /@container \(max-width: [\d.]+rem\) \{\s*\.cell \.rate \{\s*display: none/,
   );

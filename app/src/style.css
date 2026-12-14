@@ -353,19 +353,29 @@ nav button[aria-current="page"] {
    the amount under it. Where a cell is narrow (a small phone, large text: the
    threshold is in rem, so it grows with the text) the rate folds away and the
    amount stays. */
+/* An amount is never broken across lines: sign, currency sign and digits stay
+   together. Each cell knows its amount's length (--len, the characters written)
+   and takes the size that fits its own width, 1rem at most and 0.75rem at
+   least. Where even 0.75rem does not fit beside the other cell, the cell's
+   basis is wider than half the row, so the two cells stack, each full width. */
 .cells {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   margin: 0 0 12px;
 }
 
 .cell {
-  flex: 1;
+  /* Two equal cells, none narrower than the room 0.75rem of monospace takes for
+     --len characters, with the padding and the line: where two such do not
+     fit in a row, the second goes under the first. */
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: calc(var(--len, 0) * 0.65 * 0.75rem + 34px);
   container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 0;
   padding: 16px;
   border: 1px solid #27272f;
   background: #16161a;
@@ -384,19 +394,15 @@ nav button[aria-current="page"] {
 
 .cell > span {
   font-family: var(--mono);
-  font-size: 1rem;
+  font-size: clamp(0.75rem, calc(100cqw / (var(--len, 1) * 0.65)), 1rem);
   font-weight: 700;
   text-align: end;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 @container (max-width: 7rem) {
   .cell .rate {
     display: none;
-  }
-
-  .cell > span {
-    font-size: 0.875rem;
   }
 }
 
