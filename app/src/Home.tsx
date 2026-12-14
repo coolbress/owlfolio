@@ -29,6 +29,7 @@ export function Foot({
         {readAt !== undefined && <>{word.homeReadAt(formatTime(readAt))} </>}
         <button
           type="button"
+          class="button-secondary"
           disabled={pulling}
           aria-busy={pulling}
           onClick={retry}
@@ -41,7 +42,7 @@ export function Foot({
       <p class="quiet">{word.homeNotice}</p>
       {url && (
         <p>
-          <a href={url} target="_blank" rel="noopener noreferrer">
+          <a href={url} class="link" target="_blank" rel="noopener noreferrer">
             {word.homeOpenSheet}
           </a>
         </p>
@@ -78,7 +79,7 @@ export function Home({
       <>
         <p class="total">{money(0, base, language)}</p>
         <p>{word.homeNone}</p>
-        <button type="button" onClick={add}>
+        <button type="button" class="button-primary" onClick={add}>
           {word.homeFirst}
         </button>
         <Foot language={language} sheet={sheet} />
@@ -96,50 +97,58 @@ export function Home({
         </ul>
       )}
       {total !== undefined && (
-        <p>
+        <section class="card hero">
           <small class="quiet">{word.homeTotal}</small>
-          <br />
           <b class="total">{plain(total)}</b>
-        </p>
+        </section>
       )}
-      {netIn !== undefined && (
-        <p>
-          <small class="quiet">{word.homeNetIn}</small>
-          <br />
-          {plain(netIn)}
-          {track && (
-            <small class="quiet">
-              {" "}
-              {track === "yes" ? word.homeNetInCash : word.homeNetInStock}
-            </small>
+      {(netIn !== undefined ||
+        gain !== undefined ||
+        figures.parts.length > 0) && (
+        <section class="card">
+          {netIn !== undefined && (
+            <div class="figure">
+              <small class="quiet">{word.homeNetIn}</small>
+              <span>
+                {plain(netIn)}
+                {track && (
+                  <small class="quiet">
+                    {" "}
+                    {track === "yes" ? word.homeNetInCash : word.homeNetInStock}
+                  </small>
+                )}
+              </span>
+            </div>
           )}
-        </p>
-      )}
-      {gain !== undefined && (
-        <p>
-          <small class="quiet">{word.homeGain}</small>
-          <br />
-          <span class={tone(gain)}>{withSign(gain)}</span>
-        </p>
-      )}
-      {figures.parts.length > 0 && (
-        <ul class="parts">
-          {figures.parts.map(({ label, amount }) => (
-            <li key={label}>
-              {label} <span class={tone(amount)}>{withSign(amount)}</span>
-            </li>
-          ))}
-        </ul>
+          {gain !== undefined && (
+            <div class="figure">
+              <small class="quiet">{word.homeGain}</small>
+              <span class={tone(gain)}>{withSign(gain)}</span>
+            </div>
+          )}
+          {figures.parts.length > 0 && (
+            <ul class="parts">
+              {figures.parts.map(({ label, amount }) => (
+                <li key={label}>
+                  {label} <span class={tone(amount)}>{withSign(amount)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
       {dividends && (
-        <p>
-          <small class="quiet">{word.homeDividends}</small>
-          <br />
-          {word.homeDividendLine(
-            plain(dividends.year),
-            plain(dividends.twelve),
-          )}
-        </p>
+        <section class="card">
+          <div class="figure">
+            <small class="quiet">{word.homeDividends}</small>
+            <span class="sentence">
+              {word.homeDividendLine(
+                plain(dividends.year),
+                plain(dividends.twelve),
+              )}
+            </span>
+          </div>
+        </section>
       )}
       <Holdings
         language={language}

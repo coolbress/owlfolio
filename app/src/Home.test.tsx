@@ -404,6 +404,40 @@ test("the button reads again, and is shut while a read is under way", () => {
   );
 });
 
+// #465: the look is in names the other screens can take, and in a page that
+// stops at one width and keeps clear of the phone's gesture area.
+test("Home's figures sit in cards and its controls take the named styles", () => {
+  const html = show(trades());
+  expect(html).toContain('<section class="card hero">');
+  expect(html).toMatch(/class="button-secondary"[^>]*>새로 읽기/);
+  expect(html).toContain(`<a href="${LINK}" class="link"`);
+  const none = show({ ...trades(), owl_first_day: [[null]] });
+  expect(none).toContain('class="button-primary"');
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  for (const name of ["button-primary", "button-secondary", "chip", "link"]) {
+    expect(css).toContain(`.${name}:focus-visible`);
+  }
+  expect(css).toContain("font-variant-numeric: tabular-nums");
+  // Decided 2026-12-15 (#491): square panels, cream for the primary control,
+  // amber for the total, the band's own colour.
+  const rule = (selector: string) =>
+    new RegExp(`^${selector} \\{([^}]*)\\}`, "m").exec(css)?.[1];
+  expect(rule("\\.card")).toContain("border-radius: 0");
+  expect(rule("\\.button-primary")).toContain("background: #ffe2b0");
+  expect(rule("\\.total")).toContain("color: #ffa028");
+  expect(rule("\\.band")).toContain("background: #3b3b45");
+  for (const name of ["\\.problem", "\\.add", "\\.chip"]) {
+    expect(rule(name)).not.toContain("border-radius: 12px");
+  }
+  for (const rule of ["main", "nav"]) {
+    const body = new RegExp(`^${rule} \\{([^}]*)\\}`, "m").exec(css)?.[1];
+    expect(body).toContain("max-width: var(--page)");
+  }
+  const page = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+  expect(page).toContain("viewport-fit=cover");
+  expect(css).toContain("env(safe-area-inset-bottom");
+});
+
 test("the page keeps Chrome's pull down from reloading it", () => {
   const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
   for (const rule of [":root", "body"]) {

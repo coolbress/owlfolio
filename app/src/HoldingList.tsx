@@ -406,7 +406,7 @@ export function Holdings({
   if (holdings.length === 0) return null;
   return (
     <section>
-      <h2>{holdingWords[language].title}</h2>
+      <h2 class="band">{holdingWords[language].title}</h2>
       <ul class="holdings">
         {holdings.map((holding) => (
           <Row
