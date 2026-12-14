@@ -48,7 +48,12 @@ def test_no_rate_is_shown_as_it_is() -> None:
 def test_the_formula_carries_the_same_branches(base: str) -> None:
     with base_currency(base):
         way = rate_way("c", "v", by="b")
-    assert way.value.startswith("IF(N(v)<=0,v,")  # no rate: shown as it is
+    # No rate: all four parts are shown as they are, under one condition (#426).
+    assert all(part.startswith("IF(N(v)<=0,") for part in way if part != "1")
+    assert way.value.startswith("IF(N(v)<=0,v,")
+    assert way.left.startswith("IF(N(v)<=0,c,")
+    assert way.right.startswith(f'IF(N(v)<=0,"{base}",')
+    assert way.n == "1" or way.n.startswith("IF(N(v)<=0,1,")
     assert "IF(N(b)>0,b,v)>=1" in way.value  # today's rate decides, else the value itself
     assert "1/v" in way.value
     per_100 = {"KRW": ('c="JPY"', "100*v"), "JPY": ('c="KRW"', "100/v")}.get(base)
@@ -63,7 +68,10 @@ def test_a_sentence_names_both_codes() -> None:
     with base_currency("USD"):
         sentence, way = rate_sentence("c", "v"), rate_way("c", "v")
     assert sentence == f'1&" "&{way.left}&" = "&TEXT({way.value},"#,##0.00")&" "&{way.right}'
-    assert (way.left, way.right) == ('IF(v>=1,c,"USD")', 'IF(v>=1,"USD",c)')
+    assert (way.left, way.right) == (
+        'IF(N(v)<=0,c,IF(v>=1,c,"USD"))',
+        'IF(N(v)<=0,"USD",IF(v>=1,"USD",c))',
+    )
 
 
 def test_words_with_places_become_one_formula() -> None:

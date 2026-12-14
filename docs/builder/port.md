@@ -981,3 +981,8 @@ its pull request.
   sheet's card (K5) shows it alone, without the index's name. The change stays empty, and a sheet
   with no trade shows what it did. `대시보드`, `성과` and `환율과 목록` change in the stored
   digests. No contract name changes.
+- #426, `rate_way` in `money.py`: for a rate of 0 or less, the left currency, the right
+  currency and the unit are shown as they are, as the value already was, under one condition
+  (`N(rate)<=0`), so the formula alone no longer reads `1 KRW = 0.00 USD`. The cells that use
+  it mask a zero rate first, so no figure on a sheet changes. `대시보드` and `통화·환전` change
+  in the stored digests (in English and in other bases' builds too). No contract name changes.
