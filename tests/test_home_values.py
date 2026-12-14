@@ -70,9 +70,10 @@ def test_the_class_shares_are_eight_rows_of_two_largest_first_with_cash_a_row(
 
 
 @pytest.mark.parametrize("lang", LANGS)
-def test_each_part_of_the_gain_is_read_over_the_total_gain_and_empty_when_it_is_0(
+def test_each_part_of_the_gain_is_read_over_the_total_gain_and_empty_when_it_is_0_or_less(
     lang: str, builds: Builds
 ) -> None:
+    """Decided 2026-12-15: over a negative total a part that lost would read as a gain."""
     ws, parts = lists(lang, builds), layout.PARTS_SHARE
     assert (parts.rows, parts.cols) == (layout.PARTS.rows, 1)
     with language(lang):
@@ -81,7 +82,7 @@ def test_each_part_of_the_gain_is_read_over_the_total_gain_and_empty_when_it_is_
                    for i in range(parts.rows)]  # fmt: skip
     for i, amount in enumerate(amounts):
         formula = ws[f"{parts.first_col}{parts.first_row + i}"].value
-        assert formula == f'=IF(N({gain})=0,"",N({amount})/{gain})'
+        assert formula == f'=IF(N({gain})<=0,"",N({amount})/{gain})'
 
 
 @pytest.mark.parametrize("lang", LANGS)

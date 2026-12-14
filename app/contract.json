@@ -506,7 +506,7 @@
       "cols": 1
     },
     "owl_parts_share": {
-      "about": "four rows, in owl_parts' order: that part's amount over owl_total_gain; empty when the total gain is 0",
+      "about": "four rows, in owl_parts' order: that part's amount over owl_total_gain; empty when the total gain is 0 or less",
       "app": "read",
       "rows": 4,
       "cols": 1

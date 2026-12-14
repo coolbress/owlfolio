@@ -170,7 +170,8 @@ def _app_blocks(ws: Worksheet) -> None:
     """The three blocks Home reads that are more than one cell (#493): each asset class held
     and cash with their shares of total assets, largest first, at most 8 rows (the spill
     leaves the rest empty); one short line per watch signal; and each part of the gain over
-    the total gain, empty when that is 0."""
+    the total gain, empty when that is 0 or less (decided 2026-12-15): over a negative total
+    the shares turn their signs, and a part that lost would read as a gain."""
     t = LISTS
     classes, short_lines, parts = layout.CLASS_SHARES, layout.SIGNAL_SHORT, layout.PARTS_SHARE
     heads(ws, {classes.first_col: t["h_class_share"], short_lines.first_col: t["h_signal_short"],
@@ -200,7 +201,7 @@ def _app_blocks(ws: Worksheet) -> None:
         put(
             ws,
             f"{parts.first_col}{parts.first_row + i}",
-            f'=IF(N({gain})=0,"",N({amount})/{gain})',
+            f'=IF(N({gain})<=0,"",N({amount})/{gain})',
             "0.0%",
             kind="help",
         )

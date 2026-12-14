@@ -177,7 +177,7 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "characters, in the build's language"),
     Entry("owl_parts_share", layout.PARTS_SHARE, "read",
           "four rows, in owl_parts' order: that part's amount over owl_total_gain; empty "
-          "when the total gain is 0"),
+          "when the total gain is 0 or less"),
 )
 # fmt: on
 
