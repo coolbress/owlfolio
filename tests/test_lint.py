@@ -161,6 +161,9 @@ def test_height_in_map_arrays() -> None:
         '=IF(0<($E$5="split"),"x","")',
         '=IF((($E$5="buy")+($E$5="sell")>0)>0,"x","")',  # #269: a sum inside the brackets
         '=IF(0<(($E$5="buy")+($E$5="sell")>0),"x","")',
+        "=IF(0=ISNUMBER($A$5),1,2)",  # #426: the function after the number, with no bracket
+        "=IF((ISNUMBER($A$5))>0,1,2)",  # #426: a logical function inside brackets
+        "=IF(1<>(ISNUMBER($A$5)),1,2)",
     ],
 )
 def test_a_true_or_false_compared_with_a_number(formula: str) -> None:
@@ -178,10 +181,18 @@ def test_a_true_or_false_compared_with_a_number(formula: str) -> None:
         "=IF(SUM($A$5:$A$9)>0,1,2)",
         "=IF(($A$5-$B$5)>0,1,2)",
         '=IF(COUNTIF($A$5:$A$9,"<-0.001")>0,1,2)',
+        "=IF(0<SUM($A$5:$A$9),1,2)",
+        "=IF(0=(SUM($A$5)),1,2)",
     ],
 )
 def test_a_number_compared_with_a_number_passes(formula: str) -> None:
     assert lint(book(formula)) == []
+
+
+def test_an_array_literal_is_one_argument() -> None:
+    """`{A1,B1,C1}` is one argument of the LET, not three: B1 is not taken for a name (#426)."""
+    assert lint(book("=LET(x,{A1,B1,C1},SUM(x))")) == []
+    assert lint(book("=LET(x,{1,2;3,4},SUM(x))")) == []
 
 
 def test_a_conditional_format_is_read_for_a_true_or_false_compared_with_a_number() -> None:

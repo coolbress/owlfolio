@@ -209,3 +209,29 @@ def test_corporate_actions_of_one_day_run_in_the_order_written() -> None:
     assert out.positions["KRX:CCC"].cost_krw == pytest.approx(500_000)
     out = calculate([*held, spin, merge])  # B is not held when the spin-off is written
     assert "KRX:CCC" not in out.positions
+
+
+def test_a_demerger_that_would_leave_less_than_dust_moves_everything() -> None:
+    """The sheet gives up all of a code when what stays is under DUST (`IF(h-w<0.001,h,w)`),
+    so the cost goes whole to the new stock and none is lost (#426)."""
+    out = calculate(
+        [*holding("KRX:OLD", 0.0015, 1_000_000), row(Kind.DEMERGER, "KRX:NEW", "KRX:OLD", 1, 0.5)]
+    )
+    assert out.positions["KRX:OLD"].quantity == 0
+    assert out.positions["KRX:OLD"].cost_krw == 0
+    assert out.positions["KRX:NEW"].cost_krw == pytest.approx(1_000_000)
+    assert out.accounts[GENERAL].quantity["KRX:OLD"] == 0
+
+
+def test_a_merger_that_would_leave_less_than_dust_moves_everything() -> None:
+    out = calculate(
+        [*holding("KRX:OLD", 100, 1_000_000), row(Kind.MERGER, "KRX:NEW", "KRX:OLD", 5, 99.9995)]
+    )
+    assert out.positions["KRX:OLD"].quantity == 0
+    assert out.positions["KRX:NEW"].cost_krw == pytest.approx(1_000_000)
+
+
+def test_less_than_dust_held_in_the_account_is_none_held() -> None:
+    held = holding("KRX:OLD", 0.0005, 500_000)
+    out = calculate([*held, row(Kind.DEMERGER, "KRX:NEW", "KRX:OLD", 1, 0.5)])
+    assert out.positions == calculate(held).positions

@@ -467,3 +467,27 @@ def test_the_result_does_not_depend_on_row_order(seed: int) -> None:
     assert quantities(calculate(shuffled)) == pytest.approx(
         quantities(calculate(trades)), rel=1e-9, abs=1e-6
     )
+
+
+def test_a_share_quantity_below_dust_stays_in_its_account() -> None:
+    """The sheet adds up an account's shares without a DUST, so 0.0005 of a share is held
+    there and has its share of the cost (#426); only cash is zero below DUST."""
+    out = calculate([
+        Trade(date(2026, 1, 1), "a", Kind.DEPOSIT, amount=1000000),
+        Trade(date(2026, 1, 2), "a", Kind.BUY, "NYSE:BRK.A", "KRW", 0.0005, 500000),
+    ])  # fmt: skip
+    assert out.positions["NYSE:BRK.A"].quantity == 0.0005
+    assert out.accounts["a"].quantity["NYSE:BRK.A"] == 0.0005
+    assert out.account_cost("a", "NYSE:BRK.A") == pytest.approx(500000)
+
+
+def test_a_pool_spent_to_nothing_leaves_no_cost_behind() -> None:
+    """USD 100 bought, 99.9995 spent: 0.0005 is below DUST, so the pool is empty and the
+    cost left with it goes to the FX result, not into the next purchase (#426)."""
+    out = calculate([
+        Trade(date(2026, 1, 1), "a", Kind.FX_BUY, "USD", quantity=100, amount=140000),
+        Trade(date(2026, 1, 2), "a", Kind.WITHDRAWAL, None, "USD", amount=99.9995),
+        Trade(date(2026, 1, 3), "a", Kind.FX_BUY, "USD", quantity=100, amount=140000),
+    ])  # fmt: skip
+    assert out.pools["USD"].basis_krw == pytest.approx(140000)
+    assert out.totals.fx_gain == pytest.approx(-0.7, abs=0.01)
