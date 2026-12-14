@@ -29,6 +29,10 @@ const trades = (): Values => ({
   ],
   owl_div_ytd: [[45_678]],
   owl_div_ttm: [[52_000]],
+  // An older sheet: the names of #509 are not in it (the read says `missing`).
+  owl_return_rate: "missing",
+  owl_today_change: "missing",
+  owl_today_change_rate: "missing",
   owl_holdings: "missing",
   owl_holding_no_quote: "missing",
   owl_ticker_settings: "missing",
@@ -260,6 +264,95 @@ test("with no warning line and no code-1 sentence the area is not in the page", 
   expect(show(trades())).not.toContain("warnings");
   expect(show({ ...trades(), owl_signals: [["x", 1, null]] })).not.toContain(
     "warnings",
+  );
+});
+
+// #502: the two figures under the total, each read by name; the app works out
+// nothing (23.5% is the sheet's own 0.235, not 2,345,678 over 10,000,000).
+const newer = (more: Values = {}): Values => ({
+  ...trades(),
+  owl_return_rate: [[0.235]],
+  owl_today_change: [[43_500]],
+  owl_today_change_rate: [[0.0042]],
+  ...more,
+});
+
+test("the gain and today's change each show the sheet's rate and amount", () => {
+  const html = show(newer());
+  expect(html).toContain('<b class="rate up">+23.5%</b>');
+  expect(html).toContain('<span class="up">+₩2,345,678</span>');
+  expect(html).toContain('<b class="rate up">+0.4%</b>');
+  expect(html).toContain('<span class="up">+₩43,500</span>');
+  expect(html).toMatch(/번 돈.*오늘 변동/);
+  expect(show(newer(), "en")).toContain("Today");
+  // The rate is the cell's value: change it and nothing else follows.
+  expect(show(newer({ owl_return_rate: [[0.5]] }))).toContain("+50.0%");
+});
+
+test("a fall is red, and a zero rate or amount takes no colour", () => {
+  const down = show(
+    newer({ owl_today_change: [[-1200]], owl_today_change_rate: [[-0.01]] }),
+  );
+  expect(down).toContain('<b class="rate down">-1.0%</b>');
+  expect(down).toContain('<span class="down">-₩1,200</span>');
+  const flat = show(
+    newer({ owl_today_change: [[0]], owl_today_change_rate: [[0]] }),
+  );
+  expect(flat).toContain('<b class="rate">0.0%</b>');
+  expect(flat).toContain("<span>₩0</span>");
+  // Rounds to zero as written: no colour either.
+  expect(show(newer({ owl_today_change_rate: [[0.00004]] }))).toContain(
+    '<b class="rate">0.0%</b>',
+  );
+});
+
+test("an old sheet without the new names shows Home without those figures, no error", () => {
+  const html = show(trades());
+  expect(html).toContain("번 돈");
+  expect(html).toContain('<span class="up">+₩2,345,678</span>');
+  expect(html).not.toContain("오늘 변동");
+  expect(html).not.toContain('class="rate');
+  expect(html).not.toContain("%");
+  // A name the sheet lacks, as the read says it.
+  const lacking = show(
+    newer({
+      owl_return_rate: "missing",
+      owl_today_change: "missing",
+      owl_today_change_rate: "missing",
+    }),
+  );
+  expect(lacking).not.toContain("오늘 변동");
+  expect(lacking).not.toContain('class="rate');
+});
+
+test("empty rate cells (net deposits of 0 or less, no quote) show no rate and no 0%", () => {
+  const html = show(
+    newer({
+      owl_net_deposits: [[0]],
+      owl_return_rate: [[null]],
+      owl_today_change: [[null]],
+      owl_today_change_rate: [[null]],
+    }),
+  );
+  expect(html).not.toContain('class="rate');
+  expect(html).not.toContain("%");
+  // Today's change with no value says so, as every figure does.
+  expect(html).toContain("값 없음");
+  expect(html).toContain("오늘 변동");
+});
+
+test("the two figures are read by name, and the rate folds on a narrow cell", () => {
+  for (const name of [
+    "owl_return_rate",
+    "owl_today_change",
+    "owl_today_change_rate",
+  ]) {
+    expect(HOME_NAMES).toContain(name);
+  }
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  expect(css).toMatch(/\.cell \{[^}]*container-type: inline-size/);
+  expect(css).toMatch(
+    /@container \(max-width: [\d.]+rem\) \{\s*\.cell \.rate \{\s*display: none/,
   );
 });
 
