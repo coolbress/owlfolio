@@ -640,6 +640,59 @@ test("a second save while one runs is refused", async () => {
   expect(await save.save(typed)).toMatchObject({ state: "saved", index: 1 });
 });
 
+// #453: a save that meets an ID write waits for it and then runs as any save.
+test("a save pressed while fillIds or splitIds writes waits, then is written once", async () => {
+  const hand = new FakeSheets();
+  hand.rows = [trade("tAAAAAAA1").map((cell, c) => (c === 3 ? "" : cell))];
+  const w = writer(hand);
+  const ids = w.fillIds();
+  const saved = w.save(typed);
+  expect(await ids).toMatchObject({ state: "ided" });
+  expect(await saved).toMatchObject({ state: "saved", index: 1 });
+  expect(hand.rows).toHaveLength(2);
+  expect(hand.writes).toHaveLength(2);
+
+  const copied = new FakeSheets();
+  copied.rows = [trade("tAAAAAAA1"), trade("tAAAAAAA1")];
+  const s = writer(copied);
+  const shown = copied.rows.map((row) => shownOf(row as Value[]));
+  const splitting = s.splitIds(shown);
+  const second = s.save(typed);
+  expect(await splitting).toMatchObject({ state: "split" });
+  expect(await second).toMatchObject({ state: "saved", index: 2 });
+  expect(copied.rows).toHaveLength(3);
+});
+
+test("two saves meeting an ID write: one is written, the other is refused as ever", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1").map((cell, c) => (c === 3 ? "" : cell))];
+  const w = writer(fake);
+  const ids = w.fillIds();
+  const first = w.save(typed);
+  const again = w.save(typed);
+  await ids;
+  const answers = [await first, await again].map((a) => a.state).sort();
+  expect(answers).toEqual(["saved", "saving"]);
+  expect(fake.rows).toHaveLength(2);
+});
+
+test("an ID write that ends in trouble does not hold the waiting save back", async () => {
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1").map((cell, c) => (c === 3 ? "" : cell))];
+  const fetch = fake.fetch;
+  fake.fetch = async (url, init) =>
+    url.includes("values:batchUpdate")
+      ? new Response("{}", { status: 400 })
+      : fetch(url, init);
+  const w = writer(fake);
+  const ids = w.fillIds();
+  const saved = w.save(typed);
+  expect(await ids).toMatchObject({ state: "failed" });
+  expect(await saved).toMatchObject({ state: "saved" });
+  // The lock is free afterwards.
+  expect(await w.save(typed)).toMatchObject({ state: "saved" });
+});
+
 test("a write's 429 is waited out by request.ts' rule", async () => {
   // The update itself answers "too many requests" `times` times.
   const tooMany = (times: number) => {

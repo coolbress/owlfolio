@@ -493,6 +493,10 @@ export function openWriter(
   // phone would race each other for the same blank row. The lock is this
   // writer's, so the app keeps one writer per sheet.
   let saving = false;
+  // Set while the lock is held by a write that gives IDs (#170, #171): the
+  // app starts it by itself on a read, so a save that meets it waits for its
+  // end (#453) instead of answering `saving`. It never rejects.
+  let idWrite: Promise<void> | undefined;
 
   // Every request goes through request.ts' `send`, which waits out Google's
   // "too many requests"; throws a `Stop` when Google gives no good answer.
@@ -776,6 +780,9 @@ export function openWriter(
     trade: readonly Value[],
     earlier?: string,
   ): Promise<Saved> {
+    // A save meeting an ID write waits for it, then runs as any save does; one
+    // that meets another save, or another kind of write, is refused as ever.
+    while (saving && idWrite) await idWrite;
     if (saving) return { state: "saving" };
     saving = true;
     // The ID of this save once an update carrying it may have been sent.
@@ -1415,11 +1422,15 @@ export function openWriter(
 
   // One write at a time, a save's lock shared: `written` once a write was
   // sent, since trouble after it may hide a write that landed.
+  // `ids` marks a write that gives IDs, which a save waits for (#453).
   async function locked<T>(
     work: (sending: { written: boolean }) => Promise<T>,
+    ids = false,
   ): Promise<T | { state: "saving" } | { state: Trouble; written?: true }> {
     if (saving) return { state: "saving" };
     saving = true;
+    let ended = () => {};
+    if (ids) idWrite = new Promise<void>((resolve) => (ended = resolve));
     const sending = { written: false };
     try {
       return await work(sending);
@@ -1428,6 +1439,8 @@ export function openWriter(
       return { state, ...(sending.written && { written: true as const }) };
     } finally {
       saving = false;
+      idWrite = undefined;
+      ended();
     }
   }
 
@@ -1445,11 +1458,11 @@ export function openWriter(
     fill: (name: string, blanks: readonly Blank[]) =>
       locked((sending) => fillIn(name, blanks, sending)),
     // Every trade row typed without an ID given one.
-    fillIds: () => locked(giveIds),
+    fillIds: () => locked(giveIds, true),
     // Each row but the first sharing an ID given a new one (#171).
     // `shown` is the trades as the app read them.
     splitIds: (shown: readonly (readonly Value[])[]) =>
-      locked((sending) => separate(shown, sending)),
+      locked((sending) => separate(shown, sending), true),
     // Row `index` of a name the app writes, other than the trades, changed
     // given what the app read of it: written only if each cell still matches.
     update: (
