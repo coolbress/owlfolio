@@ -119,7 +119,12 @@ export function App({
               ))}
             </div>
             {failure && <p role="alert">{word[failure]}</p>}
-            <button type="button" disabled={!signIn} onClick={signIn}>
+            <button
+              type="button"
+              class="button-primary"
+              disabled={!signIn}
+              onClick={signIn}
+            >
               {word.signIn}
             </button>
           </>

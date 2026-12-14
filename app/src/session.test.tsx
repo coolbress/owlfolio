@@ -249,7 +249,7 @@ test("Settings: the address kept at sign-in is given, and signing out forgets it
 test("with the app's client ID the button can be pressed", () => {
   const app = open();
   expect(app.html()).toContain(
-    '<button type="button">Google로 로그인</button>',
+    '<button type="button" class="button-primary">Google로 로그인</button>',
   );
   app.now().signIn?.();
   expect(new URL(app.left[0] ?? "").searchParams.get("client_id")).toMatch(
@@ -261,7 +261,7 @@ test("without a client ID the button cannot be pressed", () => {
   const app = open("", false);
   expect(app.now().signIn).toBeUndefined();
   expect(app.html()).toContain(
-    '<button type="button" disabled>Google로 로그인</button>',
+    '<button type="button" class="button-primary" disabled>Google로 로그인</button>',
   );
 });
 

@@ -144,7 +144,12 @@ export function EditTrade({
           <p role="status">{cannotEdit(opened.blocked, language)}</p>
           {sheet.url && (
             <p>
-              <a href={sheet.url} target="_blank" rel="noopener noreferrer">
+              <a
+                href={sheet.url}
+                class="link"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {word.homeOpenSheet}
               </a>
             </p>
