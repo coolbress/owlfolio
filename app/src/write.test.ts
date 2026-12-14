@@ -2221,9 +2221,14 @@ test("no Sheets cell write outside this module", () => {
   // allowed.
   const writes =
     /\/values\/|\/values:(?!batchGet)|:append|:clear|batchClear|updateCells|appendCells|pasteData|repeatCell|findReplace|copyPaste|cutPaste|sortRange|["'`]PUT["'`]/;
-  expect(readFileSync("src/write.ts", "utf8")).toMatch(writes);
+  // The files of the module that hold a cell write: each must hold one, so a
+  // file left on this list after its writes move on fails here.
+  const writers = ["src/write.ts", "src/writeEdit.ts"];
+  for (const writer of writers) {
+    expect(readFileSync(writer, "utf8")).toMatch(writes);
+  }
   for (const file of code) {
-    if (path(file) === "src/write.ts") continue;
+    if (writers.includes(path(file))) continue;
     const source = readFileSync(path(file), "utf8");
     expect(source).not.toMatch(writes);
     // zone.ts' `batchUpdate` sets the time zone, a property, not a cell (#167).
