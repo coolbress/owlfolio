@@ -46,6 +46,8 @@ export function sent(value: Value): string | number | boolean {
 
 // `owl_trades`' column D, the hidden ID (#70), as an index into a row.
 export const ID_COLUMN = 3;
+// Column A, a trade's day, as an index into a row.
+const DAY_COLUMN = 0;
 // Column B, the hidden Order: the first version leaves it empty (#168).
 export const ORDER_COLUMN = 1;
 
@@ -610,6 +612,36 @@ export function openWriter(
     return Array.isArray(got) ? (got[0] ?? []) : got;
   }
 
+  // Decided 2026-12-14, as for a typed price's day (#174): a trade's day
+  // written takes its cell's date format too, since a sheet Drive converted
+  // from the template shows a day number in an empty cell as a number (#377).
+  // Only the day cell written (the block's first column) is sent, before the
+  // value, so a refusal leaves the sheet as it was. No day, no format.
+  async function formatDay(block: Grid, index: number, day: unknown) {
+    if (typeof day !== "number") return;
+    const line = block.startRowIndex + index;
+    await ask(`${base}:batchUpdate`, {
+      method: "POST",
+      body: JSON.stringify({
+        requests: [
+          {
+            repeatCell: {
+              range: {
+                sheetId: block.sheetId,
+                startRowIndex: line,
+                endRowIndex: line + 1,
+                startColumnIndex: block.startColumnIndex,
+                endColumnIndex: block.startColumnIndex + 1,
+              },
+              cell: { userEnteredFormat: { numberFormat: DATE_FORMAT } },
+              fields: "userEnteredFormat.numberFormat",
+            },
+          },
+        ],
+      }),
+    });
+  }
+
   // One row's cells, sent `RAW` in one `values.update`.
   async function put(address: string, row: readonly unknown[]) {
     await ask(
@@ -762,6 +794,7 @@ export function openWriter(
       const row = trade.map((value, c) =>
         c === ID_COLUMN ? made : c === ORDER_COLUMN ? "" : sent(value),
       );
+      await formatDay(trades, index, row[DAY_COLUMN]);
       sending.id = made;
       await put(rowAddress({ ...trades, title }, index), row);
       // Read back: this ID and the other cells as sent, or another write won.
@@ -908,6 +941,11 @@ export function openWriter(
     if (changes.length === 0) {
       return { state: "edited", index, row: shownRow(read, size), differs: [] };
     }
+    await formatDay(
+      block,
+      index,
+      changes.find(({ c }) => c === DAY_COLUMN)?.cell,
+    );
     sending.written = true;
     await ask(`${base}/values:batchUpdate`, {
       method: "POST",

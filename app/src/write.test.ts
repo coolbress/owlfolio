@@ -374,6 +374,15 @@ class FakeSheets {
         r.method === "POST" && /\/spreadsheets\/[^/]+:batchUpdate/.test(r.url),
     );
   }
+
+  // Of those, the row insertions (#183), and the trade's day formats (#458).
+  get insertions() {
+    return this.formats.filter((r) => r.body.includes("insertDimension"));
+  }
+
+  get dayFormats() {
+    return this.formats.filter((r) => r.body.includes("repeatCell"));
+  }
 }
 
 // A clock that waits no time, keeping each wait asked in `slept`.
@@ -494,8 +503,8 @@ test("with no blank row the block grows by 1,000 rows inside it, and the trade i
   expect(saved).toMatchObject({ state: "saved", index: 2, retries: 0 });
   // One insertion, before the block's last row, taking its format from the row
   // before (experiment 14 of #157), then the trade as usual.
-  const [grow, ...others] = fake.formats;
-  expect(fake.formats).toHaveLength(1);
+  const [grow, ...others] = fake.insertions;
+  expect(fake.insertions).toHaveLength(1);
   expect(JSON.parse(grow?.body ?? "")).toEqual({
     requests: [
       {
@@ -581,7 +590,7 @@ test("a block another device grew since this save read it is not grown again", a
     state: "saved",
     index: 1,
   });
-  expect(fake.formats).toHaveLength(0);
+  expect(fake.insertions).toHaveLength(0);
   expect(fake.size).toBe(1002);
 });
 
@@ -589,7 +598,120 @@ test("a block with a blank row grows nothing", async () => {
   const fake = new FakeSheets();
   fake.rows = [trade("t1")];
   await writer(fake).save(typed);
-  expect(fake.formats).toHaveLength(0);
+  expect(fake.insertions).toHaveLength(0);
+});
+
+test("a new trade's day takes its cell's date format first, A of its row alone", async () => {
+  // Decided 2026-12-14: a day number saved RAW showed as 46370 (#458).
+  const fake = new FakeSheets();
+  fake.rows = [trade("tAAAAAAA1"), [], trade("tAAAAAAA3")];
+  await writer(fake).save(typed);
+  expect(fake.dayFormats).toHaveLength(1);
+  expect(JSON.parse(fake.dayFormats[0]?.body ?? "{}")).toEqual({
+    requests: [
+      {
+        repeatCell: {
+          range: {
+            sheetId: 0,
+            startRowIndex: 5,
+            endRowIndex: 6,
+            startColumnIndex: 0,
+            endColumnIndex: 1,
+          },
+          cell: {
+            userEnteredFormat: {
+              numberFormat: { type: "DATE", pattern: "yyyy-mm-dd" },
+            },
+          },
+          fields: "userEnteredFormat.numberFormat",
+        },
+      },
+    ],
+  });
+  const order = fake.requests.map((r) =>
+    fake.writes.includes(r)
+      ? "values"
+      : fake.dayFormats.includes(r)
+        ? "format"
+        : "",
+  );
+  expect(order.filter(Boolean)).toEqual(["format", "values"]);
+});
+
+test("a new trade with no day sends no date format", async () => {
+  const fake = new FakeSheets();
+  await writer(fake).save(typed.map((cell, c) => (c === 0 ? null : cell)));
+  expect(fake.dayFormats).toHaveLength(0);
+  expect(fake.writes).toHaveLength(1);
+});
+
+test("a day format the sheet refuses writes no trade, and no ID is claimed", async () => {
+  const fake = new FakeSheets();
+  const fetch = fake.fetch;
+  fake.fetch = async (url, init) =>
+    /\/spreadsheets\/[^/]+:batchUpdate/.test(url)
+      ? new Response("{}", { status: 403 })
+      : fetch(url, init);
+  const said = await writer(fake).save(typed);
+  expect(said).not.toHaveProperty("id");
+  expect(said.state).not.toBe("saved");
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("a day format refused in an edit writes nothing and says nothing was sent", async () => {
+  const fake = new FakeSheets();
+  const shown = trade("tAAAAAAA1");
+  fake.rows = [[...shown]];
+  const fetch = fake.fetch;
+  fake.fetch = async (url, init) =>
+    /\/spreadsheets\/[^/]+:batchUpdate/.test(url)
+      ? new Response("{}", { status: 403 })
+      : fetch(url, init);
+  const next = [...shown];
+  next[0] = 46100;
+  const said = await writer(fake).edit("tAAAAAAA1", shown, next);
+  expect(said).not.toHaveProperty("written");
+  expect(said.state).not.toBe("edited");
+  expect(fake.writes).toHaveLength(0);
+});
+
+test("an edit that changes the day formats it first; one that does not sends no format", async () => {
+  const fake = new FakeSheets();
+  const shown = trade("tAAAAAAA1");
+  fake.rows = [[...shown]];
+  const next = [...shown];
+  next[0] = 46100;
+  await writer(fake).edit("tAAAAAAA1", shown, next);
+  expect(fake.dayFormats).toHaveLength(1);
+  expect(
+    JSON.parse(fake.dayFormats[0]?.body ?? "{}").requests[0],
+  ).toMatchObject({
+    repeatCell: {
+      range: {
+        startRowIndex: 4,
+        endRowIndex: 5,
+        startColumnIndex: 0,
+        endColumnIndex: 1,
+      },
+    },
+  });
+  const order = fake.requests.map((r) =>
+    fake.writes.includes(r)
+      ? "values"
+      : fake.dayFormats.includes(r)
+        ? "format"
+        : "",
+  );
+  expect(order.filter(Boolean)).toEqual(["format", "values"]);
+  expect(sentCells(fake)).toEqual({ "'거래'!A5": 46100 });
+
+  const other = new FakeSheets();
+  other.rows = [[...shown]];
+  const amount = [...shown];
+  amount[8] = 200;
+  await writer(other).edit("tAAAAAAA1", shown, amount);
+  expect(other.writes).toHaveLength(1);
+  expect(other.dayFormats).toHaveLength(0);
 });
 
 test("the module's only row insertion is the block's growth in write.ts", () => {
