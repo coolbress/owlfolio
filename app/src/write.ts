@@ -26,6 +26,35 @@
 import contract from "../contract.json" with { type: "json" };
 import { Busy, type Clock, type Fetch, realClock, send } from "./request";
 import { GATE, value as shownAs, type Value, versionOf } from "./sheets";
+import {
+  byFormula,
+  contentOf,
+  holding,
+  landed,
+  sharing,
+  shownRow,
+  stillShows,
+  underFormula,
+} from "./writeRows";
+import {
+  type Block,
+  blank,
+  cellName,
+  codeRow,
+  DAY_COLUMN,
+  ID_COLUMN,
+  letters,
+  missingIds,
+  newId,
+  ORDER_COLUMN,
+  quoted,
+  type RawRow,
+  rowAddress,
+  sameId,
+  sent,
+  takenIds,
+  topBlank,
+} from "./writeRules";
 import type {
   Blank,
   Checked,
@@ -39,12 +68,25 @@ import type {
   PriceShown,
   Rated,
   RateRow,
-  Row,
   Saved,
   Split,
   Trouble,
 } from "./writeTypes";
 
+export { sharedRows } from "./writeRows";
+
+// What the callers of this module import from it, written in writeRules.ts.
+export {
+  codeRow,
+  ID_COLUMN,
+  missingIds,
+  newId,
+  ORDER_COLUMN,
+  rowAddress,
+  sent,
+  takenIds,
+  topBlank,
+} from "./writeRules";
 // The answers are written in writeTypes.ts; callers still import them here.
 export type {
   Blank,
@@ -63,123 +105,6 @@ export type {
   Split,
 } from "./writeTypes";
 
-// Crockford base32: no I, L, O or U (#70).
-const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-
-// The one place a value takes the form it is sent in. Experiment 4 of #157
-// (writing under a region whose decimal mark is a comma) has not run yet: a
-// number goes as a JSON number, which no locale changes, a day as its day
-// number, a text as itself, and no value as "". `null` here means "this cell
-// is to be empty"; a value read back from the sheet is never passed through,
-// since a read's `null` may be an error cell.
-export function sent(value: Value): string | number | boolean {
-  if (value === null) return "";
-  if (typeof value === "number" && !Number.isFinite(value)) {
-    throw new Error("only a finite number is written");
-  }
-  return value;
-}
-
-// `owl_trades`' column D, the hidden ID (#70), as an index into a row.
-export const ID_COLUMN = 3;
-// Column A, a trade's day, as an index into a row.
-const DAY_COLUMN = 0;
-// Column B, the hidden Order: the first version leaves it empty (#168).
-export const ORDER_COLUMN = 1;
-
-// A new ID in #70's form, `t` and 8 Crockford base32 characters. `taken` holds
-// the IDs read, in upper case (`takenIds`): an ID is read without regard to
-// case, so a draw that matches one in any case is drawn again. `random` is in
-// [0, 1).
-export function newId(taken: ReadonlySet<string>, random: () => number) {
-  for (;;) {
-    let id = "t";
-    for (let i = 0; i < 8; i++) {
-      id += CROCKFORD[Math.floor(random() * CROCKFORD.length)];
-    }
-    if (!taken.has(id.toUpperCase())) return id;
-  }
-}
-
-// Whether a cell read holds this ID: an ID is read without regard to case.
-const sameId = (cell: unknown, id: string) =>
-  typeof cell === "string" && cell.toUpperCase() === id.toUpperCase();
-
-// The IDs of the trade rows read, in upper case, for `newId`.
-export function takenIds(rows: readonly RawRow[]): Set<string> {
-  const taken = new Set<string>();
-  for (const row of rows) {
-    const cell = row[ID_COLUMN];
-    if (typeof cell === "string" && cell !== "") taken.add(cell.toUpperCase());
-  }
-  return taken;
-}
-
-// The IDs kept on the phone that these trade rows no longer hold: for the
-// delayed check, and for the next refresh on the rows the read module gives.
-export const missingIds = (ids: readonly string[], rows: readonly RawRow[]) => {
-  const held = takenIds(rows);
-  return ids.filter((id) => !held.has(id.toUpperCase()));
-};
-
-// Rows as Google answers them, unformatted, before sheets.ts turns an error
-// such as `#REF!` into no value: a row holding only an error is not blank, and
-// writing there would destroy what the person typed.
-type RawRow = readonly unknown[];
-
-const blank = (row: RawRow | undefined) =>
-  !row || row.every((cell) => cell === undefined || cell === "");
-
-// The topmost blank row of the prepared block, as an index into it; none when
-// every row holds something. A row a delete left is reused: one day's trades
-// are worked out by type, not row (#71). `skip` holds rows another write was
-// seen to take: a fresh read may not show that write yet, and the retry goes
-// to the next blank row (#168, step 4).
-export function topBlank(
-  rows: readonly RawRow[],
-  size: number,
-  skip: ReadonlySet<number> = new Set(),
-): number | undefined {
-  for (let r = 0; r < size; r++) {
-    if (!skip.has(r) && blank(rows[r])) return r;
-  }
-  return undefined;
-}
-
-// A column's letters from its index: 0 is A, 26 is AA.
-function letters(index: number): string {
-  let name = "";
-  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
-    name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
-  }
-  return name;
-}
-
-// Where a named range is: its sheet's title and its grid, as the sheet's
-// named ranges give it, rows and columns counted from 0.
-export type Block = {
-  title: string;
-  startRowIndex: number;
-  startColumnIndex: number;
-  endColumnIndex: number;
-};
-
-// The address of the block's row `index`: the sheet's title, quoted, then the
-// row's first and last cells. Every part comes from the named range.
-export function rowAddress(block: Block, index: number): string {
-  const row = block.startRowIndex + index + 1;
-  const first = letters(block.startColumnIndex);
-  const last = letters(block.endColumnIndex - 1);
-  return `${quoted(block.title)}!${first}${row}:${last}${row}`;
-}
-
-const quoted = (title: string) => `'${title.replaceAll("'", "''")}'`;
-
-// A cell of a named range, by its row and column counted from the range's
-// first, as the sheet names it: `B4`.
-const cellName = (block: Omit<Block, "title">, row: number, column: number) =>
-  `${letters(block.startColumnIndex + column)}${block.startRowIndex + row + 1}`;
-
 const API = "https://sheets.googleapis.com/v4/spreadsheets/";
 const TRADES = "owl_trades";
 // The names beside the trades, on their rows, which stretch with the block
@@ -197,17 +122,6 @@ const DATES = "owl_manual_price_dates";
 export const PRICE_COLUMN = 4;
 // The typed price's date as the template formats it (#154).
 const DATE_FORMAT = { type: "DATE", pattern: "yyyy-mm-dd" } as const;
-
-// The first row whose column A holds this code, matched as the sheet matches
-// it: trimmed, without regard to case, a code typed as a number (`7203`)
-// included; -1 when none does.
-export const codeRow = (rows: readonly RawRow[], code: string) =>
-  rows.findIndex((row) => {
-    const cell = row[0];
-    if (typeof cell !== "string" && typeof cell !== "number") return false;
-    const text = String(cell).trim();
-    return text !== "" && text.toUpperCase() === code.trim().toUpperCase();
-  });
 
 // The saved rates (#175): each foreign currency's rate and code on its row of
 // the currency table, and the day the rate was saved, on that row of the day's
@@ -237,125 +151,6 @@ const start = ({ sheetId, startRowIndex, startColumnIndex }: Partial<Grid>) =>
   `${sheetId ?? 0}:${startRowIndex ?? 0}:${startColumnIndex ?? 0}`;
 
 const width = (block: Grid) => block.endColumnIndex - block.startColumnIndex;
-
-// A row's `size` cells as the screens show them.
-const shownRow = (row: RawRow, size: number) =>
-  Array.from({ length: size }, (_, c) => shownAs(row[c] ?? ""));
-
-// The rows holding this ID, case aside, with their cells.
-const holding = (rows: readonly RawRow[], id: string, size: number): Row[] =>
-  rows.flatMap((row, index) =>
-    sameId(row[ID_COLUMN], id) ? [{ index, cells: shownRow(row, size) }] : [],
-  );
-
-// Whether a row read fresh still holds what the app showed of it. The read
-// module leaves out a row's empty cells at its end, and shows an error such
-// as `#N/A` as no value, as it does an empty cell: a cell holding an error
-// never matches, since writing over it would destroy a person's formula. With
-// `errors` it does where nothing was shown: a trade's write refuses that cell
-// by its formula, and so can name it.
-const stillShows = (
-  row: RawRow,
-  shown: readonly Value[],
-  size: number,
-  errors = false,
-) =>
-  Array.from({ length: size }, (_, c) => row[c] ?? "").every(
-    (cell, c) =>
-      (errors || cell === "" || shownAs(cell) !== null) &&
-      shownAs(cell) === (shown[c] ?? null),
-  );
-
-// Whether what a cell shows comes from a formula, given it read as typed: its
-// own (a text that begins with "=" shows itself), one elsewhere that fills it,
-// or one that shows an error.
-const byFormula = (typed: unknown, shows: unknown) =>
-  (typeof typed === "string" && typed.startsWith("=") && typed !== shows) ||
-  (typed === "" && shows !== "") ||
-  (shows !== "" && shownAs(shows) === null);
-
-// A row's cells but its ID, as read: an error cell counts as content.
-const contentOf = (row: RawRow, size: number) =>
-  Array.from({ length: size }, (_, c) =>
-    c === ID_COLUMN ? "" : (row[c] ?? ""),
-  );
-
-// Whether a new ID is found, after the write, on a row whose other cells are
-// those its row was read with: a sort or a hand edit in between is not.
-const landed =
-  (before: readonly RawRow[], after: readonly RawRow[], size: number) =>
-  ({ index, id }: Given) => {
-    const read = contentOf(before[index] ?? [], size);
-    return after.some(
-      (row) =>
-        sameId(row[ID_COLUMN], id) &&
-        contentOf(row, size).every((cell, c) => cell === read[c]),
-    );
-  };
-
-// The rows, read as formulas, whose ID cell one formula to its left may fill
-// with the cells around it: an ID written there would turn all it fills into
-// an error (decided 2026-12-13, #170). A formula's area is empty as typed but
-// for its first cell, so it reaches a row only while every cell down to it,
-// from the formula's column to the type's, is empty. One ending at the ID
-// column itself is not told from one ending before it, and is missed. A
-// formula in the ID column reaches the empty cells under it once one of them
-// shows something (`shown`, the same rows as shown).
-function underFormula(
-  rows: readonly RawRow[],
-  shown: readonly RawRow[],
-): Set<number> {
-  const under = new Set<number>();
-  const reaching = new Set<number>();
-  let below: number[] | undefined;
-  let fills = false;
-  rows.forEach((row, index) => {
-    const id = row[ID_COLUMN] ?? "";
-    if (id !== "") {
-      below = typeof id === "string" && id.startsWith("=") ? [] : undefined;
-      fills = false;
-    } else if (below) {
-      below.push(index);
-      fills ||= (shown[index]?.[ID_COLUMN] ?? "") !== "";
-      if (fills) for (const one of below) under.add(one);
-    }
-    for (let column = 0; column < ID_COLUMN; column++) {
-      const cell = row[column] ?? "";
-      const empty = Array.from(
-        { length: ID_COLUMN + 1 - column },
-        (_, c) => row[column + 1 + c] ?? "",
-      ).every((beside) => beside === "");
-      if (!empty) reaching.delete(column);
-      else if (typeof cell === "string" && cell.startsWith("="))
-        reaching.add(column);
-      else if (cell !== "") reaching.delete(column);
-    }
-    if (reaching.size > 0) under.add(index);
-  });
-  return under;
-}
-
-// The rows of each ID two or more rows show, case aside, in row order: as the
-// read module sees them, a formula's ID included.
-function sharing(rows: readonly RawRow[]): number[][] {
-  const by = new Map<string, number[]>();
-  rows.forEach((row, index) => {
-    const cell = row[ID_COLUMN];
-    if (typeof cell !== "string" || cell === "") return;
-    const key = cell.toUpperCase();
-    by.set(key, [...(by.get(key) ?? []), index]);
-  });
-  return [...by.values()].filter((held) => held.length > 1);
-}
-
-// The rows of a read that share IDs, as `splitIds` counts them, as one text
-// that changes when any of their cells or places does; none when no two rows
-// share one.
-export function sharedRows(rows: readonly RawRow[]): string | undefined {
-  const groups = sharing(rows);
-  if (groups.length === 0) return undefined;
-  return JSON.stringify(groups.map((held) => held.map((i) => [i, rows[i]])));
-}
 
 // Ends a save with the trouble it met.
 class Stop {
