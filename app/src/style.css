@@ -149,7 +149,8 @@ nav button[aria-current="page"] {
 .save {
   position: sticky;
   bottom: 0;
-  padding: 8px 0;
+  /* With viewport-fit=cover the page reaches the gesture area: keep clear. */
+  padding: 8px 0 calc(8px + var(--inset));
   background: #0b0b0c;
 }
 
@@ -233,7 +234,7 @@ nav button[aria-current="page"] {
 /* Cream is the primary control. */
 .button-primary {
   width: 100%;
-  border: 0;
+  border: 1px solid #ffe2b0;
   background: #ffe2b0;
   color: #0b0b0c;
 }
@@ -261,7 +262,7 @@ nav button[aria-current="page"] {
 .button-primary:disabled,
 .button-secondary:disabled,
 .chip:disabled {
-  border: 0;
+  border-color: #27272f;
   background: #27272f;
   color: #a1a1aa;
   cursor: default;
