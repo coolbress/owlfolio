@@ -3,7 +3,7 @@
 Pictures of the drafts confirmed on 2026-12-15. The decisions behind them, and
 what was tried and dropped, are in #491. They are drawings, not screenshots of
 the product: **every figure in them is invented**, market levels and prices
-included, and the text in them is Korean.
+included. The text in the sheet and app pictures is Korean.
 
 They are the reference for #498, #499, #500, #502, #503, #504, #505, #506 and
 #507. Where a picture and a ticket differ, the ticket holds.
