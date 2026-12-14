@@ -433,7 +433,7 @@ KOSPI: Final = Cell(Sheet.LISTS, "B", 20)
 #: B25 and B26 above are taken, so these sit below the warning kinds. The change is in the
 #: base (piece 3), through the pair of the index's currency (`BENCH_CUR`) and the base: the
 #: pair's rate today over its rate on the first day (`BENCH_FX`, empty when the pair gives
-#: none), and a few words saying how the number is shown (`BENCH_NOTE`).
+#: none), and a few words saying how the number is shown, or why there is none (`BENCH_NOTE`).
 BENCH_CHOICE: Final = Cell(Sheet.DASHBOARD, "N", 8)
 BENCHMARKS: Final = Area(Sheet.LISTS, "X", 5, "Z", 14)  # name, ticker, currency
 BENCH_CHANGE: Final = Cell(Sheet.LISTS, "B", 38)

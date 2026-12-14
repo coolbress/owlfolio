@@ -16,6 +16,7 @@ from owlfolio import markets, money
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import Sheet, language, sheet_name
 from owlfolio.sheet.sheets import contract
+from owlfolio.sheet.sheets.guide import PAD_PX, WIDTH_PX, _pixels
 from shared_builds import Builds
 
 #: The currency each listed index is quoted in.
@@ -88,6 +89,41 @@ def test_the_card_names_how_the_number_is_shown(builds: Builds, lang: str) -> No
     assert f"${cur.col}${cur.row}" in text
     assert f"${fx.col}${fx.row}" in text
     assert base in text
+
+
+REASONS = {"ko": ("같은 기간", "지난 종가 없음", "지금 시세 없음"),
+           "en": ("Index", "no past close", "no price now")}  # fmt: skip
+
+
+def test_with_a_trade_and_no_change_the_cards_say_why(builds: Builds, lang: str) -> None:
+    """#408: no past close, or a past close and no price now; nothing without a trade. The
+    dashboard puts a short word before the reason, the performance sheet nothing."""
+    head, no_close, no_price = REASONS[lang]
+    wb = builds.read(lang)
+    with language(lang):
+        dash, perf = wb[sheet_name(Sheet.DASHBOARD)], wb[sheet_name(Sheet.PERFORMANCE)]
+        lists = wb[sheet_name(Sheet.LISTS)]
+        note, change, name = (c.ref() for c in (layout.BENCH_NOTE, layout.BENCH_CHANGE,
+                                                layout.BENCH_NAME))  # fmt: skip
+        here, day = (f"${c.col}${c.row}" for c in (layout.BENCH_CHANGE, layout.FIRST_DAY))
+    text = str(lists[layout.BENCH_NOTE.a1].value)
+    assert text.startswith(f'=IF({here}="",IF({day}="","",IF(IFERROR(INDEX(GOOGLEFINANCE(')
+    assert f'"close",{day},{day}+7),2,2),0)>0,"{no_price}","{no_close}")),IF(' in text
+    label = str(dash["N6"].value)
+    assert f'IF({change}="","{head} · ",' in label
+    assert label.endswith(f"&{note})")
+    assert perf["K5"].value == (f'=IF({note}="",{name},IF({change}="","",{name}&" · ")&{note})')
+
+
+def test_the_reason_shows_whole_on_both_cards(builds: Builds, lang: str) -> None:
+    head, *reasons = REASONS[lang]
+    wb = builds.read(lang)
+    with language(lang):
+        dash, perf = wb[sheet_name(Sheet.DASHBOARD)], wb[sheet_name(Sheet.PERFORMANCE)]
+    for ws, at, cols, before in ((dash, "N6", "NO", f"{head} · "), (perf, "K5", "KL", "")):
+        room = sum(ws.column_dimensions[c].width for c in cols) * WIDTH_PX
+        for reason in reasons:
+            assert _pixels(before + reason, ws[at].font.sz) + PAD_PX <= room
 
 
 def test_the_guide_says_the_index_leaves_out_dividends(lang: str) -> None:

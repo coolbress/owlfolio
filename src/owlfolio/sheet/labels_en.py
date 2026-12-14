@@ -261,6 +261,8 @@ LISTS: dict[str, str] = {
     "note_conv_pre": "in ",  # the number's currency either way; "converted to" was cut off (#407)
     "note_conv_post": "",
     "note_unknown": "currency?",
+    "note_no_close": "no past close",
+    "note_no_price": "no price now",
     "from_peak": "From peak (last 5 years)",
     "first_day": "First trade",
     "twr": "Time-weighted return (last 5 years)",
@@ -441,6 +443,7 @@ DASHBOARD: dict[str, str] = {
     "xirr_short": "<1 year: not annualized",
     "bench": "Index, same period",
     "bench_short": "Same period",
+    "bench_none": "Index",  # "Same period" before the reason is wider than the card (#408)
     "now": "Assets now",
     "goal": "Target assets",
     "goal_unset": "Target assets (Settings ③)",
