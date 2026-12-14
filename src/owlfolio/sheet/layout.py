@@ -448,6 +448,16 @@ FIRST_DAY: Final = Cell(Sheet.LISTS, "B", 22)
 TWR: Final = Cell(Sheet.LISTS, "B", 23)
 MAX_DRAWDOWN: Final = Cell(Sheet.LISTS, "B", 24)  # B25 held the dollar's rate in won (#38)
 MONTHS: Final = Area(Sheet.LISTS, "S", 5, "V", 16)  # last 12 months: month, in, realised, income
+#: Small values Home reads by name (#493), worked out here: the return rate (gain over net
+#: deposits), today's change of the holdings in the base and its rate, then the asset
+#: classes held with their shares, largest first, cash a row too; one short line per watch
+#: signal in `SIGNAL_KEYS`' order; and each part of the gain over the total gain.
+RETURN_RATE: Final = Cell(Sheet.LISTS, "B", 43)
+TODAY_CHANGE: Final = Cell(Sheet.LISTS, "B", 44)
+TODAY_CHANGE_RATE: Final = Cell(Sheet.LISTS, "B", 45)
+CLASS_SHARES: Final = Area(Sheet.LISTS, "AF", 5, "AG", 12)
+SIGNAL_SHORT: Final = Area(Sheet.LISTS, "AI", 5, "AI", 10)
+PARTS_SHARE: Final = Area(Sheet.LISTS, "AK", 5, "AK", 8)
 
 
 class Month:

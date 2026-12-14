@@ -14,7 +14,7 @@ from ... import markets, money
 from ...trades import SHEET_KINDS, Kind
 from .. import layout
 from ..context import Build
-from ..labels import DAILY_ASSETS, LISTS, Sheet, currencies, kind_name, kind_words
+from ..labels import DAILY_ASSETS, DASHBOARD, LISTS, Sheet, currencies, kind_name, kind_words
 from ..layout import Hold, Month, Tx
 from ..style import F_KRW, heads, paint, put, title
 from . import dashboard
@@ -145,7 +145,66 @@ def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
             f'=IF({days}=0,"",MIN({drawdown}))',
             SIGNED_PCT,
         ),
+        *_home_values(t),
     ]
+
+
+def _home_values(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
+    """The figures Home reads that no card holds (#493). The return rate is the gain over net
+    deposits, the dashboard's "수익률" line, and is empty while net deposits are 0 or less.
+    Today's change is the sum of the holdings' change (the dashboard's card), and its rate
+    uses the card's denominator, the stocks' value a day ago (cash is left out); it is empty
+    when that is 0, as with no quote."""
+    net, total, change = _here(layout.NET_IN), _here(layout.TOTAL), _here(layout.TODAY_CHANGE)
+    stock = f"SUM({hc(Hold.VALUE_KRW)})"
+    return [
+        (layout.RETURN_RATE, t["return_rate"],
+         f'=IF(N({net})<=0,"",({total}-{net})/{net})', SIGNED_PCT),
+        (layout.TODAY_CHANGE, t["today_change"], f"=SUM({hc(Hold.TODAY_KRW)})", F_KRW),
+        (layout.TODAY_CHANGE_RATE, t["today_change_rate"],
+         f'=IF({stock}-{change}=0,"",{change}/({stock}-{change}))', SIGNED_PCT),
+    ]  # fmt: skip
+
+
+def _app_blocks(ws: Worksheet) -> None:
+    """The three blocks Home reads that are more than one cell (#493): each asset class held
+    and cash with their shares of total assets, largest first, at most 8 rows (the spill
+    leaves the rest empty); one short line per watch signal; and each part of the gain over
+    the total gain, empty when that is 0 or less (decided 2026-12-15): over a negative total
+    the shares turn their signs, and a part that lost would read as a gain."""
+    t = LISTS
+    classes, short_lines, parts = layout.CLASS_SHARES, layout.SIGNAL_SHORT, layout.PARTS_SHARE
+    heads(ws, {classes.first_col: t["h_class_share"], short_lines.first_col: t["h_signal_short"],
+               parts.first_col: t["h_part_share"]})  # fmt: skip
+    cls, val, total = hc(Hold.CLASS), hc(Hold.VALUE_KRW), _here(layout.TOTAL)
+    cash = f"({total}-SUM({val}))"
+    # With no class at all, a one-cell array of "" (MAP takes arrays), which is no row below.
+    held = f'IFERROR(UNIQUE(FILTER({cls},{cls}<>"")),{{""}})'
+    amounts = f"VSTACK(MAP(k,LAMBDA(x,SUMIFS({val},{cls},x))),{cash})"
+    # A class with no value now (sold out) and cash of 0 are no rows; under 0.005 of the
+    # base counts as 0, so a sum's last digits do not make a cash row of "0.0%".
+    rows = f"FILTER(HSTACK(n,IF({total}=0,0,a/{total})),ABS(a)>0.005)"
+    for r in range(classes.first_row, classes.last_row + 1):
+        put(ws, f"{classes.last_col}{r}", None, "0.0%", kind="help")
+    put(
+        ws,
+        f"{classes.first_col}{classes.first_row}",
+        f'=IFERROR(LET(k,{held},n,VSTACK(k,"{DASHBOARD["cash"]}"),a,{amounts},'
+        f"ARRAY_CONSTRAIN(SORT({rows},2,FALSE),{classes.rows},{classes.cols})),)",
+        kind="help",
+    )
+    for i, formula in enumerate(dashboard.short_signals()):
+        put(ws, f"{short_lines.first_col}{short_lines.first_row + i}", formula, kind="help")
+    gain = layout.MADE.ref()
+    for i in range(parts.rows):
+        amount = layout.Cell(Sheet.DASHBOARD, "D", layout.PARTS.first_row + i).ref()
+        put(
+            ws,
+            f"{parts.first_col}{parts.first_row + i}",
+            f'=IF(N({gain})<=0,"",N({amount})/{gain})',
+            "0.0%",
+            kind="help",
+        )
 
 
 def _headings(ws: Worksheet) -> None:
@@ -248,3 +307,4 @@ def build(ctx: Build) -> None:
     _warnings(ws)
     _options_and_ranks(ws)
     _months(ws)
+    _app_blocks(ws)
