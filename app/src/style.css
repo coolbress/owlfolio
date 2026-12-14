@@ -1,13 +1,20 @@
-/* Dark, in the brand's colours (brand/BRAND.md): Night, Panel and Owl Amber.
-   The viewport is not "cover", so the browser is expected to keep the page
-   clear of the phone's gesture area itself; #161 asks for a check on a phone. */
+/* Dark, in the colours decided 2026-12-15 (#465, design record #491): ground
+   #0b0b0c, panel #16161a, section band #3b3b45, line 1px #27272f, text #f4f4f6
+   and #a1a1aa. Amber #ffa028 only for the total and "now"; cream #ffe2b0 for the
+   primary or pressed control; green and red only for values. Square corners.
+   Figures are monospaced and right-aligned. The viewport is "cover": the page
+   and the bottom bar keep clear of the phone's gesture area with
+   env(safe-area-inset-*), which is 0 where there is none. */
 :root {
+  --page: 40rem; /* the page and the bottom bar stop at this width */
+  --inset: env(safe-area-inset-bottom, 0px);
+  --mono: ui-monospace, "Roboto Mono", monospace;
   /* Chrome's pull down from the top would reload the whole app, installed or
      not (#157, experiment 11); the app's own button reads again. */
   overscroll-behavior-y: contain;
   color-scheme: dark;
   background: #0b0b0c;
-  color: #ededed;
+  color: #f4f4f6;
   font-family: system-ui, sans-serif;
 }
 
@@ -17,7 +24,12 @@ body {
 }
 
 main {
-  padding: 16px 16px 160px; /* the end of a screen scrolls above the button */
+  box-sizing: border-box;
+  max-width: var(--page);
+  margin-inline: auto;
+  /* the end of a screen scrolls above the button */
+  padding: 16px max(16px, env(safe-area-inset-right, 0px))
+    calc(160px + var(--inset)) max(16px, env(safe-area-inset-left, 0px));
   word-break: keep-all; /* a Korean line breaks between words */
 }
 
@@ -66,8 +78,15 @@ svg {
 nav {
   position: fixed;
   inset: auto 0 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--page);
+  margin-inline: auto;
+  padding: 0 env(safe-area-inset-right, 0px) var(--inset)
+    env(safe-area-inset-left, 0px);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid #27272f;
   background: #16161a;
 }
 
@@ -83,40 +102,46 @@ nav button {
   font-size: 0.75rem;
 }
 
+/* "Now": the tab the person is on, in amber with a rule over it. */
 nav button[aria-current="page"] {
+  box-shadow: inset 0 2px 0 #ffa028;
   color: #ffa028;
 }
 
 .add {
   position: fixed;
-  right: 16px;
-  bottom: 88px; /* above the bar */
+  /* Above the bar, at the right end of the page's column. */
+  right: max(
+    16px +
+    env(safe-area-inset-right, 0px),
+    calc((100vw - var(--page)) / 2 + 16px)
+  );
+  bottom: calc(88px + var(--inset));
   display: grid;
   place-items: center;
   width: 56px;
   height: 56px;
   border: 0;
-  border-radius: 50%;
-  background: #ffa028;
+  background: #ffe2b0;
   color: #0b0b0c;
 }
 
-/* Why the sheet's last read gave nothing new (#164): in Cream, not Down's red,
-   which is for data only; the last values stay below it. */
+/* Why the sheet's last read gave nothing new (#164): in the plain text colour,
+   not Down's red, which is for data only; the last values stay below it. Its
+   button is a cream-lined control. */
 .problem {
   padding: 12px 16px;
-  border-radius: 12px;
+  border: 1px solid #3b3b45;
   background: #16161a;
-  color: #ffe2b0;
+  color: #f4f4f6;
 }
 
 .problem button {
   display: block;
   margin-top: 8px;
-  border: 2px solid #ffa028;
-  border-radius: 12px;
+  border: 1px solid #ffe2b0;
   background: none;
-  color: #ffa028;
+  color: #ffe2b0;
 }
 
 /* The save button stays at the foot of what is in view (#446); the page's
@@ -124,7 +149,8 @@ nav button[aria-current="page"] {
 .save {
   position: sticky;
   bottom: 0;
-  padding: 8px 0;
+  /* With viewport-fit=cover the page reaches the gesture area: keep clear. */
+  padding: 8px 0 calc(8px + var(--inset));
   background: #0b0b0c;
 }
 
@@ -189,15 +215,183 @@ nav button[aria-current="page"] {
   padding-inline-start: 32px;
 }
 
+/* The app's own controls (#465), shown on Home first: a primary button, a
+   secondary button, a chip for a listed value and the link that opens the
+   spreadsheet. Square, 48px to touch, each with a visible focus ring. The other
+   screens take these names after Home's look is in. */
+.button-primary,
+.button-secondary,
+.chip {
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 0;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Cream is the primary control. */
+.button-primary {
+  width: 100%;
+  border: 1px solid #ffe2b0;
+  background: #ffe2b0;
+  color: #0b0b0c;
+}
+
+.button-secondary {
+  border: 1px solid #3b3b45;
+  background: #16161a;
+  color: #f4f4f6;
+}
+
+.chip {
+  padding: 0 16px;
+  border: 1px solid #27272f;
+  background: #16161a;
+  color: inherit;
+  font-weight: 400;
+}
+
+/* Pressed is cream. */
+.chip[aria-pressed="true"] {
+  border-color: #ffe2b0;
+  color: #ffe2b0;
+}
+
+.button-primary:disabled,
+.button-secondary:disabled,
+.chip:disabled {
+  border-color: #27272f;
+  background: #27272f;
+  color: #a1a1aa;
+  cursor: default;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: #f4f4f6;
+  text-underline-offset: 3px;
+}
+
+.button-primary:focus-visible,
+.button-secondary:focus-visible,
+.chip:focus-visible,
+.link:focus-visible {
+  outline: 2px solid #ffe2b0;
+  outline-offset: 2px;
+}
+
+/* The figures sit in square panels, each a label on the left and its figure on
+   the right. Figures are monospaced with digits all the same width
+   (docs/research/fonts.md; the system's own monospace, no web font), so
+   amounts line up in a column. */
+.card {
+  display: grid;
+  gap: 0;
+  margin: 0 0 12px;
+  padding: 16px;
+  border: 1px solid #27272f;
+  border-radius: 0;
+  background: #16161a;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero {
+  gap: 4px;
+  padding: 24px 16px;
+}
+
+.figure {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 16px;
+  min-height: 48px;
+  padding: 8px 0;
+}
+
+.figure + .figure {
+  border-top: 1px solid #27272f;
+}
+
+.figure > :where(span:not(.sentence)) {
+  margin-inline-start: auto;
+  font-family: var(--mono);
+  font-size: 1.125rem;
+  font-weight: 700;
+  text-align: end;
+}
+
+.figure small {
+  font-family: system-ui, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+/* A sentence, not a figure: it takes the card's width under its label. */
+.figure .sentence {
+  flex-basis: 100%;
+}
+
+/* The total is the one amber figure, the largest, to the right. */
 .total {
+  color: #ffa028;
+  font-family: var(--mono);
   font-size: 2rem;
   font-weight: 700;
+  text-align: end;
 }
 
 .parts {
-  margin: 0 0 16px;
+  display: grid;
+  gap: 8px;
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.figure ~ .parts {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #27272f;
+}
+
+.parts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.parts :where(li > span) {
+  font-family: var(--mono);
+  text-align: end;
+}
+
+/* A section band: a strip with a line under it, over a list. */
+.band {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin: 24px 0 0;
+  padding: 0 16px;
+  border-bottom: 1px solid #f4f4f6;
+  background: #3b3b45;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+footer {
+  display: grid;
+  gap: 4px;
+  margin-top: 24px;
+}
+
+footer p {
+  margin: 0;
 }
 
 /* The holdings (#173): a row is one button; the opened figures sit under it. */
@@ -205,6 +399,7 @@ nav button[aria-current="page"] {
   margin: 0;
   padding: 0;
   list-style: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .holding {
@@ -213,7 +408,7 @@ nav button[aria-current="page"] {
   width: 100%;
   padding: 8px 0;
   border: 0;
-  border-bottom: 1px solid #27272a;
+  border-bottom: 1px solid #27272f;
   background: none;
   color: inherit;
   text-align: start;
@@ -226,7 +421,7 @@ nav button[aria-current="page"] {
 }
 
 .holding .mark {
-  color: #ffa028;
+  color: #f4f4f6;
   font-size: 0.875rem;
 }
 
