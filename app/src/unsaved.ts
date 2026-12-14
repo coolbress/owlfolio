@@ -4,6 +4,21 @@ import type { Value } from "./sheets";
 
 const KEY = "owlfolio.unsaved";
 
+// Counts the sign-outs: a list opened before one writes nothing after it.
+let forgotten = 0;
+
+// Sign-out forgets every trade kept here (#459): they are a person's own. A
+// list opened earlier, still held by a check or an "add it again" under way,
+// no longer writes, or it would bring them back.
+export function forgetUnsaved(): void {
+  forgotten += 1;
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // Blocked: nothing was kept.
+  }
+}
+
 export type Unsaved = {
   // This phone's name for the trade, before and after the sheet has its ID.
   key: string;
@@ -42,6 +57,7 @@ type Store = {
 // trades are then kept for this opening only.
 export function openUnsaved(store: () => Store = () => localStorage) {
   let kept: Unsaved[] = [];
+  const opened = forgotten;
   try {
     const read = JSON.parse(store().getItem(KEY) ?? "[]");
     if (Array.isArray(read)) kept = read.filter(isUnsaved);
@@ -51,6 +67,7 @@ export function openUnsaved(store: () => Store = () => localStorage) {
 
   const put = (next: Unsaved[]) => {
     kept = next;
+    if (opened !== forgotten) return;
     try {
       store().setItem(KEY, JSON.stringify(kept));
     } catch {

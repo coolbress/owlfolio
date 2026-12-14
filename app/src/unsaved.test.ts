@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
-import { openUnsaved } from "./unsaved";
+import { expect, test, vi } from "vitest";
+import { forgetUnsaved, openUnsaved } from "./unsaved";
 
 // A phone's storage, kept between openings of the app.
 const phone = () => {
@@ -26,6 +26,31 @@ test("an unconfirmed trade survives closing and reopening the app", () => {
   ]);
   // Another sheet's trades are not this sheet's.
   expect(next.list("sheet-b")).toEqual([]);
+});
+
+test("after sign-out a list opened before it writes nothing, and a new one is empty (#459)", () => {
+  const items = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    removeItem: (key: string) => items.delete(key),
+  });
+  const storage = {
+    getItem: (key: string) => items.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      items.set(key, value);
+    },
+  };
+  const old = openUnsaved(() => storage);
+  const one = old.keep("sheet-a", cells);
+  old.keep("sheet-a", cells);
+  expect(items.has("owlfolio.unsaved")).toBe(true);
+  forgetUnsaved();
+  expect(items.has("owlfolio.unsaved")).toBe(false);
+  // A check or an "add it again" still under way from before the sign-out.
+  old.forget(one);
+  old.mark(old.keep("sheet-a", cells), "tLATE0001");
+  expect(items.has("owlfolio.unsaved")).toBe(false);
+  expect(openUnsaved(() => storage).list("sheet-a")).toEqual([]);
+  vi.unstubAllGlobals();
 });
 
 test("a confirmed trade is forgotten, the others kept", () => {
