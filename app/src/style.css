@@ -156,15 +156,6 @@ button[role="switch"] {
   font-weight: 400;
 }
 
-.chip[aria-pressed="true"],
-.languages button[aria-pressed="true"],
-.sorting button[aria-pressed="true"],
-.picks button[aria-pressed="true"],
-button[role="switch"][aria-checked="true"] {
-  border-color: #ffe2b0;
-  color: #ffe2b0;
-}
-
 /* "Now": the tab the person is on, in amber with a rule over it. */
 nav button[aria-current="page"] {
   box-shadow: inset 0 2px 0 #ffa028;
@@ -215,6 +206,10 @@ nav button[aria-current="page"] {
   /* With viewport-fit=cover the page reaches the gesture area: keep clear. */
   padding: 8px 0 calc(8px + var(--inset));
   background: #0b0b0c;
+  /* The save button fills the row; a second button, when there is one, sits by
+     it at its own width. */
+  display: flex;
+  gap: 8px;
 }
 
 /* A question's two buttons side by side (#446). */
@@ -438,8 +433,9 @@ footer p {
   gap: 16px;
 }
 
-/* The figure ends a row: monospaced, to the right (the trades are rows too). */
-.holding .line > :last-child,
+/* The figure ends a row's first line: monospaced, to the right (the trades are
+   rows too). */
+.holding .line:not(.quiet) > :last-child,
 .opened dd {
   font-family: var(--mono);
   text-align: end;
@@ -623,4 +619,22 @@ footer p {
   display: flex;
   justify-content: space-between;
   gap: 16px;
+}
+
+/* Last, so these win over the rules above that name the same buttons. */
+
+/* A locked chip is grey, pressed or not: the cream is for what can be pressed. */
+.chip[aria-pressed="true"]:not(:disabled),
+.languages button[aria-pressed="true"]:not(:disabled),
+.sorting button[aria-pressed="true"]:not(:disabled),
+.picks button[aria-pressed="true"]:not(:disabled),
+button[role="switch"][aria-checked="true"]:not(:disabled) {
+  border-color: #ffe2b0;
+  color: #ffe2b0;
+}
+
+/* The save button fills its row; a second button sits by it at its own width. */
+.save .button-primary {
+  flex: 1;
+  width: auto;
 }
