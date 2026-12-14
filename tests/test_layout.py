@@ -73,17 +73,10 @@ def test_currency_rows_and_columns() -> None:
 
 
 def test_record_rows() -> None:
-    # record.gs: REC_FIRST_ROW = 47, REC_ROWS = 500, COL_REC = 2, three columns written
+    # record.gs: REC_ROWS = 500, three columns written. It wrote B47 of the performance sheet,
+    # where the calculated history stands since #50; the name keeps its size until #149.
     rec = layout.RECORD
-    assert rec.on is Sheet.PERFORMANCE
-    assert (column_index_from_string(rec.first_col), rec.first_row, rec.rows, rec.cols) == (
-        2,
-        47,
-        500,
-        3,
-    )
-    # The columns the sheet names for the script's three are the same three.
-    assert (rec.first_col, rec.last_col) == (layout.Rec.DAY, layout.Rec.NET_IN)
+    assert (rec.on, rec.rows, rec.cols) == (Sheet.LISTS, 500, 3)
 
 
 def test_every_position_is_defined_once() -> None:

@@ -259,10 +259,11 @@ LISTS: dict[str, str] = {
     "note_conv_pre": "in ",  # the number's currency either way; "converted to" was cut off (#407)
     "note_conv_post": "",
     "note_unknown": "currency?",
-    "from_peak": "From peak (records)",
+    "from_peak": "From peak (last 5 years)",
     "first_day": "First trade",
-    "twr": "Time-weighted return (records)",
-    "max_drawdown": "Max drawdown (records)",
+    "twr": "Time-weighted return (last 5 years)",
+    "max_drawdown": "Max drawdown (last 5 years)",
+    "h_record": "Old asset record",
     "warnings": "Dashboard warnings, all (below: each kind)",
 }
 
@@ -443,7 +444,7 @@ DASHBOARD: dict[str, str] = {
     "goal_unset": "Target assets (Settings ③)",
     "reached": "Reached ",
     "trend": "Assets over time",
-    "trend_wait": "Assets over time (shown once 2 records exist)",
+    "trend_wait": "Assets over time (day after the first trade)",
     "watch": "Worth a look now  ·  each sheet in one line",
     "view_off": "Another currency",
     "view_mid": "  ·  ≈ ",
@@ -478,11 +479,10 @@ DASHBOARD: dict[str, str] = {
     "div_12": " ¤; last 12 months: ",
     "div_end": " ¤.  → Dividends sheet",
     "drawdown": "Drawdown",
-    "dd_wait": "Once asset records build up, this shows how far below the peak assets are "
-    "(automatic recording, on the Guide sheet).",
-    "dd_peak": "Assets are at their recorded high.",
-    "dd_below": "Assets are below the recorded peak by ",
-    "dd_end": ".",
+    "dd_wait": "Once trades are typed, this shows how far below the peak assets are.",
+    "dd_peak": "Assets are at their 5-year peak (deposits and withdrawals left out).",
+    "dd_below": "Assets are below their 5-year peak by ",
+    "dd_end": " (deposits and withdrawals left out).",
     "dd_link": "  → Performance sheet",
     "classes": "Asset classes",
     "currencies": "Currencies",
@@ -553,13 +553,13 @@ PERFORMANCE: dict[str, str] = {
     "xirr_sub": "Weighs deposit timing",
     "xirr_short": "<1 year: not annualized",
     "twr": "Time-weighted return",
-    "twr_sub": "From asset records",
+    "twr_sub": "Last 5 years, daily",
     "bench": "Index, same period",
     "from_peak": "From peak",
-    "mdd_wait": "Shown once records exist",
+    "mdd_wait": "Shown once trades exist",
     "mdd": "Max drawdown ",
     "parts": "Where the gain came from",
-    "charts": "Asset record charts  ·  shown once 2 or more records exist",
+    "charts": "Asset charts  ·  shown from the day after the first trade",
     "item": "Item",
     "amount": "Amount (¤)",
     "share": "Share",
@@ -581,17 +581,19 @@ PERFORMANCE: dict[str, str] = {
     "worst": "Weakest codes, losing codes",
     "code": "Code",
     "total_pl": "Total gain (¤)",
-    "record": "Asset record  ·  one row a day; turn on automatic recording on the Guide sheet "
-    "and it fills itself",
+    "history": "Assets over time  ·  one row a day, from trades and past prices and rates",
+    "history_note": "Valued by hand is the share at a typed price or at cost. A manual price "
+    "counts from the price date typed for it on the Settings sheet. The top row is today and may "
+    "differ from Assets now on the card.",
 }
 PERFORMANCE_FLOWS: tuple[str, ...] = (
     "Money in (deposits - withdrawals)", "Buys", "Sells", "Realized gain",
     "Dividends and interest", "Realized FX gain",
 )  # fmt: skip
-PERFORMANCE_RECORD_HEADS: dict[str, str] = {
+PERFORMANCE_HISTORY_HEADS: dict[str, str] = {
     "B": "Date", "C": "Total assets (¤)", "D": "Money in (¤)", "E": "Gain (¤)",
-    "F": "Period return", "G": "Cumulative index", "H": "Index peak", "I": "Drawdown",
-    "J:N": "Note",
+    "F": "Daily return", "G": "Cumulative index", "H": "Index peak", "I": "Drawdown",
+    "J": "Valued by hand",
 }  # fmt: skip
 
 HOLDINGS_VIEW: dict[str, str] = {

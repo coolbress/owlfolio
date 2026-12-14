@@ -16,7 +16,7 @@ from ...money import DECIMALS, rate_text, rate_way
 from .. import cash, layout, short, style
 from ..context import Build
 from ..labels import DASHBOARD, SHORT, Sheet, currencies, english, sheet_name
-from ..layout import Cur, Hold, Month, Rec, Tx
+from ..layout import Cur, Hold, Month, Tx
 from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
 from ..ui import Ui
@@ -269,7 +269,7 @@ def _view_in(ui: Ui, base: str) -> None:
 
 
 def _goal(ui: Ui) -> None:
-    """What went in, what there is, and the goal, on one scale; and the record's trend."""
+    """What went in, what there is, and the goal, on one scale; and the history's trend."""
     goal = f"N({layout.GOAL.ref()})"
     scale = f"MAX($F$7,$B$7,{goal})"
     bars = ((10, t["net_in"], "$F$7", "muted"), (11, t["now"], "$B$7", "acc"),
@@ -283,12 +283,11 @@ def _goal(ui: Ui) -> None:
             bold=True)  # fmt: skip
     ui.cell("J12", f'=IF({goal}>0,"{t["reached"]}"&TEXT($B$7/{goal},"0%"),"")', size=9,
             color=GOOD, bold=True, align="right")  # fmt: skip
-    rec = layout.record(Rec.TOTAL)
-    first = f"{sheet(sheet_name(Sheet.PERFORMANCE))}${Rec.TOTAL}${layout.RECORD.first_row}"
-    ui.span("L10:O10", value=f'=IF(COUNT({rec})<2,"{t["trend_wait"]}","{t["trend"]}")', size=9,
+    days, total = layout.DAILY_COUNT.ref(), layout.history(layout.DAILY_COLS[1])
+    ui.span("L10:O10", value=f'=IF({days}<2,"{t["trend_wait"]}","{t["trend"]}")', size=9,
             color=MUTED, bold=True)  # fmt: skip
-    chart = f'IFERROR(SPARKLINE({first}:INDEX({rec},COUNT({rec})),{layout.SPARK["line"].ref()}),"")'
-    ui.span("L11:O12", border=UNDER, value=f'=IF(COUNT({rec})<2,"",{chart})')
+    chart = f'IFERROR(SPARKLINE({total},{layout.SPARK["line"].ref()}),"")'
+    ui.span("L11:O12", border=UNDER, value=f'=IF({days}<2,"",{chart})')
     ui.ws.row_dimensions[13].height = 10
 
 

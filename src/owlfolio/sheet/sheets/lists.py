@@ -12,8 +12,8 @@ from ... import markets, money
 from ...trades import SHEET_KINDS, Kind
 from .. import layout
 from ..context import Build
-from ..labels import LISTS, Sheet, currencies, kind_name, kind_words
-from ..layout import Hold, Month, Rec, Tx
+from ..labels import DAILY_ASSETS, LISTS, Sheet, currencies, kind_name, kind_words
+from ..layout import Hold, Month, Tx
 from ..style import F_KRW, heads, paint, put, title
 from . import dashboard
 
@@ -89,11 +89,8 @@ def _chosen_cells(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str
 
 
 def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
-    total, rec_g, rec_i = (
-        layout.TOTAL_KRW.ref(),
-        layout.record(Rec.INDEX),
-        layout.record(Rec.DRAWDOWN),
-    )
+    total, days = layout.TOTAL_KRW.ref(), layout.DAILY_COUNT.ref()
+    _, _, _, index, _, drawdown = map(layout.history, layout.DAILY_RETURN_COLS)
     # Under a year since the first cash flow, the plain return since then, not
     # annualized (#290): XIRR would multiply a few days' gain up to a year. The gain over
     # all the money put in, not over net deposits, which a withdrawal shrinks toward 0.
@@ -115,7 +112,7 @@ def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
         (
             layout.FROM_PEAK,
             t["from_peak"],
-            f'=IF(COUNT({rec_i})=0,"",INDEX({rec_i},COUNT({rec_i})))',
+            f'=IF({days}=0,"",INDEX({drawdown},{days}))',
             SIGNED_PCT,
         ),
         (
@@ -129,13 +126,13 @@ def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
         (
             layout.TWR,
             t["twr"],
-            f'=IF(COUNT({rec_g})=0,"",INDEX({rec_g},COUNT({rec_g}))-1)',
+            f'=IF({days}=0,"",INDEX({index},{days})-1)',
             SIGNED_PCT,
         ),
         (
             layout.MAX_DRAWDOWN,
             t["max_drawdown"],
-            f'=IF(COUNT({rec_i})=0,"",MIN({rec_i}))',
+            f'=IF({days}=0,"",MIN({drawdown}))',
             SIGNED_PCT,
         ),
     ]
@@ -148,6 +145,8 @@ def build(ctx: Build) -> None:
     columns = {"A": "h_currency", "F": "h_account", "H": "h_kind", "I": "h_code", "J": "h_class",
                "L": "h_option", "M": "h_value", "Q": "h_rank", "R": "h_rank_row"}  # fmt: skip
     heads(ws, {col: t[key] for col, key in columns.items()})
+    for col, key in (("AB", "h_day"), ("AC", "h_total"), ("AD", "h_net_in")):
+        heads(ws, {col: f"{t['h_record']}\n{DAILY_ASSETS[key]}"})
     for i, cur in enumerate(currencies(ctx.base)):
         put(ws, f"A{layout.CURRENCY_LIST.first_row + i}", cur, kind="help")
     aliases = layout.KIND_ALIASES
