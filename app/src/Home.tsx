@@ -96,7 +96,7 @@ export function Home({
     n === null ? word.noValue : signed(n, base, language);
   // A figure that is zero, or rounds to zero as written, takes no colour (#468).
   const tone = (n: Amount) =>
-    n === null || signed(n, base, language) === money(0, base, language)
+    n === null || money(n, base, language) === money(0, base, language)
       ? undefined
       : n > 0
         ? "up"
@@ -142,7 +142,7 @@ export function Home({
         </section>
       )}
       {(gain !== undefined || todayChange !== undefined) && (
-        <section class="pair">
+        <section class="cells">
           {gain !== undefined && (
             <Cell
               label={word.homeGain}

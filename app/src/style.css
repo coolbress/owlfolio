@@ -353,14 +353,14 @@ nav button[aria-current="page"] {
    the amount under it. Where a cell is narrow (a small phone, large text: the
    threshold is in rem, so it grows with the text) the rate folds away and the
    amount stays. */
-.pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+.cells {
+  display: flex;
   gap: 12px;
   margin: 0 0 12px;
 }
 
 .cell {
+  flex: 1;
   container-type: inline-size;
   display: flex;
   flex-direction: column;

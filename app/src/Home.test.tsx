@@ -300,7 +300,14 @@ test("a fall is red, and a zero rate or amount takes no colour", () => {
   );
   expect(flat).toContain('<b class="rate">0.0%</b>');
   expect(flat).toContain("<span>₩0</span>");
-  // Rounds to zero as written: no colour either.
+  // Rounds to zero as written: no colour either, in USD as in KRW.
+  const usd = show({
+    ...newer({ owl_total_gain: [[0.004]], owl_today_change: [[0.004]] }),
+    owl_base_currency: [["USD"]],
+  });
+  expect(usd).not.toContain('<span class="up">');
+  // The figures' row is not the question rows' (#446): its own class.
+  expect(show(newer())).toContain('<section class="cells">');
   expect(show(newer({ owl_today_change_rate: [[0.00004]] }))).toContain(
     '<b class="rate">0.0%</b>',
   );
