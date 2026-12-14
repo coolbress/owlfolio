@@ -3,6 +3,7 @@ import {
   answeredDelete,
   askDelete,
   cancelDelete,
+  holdsDelete,
   mayDelete,
   pressDelete,
 } from "./deleteForm";
@@ -119,9 +120,27 @@ test("a refusal or trouble keeps every field; a retry says the first may have la
   // The row seen in the sheet since: that delete did not land.
   const saved = answeredEdit(saving, { state: "saved", id: ID, cells: ROW });
   expect(retry(saved)).toEqual({ id: ID, shown: ROW });
-  // Another write still running: nothing is said.
+  // Another write still running: the question stays, its "Delete" to press
+  // again, and what an earlier try may have done is still known.
   const quiet = answer({ state: "again", why: "saving" });
-  expect(quiet).toEqual(changing);
+  expect(quiet).toEqual(askDelete(changing));
+  expect(pressDelete(quiet).remove).toEqual({ id: ID, shown: ROW });
+  const { remove: __, ...again } = pressDelete(askDelete(after));
+  const held = { state: "again", why: "saving", sent: true } as const;
+  expect(pressDelete(answeredDelete(again, held)).remove).toEqual(sent);
+});
+
+test("a form is kept over a sign-in for a delete that waits for one, or may have landed", () => {
+  const opened = startEdit(openRow(ROW));
+  const { remove: _, ...running } = pressDelete(askDelete(opened));
+  const after = (done: DeleteDone) => answeredDelete(running, done);
+  expect(holdsDelete(opened)).toBe(false);
+  expect(holdsDelete(after({ state: "again", why: "failed" }))).toBe(false);
+  expect(holdsDelete(after({ state: "again", why: "signedOut" }))).toBe(true);
+  const sent = after({ state: "again", why: "failed", sent: true });
+  expect(holdsDelete(sent)).toBe(true);
+  // Leaving it still asks nothing: no input would be lost.
+  expect(isUnsaved(sent)).toBe(false);
 });
 
 test("a save pressed after a refused delete takes its sentence away", () => {

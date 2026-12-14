@@ -122,7 +122,9 @@ export function money(n: number, base: string, language: Language): string {
     : `${formatNumber(n, language)} ${base}`;
 }
 
-// A gain or a part: a rise carries its plus, a fall its minus.
+// A gain or a part: a rise carries its plus, a fall its minus, and one that
+// rounds to zero neither (#426).
 export function signed(n: number, base: string, language: Language): string {
-  return `${n > 0 ? "+" : ""}${money(n, base, language)}`;
+  const text = money(n, base, language);
+  return n > 0 && text !== money(0, base, language) ? `+${text}` : text;
 }

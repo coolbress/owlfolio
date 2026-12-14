@@ -66,15 +66,18 @@ export function useUnsaved(
   has: boolean,
   kept: FormKept,
   tell: SheetShown["unsaved"] | undefined,
+  // Kept over a sign-in though leaving would lose no input (#180).
+  hold = false,
 ) {
-  // The session's callback is new on each draw: only a change of `has` tells.
+  // The session's callback is new on each draw: only a change of `has` or `hold` tells.
   const teller = useRef(tell);
   teller.current = tell;
   const current = useRef(kept);
   current.current = kept;
   useEffect(() => {
-    teller.current?.(has, () => current.current);
-    if (!has) return;
+    const form = () => current.current;
+    teller.current?.(has, has || hold ? form : undefined);
+    if (!has) return () => teller.current?.(false);
     // Kept as it stands for a sign-in, leaving loses nothing: not asked.
     const ask = (event: Event) => {
       if (!isKept(current.current)) event.preventDefault();
@@ -84,7 +87,7 @@ export function useUnsaved(
       removeEventListener("beforeunload", ask);
       teller.current?.(false);
     };
-  }, [has]);
+  }, [has, hold]);
 }
 
 export function TradeForm({
