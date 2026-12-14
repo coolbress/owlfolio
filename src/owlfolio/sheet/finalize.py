@@ -29,7 +29,7 @@ IN_USE: dict[Sheet, tuple[int, int]] = {
     Sheet.CURRENCY_VIEW: (layout.CV_LAST_ROW, 14),
     Sheet.DIVIDENDS: (layout.DIV_LAST_ROW, 24),
     Sheet.REBALANCE: (layout.RB_LAST_ROW, 17),
-    Sheet.PERFORMANCE: (layout.RECORD.last_row, 14),
+    Sheet.PERFORMANCE: (layout.PERF_TABLE.last_row, 14),
     Sheet.GUIDE: (layout.GD_LAST_ROW, 11),
 }
 

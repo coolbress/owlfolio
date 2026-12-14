@@ -1,9 +1,8 @@
 """The performance sheet ("성과"): what went in against what there is now.
 
-Everything is calculated from the trades except the asset record at the
-bottom, whose day, total and net deposits the record script writes (or a
-person); the sheet computes each period's return, the time-weighted index and
-the drawdown from them. The core values the cards show live on the lists sheet.
+Everything is calculated from the trades. The table at the bottom shows the
+hidden daily-assets sheet, newest day first; the core values the cards show
+live on the lists sheet.
 """
 
 from __future__ import annotations
@@ -14,13 +13,13 @@ from ..context import Build
 from ..labels import (
     PERFORMANCE,
     PERFORMANCE_FLOWS,
-    PERFORMANCE_RECORD_HEADS,
+    PERFORMANCE_HISTORY_HEADS,
     Sheet,
     english,
     sheet_name,
 )  # fmt: skip
-from ..layout import Hold, Rec, Tx
-from ..refs import sheet
+from ..layout import Hold, Tx
+from ..refs import arr, sheet
 from ..style import ACCENT, F_KRW, MUTED, TEXT, UNDER, updown
 from ..ui import Ui
 
@@ -29,22 +28,22 @@ tc, hc = layout.trades, layout.holdings
 SIGNED = '+#,##0;-#,##0;"-"'
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 FLOW_COLS = ("C:D", "E:F", "G:H", "I:J", "K:L", "M:N")
-FIRST, LAST = layout.RECORD.first_row, layout.RECORD.last_row
-#: In English, column B holds `FX gain (realized + FX cash)` whole, and the asset
-#: record's heading row the three lines of `Total assets (KRW)` (#36).
-NAME_WIDTH_EN, RECORD_HEAD_HEIGHT_EN = 32, 42
+FIRST, LAST = layout.PERF_TABLE.first_row, layout.PERF_TABLE.last_row
+#: In English, column B holds `FX gain (realized + FX cash)` whole, and the history's
+#: heading row the three lines of `Total assets (KRW)` (#36).
+NAME_WIDTH_EN, HISTORY_HEAD_HEIGHT_EN = 32, 42
 
 
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.PERFORMANCE]
     ui = Ui(ws)
-    style.paint(ws, 560, 16)
+    style.paint(ws, LAST, 16)
     style.widths(ws, [2, NAME_WIDTH_EN if english() else 24] + [13] * 12 + [2])
     _cards(ui)
     _parts(ui)
     _flows(ui)
     _best_and_worst(ui)
-    _record(ui)
+    _history(ui)
 
 
 def _cards(ui: Ui) -> None:
@@ -102,7 +101,7 @@ def _cards(ui: Ui) -> None:
 
 
 def _parts(ui: Ui) -> None:
-    """Where the money came from, beside the asset record's two charts."""
+    """Where the money came from, beside the history's two charts."""
     ui.section(7, t["parts"], "B", "H")
     ui.section(7, t["charts"], "J", "N")
     ui.head(8, [("B", t["item"]), ("C:D", t["amount"]), ("E", t["share"]), ("F", t["loss"]),
@@ -129,19 +128,15 @@ def _parts(ui: Ui) -> None:
         ui.td(f"{c}13")
     updown(ui.ws, "C9:C13")
 
-    def column(col: str) -> str:
-        return f"${col}${FIRST}:${col}${LAST}"
-
     def chart(col: str, option: str) -> str:
-        rows = column(col)
-        shown = f"${col}${FIRST}:INDEX({rows},COUNT({rows}))"
-        spark = f"SPARKLINE({shown},{layout.SPARK[option].ref()})"
-        return f'=IF(COUNT({column(Rec.TOTAL)})>=2,IFERROR({spark},""),"")'
+        """From the hidden sheet, oldest day first: the table below runs the other way."""
+        spark = f"SPARKLINE({layout.history(col)},{layout.SPARK[option].ref()})"
+        return f'=IF({layout.DAILY_COUNT.ref()}>=2,IFERROR({spark},""),"")'
 
     ui.span("J8:N8", value=t["total_chart"], size=9, color=MUTED, bold=True)
-    ui.span("J9:N10", border=UNDER, value=chart(Rec.TOTAL, "line"))
+    ui.span("J9:N10", border=UNDER, value=chart(layout.DAILY_COLS[1], "line"))
     ui.span("J11:N11", value=t["drawdown_chart"], size=9, color=MUTED, bold=True)
-    ui.span("J12:N13", border=UNDER, value=chart(Rec.DRAWDOWN, "col"))
+    ui.span("J12:N13", border=UNDER, value=chart(layout.DAILY_RETURN_COLS[-1], "col"))
     ui.ws.row_dimensions[14].height = 10
 
 
@@ -233,36 +228,26 @@ def _best_and_worst(ui: Ui) -> None:
     ui.ws.row_dimensions[44].height = 10
 
 
-def _record(ui: Ui) -> None:
-    """One row a day. The script writes day, total and net deposits; a person may too."""
-    ui.section(FIRST - 2, t["record"])
-    ui.head(FIRST - 1, list(PERFORMANCE_RECORD_HEADS.items()))
+def _history(ui: Ui) -> None:
+    """One row a day, today first: the first cell's formula fills the table."""
+    ui.section(FIRST - 3, t["history"])
+    ui.span(f"B{FIRST - 2}:N{FIRST - 2}", value=t["history_note"], size=9, color=MUTED, wrap=True)
+    ui.ws.row_dimensions[FIRST - 2].height = 30
+    ui.head(FIRST - 1, list(PERFORMANCE_HISTORY_HEADS.items()))
     if english():
-        ui.ws.row_dimensions[FIRST - 1].height = RECORD_HEAD_HEIGHT_EN
-    r_ = Rec
+        ui.ws.row_dimensions[FIRST - 1].height = HISTORY_HEAD_HEIGHT_EN
+    day, total, net_in, by_hand = map(layout.history, layout.DAILY_COLS[:4])
+    earned, index, peak, drawdown = map(layout.history, layout.DAILY_RETURN_COLS[2:])
+    rows = (f"LET(a,{total},n,{net_in},HSTACK({day},a,n,a-n,{earned},{index},{peak},{drawdown},"
+            f'IF(a>0,{by_hand}/a,"")))')  # fmt: skip
+    table = arr(f'IF({layout.DAILY_COUNT.ref()}=0,"",SORT({rows},1,FALSE))')
     for p in range(FIRST, LAST + 1):
-        ui.td(f"{r_.DAY}{p}", None, "yyyy-mm-dd", align="center")
-        ui.td(f"{r_.TOTAL}{p}", None, F_KRW, align="right")
-        ui.td(f"{r_.NET_IN}{p}", None, F_KRW, align="right")
-        total, net_in = f"{r_.TOTAL}{p}", f"{r_.NET_IN}{p}"
-        ui.td(f"{r_.GAIN}{p}", f'=IF(OR({r_.DAY}{p}="",{total}=""),"",{total}-N({net_in}))',
-              SIGNED, align="right")  # fmt: skip
-        # The period's return is the change in assets less the money put in or taken out
-        # meanwhile; chaining them gives the index (the time-weighted return).
-        before, net_before = f"{r_.TOTAL}{p - 1}", f"{r_.NET_IN}{p - 1}"
-        period = ("" if p == FIRST else
-                  f'=IF(OR({total}="",{before}=""),"",IF({before}<=0,"",'
-                  f"({total}-(N({net_in})-N({net_before})))/{before}-1))")  # fmt: skip
-        ui.td(f"{r_.PERIOD}{p}", period, "+0.00%;-0.00%;0.00%", size=9, color=MUTED,
-              align="right")  # fmt: skip
-        index, prev_index = f"{r_.INDEX}{p}", f"{r_.INDEX}{p - 1}"
-        chained = f"IF(N({prev_index})=0,1,{prev_index})*(1+N({r_.PERIOD}{p}))"
-        ui.td(index, f'=IF({total}="","",{chained})',
-              "0.0000", size=9, color=MUTED, align="right")  # fmt: skip
-        ui.td(f"{r_.PEAK}{p}", f'=IF({index}="","",MAX(N({r_.PEAK}{p - 1}),{index}))', "0.0000",
-              size=9, color=MUTED, align="right")  # fmt: skip
-        ui.td(f"{r_.DRAWDOWN}{p}", f'=IF({index}="","",{index}/{r_.PEAK}{p}-1)', SIGNED_PCT,
-              size=9, align="right")  # fmt: skip
-        ui.td(f"{r_.MEMO}{p}")
-    updown(ui.ws, f"{r_.GAIN}{FIRST}:{r_.GAIN}{LAST}")
-    updown(ui.ws, f"{r_.DRAWDOWN}{FIRST}:{r_.DRAWDOWN}{LAST}")
+        ui.td(f"B{p}", table if p == FIRST else None, "yyyy-mm-dd", align="center")
+        for col, fmt in (("C", F_KRW), ("D", F_KRW), ("E", SIGNED)):
+            ui.td(f"{col}{p}", None, fmt, align="right")
+        for col, fmt in (("F", "+0.00%;-0.00%;0.00%"), ("G", "0.0000"), ("H", "0.0000"),
+                         ("J", '0.0%;-0.0%;"-"')):  # fmt: skip
+            ui.td(f"{col}{p}", None, fmt, size=9, color=MUTED, align="right")
+        ui.td(f"I{p}", None, SIGNED_PCT, size=9, align="right")
+    updown(ui.ws, f"E{FIRST}:E{LAST}")
+    updown(ui.ws, f"I{FIRST}:I{LAST}")

@@ -368,6 +368,15 @@ DAILY_ASSETS: Final = Area(Sheet.DAILY_ASSETS, "A", 5,
 DAILY_RETURN_COLS: Final = tuple(get_column_letter(DAILY_ASSETS.cols + n) for n in range(1, 7))
 
 
+def history(col: str) -> str:
+    """Column `col` of the daily assets from another sheet, the history's days only: the
+    last one is today. Without a trade it is one row that holds ""."""
+    prefix, count = sheet(sheet_name(Sheet.DAILY_ASSETS)), DAILY_COUNT.ref()
+    first, last = DAILY_ASSETS.first_row, DAILY_ASSETS.last_row
+    return (f"{prefix}${col}${first}:"
+            f"INDEX({prefix}${col}${first}:${col}${last},MAX({count},1))")  # fmt: skip
+
+
 def daily_currency_cols(slot: int) -> tuple[str, str]:
     """The rate's column of currency slot `slot`, from 0, the base, and its cash's: the rates
     stand side by side, then the cash, which ends where the codes start."""
@@ -469,17 +478,14 @@ def _spark_areas() -> dict[str, Area]:
 
 SPARK: Final = _spark_areas()
 
-# ---- Performance: the asset record the script appends to
-RECORD: Final = Area(Sheet.PERFORMANCE, "B", 47, "D", 546)  # day, total, net deposits
+#: The old asset record (day, total, net deposits), which the old script wrote. Nothing reads
+#: it since the history is calculated (#50); its name stays in the contract until #149.
+RECORD: Final = Area(Sheet.LISTS, "AB", 5, "AD", 504)
 
-
-class Rec:
-    """The asset record's columns: the script writes `RECORD` (B:D), the sheet computes the rest;
-    the lists sheet's core values read the index and the drawdown."""
-
-    DAY, TOTAL, NET_IN = (get_column_letter(column_index_from_string(RECORD.first_col) + i)
-                          for i in range(3))  # fmt: skip
-    GAIN, PERIOD, INDEX, PEAK, DRAWDOWN, MEMO = "E", "F", "G", "H", "I", "J"
+# ---- Performance: the daily assets, newest day first
+#: Day, total assets, net deposits, gain, the day's return, the index, its highest so far, the
+#: drawdown and the share valued by hand. One formula, in its first cell, fills it.
+PERF_TABLE: Final = Area(Sheet.PERFORMANCE, "B", 48, "J", 47 + DAILY_ASSETS.rows)
 
 
 def nth(first: str, col: str) -> int:
@@ -513,13 +519,6 @@ def xirr_caption(short: str, sub: str) -> str:
 def holdings(col: str) -> str:
     """Column `col` of the holdings calculation sheet, from its first data row on."""
     return column(Sheet.HOLDINGS, col, HOLDING_FIRST_ROW)
-
-
-def record(col: str) -> str:
-    """Column `col` of the asset record's rows, on the performance sheet."""
-    return (
-        f"{sheet(sheet_name(Sheet.PERFORMANCE))}${col}${RECORD.first_row}:${col}${RECORD.last_row}"
-    )
 
 
 # ---- Rebalance: the cards and the per-code verdicts the dashboard reads

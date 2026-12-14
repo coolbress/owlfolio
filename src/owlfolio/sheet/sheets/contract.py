@@ -84,12 +84,15 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_benchmark_name", layout.BENCH_NAME, "read",
           "the name of the index chosen for the same period, or the ticker typed"),
     Entry("owl_from_peak", layout.FROM_PEAK, "read",
-          "the last recorded total's fall from its peak; empty before a record"),
+          "how far assets, deposits and withdrawals left out, are below their highest of the "
+          "last five years; 0 at it, empty without trades"),
     Entry("owl_first_day", layout.FIRST_DAY, "read",
           "the first counted trade's day; a row left out of the totals does not set it; "
           "empty without counted trades"),
-    Entry("owl_twr", layout.TWR, "read", "time-weighted return over the asset record"),
-    Entry("owl_max_drawdown", layout.MAX_DRAWDOWN, "read", "the asset record's largest fall"),
+    Entry("owl_twr", layout.TWR, "read",
+          "time-weighted return over the last five years; empty without trades"),
+    Entry("owl_max_drawdown", layout.MAX_DRAWDOWN, "read",
+          "the largest such fall of the last five years; empty without trades"),
     Entry("owl_div_ytd", layout.DIV_YTD, "read",
           "dividends and interest this year, in the base currency"),
     Entry("owl_div_ttm", layout.DIV_TTM, "read",
@@ -155,7 +158,7 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "one day per owl_saved_rates row, in its order: the day the row's rate was saved, "
           "or empty"),
     Entry("owl_asset_record", layout.RECORD, "write",
-          "one day per row: day, total assets, net deposits"),
+          "one day per row: day, total assets, net deposits; no calculation reads it"),
 )
 # fmt: on
 

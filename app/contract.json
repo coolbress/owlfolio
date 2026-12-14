@@ -74,7 +74,7 @@
       "cols": 1
     },
     "owl_from_peak": {
-      "about": "the last recorded total's fall from its peak; empty before a record",
+      "about": "how far assets, deposits and withdrawals left out, are below their highest of the last five years; 0 at it, empty without trades",
       "app": "read",
       "rows": 1,
       "cols": 1
@@ -86,13 +86,13 @@
       "cols": 1
     },
     "owl_twr": {
-      "about": "time-weighted return over the asset record",
+      "about": "time-weighted return over the last five years; empty without trades",
       "app": "read",
       "rows": 1,
       "cols": 1
     },
     "owl_max_drawdown": {
-      "about": "the asset record's largest fall",
+      "about": "the largest such fall of the last five years; empty without trades",
       "app": "read",
       "rows": 1,
       "cols": 1
@@ -470,7 +470,7 @@
       "cols": 1
     },
     "owl_asset_record": {
-      "about": "one day per row: day, total assets, net deposits",
+      "about": "one day per row: day, total assets, net deposits; no calculation reads it",
       "app": "write",
       "rows": 500,
       "cols": 3
