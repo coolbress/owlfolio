@@ -35,6 +35,7 @@ import type { FindView } from "./SheetFinder";
 import type { Save, SheetShown } from "./SheetLines";
 import { type EditDone, saveEdit } from "./saveEdit";
 import { CHECK_NAMES, saidAt, saveTrade } from "./saveTrade";
+import { openIdGiving } from "./sessionIds";
 import { keepSheet, keepZone, keptSheet, keptZone } from "./sessionKept";
 import type { SheetFile, Shown, Shows, View } from "./sessionTypes";
 import { openSheet, type Value } from "./sheets";
@@ -52,11 +53,11 @@ import {
 } from "./signin";
 import { loadTemplates } from "./templates";
 import { FORM_NAMES } from "./tradeLists";
-import { idOf, TRADE_NAMES, type Unsplit, withoutId } from "./trades";
+import { TRADE_NAMES, type Unsplit } from "./trades";
 import { type PriceSave, savePrice } from "./typedPrice";
 import { forgetUnsaved, openUnsaved } from "./unsaved";
 import type { Language } from "./words";
-import { openWriter, sharedRows } from "./write";
+import { openWriter } from "./write";
 import { openZone, openZoneAsk, type ZoneAsk } from "./zone";
 
 // What callers import from this module, written in sessionTypes.ts.
@@ -308,78 +309,21 @@ export function openSession(
         },
       });
       missing = watch;
-      let ids: "waiting" | "giving" | "done" = "waiting";
-      // Trouble came after IDs were sent: they may have landed unseen.
-      let sentUnseen = false;
-      // The trades of the last read, for a split once the IDs are given.
-      let lastTrades: Value[][] | "missing" | undefined;
-      // The trades without an ID at the last try that a read still shows, such
-      // as a formula's rows: not tried again until they change, so the
-      // writer's lock stays free for a save.
-      let tried: string[] = [];
-      giveIds = (trades) => {
-        if (ids === "giving" || !writer.fillIds) return;
-        const without = Array.isArray(trades) ? withoutId(trades) : [];
-        tried = tried.filter((row) => without.includes(row));
-        if (ids === "done" && tried.length === without.length) return;
-        ids = "giving";
-        void writer.fillIds().then((done) => {
-          const given = done.state === "ided" || done.state === "other";
-          ids = given ? "done" : "waiting";
-          if (given) tried = without;
-          if ("written" in done) sentUnseen = true;
-          if (opening !== signOuts || done.state !== "ided") return;
-          const rows = Array.isArray(lastTrades) ? lastTrades : [];
-          formulaIds = new Set(
-            done.formulas.flatMap((index) => idOf(rows[index] ?? []) ?? []),
-          );
-          // Written, on its row or off it: read, so the screens hold the IDs.
-          if (sentUnseen || done.given.length + done.moved.length > 0) {
-            sentUnseen = false;
-            reading?.signal("save");
-          } else splitIds?.(lastTrades);
-        });
-      };
-      // "reread": the read after a split's write, which splits no more, so a
-      // copy the sheet keeps sharing is tried on the next read, not at once.
-      let splitting: "idle" | "splitting" | "reread" = "idle";
-      // The shared rows a split left as they were (a copy changed since the
-      // read, below the block, or with a formula ID): not tried again until
-      // they change, so the writer's lock stays free for a save.
-      let unsplit: string | undefined;
-      splitIds = (trades) => {
-        lastTrades = trades;
-        if (splitting === "reread") {
-          splitting = "idle";
-          return;
-        }
-        // Until the IDs are given, the read after them, or their end when
-        // none was written, splits.
-        const given = !writer.fillIds || ids === "done";
-        if (splitting !== "idle" || !given || !writer.splitIds) return;
-        const shared = Array.isArray(trades) ? sharedRows(trades) : undefined;
-        if (!Array.isArray(trades) || !shared || shared === unsplit) return;
-        splitting = "splitting";
-        void writer.splitIds(trades).then((done) => {
-          const split = done.state === "split";
-          if (opening === signOuts && split) {
-            unsplitRows = [...done.outside, ...done.formulas].map((index) => ({
-              index,
-              id: idOf(trades[index] ?? []) ?? "",
-              row: done.first + index,
-            }));
-            redraw();
-          }
-          const moved = split && done.given.length + done.moved.length > 0;
-          // Trouble after the IDs were sent: they may have landed unseen.
-          const wrote = moved || "written" in done;
-          if (split && !moved) unsplit = shared;
-          splitting = wrote ? "reread" : "idle";
-          // Written: read, so the screens hold the new IDs and the sentence
-          // goes.
-          if (opening === signOuts && wrote) reading?.signal("save");
-        });
-      };
+      const giving = openIdGiving({
+        writer,
+        opening,
+        signOuts: () => signOuts,
+        reread: () => reading?.signal("save"),
+        redraw,
+        giveFormulaIds: (ids) => {
+          formulaIds = ids;
+        },
+        giveUnsplit: (rows) => {
+          unsplitRows = rows;
+        },
+      });
+      giveIds = giving.giveIds;
+      splitIds = giving.splitIds;
       // The sheet's today: its zone, read now when the question about it has
       // not read it yet.
       const sheetZone = async () => {
