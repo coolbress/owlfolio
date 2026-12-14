@@ -36,19 +36,20 @@ test.each<[Screen, string, string[]]>([
   ["start", "owlfolio", ["한국어", "English", "Google로 로그인"]],
   ["currency", "기준 통화", []],
   ["version", "시트 버전이 다릅니다", []],
-  ["home", "홈", ["거래 추가", "[홈]", "거래", "설정"]],
-  ["trades", "거래", ["거래 추가", "홈", "[거래]", "설정"]],
+  ["home", "홈", ["설정", "[홈]", "거래 추가", "거래"]],
+  ["trades", "거래", ["설정", "홈", "거래 추가", "[거래]"]],
   [
     "settings",
     "설정",
     [
+      "[설정]",
       "기기 설정 따르기",
       "한국어",
       "English",
       "로그아웃",
       "홈",
+      "거래 추가",
       "거래",
-      "[설정]",
     ],
   ],
   ["add", "거래 추가", []],
@@ -70,11 +71,28 @@ test("the same screens in English", () => {
   expect(page("version", "en")).toContain("<h1>Different sheet version</h1>");
   expect(page("add", "en")).toContain("<h1>Add trade</h1>");
   expect(buttons(page("home", "en"))).toEqual([
-    "Add trade",
-    "[Home]",
-    "Trades",
     "Settings",
+    "[Home]",
+    "Add trade",
+    "Trades",
   ]);
+});
+
+// #502: the bar is Home, Add trade in the middle in cream, Trades; the settings
+// are behind the gear at the top, which is the current one on that screen.
+test("the bar's middle cell adds a trade and the gear opens the settings", () => {
+  const home = page("home");
+  expect(home).toMatch(/<header class="top"><button[^>]*class="gear"/);
+  expect(home).toMatch(
+    /<nav>.*홈<\/button><button[^>]*class="bar-add"[^>]*>.*거래 추가<\/button><button[^>]*>.*거래<\/button><\/nav>/,
+  );
+  expect(home).not.toContain('class="add"');
+  expect(page("settings")).toMatch(/class="gear"[^>]*aria-current="page"/);
+  // The add trade form has no bar and no gear.
+  expect(page("add")).not.toContain("<nav>");
+  expect(page("add")).not.toContain("gear");
+  // The gear and the cells are each a button, so each is a 48px target.
+  expect(page("home").match(/<button/g)).toHaveLength(4);
 });
 
 test("a screen takes its words from the shown language's table", () => {

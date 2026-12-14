@@ -27,9 +27,9 @@ main {
   box-sizing: border-box;
   max-width: var(--page);
   margin-inline: auto;
-  /* the end of a screen scrolls above the button */
+  /* the end of a screen scrolls above the bar */
   padding: 16px max(16px, env(safe-area-inset-right, 0px))
-    calc(160px + var(--inset)) max(16px, env(safe-area-inset-left, 0px));
+    calc(96px + var(--inset)) max(16px, env(safe-area-inset-left, 0px));
   word-break: keep-all; /* a Korean line breaks between words */
 }
 
@@ -126,7 +126,7 @@ nav {
   padding: 0 env(safe-area-inset-right, 0px) var(--inset)
     env(safe-area-inset-left, 0px);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1.15fr 1fr;
   border-top: 1px solid #27272f;
   background: #16161a;
 }
@@ -135,7 +135,9 @@ nav button {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
+  min-height: 64px;
   padding: 8px 0;
   border: 0;
   background: none;
@@ -162,22 +164,41 @@ nav button[aria-current="page"] {
   color: #ffa028;
 }
 
-.add {
-  position: fixed;
-  /* Above the bar, at the right end of the page's column: a fixed box's 50% is
-     the page's width without a scrollbar, which 100vw is not. */
-  right: max(
-    calc(16px + env(safe-area-inset-right, 0px)),
-    calc(50% - var(--page) / 2 + 16px)
-  );
-  bottom: calc(88px + var(--inset));
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border: 0;
+/* Add trade is the middle cell of the bar, in cream: the primary control. It is
+   never the current tab, since its screen has no bar. */
+nav .bar-add {
   background: #ffe2b0;
   color: #0b0b0c;
+}
+
+/* The row over a screen: the gear that opens the settings, at the end. */
+.top {
+  box-sizing: border-box;
+  display: flex;
+  justify-content: flex-end;
+  max-width: var(--page);
+  margin-inline: auto;
+  padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0
+    max(8px, env(safe-area-inset-left, 0px));
+}
+
+/* Under the gear's row the page does not add its own top space. */
+.top + main {
+  padding-top: 0;
+}
+
+.gear {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.gear[aria-current="page"] {
+  color: #ffe2b0;
 }
 
 /* Why the sheet's last read gave nothing new (#164): in the plain text colour,
