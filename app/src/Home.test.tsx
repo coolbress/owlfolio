@@ -305,7 +305,9 @@ test("a fall is red, and a zero rate or amount takes no colour", () => {
     ...newer({ owl_total_gain: [[0.004]], owl_today_change: [[0.004]] }),
     owl_base_currency: [["USD"]],
   });
-  expect(usd).not.toContain('<span class="up">');
+  const cells = /<section class="cells">.*?<\/section>/.exec(usd)?.[0] ?? "";
+  expect(cells).toContain("<span>$0.00</span>");
+  expect(cells).not.toContain('class="up"');
   // The figures' row is not the question rows' (#446): its own class.
   expect(show(newer())).toContain('<section class="cells">');
   expect(show(newer({ owl_today_change_rate: [[0.00004]] }))).toContain(
