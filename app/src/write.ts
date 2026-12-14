@@ -26,8 +26,8 @@
 import contract from "../contract.json" with { type: "json" };
 import { type Clock, type Fetch, realClock } from "./request";
 import { GATE, value as shownAs, type Value } from "./sheets";
+import { openEdit } from "./writeEdit";
 import {
-  byFormula,
   contentOf,
   holding,
   landed,
@@ -41,15 +41,11 @@ import {
   blank,
   cellName,
   codeRow,
-  DAY_COLUMN,
   ID_COLUMN,
-  letters,
   newId,
-  ORDER_COLUMN,
   quoted,
   type RawRow,
   rowAddress,
-  sameId,
   sent,
   takenIds,
 } from "./writeRules";
@@ -127,7 +123,17 @@ export function openWriter(
   clock: Clock = realClock,
 ) {
   const sheet = openSheet(id, token, fetcher, clock);
-  const { base, ask, cells, located, locate, freshAll, fresh, rowAt } = sheet;
+  const {
+    base,
+    ask,
+    cells,
+    located,
+    locate,
+    freshAll,
+    fresh,
+    rowAt,
+    readTrades,
+  } = sheet;
   // One save at a time (#168): Sheets has no lock, and two saves from one
   // phone would race each other for the same blank row. The lock is this
   // writer's, so the app keeps one writer per sheet.
@@ -182,19 +188,8 @@ export function openWriter(
     );
   }
 
-  // The trades' block with its sheet's title, and every trade row read fresh;
-  // or why there are none.
-  async function readTrades(render?: "FORMULA") {
-    const { version, trades, title } = await locate();
-    if (!version) return { state: "other", app: contract.version } as const;
-    if (!trades || title === undefined) return { state: "failed" } as const;
-    const { endRowIndex: _, ...open } = trades;
-    const rows = await fresh(version, open, render);
-    if (!Array.isArray(rows)) return rows;
-    return { state: "read", block: { ...trades, title }, rows } as const;
-  }
-
   const { check, place } = openSave(sheet, put, formatDay, clock);
+  const { change } = openEdit(sheet, put, formatDay);
 
   // `earlier` is the ID an earlier save of this trade answered with trouble:
   // its update may have landed, so it is looked for before anything is written.
@@ -229,136 +224,6 @@ export function openWriter(
     } catch (error) {
       return { state: error instanceof Stop ? error.state : "failed" };
     }
-  }
-
-  // `edit`'s and `empty`'s work, run under the lock: throws a `Stop` on
-  // trouble. `next` is "empty" to clear A:L, the ID and the Order too.
-  async function change(
-    id: string,
-    shown: readonly Value[],
-    next: readonly Value[] | "empty",
-    sending: { written: boolean },
-  ): Promise<Edited> {
-    // The formulas are read first, so that the values compared are the last
-    // read before the write.
-    const got = await readTrades("FORMULA");
-    if (got.state !== "read") return got;
-    const { block } = got;
-    const { endRowIndex: _, ...open } = grid(block);
-    const [rows = []] = await cells([open]);
-    const size = width(block);
-    if (shown.length > size || (next !== "empty" && next.length !== size)) {
-      throw new Error("an edit gives each of the block's cells");
-    }
-    const held = holding(rows, id, size);
-    if (held.length === 0) return { state: "gone" };
-    const matching = held.filter(({ index }) =>
-      stillShows(rows[index] ?? [], shown, size, true),
-    );
-    if (matching.length === 0) return { state: "changed", rows: held };
-    // The rows are read to the sheet's end; only the name's own are written.
-    const named = block.endRowIndex - block.startRowIndex;
-    const same = matching.filter(({ index }) => index < named);
-    const [only] = same;
-    if (!only) {
-      return { state: "outside", indexes: matching.map(({ index }) => index) };
-    }
-    if (same.length > 1) {
-      return { state: "shared", indexes: same.map(({ index }) => index) };
-    }
-    // An emptying takes no shared ID, though one row alone matches: should a
-    // sort swap them before the write, the ID could not tell which was cleared.
-    if (next === "empty" && held.length > 1) {
-      return { state: "shared", indexes: held.map(({ index }) => index) };
-    }
-    const { index } = only;
-    // The cells that change: all of an emptied row's. The ID and the hidden
-    // Order are not the screen's to edit.
-    const read = rows[index] ?? [];
-    const changes =
-      next === "empty"
-        ? Array.from({ length: size }, (_, c) => ({ c, cell: "" }))
-        : next.flatMap((cell, c) =>
-            c === ID_COLUMN || c === ORDER_COLUMN || cell === (shown[c] ?? null)
-              ? []
-              : [{ c, cell: sent(cell) }],
-          );
-    // The row as its cells were typed, found by its ID, since a sort between
-    // the two reads moves it. No typed ID: the ID cell holds a formula. With
-    // another row showing the ID, only the same place will do, and only while
-    // each cell typed there shows here: else it is the other row's.
-    const typedId = (row: RawRow | undefined) => sameId(row?.[ID_COLUMN], id);
-    const alone = held.length === 1;
-    const typed = typedId(got.rows[index])
-      ? got.rows[index]
-      : alone
-        ? got.rows.find(typedId)
-        : undefined;
-    if (!typed) return { state: "formula", columns: [ID_COLUMN] };
-    const agrees = Array.from({ length: size }, (_, c) => c).every(
-      (c) =>
-        (typed[c] ?? "") === (read[c] ?? "") ||
-        byFormula(typed[c] ?? "", read[c] ?? ""),
-    );
-    if (!alone && !agrees) return { state: "changed", rows: held };
-    const columns = changes.flatMap(({ c }) =>
-      byFormula(typed[c] ?? "", read[c] ?? "") ? [c] : [],
-    );
-    if (columns.length > 0) return { state: "formula", columns };
-    const moved = {
-      state: "moved",
-      row: block.startRowIndex + index + 1,
-      written: true,
-    } as const;
-    if (next === "empty") {
-      // A clear cannot be conditional: a hand edit after the re-read goes too.
-      sending.written = true;
-      await put(rowAddress(block, index), Array<string>(size).fill(""));
-      // The ID still there: a sort just before the write moved the trade, and
-      // another row was cleared. Gone, the trade is emptied, and a row holding
-      // an ID there now is another trade's.
-      const [after = []] = await cells([open]);
-      if (holding(after, id, size).length > 0) return moved;
-      const back = after[index] ?? [];
-      const another = (back[ID_COLUMN] ?? "") !== "";
-      const left = another ? [] : back;
-      const differs = left.flatMap((cell, c) =>
-        (cell ?? "") === "" ? [] : [letters(block.startColumnIndex + c)],
-      );
-      return { state: "edited", index, row: shownRow(left, size), differs };
-    }
-    if (changes.length === 0) {
-      return { state: "edited", index, row: shownRow(read, size), differs: [] };
-    }
-    await formatDay(
-      block,
-      index,
-      changes.find(({ c }) => c === DAY_COLUMN)?.cell,
-    );
-    sending.written = true;
-    await ask(`${base}/values:batchUpdate`, {
-      method: "POST",
-      body: JSON.stringify({
-        valueInputOption: "RAW",
-        data: changes.map(({ c, cell }) => ({
-          range: `${quoted(block.title)}!${cellName(block, index, c)}`,
-          majorDimension: "ROWS",
-          values: [[cell]],
-        })),
-      }),
-    });
-    // Read back whole: a sort after the write took the trade to another row,
-    // and one just before it put the cells on another trade's. Only the cells
-    // sent are compared, since a formula left in place may follow them.
-    const [after = []] = await cells([open]);
-    const differing = (row: RawRow = []) =>
-      changes.filter(({ c, cell }) => (row[c] ?? "") !== cell);
-    const now = typedId(after[index])
-      ? index
-      : after.findIndex((row) => typedId(row) && differing(row).length === 0);
-    if (now < 0 || differing(after[now]).length > 0) return moved;
-    const found = shownRow(after[now] ?? [], size);
-    return { state: "edited", index: now, row: found, differs: [] };
   }
 
   // A name the contract gives the app to write, and where it is; throws for

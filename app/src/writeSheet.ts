@@ -169,6 +169,18 @@ export function openSheet(
     return back[0] ?? [];
   }
 
+  // The trades' block with its sheet's title, and every trade row read fresh;
+  // or why there are none.
+  async function readTrades(render?: "FORMULA") {
+    const { version, trades, title } = await locate();
+    if (!version) return { state: "other", app: contract.version } as const;
+    if (!trades || title === undefined) return { state: "failed" } as const;
+    const { endRowIndex: _, ...open } = trades;
+    const rows = await fresh(version, open, render);
+    if (!Array.isArray(rows)) return rows;
+    return { state: "read", block: { ...trades, title }, rows } as const;
+  }
+
   return {
     base,
     ask,
@@ -178,5 +190,6 @@ export function openSheet(
     freshAll,
     fresh,
     rowAt,
+    readTrades,
   };
 }
