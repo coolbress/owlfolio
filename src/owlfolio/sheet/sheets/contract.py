@@ -159,6 +159,25 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "or empty"),
     Entry("owl_asset_record", layout.RECORD, "write",
           "one day per row: day, total assets, net deposits; no calculation reads it"),
+    # Home's small values (#493), added last so that no earlier name's mirror moves.
+    Entry("owl_return_rate", layout.RETURN_RATE, "read",
+          "total gain over net deposits (owl_total_gain over owl_net_deposits); empty when net "
+          "deposits are 0 or less"),
+    Entry("owl_class_shares", layout.CLASS_SHARES, "read",
+          "eight rows, largest first: an asset class held, or cash, and its share of total "
+          "assets; unused rows are empty; classes beyond eight are not listed"),
+    Entry("owl_today_change", layout.TODAY_CHANGE, "read",
+          "today's change of all holdings in the base currency (the sum of owl_holdings' "
+          "column W)"),
+    Entry("owl_today_change_rate", layout.TODAY_CHANGE_RATE, "read",
+          "owl_today_change over the stocks' value a day ago (cash left out, as the dashboard's "
+          "stock line has it); empty when there is no quote or no stock value"),
+    Entry("owl_signal_short", layout.SIGNAL_SHORT, "read",
+          "six rows, in owl_signals' order: one short line for each watch signal, under 30 "
+          "characters, in the build's language"),
+    Entry("owl_parts_share", layout.PARTS_SHARE, "read",
+          "four rows, in owl_parts' order: that part's amount over owl_total_gain; empty "
+          "when the total gain is 0"),
 )
 # fmt: on
 

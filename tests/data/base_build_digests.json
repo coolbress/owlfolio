@@ -15,8 +15,8 @@
     "지난 환율": "385273996d8968c8a5adaa4e19b93f88f803e35a37826ae4d612a445b4ac0830",
     "지난 시세": "abd1696b99d56e8bd3e817a5bad23adbf4db2d1afc959d2381f41f6f0dcd5e51",
     "날짜별 자산": "630155fb89da0c636a96c0b706595a8be309eea18081541a5112a249f920d3f1",
-    "환율과 목록": "d8d5831bfa8048718172632c35a3bec99d5c6a9fc85dc32542fd02eda77a8e66",
-    "앱 계약": "188e19492ef444c065816634242f79010220f3efda3f22360cecb50e15df493e"
+    "환율과 목록": "691b23f113348aede507c2bf8ab9e89c5df9ebce3e84e3fefd6bdea2350c0ed5",
+    "앱 계약": "e085d98ebbaf393aa08b6245d8ae39314995dea2dbed0aeb305dca14a0a3e198"
   },
   "USD-en": {
     "Dashboard": "c8e443285354e657518f3ce2b8b44e0cdf3d1c971c52af1cdb2a99a107e47662",
@@ -34,8 +34,8 @@
     "Past rates": "ae09f036590995e26c5069168f3a0a104e33e9bf447a5378b65ba1119da2c930",
     "Past closes": "0655849f19a939890027e7caf8cc87a9c362b10a31ad38d5cd23aa4c299c5cb5",
     "Daily assets": "3ef7be1102a19a1d410ff701aa8100f652a6fba39290912612b304aaec37676a",
-    "Rates and lists": "758cd7a6afc0f7639a74b9fe5d850e1eadebbb8632fc73d4a6f67e36c81f1bff",
-    "App contract": "fda4c37647338a01fdc39bff60d63d1c61e0c20ea826013de1ba2b1ad4070a41"
+    "Rates and lists": "b82029556741bc6b5d8edf19b352574f44f1094251cea415c5961d9cba24b19d",
+    "App contract": "5cfea2decad0ec719844acaf1fb73c3bdb484be75f9e3acaf7ce1a1b25d89d78"
   },
   "JPY-ko": {
     "대시보드": "d3ef68f2473d8ab1ebe69231da3a92fc10acbae9af6e06c62bceeb7c391b1477",
@@ -53,8 +53,8 @@
     "지난 환율": "9d31c35d06be86dbf0378f9f22a45078119743961e65647fa0df7a9309107f89",
     "지난 시세": "abd1696b99d56e8bd3e817a5bad23adbf4db2d1afc959d2381f41f6f0dcd5e51",
     "날짜별 자산": "c9323f9ddd711552206b59c5b68b9658c79c3a6a3ede2d9e86060faf5343f205",
-    "환율과 목록": "8a0ee5170c09025cea9a8ef914f99235c35e6462c0b928e2bd3bbc49e5f7dd7a",
-    "앱 계약": "db07235a7eb47e78a34cfe4e0164bd005cb64783c679647741ed63cf938c005d"
+    "환율과 목록": "ff691e337a614d362364b70d454df40cedfa9474b703cca13dba8b777feaf85a",
+    "앱 계약": "4634c543245fb2a4ac67df51451c908a8b793560e240d6d6be162e7598421ae3"
   },
   "JPY-en": {
     "Dashboard": "63d52b4ccf74523ac6bf9ec245b7497a6bf231244769debc176ae9f7b2f641dc",
@@ -72,8 +72,8 @@
     "Past rates": "bfab3368e84f3d18b9bf68c70b2b0e0acb32c26f3aaa0bccdff99e452c23b6e9",
     "Past closes": "0655849f19a939890027e7caf8cc87a9c362b10a31ad38d5cd23aa4c299c5cb5",
     "Daily assets": "a44f37f061d76f405ec0e10d6fe7013c5855d5f697f0dfa90b83e1b4fd2b1b6a",
-    "Rates and lists": "4aa254b395ceb344ef0fae361e7812ffb559f2747549dfcc7f6108bccd92abca",
-    "App contract": "5bd7e7deec77d61d55f69210c66af55e4dd315d75578ee073d6989b4b10e8cce"
+    "Rates and lists": "824ca0e9736851a936483ae6794aad1c24ba39d0faa71ec26309a8a579e20941",
+    "App contract": "95c143aaa38b538cbd1644a98376ebe0509224f1802bec5bfc1dc94fd9cb30d0"
   },
   "USD-ko-sample": {
     "대시보드": "f6d7e980eb777e889b9e17036d7075bf3944a7a891a16d3ddb7b91f790a88426",
@@ -92,8 +92,8 @@
     "지난 환율": "385273996d8968c8a5adaa4e19b93f88f803e35a37826ae4d612a445b4ac0830",
     "지난 시세": "abd1696b99d56e8bd3e817a5bad23adbf4db2d1afc959d2381f41f6f0dcd5e51",
     "날짜별 자산": "630155fb89da0c636a96c0b706595a8be309eea18081541a5112a249f920d3f1",
-    "환율과 목록": "d8d5831bfa8048718172632c35a3bec99d5c6a9fc85dc32542fd02eda77a8e66",
-    "앱 계약": "188e19492ef444c065816634242f79010220f3efda3f22360cecb50e15df493e"
+    "환율과 목록": "691b23f113348aede507c2bf8ab9e89c5df9ebce3e84e3fefd6bdea2350c0ed5",
+    "앱 계약": "e085d98ebbaf393aa08b6245d8ae39314995dea2dbed0aeb305dca14a0a3e198"
   },
   "USD-en-sample": {
     "Dashboard": "c8e443285354e657518f3ce2b8b44e0cdf3d1c971c52af1cdb2a99a107e47662",
@@ -112,7 +112,7 @@
     "Past rates": "ae09f036590995e26c5069168f3a0a104e33e9bf447a5378b65ba1119da2c930",
     "Past closes": "0655849f19a939890027e7caf8cc87a9c362b10a31ad38d5cd23aa4c299c5cb5",
     "Daily assets": "3ef7be1102a19a1d410ff701aa8100f652a6fba39290912612b304aaec37676a",
-    "Rates and lists": "758cd7a6afc0f7639a74b9fe5d850e1eadebbb8632fc73d4a6f67e36c81f1bff",
-    "App contract": "fda4c37647338a01fdc39bff60d63d1c61e0c20ea826013de1ba2b1ad4070a41"
+    "Rates and lists": "b82029556741bc6b5d8edf19b352574f44f1094251cea415c5961d9cba24b19d",
+    "App contract": "5cfea2decad0ec719844acaf1fb73c3bdb484be75f9e3acaf7ce1a1b25d89d78"
   }
 }

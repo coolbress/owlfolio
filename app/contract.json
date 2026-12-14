@@ -474,6 +474,42 @@
       "app": "write",
       "rows": 500,
       "cols": 3
+    },
+    "owl_return_rate": {
+      "about": "total gain over net deposits (owl_total_gain over owl_net_deposits); empty when net deposits are 0 or less",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_class_shares": {
+      "about": "eight rows, largest first: an asset class held, or cash, and its share of total assets; unused rows are empty; classes beyond eight are not listed",
+      "app": "read",
+      "rows": 8,
+      "cols": 2
+    },
+    "owl_today_change": {
+      "about": "today's change of all holdings in the base currency (the sum of owl_holdings' column W)",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_today_change_rate": {
+      "about": "owl_today_change over the stocks' value a day ago (cash left out, as the dashboard's stock line has it); empty when there is no quote or no stock value",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
+    },
+    "owl_signal_short": {
+      "about": "six rows, in owl_signals' order: one short line for each watch signal, under 30 characters, in the build's language",
+      "app": "read",
+      "rows": 6,
+      "cols": 1
+    },
+    "owl_parts_share": {
+      "about": "four rows, in owl_parts' order: that part's amount over owl_total_gain; empty when the total gain is 0",
+      "app": "read",
+      "rows": 4,
+      "cols": 1
     }
   }
 }

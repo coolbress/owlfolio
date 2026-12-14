@@ -986,3 +986,11 @@ its pull request.
   (`N(rate)<=0`), so the formula alone no longer reads `1 KRW = 0.00 USD`. The cells that use
   it mask a zero rate first, so no figure on a sheet changes. `대시보드` and `통화·환전` change
   in the stored digests (in English and in other bases' builds too). No contract name changes.
+- #493, the small values Home reads: `환율과 목록` gains `B43` (return rate), `B44` and `B45`
+  (today's change and its rate), `AF5:AG12` (asset class shares, largest first, cash a row),
+  `AI5:AI10` (a short line for each watch signal) and `AK5:AK8` (each part of the gain over the
+  total gain), and `앱 계약` mirrors the six names `owl_return_rate`, `owl_class_shares`,
+  `owl_today_change`, `owl_today_change_rate`, `owl_signal_short` and `owl_parts_share` after the
+  existing ones, so no earlier mirror moves. Only these two sheets change in the stored digests
+  (in English and in other bases' builds too); no formula, value or address that was there
+  changes. The contract version stays 8: names are added.

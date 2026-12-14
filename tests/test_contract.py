@@ -52,6 +52,9 @@ REQUIRED: list[Cell | Area] = [
 ]
 REQUIRED += [*CORE_CELLS, *WRITTEN, *VERDICTS, layout.MADE, layout.HOLDING_NO_QUOTE]
 REQUIRED += [layout.BENCH_CHANGE, layout.BENCH_NAME]  # the chosen index, added in #48
+#: Home's small values, added in #493.
+REQUIRED += [layout.RETURN_RATE, layout.TODAY_CHANGE, layout.TODAY_CHANGE_RATE,
+             layout.CLASS_SHARES, layout.SIGNAL_SHORT, layout.PARTS_SHARE]  # fmt: skip
 
 ONE_REF = r"'[^']+'!\$[A-Z]+\$\d+(?::\$[A-Z]+\$\d+)?"
 
