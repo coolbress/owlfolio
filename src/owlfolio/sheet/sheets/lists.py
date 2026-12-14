@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from openpyxl.worksheet.worksheet import Worksheet
+
 from ... import markets, money
 from ...trades import SHEET_KINDS, Kind
 from .. import layout
@@ -146,16 +148,18 @@ def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
     ]
 
 
-def build(ctx: Build) -> None:
-    ws, t = ctx[Sheet.LISTS], LISTS
-    paint(ws, 60, 20)
-    title(ws, t["title"], t["sub"])
+def _headings(ws: Worksheet) -> None:
+    t = LISTS
     columns = {"A": "h_currency", "F": "h_account", "H": "h_kind", "I": "h_code", "J": "h_class",
                "L": "h_option", "M": "h_value", "Q": "h_rank", "R": "h_rank_row"}  # fmt: skip
     heads(ws, {col: t[key] for col, key in columns.items()})
     for col, key in (("AB", "h_day"), ("AC", "h_total"), ("AD", "h_net_in")):
         heads(ws, {col: f"{t['h_record']}\n{DAILY_ASSETS[key]}"})
-    for i, cur in enumerate(currencies(ctx.base)):
+
+
+def _name_lists(ws: Worksheet, base: str) -> None:
+    """The currencies, the words for a type, the accounts and the classes."""
+    for i, cur in enumerate(currencies(base)):
         put(ws, f"A{layout.CURRENCY_LIST.first_row + i}", cur, kind="help")
     aliases = layout.KIND_ALIASES
     for i, (word, kind) in enumerate(alias_rows()):
@@ -172,11 +176,17 @@ def build(ctx: Build) -> None:
     classes = f'=IFERROR(UNIQUE(FILTER({held_class},{held_class}<>"")),)'
     put(ws, layout.CLASS_LIST.a1, classes, kind="help")
 
+
+def _benchmarks(ws: Worksheet) -> None:
     bench = layout.BENCHMARKS
     for i, entry in enumerate(markets.BENCHMARKS):
         for col, word in zip("XYZ", entry, strict=True):
             put(ws, f"{col}{bench.first_row + i}", word, kind="help")
 
+
+def _cash_and_core(ws: Worksheet) -> None:
+    """Whether cash is tracked, then the cards' core figures."""
+    t = LISTS
     deposit, fx_buy = Kind.DEPOSIT.value, Kind.FX_BUY.value
     track = layout.TRACK_CASH
     put(ws, f"A{track.row}", t["track_cash"], kind="help", bold=True)
@@ -185,14 +195,19 @@ def build(ctx: Build) -> None:
     for cell, label, formula, fmt in _core(t):
         put(ws, f"A{cell.row}", label, kind="help")
         put(ws, cell.a1, formula, fmt, bold=True)
+
+
+def _warnings(ws: Worksheet) -> None:
     # The dashboard's warnings: each kind, then all of them joined, as the app reads (#300).
     full, kinds = layout.WARNING_FULL, layout.WARNING_KINDS
-    put(ws, f"A{full.row}", t["warnings"], kind="help")
+    put(ws, f"A{full.row}", LISTS["warnings"], kind="help")
     cells = [f"{kinds.first_col}{kinds.first_row + i}" for i in range(kinds.rows)]
     put(ws, full.a1, "=" + "&".join(cells), kind="help")
     for a1, formula in zip(cells, dashboard.warning_kinds(), strict=True):
         put(ws, a1, f"={formula}", kind="help")
 
+
+def _options_and_ranks(ws: Worksheet) -> None:
     for name, options in layout.SPARK_OPTIONS:
         for i, (key, value) in enumerate(options):
             row = layout.SPARK[name].first_row + i
@@ -203,10 +218,12 @@ def build(ctx: Build) -> None:
         put(ws, f"Q{row}", k, kind="help", align="center")
         put(ws, f"R{row}", f"=IFERROR(MATCH({k},{hc(Hold.VALUE_RANK)},0),0)", "0", kind="help")
 
-    m = Month
+
+def _months(ws: Worksheet) -> None:
+    t, m = LISTS, Month
     heads(ws, {m.MONTH: t["h_month"], m.NET_IN: t["h_in"], m.REALIZED: t["h_realized"],
                m.INCOME: t["h_income"]})  # fmt: skip
-    withdrawal = Kind.WITHDRAWAL.value
+    deposit, withdrawal = Kind.DEPOSIT.value, Kind.WITHDRAWAL.value
     net_krw, month, kind_col = tc(Tx.NET_KRW), tc(Tx.MONTH), tc(Tx.KIND)
     realized, income = tc(Tx.REALIZED_KRW), tc(Tx.INCOME_KRW)
     for k in range(1, layout.MONTHS.rows + 1):
@@ -218,3 +235,16 @@ def build(ctx: Build) -> None:
         put(ws, f"{m.NET_IN}{row}", f"={inflow}-{outflow}", F_KRW, kind="help")
         put(ws, f"{m.REALIZED}{row}", f"=SUMIFS({realized},{month},{key})", F_KRW, kind="help")
         put(ws, f"{m.INCOME}{row}", f"=SUMIFS({income},{month},{key})", F_KRW, kind="help")
+
+
+def build(ctx: Build) -> None:
+    ws = ctx[Sheet.LISTS]
+    paint(ws, 60, 20)
+    title(ws, LISTS["title"], LISTS["sub"])
+    _headings(ws)
+    _name_lists(ws, ctx.base)
+    _benchmarks(ws)
+    _cash_and_core(ws)
+    _warnings(ws)
+    _options_and_ranks(ws)
+    _months(ws)
