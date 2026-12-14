@@ -58,7 +58,7 @@ _PAIRS = ("SUMIFS", "COUNTIFS", "SUMIF", "MAP")
 _CMP = r"(?:<>|>=|<=|=|<|>)"
 _NUMBER = r"-?\d+(?:\.\d+)?"
 _NUMBER_AFTER = re.compile(rf"(?<![<>=]){_CMP}\s*{_NUMBER}(?![\w.])")
-_NUMBER_BEFORE = re.compile(rf"(?<![\w.$]){_NUMBER}\s*{_CMP}(?![<>=])\s*\(")
+_NUMBER_BEFORE = re.compile(rf"(?<![\w.$]){_NUMBER}\s*{_CMP}(?![<>=])\s*(?=[A-Za-z(])")
 #: Functions that give TRUE or FALSE.
 _LOGICAL = re.compile(
     r"AND|OR|NOT|XOR|EXACT|REGEXMATCH|ISBLANK|ISERR|ISERROR|ISNA|ISNUMBER|ISTEXT|ISLOGICAL"
@@ -122,10 +122,11 @@ def _close(text: str, start: int) -> int:
 
 
 def _args(text: str, start: int) -> list[str]:
-    """The top-level arguments of the call whose `(` is just before `start`."""
+    """The top-level arguments of the call whose `(` is just before `start`. An array literal
+    `{...}` is inside one argument, as a bracket is (#426)."""
     end, args, depth, mark = _close(text, start), [], 0, start
     for i in range(start, end):
-        depth += {"(": 1, ")": -1}.get(text[i], 0)
+        depth += {"(": 1, ")": -1, "{": 1, "}": -1}.get(text[i], 0)
         if text[i] == "," and depth == 0:
             args.append(text[mark:i])
             mark = i + 1
@@ -193,8 +194,9 @@ def _is_logical(operand: str) -> bool:
     if _ARITHMETIC & set(flat) or not operand.endswith(")"):
         return False
     head = flat.strip()
-    if not head:  # bare brackets: a comparison at their top level
-        return bool(_TOP_CMP.search(_top(operand[1:-1])))
+    if not head:  # bare brackets: a comparison at their top level, or a logical call (#426)
+        inside = operand[1:-1]
+        return bool(_TOP_CMP.search(_top(inside))) or _is_logical(inside)
     return bool(_LOGICAL.fullmatch(head))
 
 
@@ -204,8 +206,8 @@ def _bool_numbers(text: str) -> Iterator[str]:
         if _is_logical(left := _operand(text, match.start() - 1, -1)):
             yield f"{left.strip()}{match.group(0)}"
     for match in _NUMBER_BEFORE.finditer(text):
-        if _is_logical(right := _operand(text, match.end() - 1, 1)):
-            yield f"{match.group(0)[:-1]}{right.strip()}"
+        if _is_logical(right := _operand(text, match.end(), 1)):
+            yield f"{match.group(0)}{right.strip()}"
 
 
 def _names(text: str) -> Iterator[str]:
