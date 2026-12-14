@@ -18,17 +18,11 @@ import { fromKept, startEdit } from "./editForm";
 import { openTrade } from "./editTrade";
 import { type Found, findSheet } from "./find";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
-import { HOME_NAMES, type Values } from "./homeFigures";
+import { HOME_NAMES } from "./homeFigures";
 import { chooseLanguage, chosenLanguage, showLanguage } from "./language";
 import { openMissing } from "./missing";
 import { dropPrice, keepPrice, type PriceKept, takePrice } from "./priceKept";
-import { openRateSaver } from "./rateSave";
-import {
-  type RatesView,
-  ratesOn,
-  ratesSwitchMissing,
-  setRatesSwitch,
-} from "./rateSwitch";
+import { ratesOn, ratesSwitchMissing } from "./rateSwitch";
 import { RATE_NAMES } from "./rates";
 import { openReading } from "./reading";
 import type { FindView } from "./SheetFinder";
@@ -37,6 +31,7 @@ import { type EditDone, saveEdit } from "./saveEdit";
 import { CHECK_NAMES, saidAt, saveTrade } from "./saveTrade";
 import { openIdGiving } from "./sessionIds";
 import { keepSheet, keepZone, keptSheet, keptZone } from "./sessionKept";
+import { openRates } from "./sessionRates";
 import type { SheetFile, Shown, Shows, View } from "./sessionTypes";
 import { openSheet, type Value } from "./sheets";
 import {
@@ -236,14 +231,9 @@ export function openSession(
   // Saves a holding's typed price through the trades' writer, whose one lock
   // keeps a price and a trade from being written at once (#174).
   let pricer: PriceSave | undefined;
-  // Keeps the rates Google gave in the sheet after each read (#175), and
-  // whether the last one that tried could not: one quiet line on Home.
-  let rateKeeper: ReturnType<typeof openRateSaver> | undefined;
-  let ratesFailed = false;
-  // Turns the saved-rates switch in the sheet (#181), and the sentence the
-  // last turn left when it did not take, until the next turn or sign-out.
-  let switcher: ((on: boolean) => void) | undefined;
-  let ratesSaid: RatesView["said"];
+  // Keeps the rates Google gave in the sheet after each read (#175) and turns
+  // their switch (#181), opened with the writer, until sign-out.
+  let rates: ReturnType<typeof openRates> | undefined;
   // After a save that landed, pressed on the form shown as the `form`th.
   // Decided 2026-12-06: it always reads, so what was saved shows.
   async function savedRead(
@@ -274,20 +264,6 @@ export function openSession(
     frame.go("edit");
   }
 
-  // After a read that gave values; never waited for, so Home does not wait
-  // for it. A save that was running (`busy`) or a sheet of another version
-  // leaves the line as it was; nothing to write clears it.
-  const keepRates = (values: Values) => {
-    const asked = signOuts;
-    void rateKeeper?.(values).then((done) => {
-      if (asked !== signOuts) return;
-      if (done.state === "busy" || done.state === "other") return;
-      const failed = done.state === "failed";
-      if (failed === ratesFailed) return;
-      ratesFailed = failed;
-      redraw();
-    });
-  };
   function sheetReading() {
     const id = sheetId();
     if (!id || !held) return undefined;
@@ -332,44 +308,14 @@ export function openSession(
         const read = await openZone(id, token).read();
         return read.state === "read" ? read.zone : read;
       };
-      const writeRates = writer.rates;
-      rateKeeper =
-        writeRates &&
-        openRateSaver({
-          writer: { rates: writeRates },
-          zone: sheetZone,
-          now: () => new Date(),
-        });
-      const updateCell = writer.update;
-      // A turn under way: a second press meanwhile does nothing.
-      let turning = false;
-      switcher =
-        updateCell &&
-        ((on) => {
-          const asked = signOuts;
-          const values = reading?.view().values;
-          if (!values || turning) return;
-          turning = true;
-          ratesSaid = undefined;
-          void setRatesSwitch({ update: updateCell }, values, on).then(
-            async (done) => {
-              if (asked !== signOuts) return;
-              if (done.state !== "missing" && done.state !== "busy") {
-                // Whatever came of it, the switch shows what the sheet
-                // holds: the sentence comes with that value, not before.
-                await reading?.signal("save").done;
-              }
-              if (asked !== signOuts) return;
-              turning = false;
-              if (done.state === "busy") return;
-              ratesSaid =
-                done.state === "changed" || done.state === "failed"
-                  ? done.state
-                  : undefined;
-              redraw();
-            },
-          );
-        });
+      rates = openRates({
+        writer,
+        sheetZone,
+        signOuts: () => signOuts,
+        shown: () => reading?.view().values,
+        reread: () => reading?.signal("save"),
+        redraw,
+      });
       const typePrice = writer.price;
       pricer =
         typePrice &&
@@ -477,11 +423,11 @@ export function openSession(
         // keeping the last values, gives no IDs (#170).
         giveIds?.(answer.values.owl_trades);
         splitIds?.(answer.values.owl_trades);
-        keepRates(answer.values);
+        rates?.keepRates(answer.values);
         // A later read shows the sheet's value on its own: the sentence of an
         // earlier turn is no longer the news. (The turn's own read ends
         // before its sentence is set.)
-        ratesSaid = undefined;
+        rates?.forgetSaid();
         return answer;
       },
       // The gate is always read; Home's names with it, the add-a-trade
@@ -634,10 +580,7 @@ export function openSession(
     editing = undefined;
     formulaIds = new Set();
     pricer = undefined;
-    rateKeeper = undefined;
-    ratesFailed = false;
-    switcher = undefined;
-    ratesSaid = undefined;
+    rates = undefined;
     missing = undefined;
     giveIds = undefined;
     splitIds = undefined;
@@ -685,13 +628,13 @@ export function openSession(
       choose,
       ...(chosenLanguage() && { choice: chosenLanguage() as Language }),
       ...(keptAccount() && { account: keptAccount() as string }),
-      ...(switcher &&
+      ...(rates?.switcher &&
         readValues?.owl_save_rates !== undefined && {
           rates: {
             on: ratesOn(readValues),
             ...(ratesSwitchMissing(readValues) && { missing: true as const }),
-            ...(ratesSaid && { said: ratesSaid }),
-            set: switcher,
+            ...(rates.said && { said: rates.said }),
+            set: rates.switcher,
           },
         }),
       signOut,
@@ -735,7 +678,7 @@ export function openSession(
           ...(missing?.list().length && { missing }),
           ...(unsplitRows.length > 0 && { unsplit: unsplitRows }),
           ...(pricer && { price: pricer }),
-          ...(ratesFailed && { ratesFailed: true as const }),
+          ...(rates?.failed && { ratesFailed: true as const }),
           ...(editor && {
             open: openEdit,
             ...(screen === "edit" &&
