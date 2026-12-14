@@ -35,6 +35,7 @@ import type { FindView } from "./SheetFinder";
 import type { Save, SheetShown } from "./SheetLines";
 import { type EditDone, saveEdit } from "./saveEdit";
 import { CHECK_NAMES, saidAt, saveTrade, type Writer } from "./saveTrade";
+import { keepSheet, keepZone, keptSheet, keptZone } from "./sessionKept";
 import { openSheet, type Read, type Value } from "./sheets";
 import {
   arrivedBack,
@@ -55,7 +56,7 @@ import { type PriceSave, savePrice } from "./typedPrice";
 import { forgetUnsaved, openUnsaved } from "./unsaved";
 import type { Language } from "./words";
 import { openWriter, sharedRows } from "./write";
-import { type Kept, openZone, openZoneAsk, type ZoneAsk } from "./zone";
+import { openZone, openZoneAsk, type ZoneAsk } from "./zone";
 
 export type View = {
   language: Language;
@@ -105,48 +106,6 @@ type Shows = {
   visibilityState: string;
   addEventListener: (type: "visibilitychange", listener: () => void) => void;
 };
-
-// The made sheet's ID, kept on this phone until sign-out (#166). Decided
-// 2026-12-08: forgotten then, so another account never opens it.
-const KEPT = "owlfolio.sheet";
-
-function keptSheet(): string | undefined {
-  try {
-    return localStorage.getItem(KEPT) ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function keepSheet(id: string | undefined) {
-  try {
-    if (id) localStorage.setItem(KEPT, id);
-    else localStorage.removeItem(KEPT);
-  } catch {
-    // Storage is blocked: the ID lives as long as this opening.
-  }
-}
-
-// The sheet and device zones the person kept, said of one sheet's ID (#167).
-// Forgotten with the sheet's ID at sign-out.
-const KEPT_ZONE = "owlfolio.zone";
-
-function keptZone(): Kept | undefined {
-  try {
-    return JSON.parse(localStorage.getItem(KEPT_ZONE) ?? "null") ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function keepZone(pair: Kept | undefined) {
-  try {
-    if (pair) localStorage.setItem(KEPT_ZONE, JSON.stringify(pair));
-    else localStorage.removeItem(KEPT_ZONE);
-  } catch {
-    // Storage is blocked: asked again at the next opening.
-  }
-}
 
 // The spreadsheet the app opens, and how it is read. With `find`, `id` is the
 // remembered sheet, opened only once `find` says so (#184); without it, `id`
