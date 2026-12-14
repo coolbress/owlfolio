@@ -13,7 +13,7 @@ const after = (done: Done) => draw({ busy: false, done });
 
 test("the button cannot be pressed while a save runs", () => {
   expect(draw({ busy: false })).toBe(
-    '<div class="save"><button type="button">Save</button></div>',
+    '<div class="save"><button type="button" class="button-primary">Save</button></div>',
   );
   expect(draw({ busy: true })).toContain("disabled");
 });
@@ -48,7 +48,7 @@ test("after a sentence, the trade can be saved changed or kept as is", () => {
       />,
     );
   expect(html("en")).toContain(
-    '<button type="button">Save changes</button> <button type="button">Keep as is</button>',
+    '<button type="button" class="button-primary">Save changes</button> <button type="button">Keep as is</button>',
   );
   expect(html("ko")).toContain(">고쳐서 저장</button>");
   expect(html("ko")).toContain(">그대로 두기</button>");
@@ -59,7 +59,7 @@ test("after a sentence, the trade can be saved changed or kept as is", () => {
 
 test("a saved trade with no sentence says saved, and an unread check says so", () => {
   expect(after({ state: "saved", id: "t1" })).toBe(
-    '<p role="status">Saved.</p><div class="save"><button type="button">Save</button></div>',
+    '<p role="status">Saved.</p><div class="save"><button type="button" class="button-primary">Save</button></div>',
   );
   expect(after({ state: "saved", id: "t1", unchecked: true })).toContain(
     "Saved. Couldn't read the sheet's check of it.",
@@ -102,7 +102,7 @@ test("a save refused for sign-in offers signing in again, not a retry (#177)", (
     );
   expect(html("ko", () => {})).toBe(
     '<p role="alert" class="problem">저장하려면 다시 로그인해 주세요. 입력한 내용은 그대로 있습니다.</p>' +
-      '<div class="save"><button type="button">다시 로그인</button></div>',
+      '<div class="save"><button type="button" class="button-primary">다시 로그인</button></div>',
   );
   expect(html("en", () => {})).toContain(">Sign in again</button>");
   expect(html("en")).not.toContain("Try again");
@@ -131,6 +131,8 @@ test("a question's two buttons share one row and stay at least 48px high", () =>
   expect(rule(css, ".pair")).toContain("display: flex");
   expect(rule(css, ".pair button")).toContain("flex: 1");
   // The height comes from the rule for every button, which the row leaves be.
-  expect(rule(css, "button")).toContain("min-height: 48px");
+  expect(css).toMatch(
+    /:where\(button, input, select\) \{[^}]*min-height: 48px/,
+  );
   expect(rule(css, ".pair button")).not.toContain("height");
 });

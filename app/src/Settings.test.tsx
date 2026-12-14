@@ -167,16 +167,19 @@ function ruleOf(css: string, selector: string) {
 test("decided 2026-12-13: the switch on looks as the app language's pressed button does, and off as any button", () => {
   const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
   const pressed = ruleOf(css, '.languages button[aria-pressed="true"]');
-  expect(pressed).toEqual(["border-color: #ffa028; color: #ffa028;"]);
+  expect(pressed).toEqual(["border-color: #ffe2b0; color: #ffe2b0;"]);
   // On: the very same rule, so the two cannot drift apart.
   expect(ruleOf(css, 'button[role="switch"][aria-checked="true"]')).toEqual(
     pressed,
   );
-  // Off: no rule of its own, so it is the grey button it is now.
+  // Off: no rule of its own, and its base rule is the language button's, so it
+  // is the unpressed one.
   expect(ruleOf(css, 'button[role="switch"][aria-checked="false"]')).toEqual(
     [],
   );
-  expect(ruleOf(css, 'button[role="switch"]')).toEqual([]);
+  expect(ruleOf(css, 'button[role="switch"]')).toEqual(
+    ruleOf(css, ".languages button"),
+  );
 });
 
 test("the switch is turned by a press, to the other value", () => {
