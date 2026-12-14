@@ -1,7 +1,10 @@
 /* Dark, in the brand's colours (brand/BRAND.md): Night, Panel and Owl Amber.
-   The viewport is not "cover", so the browser is expected to keep the page
-   clear of the phone's gesture area itself; #161 asks for a check on a phone. */
+   The viewport is "cover" (#465): the page and the bottom bar keep clear of the
+   phone's gesture area with env(safe-area-inset-*), which is 0 where there is
+   none. */
 :root {
+  --page: 40rem; /* the page and the bottom bar stop at this width */
+  --inset: env(safe-area-inset-bottom, 0px);
   /* Chrome's pull down from the top would reload the whole app, installed or
      not (#157, experiment 11); the app's own button reads again. */
   overscroll-behavior-y: contain;
@@ -17,7 +20,12 @@ body {
 }
 
 main {
-  padding: 16px 16px 160px; /* the end of a screen scrolls above the button */
+  box-sizing: border-box;
+  max-width: var(--page);
+  margin-inline: auto;
+  /* the end of a screen scrolls above the button */
+  padding: 16px max(16px, env(safe-area-inset-right, 0px))
+    calc(160px + var(--inset)) max(16px, env(safe-area-inset-left, 0px));
   word-break: keep-all; /* a Korean line breaks between words */
 }
 
@@ -66,6 +74,11 @@ svg {
 nav {
   position: fixed;
   inset: auto 0 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--page);
+  margin-inline: auto;
+  padding-bottom: var(--inset);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   background: #16161a;
@@ -89,8 +102,9 @@ nav button[aria-current="page"] {
 
 .add {
   position: fixed;
-  right: 16px;
-  bottom: 88px; /* above the bar */
+  /* Above the bar, at the right end of the page's column. */
+  right: max(16px, calc((100vw - var(--page)) / 2 + 16px));
+  bottom: calc(88px + var(--inset));
   display: grid;
   place-items: center;
   width: 56px;
@@ -189,15 +203,139 @@ nav button[aria-current="page"] {
   padding-inline-start: 32px;
 }
 
+/* The app's own controls (#465), shown on Home first: a primary button, a
+   secondary button, a chip for a listed value and the link that opens the
+   spreadsheet. Decided 2026-12-14: Home shows them first; the other screens
+   take these names after the look is confirmed. Each has a visible focus ring. */
+.button-primary,
+.button-secondary,
+.chip {
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button-primary {
+  width: 100%;
+  border: 0;
+  background: #ffa028;
+  color: #0b0b0c;
+}
+
+.button-secondary {
+  border: 1px solid #52525b;
+  background: #16161a;
+  color: #ededed;
+}
+
+.chip {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #2c2c33;
+  border-radius: 999px;
+  background: #16161a;
+  color: inherit;
+  font-weight: 400;
+}
+
+.chip[aria-pressed="true"] {
+  border-color: #ffa028;
+  color: #ffa028;
+}
+
+.button-primary:disabled,
+.button-secondary:disabled,
+.chip:disabled {
+  background: #2c2c33;
+  color: #a1a1aa;
+  cursor: default;
+}
+
+.link {
+  display: inline-block;
+  padding: 12px 0;
+  color: #ffa028;
+  text-underline-offset: 3px;
+}
+
+.button-primary:focus-visible,
+.button-secondary:focus-visible,
+.chip:focus-visible,
+.link:focus-visible {
+  outline: 2px solid #ffe2b0;
+  outline-offset: 2px;
+}
+
+/* The figures sit in panels, the total first and largest. Digits are all the
+   same width (docs/research/fonts.md), so amounts line up in a column. */
+.card {
+  display: grid;
+  gap: 16px;
+  margin: 0 0 12px;
+  padding: 16px;
+  border: 1px solid #2c2c33;
+  border-radius: 16px;
+  background: #16161a;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero {
+  gap: 4px;
+  padding: 24px 16px;
+}
+
+.figure {
+  display: grid;
+  gap: 2px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.figure small,
+.figure .sentence {
+  font-weight: 400;
+}
+
+.figure .sentence {
+  font-size: 1rem;
+}
+
 .total {
   font-size: 2rem;
   font-weight: 700;
 }
 
 .parts {
-  margin: 0 0 16px;
+  display: grid;
+  gap: 8px;
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.figure ~ .parts {
+  padding-top: 16px;
+  border-top: 1px solid #2c2c33;
+}
+
+.parts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+footer {
+  display: grid;
+  gap: 4px;
+  margin-top: 24px;
+}
+
+footer p {
+  margin: 0;
 }
 
 /* The holdings (#173): a row is one button; the opened figures sit under it. */
@@ -205,6 +343,7 @@ nav button[aria-current="page"] {
   margin: 0;
   padding: 0;
   list-style: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .holding {
