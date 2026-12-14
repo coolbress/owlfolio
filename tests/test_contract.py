@@ -55,6 +55,7 @@ REQUIRED += [layout.BENCH_CHANGE, layout.BENCH_NAME]  # the chosen index, added 
 #: Home's small values, added in #493.
 REQUIRED += [layout.RETURN_RATE, layout.TODAY_CHANGE, layout.TODAY_CHANGE_RATE,
              layout.CLASS_SHARES, layout.SIGNAL_SHORT, layout.PARTS_SHARE]  # fmt: skip
+REQUIRED += [layout.WEEKLY_ASSETS]  # the weekly series, added in #494
 
 ONE_REF = r"'[^']+'!\$[A-Z]+\$\d+(?::\$[A-Z]+\$\d+)?"
 

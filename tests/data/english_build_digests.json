@@ -16,6 +16,7 @@
       "Past rates hidden",
       "Past closes hidden",
       "Daily assets hidden",
+      "Weekly assets hidden",
       "Rates and lists hidden",
       "App contract hidden"
     ],
@@ -35,8 +36,9 @@
       "Past rates": "111384db11dac43294405d3e5fc6eee8421b08cbb71b521ba8f51137779d2e5c",
       "Past closes": "0655849f19a939890027e7caf8cc87a9c362b10a31ad38d5cd23aa4c299c5cb5",
       "Daily assets": "9de6ba4573a8773cb0c486ca31986cafa15445a5512fa418dadf8ad0b7ae2822",
+      "Weekly assets": "c95e570fe18fb88e839fbb4922d639131f15a6fa57050a7e616c3843295d396e",
       "Rates and lists": "fb1d70420f6361c4065586d44190cb22cc07fbf0b0977814bb7479f3289a298b",
-      "App contract": "a10c5100999ed2d582fa26e7194a66d31839af4722ad6a08cc186c654a6caf58"
+      "App contract": "756e8506b513c10fef1e4bf09720174751c2eaea977ceb808d4ebb6305a42e96"
     }
   },
   "sample": {
@@ -57,6 +59,7 @@
       "Past rates hidden",
       "Past closes hidden",
       "Daily assets hidden",
+      "Weekly assets hidden",
       "Rates and lists hidden",
       "App contract hidden"
     ],
@@ -77,8 +80,9 @@
       "Past rates": "111384db11dac43294405d3e5fc6eee8421b08cbb71b521ba8f51137779d2e5c",
       "Past closes": "0655849f19a939890027e7caf8cc87a9c362b10a31ad38d5cd23aa4c299c5cb5",
       "Daily assets": "9de6ba4573a8773cb0c486ca31986cafa15445a5512fa418dadf8ad0b7ae2822",
+      "Weekly assets": "c95e570fe18fb88e839fbb4922d639131f15a6fa57050a7e616c3843295d396e",
       "Rates and lists": "fb1d70420f6361c4065586d44190cb22cc07fbf0b0977814bb7479f3289a298b",
-      "App contract": "a10c5100999ed2d582fa26e7194a66d31839af4722ad6a08cc186c654a6caf58"
+      "App contract": "756e8506b513c10fef1e4bf09720174751c2eaea977ceb808d4ebb6305a42e96"
     }
   }
 }

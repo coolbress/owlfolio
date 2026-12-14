@@ -380,6 +380,16 @@ def history(col: str) -> str:
             f"INDEX({prefix}${col}${first}:${col}${last},MAX({count},1))")  # fmt: skip
 
 
+# ---- Weekly assets ("주별 자산", #494): one row a week of the daily assets, oldest first
+#: A week ends on a Sunday (7 in `WEEKDAY(day,2)`), and the last row is today, whatever its day.
+WEEK_END_DAY: Final = 7
+#: The history is five years at most, which holds 261 Sundays at most, and today is one more
+#: row when it is not one of them (`tests/test_weekly_assets.py` counts them for every day).
+WEEKS: Final = 5 * 52 + 2
+#: The week's last day, total assets and net deposits on that day, as the daily sheet has them.
+WEEKLY_ASSETS: Final = Area(Sheet.WEEKLY_ASSETS, "A", 5, "C", 5 + WEEKS - 1)
+
+
 def daily_currency_cols(slot: int) -> tuple[str, str]:
     """The rate's column of currency slot `slot`, from 0, the base, and its cash's: the rates
     stand side by side, then the cash, which ends where the codes start."""

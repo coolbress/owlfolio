@@ -994,3 +994,10 @@ its pull request.
   existing ones, so no earlier mirror moves. Only these two sheets change in the stored digests
   (in English and in other bases' builds too); no formula, value or address that was there
   changes. The contract version stays 8: names are added.
+- #494, a new hidden sheet `주별 자산` / `Weekly assets`, after `날짜별 자산` / `Daily assets`: one
+  row a week of the daily assets, A:C from row 5, 262 rows: the week's last day (a Sunday, and
+  the last row is today, whatever its day), total assets and net deposits on it, picked from the
+  daily sheet by one mask. `앱 계약` mirrors it as `owl_weekly` after the existing names; the
+  contract version stays 8. The new sheet is added to every stored build's sheet list and
+  digests (in English and in other bases' builds too), and `앱 계약` changes in them; no other
+  sheet's digest moves.
