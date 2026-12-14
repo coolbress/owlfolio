@@ -658,6 +658,23 @@ test("a day format the sheet refuses writes no trade, and no ID is claimed", asy
   expect(fake.writes).toHaveLength(0);
 });
 
+test("a day format refused in an edit writes nothing and says nothing was sent", async () => {
+  const fake = new FakeSheets();
+  const shown = trade("tAAAAAAA1");
+  fake.rows = [[...shown]];
+  const fetch = fake.fetch;
+  fake.fetch = async (url, init) =>
+    /\/spreadsheets\/[^/]+:batchUpdate/.test(url)
+      ? new Response("{}", { status: 403 })
+      : fetch(url, init);
+  const next = [...shown];
+  next[0] = 46100;
+  const said = await writer(fake).edit("tAAAAAAA1", shown, next);
+  expect(said).not.toHaveProperty("written");
+  expect(said.state).not.toBe("edited");
+  expect(fake.writes).toHaveLength(0);
+});
+
 test("an edit that changes the day formats it first; one that does not sends no format", async () => {
   const fake = new FakeSheets();
   const shown = trade("tAAAAAAA1");
