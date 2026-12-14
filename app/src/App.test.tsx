@@ -90,9 +90,14 @@ test("the bar's middle cell adds a trade and the gear opens the settings", () =>
   expect(page("settings")).toMatch(/class="gear"[^>]*aria-current="page"/);
   // The add trade form has no bar and no gear.
   expect(page("add")).not.toContain("<nav>");
-  expect(page("add")).not.toContain("gear");
-  // The gear and the cells are each a button, so each is a 48px target.
-  expect(page("home").match(/<button/g)).toHaveLength(4);
+  expect(page("add")).not.toContain('class="gear"');
+  expect(page("add")).not.toContain('<header class="top">');
+  // The gear and the three cells are each a button (a 48px target by the rule
+  // for every button), in the header and the bar only.
+  const around = (tag: string) =>
+    page("home").match(new RegExp(`<${tag}[^>]*>.*?</${tag}>`))?.[0] ?? "";
+  expect(around("header").match(/<button/g)).toHaveLength(1);
+  expect(around("nav").match(/<button/g)).toHaveLength(3);
 });
 
 test("a screen takes its words from the shown language's table", () => {

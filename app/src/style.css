@@ -27,9 +27,10 @@ main {
   box-sizing: border-box;
   max-width: var(--page);
   margin-inline: auto;
-  /* the end of a screen scrolls above the bar */
+  /* the end of a screen scrolls above the bar, which grows with the text size
+     (rem does too) */
   padding: 16px max(16px, env(safe-area-inset-right, 0px))
-    calc(96px + var(--inset)) max(16px, env(safe-area-inset-left, 0px));
+    calc(7rem + var(--inset)) max(16px, env(safe-area-inset-left, 0px));
   word-break: keep-all; /* a Korean line breaks between words */
 }
 
