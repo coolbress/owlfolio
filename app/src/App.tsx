@@ -24,7 +24,10 @@ const ICONS = {
   add: "M12 5v14M5 12h14",
 };
 
-const BAR = ["home", "trades", "settings"] as const;
+// The bottom bar: Home, Add trade in the middle, Trades; settings are behind
+// the gear at the top (#502). Both are on these screens.
+const BAR = ["home", "add", "trades"] as const;
+const WITH_BAR: readonly string[] = ["home", "trades", "settings"];
 // The screens of an open sheet: its lines are said under their heading.
 const OPEN_SHEET: readonly string[] = [
   "home",
@@ -82,6 +85,19 @@ export function App({
   }
   return (
     <>
+      {WITH_BAR.includes(screen) && (
+        <header class="top">
+          <button
+            type="button"
+            class="gear"
+            aria-label={word.settings}
+            aria-current={screen === "settings" ? "page" : undefined}
+            onClick={() => go("settings")}
+          >
+            <Icon name="settings" />
+          </button>
+        </header>
+      )}
       <main>
         <h1>{word[screen === "start" ? "name" : screen]}</h1>
         {/* The screen a saved (#177) or deleted (#180) trade's form returned to. */}
@@ -200,22 +216,13 @@ export function App({
           />
         )}
       </main>
-      {(screen === "home" || screen === "trades") && (
-        <button
-          type="button"
-          class="add"
-          aria-label={word.add}
-          onClick={() => go("add")}
-        >
-          <Icon name="add" />
-        </button>
-      )}
-      {BAR.some((tab) => tab === screen) && (
+      {WITH_BAR.includes(screen) && (
         <nav>
           {BAR.map((tab) => (
             <button
               key={tab}
               type="button"
+              {...(tab === "add" && { class: "bar-add" })}
               aria-current={tab === screen ? "page" : undefined}
               onClick={() => go(tab)}
             >

@@ -434,10 +434,12 @@ test("Home's figures sit in cards and its controls take the named styles", () =>
   expect(rule("\\.button-primary")).toContain("background: #ffe2b0");
   expect(rule("\\.total")).toContain("color: #ffa028");
   expect(rule("\\.band")).toContain("background: #3b3b45");
-  for (const name of ["\\.problem", "\\.add", "\\.confirm"]) {
+  for (const name of ["\\.problem", "\\.confirm"]) {
     expect(rule(name)).not.toContain("border-radius: 12px");
   }
-  for (const rule of ["main", "nav"]) {
+  // Add trade is the bar's cream middle cell (#502).
+  expect(css).toMatch(/nav \.bar-add \{[^}]*background: #ffe2b0/);
+  for (const rule of ["main", "nav", "\\.top"]) {
     const body = new RegExp(`^${rule} \\{([^}]*)\\}`, "m").exec(css)?.[1];
     expect(body).toContain("max-width: var(--page)");
   }
