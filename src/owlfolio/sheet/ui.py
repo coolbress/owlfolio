@@ -8,7 +8,7 @@ the same pieces.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict, Unpack
 
 from openpyxl.cell.cell import Cell, MergedCell
 from openpyxl.styles import Border, Side
@@ -23,6 +23,25 @@ from . import layout
 from .style import ACCENT, BG, MUTED, PANEL, TEXT, UNDER, aligned, fill, font, updown
 
 NO_BORDER = Border()
+
+
+class Look(TypedDict, total=False):
+    """The keyword arguments of `Ui.cell` that style a cell."""
+
+    size: float
+    color: str
+    bold: bool
+    bg: str
+    align: str | None
+    border: Border
+    wrap: bool | None
+
+
+class Styled(Look, total=False):
+    """`Look`, with the value and format a cell is given as well."""
+
+    value: _CellSetValue
+    fmt: str | None
 
 
 class Ui:
@@ -62,12 +81,13 @@ class Ui:
         return c
 
     def td(
-        self, ref: str, value: _CellSetValue = None, fmt: str | None = None, **kw: object
+        self, ref: str, value: _CellSetValue = None, fmt: str | None = None, **kw: Unpack[Look]
     ) -> Cell | MergedCell:
         """A table cell: `cell` with a line under it."""
-        return self.cell(ref, value, fmt, **{"border": UNDER, **kw})  # type: ignore[arg-type]
+        kw.setdefault("border", UNDER)
+        return self.cell(ref, value, fmt, **kw)
 
-    def span(self, rng: str, **kw: object) -> Cell | MergedCell:
+    def span(self, rng: str, **kw: Unpack[Styled]) -> Cell | MergedCell:
         """Merge `rng`, give every cell the background and border, style the first."""
         self.ws.merge_cells(rng)
         a, b = rng.split(":")
@@ -75,8 +95,8 @@ class Ui:
         bg, border = kw.get("bg", BG), kw.get("border", NO_BORDER)
         for col in range(first.column, last.column + 1):
             for row in range(first.row, last.row + 1):
-                self.cell(f"{get_column_letter(col)}{row}", bg=bg, border=border)  # type: ignore[arg-type]
-        return self.cell(a, **kw)  # type: ignore[arg-type]
+                self.cell(f"{get_column_letter(col)}{row}", bg=bg, border=border)
+        return self.cell(a, **kw)
 
     def _columns(self, c1: str, c2: str) -> range:
         return range(self.ws[f"{c1}1"].column, self.ws[f"{c2}1"].column + 1)
@@ -123,7 +143,7 @@ class Ui:
     ) -> None:
         """A card in rows 3 to 5: label, value, a line under it."""
         top = Border(top=Side(style="thin", color=ACCENT))
-        rows: list[dict[str, object]] = [
+        rows: list[Styled] = [
             {"value": label, "size": 9, "color": MUTED, "bold": True, "bg": PANEL, "border": top},
             {"value": formula, "fmt": fmt, "size": size, "color": color, "bold": True,
              "bg": PANEL, "align": "left"},
@@ -133,7 +153,7 @@ class Ui:
             if c1 != c2:
                 self.span(f"{c1}{r}:{c2}{r}", **style)
             else:
-                self.cell(f"{c1}{r}", **style)  # type: ignore[arg-type]
+                self.cell(f"{c1}{r}", **style)
         if colored:
             updown(self.ws, f"{c1}4")
         for r, height in ((3, 22), (4, 36), (5, 20), (6, 10)):

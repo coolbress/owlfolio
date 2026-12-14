@@ -586,50 +586,70 @@ def calculate(trades: Iterable[Trade], base: str = "KRW",
     held, when its day has no dated rate.
     """
     out = Result(base=base)
-    rows = [(row, t, cur) for row, t in enumerate(_as_the_sheet_reads(one_name_per_account(trades)))
+    rows = _kept_rows(trades, base, until)
+    for row, trade, cur in sorted(rows, key=lambda r: order_key(r[1], r[0], CASH_ORDER, base)):
+        _move_money(row, trade, cur, out, today, dated)
+    for row, trade, cur in sorted(rows, key=lambda r: order_key(r[1], r[0], HOLDINGS_ORDER)):
+        _move_shares(row, trade, cur, out)
+    return out
+
+
+def _kept_rows(
+    trades: Iterable[Trade], base: str, until: date | None
+) -> list[tuple[int, Trade, str]]:
+    """The trades the calculation runs, each with its row number and its currency."""
+    return [(row, t, cur) for row, t in enumerate(_as_the_sheet_reads(one_name_per_account(trades)))
             if (cur := "" if t.kind in CORPORATE_KINDS else currency_of(t, base))
             is not None
             # unknown currency or wrong quantity: left out; a corporate action has no currency
             and not wrong_quantity(t)
             and (until is None or t.day <= until)]  # fmt: skip
-    worth = out.worth
-    for row, trade, cur in sorted(rows, key=lambda r: order_key(r[1], r[0], CASH_ORDER, base)):
-        if trade.kind in CORPORATE_KINDS:  # moves no money; its shares move below
-            worth[row] = 0
-            continue
-        if trade.kind is Kind.TRANSFER:  # money moves between accounts, shares below
-            worth[row] = 0
-            if not trade.code:
-                _transfer(trade, cur, out)
-            continue
-        cash_before = dict(out.cash)
-        if (legs := between(trade, base)) is not None:
-            worth[row] = _convert(trade, *legs, out, base, rate_on(dated, legs[1], trade.day))
-        else:
-            pool = out.pools.setdefault(cur, Pool())
-            if trade.kind in FX_KINDS:
-                _exchange(trade, cur, pool, out, base)
-                worth[row] = trade.amount or 0
-            else:
-                day_rate = rate_on(dated, cur, trade.day)
-                worth[row] = _settle(trade, cur, pool, out, base, today, day_rate)
-        # The account gets what the row did to the cash in all.
-        _credit(out, trade.account,
-                {c: v - cash_before.get(c, 0) for c, v in out.cash.items()}, "cash")  # fmt: skip
-    for row, trade, cur in sorted(rows, key=lambda r: order_key(r[1], r[0], HOLDINGS_ORDER)):
-        code = trade.code or ""
-        quantity_before = out.positions.get(code, Position()).quantity
-        if trade.kind is Kind.SPLIT:
-            out.positions.setdefault(code, Position()).quantity += trade.quantity or 0
-        elif trade.kind in (Kind.BUY, Kind.SELL):
-            _hold(trade, net_money(trade), worth[row], out)
-        elif trade.kind is Kind.RETURN_OF_CAPITAL:
-            _return_capital(trade, worth[row], out)
-        elif trade.kind is Kind.TRANSFER and code:
+
+
+def _move_money(row: int, trade: Trade, cur: str, out: Result,
+                today: Mapping[str, float] | None, dated: DatedRates | None) -> None:  # fmt: skip
+    """The first pass over a row, in the cash order: what it does to the money and the pools,
+    and what it is worth (`out.worth`)."""
+    base, worth = out.base, out.worth
+    if trade.kind in CORPORATE_KINDS:  # moves no money; its shares move below
+        worth[row] = 0
+        return
+    if trade.kind is Kind.TRANSFER:  # money moves between accounts, shares below
+        worth[row] = 0
+        if not trade.code:
             _transfer(trade, cur, out)
-        elif trade.kind in CORPORATE_KINDS:
-            _corporate(trade, out)
-        if trade.kind in (Kind.SPLIT, Kind.BUY, Kind.SELL):
-            change = out.positions[code].quantity - quantity_before
-            _credit(out, trade.account, {code: change}, "quantity")
-    return out
+        return
+    cash_before = dict(out.cash)
+    if (legs := between(trade, base)) is not None:
+        worth[row] = _convert(trade, *legs, out, base, rate_on(dated, legs[1], trade.day))
+    else:
+        pool = out.pools.setdefault(cur, Pool())
+        if trade.kind in FX_KINDS:
+            _exchange(trade, cur, pool, out, base)
+            worth[row] = trade.amount or 0
+        else:
+            day_rate = rate_on(dated, cur, trade.day)
+            worth[row] = _settle(trade, cur, pool, out, base, today, day_rate)
+    # The account gets what the row did to the cash in all.
+    _credit(out, trade.account,
+            {c: v - cash_before.get(c, 0) for c, v in out.cash.items()}, "cash")  # fmt: skip
+
+
+def _move_shares(row: int, trade: Trade, cur: str, out: Result) -> None:
+    """The second pass over a row, in the holdings order: what it does to the shares and
+    their cost, worth what the first pass made it."""
+    code = trade.code or ""
+    quantity_before = out.positions.get(code, Position()).quantity
+    if trade.kind is Kind.SPLIT:
+        out.positions.setdefault(code, Position()).quantity += trade.quantity or 0
+    elif trade.kind in (Kind.BUY, Kind.SELL):
+        _hold(trade, net_money(trade), out.worth[row], out)
+    elif trade.kind is Kind.RETURN_OF_CAPITAL:
+        _return_capital(trade, out.worth[row], out)
+    elif trade.kind is Kind.TRANSFER and code:
+        _transfer(trade, cur, out)
+    elif trade.kind in CORPORATE_KINDS:
+        _corporate(trade, out)
+    if trade.kind in (Kind.SPLIT, Kind.BUY, Kind.SELL):
+        change = out.positions[code].quantity - quantity_before
+        _credit(out, trade.account, {code: change}, "quantity")

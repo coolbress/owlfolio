@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from functools import cache
-from typing import TYPE_CHECKING, Literal, TypeVar
+from typing import TYPE_CHECKING, Literal
 
 from openpyxl import Workbook
 from openpyxl.cell.cell import Cell
@@ -25,8 +25,6 @@ from .refs import Later, arr
 
 if TYPE_CHECKING:
     from openpyxl.cell import _CellSetValue
-
-_T = TypeVar("_T")
 
 FONT = "Roboto Mono"
 BG = "000000"  # background
@@ -116,7 +114,7 @@ def aligned(horizontal: str | None, wrap: bool | None = None) -> Alignment:
     return Alignment(horizontal=horizontal, vertical="center", wrap_text=wrap)
 
 
-class _Remembering(IndexedList[_T]):
+class _Remembering[T](IndexedList[T]):
     """A workbook's list of one kind of style that knows the objects it was given.
 
     Setting a cell's style looks it up in this list, and openpyxl hashes the
@@ -125,11 +123,11 @@ class _Remembering(IndexedList[_T]):
     openpyxl's own lookup, so every index, and the saved file, is the same.
     """
 
-    def __init__(self, items: IndexedList[_T]) -> None:
+    def __init__(self, items: IndexedList[T]) -> None:
         super().__init__(items)
-        self._seen: dict[int, tuple[_T, int]] = {}  # the object is kept, so its id stays its own
+        self._seen: dict[int, tuple[T, int]] = {}  # the object is kept, so its id stays its own
 
-    def add(self, value: _T) -> int:
+    def add(self, value: T) -> int:
         seen = self._seen.get(id(value))
         if seen is not None and seen[0] is value:
             return seen[1]
