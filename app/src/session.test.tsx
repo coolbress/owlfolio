@@ -1765,6 +1765,21 @@ test("the kept sheet, found again, opens on the next start, and sign-out forgets
   expect(app.now().screen).toBe("start");
 });
 
+test("sign-out forgets the unconfirmed trades kept, and the order on Trades stays (#459)", async () => {
+  kept.set("owlfolio.sheet", "s9");
+  kept.set(
+    "owlfolio.unsaved",
+    JSON.stringify([{ key: "k", sheet: "s9", cells: [], at: Date.now() }]),
+  );
+  kept.set("owlfolio.tradeSorting", "oldest");
+  const file = finds({ state: "open", id: "s9" });
+  const app = open(answer(), undefined, 1, undefined, file);
+  await until(() => app.now().screen === "home");
+  app.now().signOut();
+  expect(kept.has("owlfolio.unsaved")).toBe(false);
+  expect(kept.get("owlfolio.tradeSorting")).toBe("oldest");
+});
+
 test("a sheet made after sign-out is not kept", async () => {
   let end: (made: Made) => void = () => {};
   const app = await making(

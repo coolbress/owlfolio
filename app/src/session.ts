@@ -52,7 +52,7 @@ import { loadTemplates } from "./templates";
 import { FORM_NAMES } from "./tradeLists";
 import { idOf, TRADE_NAMES, type Unsplit, withoutId } from "./trades";
 import { type PriceSave, savePrice } from "./typedPrice";
-import { openUnsaved } from "./unsaved";
+import { forgetUnsaved, openUnsaved } from "./unsaved";
 import type { Language } from "./words";
 import { openWriter, sharedRows } from "./write";
 import { type Kept, openZone, openZoneAsk, type ZoneAsk } from "./zone";
@@ -828,6 +828,7 @@ export function openSession(
     keepZone(undefined);
     dropDraft();
     dropPrice();
+    forgetUnsaved();
     restored = undefined;
     priceNow = undefined;
     restoredPrice = undefined;
