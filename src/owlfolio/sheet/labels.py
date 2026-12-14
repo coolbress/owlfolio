@@ -562,6 +562,7 @@ DASHBOARD = Words("DASHBOARD", {
     "xirr_short": "1년 미만: 연환산하지 않음",
     "bench": "같은 기간 지수",
     "bench_short": "같은 기간",
+    "bench_none": "같은 기간",  # before the reason there is no change (#408)
     "now": "지금 자산",
     "goal": "목표 자산",
     "goal_unset": "목표 자산 (설정 시트 ③ 에 적기)",
@@ -945,6 +946,8 @@ LISTS = Words("LISTS", {
     "note_conv_pre": "",
     "note_conv_post": " 환산",
     "note_unknown": "통화 모름",
+    "note_no_close": "지난 종가 없음",
+    "note_no_price": "지금 시세 없음",
     "from_peak": "고점 대비 (최근 5년)",
     "first_day": "첫 거래일",
     "twr": "시간가중 수익률 (최근 5년)",

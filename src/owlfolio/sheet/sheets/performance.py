@@ -90,8 +90,10 @@ def _cards(ui: Ui) -> None:
         t["bench"],
         f"={layout.BENCH_CHANGE.ref()}",
         SIGNED_PCT,
-        f'={layout.BENCH_NAME.ref()}&IF({layout.BENCH_NOTE.ref()}="","",'
-        f'" · "&{layout.BENCH_NOTE.ref()})',
+        # With no change, the reason alone: after a long ticker it would be cut off (#408).
+        f'=IF({layout.BENCH_NOTE.ref()}="",{layout.BENCH_NAME.ref()},'
+        f'IF({layout.BENCH_CHANGE.ref()}="","",{layout.BENCH_NAME.ref()}&" · ")'
+        f"&{layout.BENCH_NOTE.ref()})",
         colored=True,
     )
 

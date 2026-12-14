@@ -40,6 +40,12 @@ def _here(cell: layout.Cell) -> str:
     return f"${cell.col}${cell.row}"
 
 
+def _first_close(tick: str) -> str:
+    """The index's first close in the week from the first trade day; an error with none."""
+    day = _here(layout.FIRST_DAY)
+    return f'INDEX(GOOGLEFINANCE({tick},"close",{day},{day}+7),2,2)'
+
+
 def _bench(tick: str, rate: str | None = None) -> str:
     """The index's change since the first trade day; `tick` is a ticker as formula text
     (a quoted string, or an expression that gives one). With `rate`, a cell holding the
@@ -48,8 +54,7 @@ def _bench(tick: str, rate: str | None = None) -> str:
     day = _here(layout.FIRST_DAY)
     grown = f"*IF(N({rate})=0,1,{rate})" if rate else ""
     return (
-        f'IF({day}="","",IFERROR(GOOGLEFINANCE({tick},"price")/'
-        f'INDEX(GOOGLEFINANCE({tick},"close",{day},{day}+7),2,2){grown}-1,""))'
+        f'IF({day}="","",IFERROR(GOOGLEFINANCE({tick},"price")/{_first_close(tick)}{grown}-1,""))'
     )
 
 
@@ -67,7 +72,8 @@ def _chosen_cells(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str
     guess from the exchange for a ticker typed by hand. The change in rate is the pair's
     rate today over its rate on the first day, 1 for the base itself, empty when the pair
     gives either rate or the currency is unknown: the change then stays the index's own, and
-    the note names its currency."""
+    the note names its currency. With a trade and no change, the note says what Google does not
+    give: the past close, or else the price now (#408)."""
     name, tick = _chosen()
     base, day = layout.BASE.ref(), _here(layout.FIRST_DAY)
     cur, fx = _here(layout.BENCH_CUR), _here(layout.BENCH_FX)
@@ -76,7 +82,9 @@ def _chosen_cells(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str
              f'INDEX(GOOGLEFINANCE({pair},"close",{day},{day}+7),2,2),"")))')  # fmt: skip
     own = f'{t["note_own_pre"]}"&{cur}&"{t["note_own_post"]}'
     shown = f'{t["note_conv_pre"]}"&{base}&"{t["note_conv_post"]}'
-    note = (f'IF({_here(layout.BENCH_CHANGE)}="","",IF({cur}="","{t["note_unknown"]}",'
+    missing = (f'IF({day}="","",IF(IFERROR({_first_close(tick)},0)>0,'
+               f'"{t["note_no_price"]}","{t["note_no_close"]}"))')  # fmt: skip
+    note = (f'IF({_here(layout.BENCH_CHANGE)}="",{missing},IF({cur}="","{t["note_unknown"]}",'
             f'IF({fx}="","{own}",IF({cur}={base},"","{shown}"))))')  # fmt: skip
     return [
         (layout.BENCH_CHANGE, t["bench"], "=" + _bench(tick, fx), SIGNED_PCT),

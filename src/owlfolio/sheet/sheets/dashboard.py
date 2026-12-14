@@ -205,8 +205,10 @@ def _rate_item(ui: Ui, column: int) -> None:
 def _cards(ui: Ui, base: str) -> None:
     tracked = f'{layout.TRACK_CASH.ref()}="{layout.TRACKED}"'
     # "Same period", then how the number is shown: in the base, or the index's own currency.
-    note = layout.BENCH_NOTE.ref()
-    bench_label = f'=IF({note}="","{t["bench"]}","{t["bench_short"]} · "&{note})'
+    # With no number, why there is none (#408).
+    note, change = layout.BENCH_NOTE.ref(), layout.BENCH_CHANGE.ref()
+    bench_label = (f'=IF({note}="","{t["bench"]}",IF({change}="","{t["bench_none"]} · ",'
+                   f'"{t["bench_short"]} · ")&{note})')  # fmt: skip
     cards = [
         ("B", "E", _total_label(), f"={TOTAL}", F_KRW, None, None, False, 24, ACCENT),
         ("F", "G", t["net_in"], f"={layout.NET_IN.ref()}", F_KRW,

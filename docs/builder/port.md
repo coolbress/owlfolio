@@ -974,3 +974,10 @@ its pull request.
   `사용법` gives today's limits (1,000 styled rows, five years, 100 codes) and no longer speaks
   of automatic recording. `대시보드`, `성과`, `환율과 목록`, `사용법` and `앱 계약` (where the two
   benchmark names point) change in the stored digests. No contract name changes.
+- #408 (decided 2026-12-14), with a trade and no change to show for the chosen index, `B42` of
+  `환율과 목록` says why: `지난 종가 없음` / `no past close` when Google gives no close in the week
+  from the first trade day, else `지금 시세 없음` / `no price now`. The dashboard's card (N6) puts
+  `같은 기간 · ` / `Index · ` before it, as `Same period · ` would not fit, and the performance
+  sheet's card (K5) shows it alone, without the index's name. The change stays empty, and a sheet
+  with no trade shows what it did. `대시보드`, `성과` and `환율과 목록` change in the stored
+  digests. No contract name changes.
