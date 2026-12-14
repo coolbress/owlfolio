@@ -29,6 +29,9 @@ export const grid = (range: Partial<Grid> = {}) =>
 const start = ({ sheetId, startRowIndex, startColumnIndex }: Partial<Grid>) =>
   `${sheetId ?? 0}:${startRowIndex ?? 0}:${startColumnIndex ?? 0}`;
 
+export const width = (block: Grid) =>
+  block.endColumnIndex - block.startColumnIndex;
+
 // Ends a save with the trouble it met.
 export class Stop {
   constructor(readonly state: Trouble) {}
