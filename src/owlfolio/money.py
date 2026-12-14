@@ -168,7 +168,15 @@ def rate_way(code: str, value: str, by: str | None = None) -> RateWay:
         way = RateWay(f"IF({per},100,1)", f'IF({per},"{PER_100[0]}",{way.left})',
                       f"IF({per},{hundred},{way.value})",
                       f'IF({per},"{PER_100[1]}",{way.right})')  # fmt: skip
-    return way._replace(value=f"IF(N({value})<=0,{value},{way.value})")
+    # No rate (0 or less): all four parts as they are, under one condition, so the pair
+    # never reads flipped (`1 KRW = 0.00 USD`, #426).
+    none = f"N({value})<=0"
+    return RateWay(
+        way.n if way.n == "1" else f"IF({none},1,{way.n})",
+        f"IF({none},{code},{way.left})",
+        f"IF({none},{value},{way.value})",
+        f'IF({none},"{base}",{way.right})',
+    )
 
 
 def rate_sentence(code: str, value: str, by: str | None = None) -> str:
