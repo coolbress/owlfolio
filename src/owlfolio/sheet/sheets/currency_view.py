@@ -27,7 +27,7 @@ from ..labels import (
 from ..layout import Cur, Tx
 from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_FX, F_KRW, F_LOCAL, F_RATE, MUTED, UNDER, updown
-from ..ui import Ui
+from ..ui import Look, Ui
 from .currencies import nth
 
 t = CURRENCY_VIEW
@@ -205,7 +205,7 @@ def _exchanges(ui: Ui) -> None:
     """How each foreign currency was bought and sold (the rows after KRW)."""
     ui.section(17, t["exchanges"])
     ui.head(18, list(CURRENCY_VIEW_FX_HEADS.items()))
-    columns: tuple[tuple[str, str, dict[str, object]], ...] = (
+    columns: tuple[tuple[str, str, Look], ...] = (
                (Cur.BOUGHT, F_LOCAL, {}), (Cur.SPENT, F_KRW, {}),
                (Cur.AVG_BUY, F_FX, {"bold": True}), (Cur.SOLD, F_LOCAL, {}), (Cur.GOT, F_KRW, {}),
                (Cur.AVG_SELL, F_FX, {}), (Cur.NOW, F_RATE, {"color": MUTED}),
@@ -218,7 +218,8 @@ def _exchanges(ui: Ui) -> None:
             cell = f"{chr(ord('C') + n)}{r}"
             value = _shown(k, col) if col in RATES else at(col, k)
             other = _total(col) if col in SUMMED else '""'
-            ui.td(cell, _formula(k, value, other), fmt, align="right", **extra)
+            look: Look = {"align": "right", **extra}
+            ui.td(cell, _formula(k, value, other), fmt, **look)
         ui.td(f"N{r}")
     updown(ui.ws, "J19:K23")
     updown(ui.ws, "M19:M23")
