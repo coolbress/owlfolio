@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import {
   fieldText,
   Holdings,
+  keepsField,
   type PriceState,
   pressSave,
   settled,
@@ -453,9 +454,30 @@ test("a price kept over a sign-in opens its holding's row with the text as typed
   expect(back(rows, "N", "ko")).toContain(
     "다시 로그인했습니다. 저장을 눌러 주세요.",
   );
-  // Its holding gone, or now with no field: nothing opens.
+  // Its holding gone: nothing opens.
   expect(back(rows, "GONE")).not.toContain("<dl");
-  expect(back(rows, "A")).not.toContain("<dl");
+});
+
+test("a price kept for a holding with a quote opens its field with the text (#445)", () => {
+  const html = back([holding("A"), holding("N", { noQuote: true })], "A");
+  expect(html.match(/<dl/g)).toHaveLength(1);
+  expect(html).toContain('id="price-A"');
+  expect(html).toContain('value="1,500"');
+});
+
+test("the field stays on a holding with a quote once an answer shows, a cleared price apart (#445)", () => {
+  expect(keepsField({ text: "190" })).toBe(true);
+  // Nothing saved because the settings changed; or saved, the read failed.
+  expect(
+    keepsField({ text: "", from: "", said: { state: "changed", price: null } }),
+  ).toBe(true);
+  expect(keepsField({ text: "190", from: "", said: { state: "saved" } })).toBe(
+    true,
+  );
+  expect(keepsField({ text: "", from: "", said: { state: "cleared" } })).toBe(
+    false,
+  );
+  expect(keepsField({ text: "", from: "" })).toBe(false);
 });
 
 test("the restored sentence goes at the next press of Save", async () => {
