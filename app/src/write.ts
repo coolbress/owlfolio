@@ -24,8 +24,8 @@
 // fills (#179, decided 2026-12-13); a trade with a formula in any cell is not
 // emptied (#180, decided 2026-12-13).
 import contract from "../contract.json" with { type: "json" };
-import { Busy, type Clock, type Fetch, realClock, send } from "./request";
-import { GATE, value as shownAs, type Value, versionOf } from "./sheets";
+import { type Clock, type Fetch, realClock } from "./request";
+import { GATE, value as shownAs, type Value } from "./sheets";
 import {
   byFormula,
   contentOf,
@@ -55,6 +55,7 @@ import {
   takenIds,
   topBlank,
 } from "./writeRules";
+import { type Grid, grid, openSheet, Stop, TRADES } from "./writeSheet";
 import type {
   Blank,
   Checked,
@@ -63,7 +64,6 @@ import type {
   Found,
   Given,
   Ided,
-  Other,
   Priced,
   PriceShown,
   Rated,
@@ -105,8 +105,6 @@ export type {
   Split,
 } from "./writeTypes";
 
-const API = "https://sheets.googleapis.com/v4/spreadsheets/";
-const TRADES = "owl_trades";
 // The names beside the trades, on their rows, which stretch with the block
 // (#153).
 const TRADE_CHECKS = ["owl_trade_checks", "owl_trade_check_levels"] as const;
@@ -132,30 +130,7 @@ const RATE_DATES = "owl_saved_rate_dates";
 // Who may write a name: the contract's word for the app (`read` or `write`).
 const NAMES: Record<string, { app: string } | undefined> = contract.names;
 
-const INDEXES = [
-  "sheetId",
-  "startRowIndex",
-  "endRowIndex",
-  "startColumnIndex",
-  "endColumnIndex",
-] as const;
-type Grid = Record<(typeof INDEXES)[number], number>;
-
-// Google leaves a zero index out of its JSON.
-const grid = (range: Partial<Grid> = {}) =>
-  Object.fromEntries(INDEXES.map((k) => [k, range[k] ?? 0])) as Grid;
-
-// A range's answer is matched by where it starts: Google does not promise
-// the order asked, and may echo an open range with its last row filled in.
-const start = ({ sheetId, startRowIndex, startColumnIndex }: Partial<Grid>) =>
-  `${sheetId ?? 0}:${startRowIndex ?? 0}:${startColumnIndex ?? 0}`;
-
 const width = (block: Grid) => block.endColumnIndex - block.startColumnIndex;
-
-// Ends a save with the trouble it met.
-class Stop {
-  constructor(readonly state: Trouble) {}
-}
 
 export function openWriter(
   id: string,
@@ -163,7 +138,8 @@ export function openWriter(
   fetcher: Fetch = (url, init) => fetch(url, init),
   clock: Clock = realClock,
 ) {
-  const base = API + encodeURIComponent(id);
+  const { base, ask, cells, located, locate, freshAll, fresh, rowAt } =
+    openSheet(id, token, fetcher, clock);
   // One save at a time (#168): Sheets has no lock, and two saves from one
   // phone would race each other for the same blank row. The lock is this
   // writer's, so the app keeps one writer per sheet.
@@ -172,118 +148,6 @@ export function openWriter(
   // app starts it by itself on a read, so a save that meets it waits for its
   // end (#453) instead of answering `saving`. It never rejects.
   let idWrite: Promise<void> | undefined;
-
-  // Every request goes through request.ts' `send`, which waits out Google's
-  // "too many requests"; throws a `Stop` when Google gives no good answer.
-  async function ask(url: string, init: RequestInit = {}) {
-    const held = token();
-    if (!held) throw new Stop("signedOut");
-    let response: Response;
-    try {
-      response = await send(
-        fetcher,
-        url,
-        {
-          ...init,
-          headers: {
-            Authorization: `Bearer ${held}`,
-            ...(init.body && { "Content-Type": "application/json" }),
-          },
-        },
-        clock,
-      );
-    } catch (error) {
-      throw new Stop(error instanceof Busy ? "busy" : "failed");
-    }
-    if (response.status === 401) throw new Stop("signedOut");
-    if (response.status === 403 || response.status === 404) {
-      throw new Stop("unreachable");
-    }
-    if (!response.ok) throw new Stop("failed");
-    return response.json();
-  }
-
-  // The cells of each range, unformatted, an error left as Google gives it;
-  // as formulas, a formula's text in place of what it shows.
-  async function cells(
-    ranges: Partial<Grid>[],
-    render: "UNFORMATTED_VALUE" | "FORMULA" = "UNFORMATTED_VALUE",
-  ): Promise<unknown[][][]> {
-    const fields = "valueRanges(dataFilters,valueRange.values)";
-    const answer = await ask(
-      `${base}/values:batchGetByDataFilter?fields=${encodeURIComponent(fields)}`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          dataFilters: ranges.map((gridRange) => ({ gridRange })),
-          majorDimension: "ROWS",
-          valueRenderOption: render,
-          dateTimeRenderOption: "SERIAL_NUMBER",
-        }),
-      },
-    );
-    const got = new Map<string, unknown[][]>();
-    for (const matched of answer.valueRanges ?? []) {
-      for (const { gridRange } of matched.dataFilters ?? []) {
-        got.set(start(gridRange), matched.valueRange?.values ?? []);
-      }
-    }
-    return ranges.map((range) => got.get(start(range)) ?? []);
-  }
-
-  // Every name's grid, and each sheet's title by its ID.
-  async function located() {
-    const fields = "namedRanges(name,range),sheets.properties(sheetId,title)";
-    const answer = await ask(`${base}?fields=${encodeURIComponent(fields)}`);
-    const named = new Map<string, Grid>();
-    for (const { name, range } of answer.namedRanges ?? []) {
-      named.set(name, grid(range));
-    }
-    const titles = new Map<number, string>();
-    for (const { properties } of answer.sheets ?? []) {
-      titles.set(properties?.sheetId ?? 0, properties?.title);
-    }
-    return { named, titles };
-  }
-
-  // Where a name (the trades, unless another is given) and the version are,
-  // with the name's sheet title.
-  async function locate(name: string = TRADES) {
-    const { named, titles } = await located();
-    const trades = named.get(name);
-    const title = trades && titles.get(trades.sheetId);
-    return { version: named.get(GATE[0]), trades, title };
-  }
-
-  // A fresh read of the version, then of each range. Unlike the read module,
-  // no refusal is kept: every save and check reads the version again. As
-  // formulas, a formula's text shows in place of its value; the version is a
-  // number the template writes, read alike either way.
-  async function freshAll(
-    version: Grid,
-    ranges: Partial<Grid>[],
-    render?: "FORMULA",
-  ): Promise<unknown[][][] | Other> {
-    const [gate, ...got] = await cells([version, ...ranges], render);
-    const sheet = versionOf(gate?.[0]?.[0]);
-    if (sheet === contract.version) return ranges.map((_, i) => got[i] ?? []);
-    return {
-      state: "other",
-      ...(typeof sheet === "number" && { sheet }),
-      app: contract.version,
-    };
-  }
-
-  // One range read fresh: for the trades, every row to the sheet's end, so a
-  // new ID differs from one typed below the block too.
-  async function fresh(
-    version: Grid,
-    open: Partial<Grid>,
-    render?: "FORMULA",
-  ): Promise<unknown[][] | Other> {
-    const got = await freshAll(version, [open], render);
-    return Array.isArray(got) ? (got[0] ?? []) : got;
-  }
 
   // Decided 2026-12-14, as for a typed price's day (#174): a trade's day
   // written takes its cell's date format too, since a sheet Drive converted
@@ -328,18 +192,6 @@ export function openWriter(
         }),
       },
     );
-  }
-
-  // The block's row `index` read again, for a read-back. Only the grid's own
-  // fields are sent: Google refuses a range carrying any other, such as the
-  // sheet's title an edit's block holds, and a change that landed was said
-  // failed (#177, 2026-12-10).
-  async function rowAt(block: Grid, index: number) {
-    const at = block.startRowIndex + index;
-    const [back = []] = await cells([
-      { ...grid(block), startRowIndex: at, endRowIndex: at + 1 },
-    ]);
-    return back[0] ?? [];
   }
 
   // The trades' block with its sheet's title, and every trade row read fresh;
