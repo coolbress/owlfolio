@@ -345,6 +345,9 @@ PAST_CLOSES: Final = Area(Sheet.PAST_CLOSES, "C", 5, get_column_letter(2 * CLOSE
 #: slot, and the rows past `CLOSE_SLOTS` have none.
 CLOSE_CODES: Final = Area(Sheet.PAST_CLOSES, "A", PAST_CLOSES.first_row, "A",
                           PAST_CLOSES.last_row)  # fmt: skip
+#: The codes past the slots.
+CLOSE_CODES_PAST: Final = Area(Sheet.PAST_CLOSES, "A", PAST_CLOSES.first_row + CLOSE_SLOTS, "A",
+                               PAST_CLOSES.last_row)  # fmt: skip
 CLOSE_STARTS: Final = "B"  # beside each code with a slot, the day its closes start
 
 
@@ -433,12 +436,14 @@ KOSPI: Final = Cell(Sheet.LISTS, "B", 20)
 #: none), and a few words saying how the number is shown (`BENCH_NOTE`).
 BENCH_CHOICE: Final = Cell(Sheet.DASHBOARD, "N", 8)
 BENCHMARKS: Final = Area(Sheet.LISTS, "X", 5, "Z", 14)  # name, ticker, currency
-BENCH_CHANGE: Final = Cell(Sheet.LISTS, "B", 37)
-BENCH_NAME: Final = Cell(Sheet.LISTS, "B", 38)
-BENCH_CUR: Final = Cell(Sheet.LISTS, "B", 39)
-BENCH_FX: Final = Cell(Sheet.LISTS, "B", 40)
-BENCH_NOTE: Final = Cell(Sheet.LISTS, "B", 41)
+BENCH_CHANGE: Final = Cell(Sheet.LISTS, "B", 38)
+BENCH_NAME: Final = Cell(Sheet.LISTS, "B", 39)
+BENCH_CUR: Final = Cell(Sheet.LISTS, "B", 40)
+BENCH_FX: Final = Cell(Sheet.LISTS, "B", 41)
+BENCH_NOTE: Final = Cell(Sheet.LISTS, "B", 42)
 FROM_PEAK: Final = Cell(Sheet.LISTS, "B", 21)
+#: A fall smaller than this shows as 0.0%, so it counts as the peak (#50).
+AT_PEAK: Final = 0.0005
 FIRST_DAY: Final = Cell(Sheet.LISTS, "B", 22)
 TWR: Final = Cell(Sheet.LISTS, "B", 23)
 MAX_DRAWDOWN: Final = Cell(Sheet.LISTS, "B", 24)  # B25 held the dollar's rate in won (#38)
@@ -538,7 +543,7 @@ RB_LAST_ROW: Final = RB_VERDICT.last_row + 1  # the footnote; the finalize step 
 WARNING: Final = Cell(Sheet.DASHBOARD, "B", 2)
 #: Each kind of warning in a cell of its own, in the line's order (#224); "" when it does not
 #: apply. B25 above stays empty (#38).
-WARNING_KINDS: Final = Area(Sheet.LISTS, "B", 27, "B", 36)
+WARNING_KINDS: Final = Area(Sheet.LISTS, "B", 27, "B", 37)
 #: Every warning in full, the kinds joined in order: what the app reads as `owl_warning`.
 WARNING_FULL: Final = Cell(Sheet.LISTS, "B", 26)
 MADE: Final = Cell(Sheet.DASHBOARD, "H", 7)  # "what was made": total assets less money put in

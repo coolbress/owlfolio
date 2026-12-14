@@ -22,6 +22,7 @@ from ..style import ACCENT, ALERT, AMOUNT, F_KRW, GOOD, MUTED, PANEL, UNDER, upd
 from ..ui import Ui
 from .currencies import nth, uncounted
 from .inputs import dropdown, written
+from .past_closes import at_cost_line
 
 SIGNED = "+#,##0;-#,##0;0"
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
@@ -127,6 +128,8 @@ def warning_kinds() -> list[str]:
         saved_rate,
         f'IF({saved}>0,"{t["saved"]}"&{saved}&"{t["saved_end"]}","")',
         short.line(SHORT["dash"], SHORT["dash_end"], SHORT["more"], SHORT["more_end"]),
+        at_cost_line(),
+        # Last: the longest one, whole on the line only with no count before it (#50).
         short.line(SHORT["unknown"], SHORT["unknown_end"], SHORT["more"], SHORT["more_end"],
                    unknown=True),
     ]  # fmt: skip
@@ -346,7 +349,7 @@ def _signals(ui: Ui, base: str) -> None:
          f'="{t["div_year"]}"&TEXT({layout.DIV_YTD.ref()},"{AMOUNT}")&"{t["div_12"]}"&'
          f'TEXT({layout.DIV_TTM.ref()},"{AMOUNT}")&"{t["div_end"]}"'),
         (t["drawdown"], f'=IF({dd}="",{note},IF({dd}<-0.1,{warn},{good}))',
-         f'=IF({dd}="","{t["dd_wait"]}",IF({dd}>=0,"{t["dd_peak"]}","{t["dd_below"]}"&'
+         f'=IF({dd}="","{t["dd_wait"]}",IF({dd}>-{layout.AT_PEAK},"{t["dd_peak"]}","{t["dd_below"]}"&'
          f'TEXT({dd},"0.0%")&"{t["dd_end"]}")&"{t["dd_link"]}")'),
     ]  # fmt: skip
     sig, codes = layout.SIGNALS, layout.SIGNAL_CODES

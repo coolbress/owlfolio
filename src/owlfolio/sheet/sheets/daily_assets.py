@@ -184,8 +184,7 @@ def build(ctx: Build) -> None:
         (by_hand, f"{past}+{summed(slots, odd)}"),
     ):
         put_arr(ws, f"{col}{FIRST}", _on_days(body), F_KRW)
-    codes = layout.CLOSE_CODES
-    past_slots = replace(codes, first_row=codes.first_row + layout.CLOSE_SLOTS).ref()
+    codes, past_slots = layout.CLOSE_CODES, layout.CLOSE_CODES_PAST.ref()
     put_arr(ws, f"{beyond}{FIRST}", _on_days(
         f'REDUCE(t*0,FILTER({past_slots},{past_slots}<>""),LAMBDA(j,c,j+{_value("b", None)}))',
         f'COUNTIF({past_slots},"?*")=0'), F_KRW)  # fmt: skip

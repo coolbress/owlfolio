@@ -56,13 +56,9 @@ rows and checks nothing is written below them. Since #40 added a line above, the
 rows compared end before row 71, and the guide ends at row 69
 (`layout.GD_LAST_ROW`) instead of 607.
 
-Text that still refers to automatic recording is kept as it was, since the
-port changes no words: the guide's time-zone line ("자동 기록을 켜면 알아서
-바뀝니다"), the dashboard's drawdown hint ("사용법 시트의 자동 기록") and the
-performance sheet's asset record table title ("자산 기록  ·  하루 한 줄.
-사용법 시트의 자동 기록을 켜면 알아서 쌓입니다"). They were left for the change
-that redesigns recording; #50 piece 7-2 below replaced the last two. So is the guide's "입력 시트는 2,000줄까지 꾸며
-두었고", which says 2,000 where the input sheet styles 1,000 rows.
+The port changed no words, so text that refers to automatic recording stayed, and
+the guide's "입력 시트는 2,000줄까지 꾸며 두었고" where the input sheet styles 1,000
+rows. #50 pieces 7-2 and 7-3 below replaced them.
 
 ## Changed on purpose since the port
 
@@ -969,3 +965,12 @@ its pull request.
   and stands on `환율과 목록` AB5:AD504, where nothing reads it. `대시보드`, `성과` and
   `환율과 목록` change in the stored digests. `app/contract.json` describes four names anew; no
   contract name or version changes.
+- #50 piece 7-3 (decided 2026-12-13), an eleventh kind of warning names the codes past the
+  hundred with past closes that the history counts at cost on a day. It stands tenth, in `B36`
+  of `환율과 목록`, so the kind for an unknown currency, the longest, stays last; the kinds run
+  to B37, the benchmark's five cells move down one (B38:B42) and the dashboard's bottom list
+  gains a row (`TRIMMED` 55). The line over the history table (`성과` B46) says what a total
+  below 0 means, and a fall of less than 0.05% shows as the peak on `대시보드` and `성과`.
+  `사용법` gives today's limits (1,000 styled rows, five years, 100 codes) and no longer speaks
+  of automatic recording. `대시보드`, `성과`, `환율과 목록`, `사용법` and `앱 계약` (where the two
+  benchmark names point) change in the stored digests. No contract name changes.

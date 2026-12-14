@@ -11,7 +11,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from owlfolio.money import MINOR_UNITS
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import Sheet, sheet_name
-from owlfolio.sheet.layout import Hold, Tx
+from owlfolio.sheet.layout import Hold, Set, Tx
 from shared_builds import Builds
 
 FIRST = layout.PAST_CLOSES.first_row
@@ -79,6 +79,22 @@ def test_a_codes_closes_start_ahead_of_its_first_day_in_the_history(past: Worksh
     assert 'GOOGLEFINANCE(c,"price",s,TODAY())' in closes
     assert "INT(INDEX(g,,1))" in closes  # Google's days carry a time of day
     assert "!" not in closes  # an edited trade need not ask Google for every close again
+
+
+def test_the_warning_names_the_codes_past_the_slots_counted_at_cost(builds: Builds) -> None:
+    """Those held at the end of a day before their typed price counts: not one bought and sold
+    within a day, nor one whose price counts from its first day in the history on."""
+    line = str(builds.read("ko")[sheet_name(Sheet.LISTS)]["B36"].value)
+    past = "'지난 시세'!$A$105:$A$1845"
+    assert line.startswith(f'=IF(COUNTIF({past},"?*")=0,"",LET(c,FILTER({past},{past}<>""),')
+    day, code, change = (layout.trades(c) for c in (Tx.DAY, Tx.CODE, Tx.QTY_CHANGE))
+    assert "s,'지난 시세'!$A$3,w," in line
+    assert f"IFERROR(N(INDEX({layout.settings(Set.PRICE_DATE)},INDEX(" in line
+    assert "z,IF(w>0,MIN(w,TODAY()+1),TODAY()+1)," in line
+    assert "MAX(MAP(d,LAMBDA(e,IF(e<z,IF(ABS(" in line
+    assert f'SUMIFS({change},{code},x,{day},"<"&(INT(e)+1))' in line
+    assert "CHOOSEROWS(FILTER(c,k=1),SEQUENCE(MIN(3,n)))" in line
+    assert '&IF(n>3," 외 "&(n-3)&"개","")&".  "' in line
 
 
 def test_a_minor_units_closes_are_divided_by_its_count(past: Worksheet) -> None:

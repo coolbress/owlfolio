@@ -116,6 +116,7 @@ def _longest(lang: str, currencies: int) -> list[str]:
             saved * currencies,
             d["saved"] + "999" + d["saved_end"],
             s["dash"] + named + s["dash_end"],
+            s["at_cost"] + named + s["at_cost_end"],
             s["unknown"] + named + s["unknown_end"],
         )
     ]

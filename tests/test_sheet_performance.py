@@ -11,8 +11,9 @@ from openpyxl import Workbook
 from old_build import KINDS, built_digest, stored_digest
 from owlfolio.sheet import layout
 from owlfolio.sheet.digest import cells
-from owlfolio.sheet.labels import Sheet, sheet_name
+from owlfolio.sheet.labels import DASHBOARD, Sheet, language, sheet_name
 from owlfolio.sheet.sheets import performance
+from owlfolio.sheet.sheets.guide import _lines
 from shared_builds import Builds
 
 TABLE = layout.PERF_TABLE
@@ -68,6 +69,32 @@ def test_the_cards_read_the_history(book: Workbook) -> None:
     assert ws[layout.TWR.a1].value == f'=IF({COUNT}=0,"",INDEX({index},{COUNT})-1)'
     assert ws[layout.FROM_PEAK.a1].value == f'=IF({COUNT}=0,"",INDEX({drawdown},{COUNT}))'
     assert ws[layout.MAX_DRAWDOWN.a1].value == f'=IF({COUNT}=0,"",MIN({drawdown}))'
+
+
+def test_a_fall_that_shows_as_zero_is_the_peak_on_the_card_and_the_dashboard(
+    book: Workbook,
+) -> None:
+    """Less than 0.05% below shows as -0.0% (decided 2026-12-13): the cell the cards read
+    keeps the fall itself."""
+    now, most = layout.FROM_PEAK.ref(), layout.MAX_DRAWDOWN.ref()
+    ws = book[sheet_name(Sheet.PERFORMANCE)]
+    texts = [str(c.value) for c in cells(ws)]
+    assert f'=IF({now}="","",IF({now}>-0.0005,0,{now}))' in texts
+    assert any(f"TEXT(IF({most}>-0.0005,0,{most})," in v for v in texts)
+    line = next(
+        str(c.value)
+        for c in cells(book[sheet_name(Sheet.DASHBOARD)])
+        if DASHBOARD["dd_peak"] in str(c.value)
+    )
+    assert f'IF({now}>-0.0005,"{DASHBOARD["dd_peak"]}"' in line
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_the_line_above_the_table_fits_its_row(builds: Builds, lang: str) -> None:
+    with language(lang):
+        ws = builds.read(lang)[sheet_name(Sheet.PERFORMANCE)]
+    width = sum(ws.column_dimensions[c].width for c in "BCDEFGHIJKLMN")
+    assert _lines(str(ws["B46"].value), width, 9) * 13 <= ws.row_dimensions[46].height
 
 
 def test_the_old_record_is_empty_and_no_formula_reads_it(book: Workbook) -> None:

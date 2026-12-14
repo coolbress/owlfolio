@@ -286,8 +286,8 @@ GUIDE_HOW: tuple[tuple[str, str], ...] = (
     ("Cash", "With any deposit or exchange, cash is counted too; with none, only stocks are."),
     ("Colors", "Up is green, down is red. Blue text cells are only on the Input and Settings "
      "sheets."),
-    ("Limits", "Trade rows have no limit (Input is formatted to 2,000; add rows below). Up to 200 "
-     "codes priced, 500 asset records."),
+    ("Limits", "Trade rows have no limit (Input is formatted to 1,000; add rows below). Up to 200 "
+     "codes priced. Assets over time: the last 5 years, past prices for up to 100 codes."),
     ("Hidden sheets", "Trade calc, Holding calc, Currency calc and Rates and lists calculate. Open "
      "them from View > Hidden sheets."),
     ("Time zone", "Right after an import the time zone may not be where you live: set File > "

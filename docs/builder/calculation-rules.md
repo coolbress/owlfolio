@@ -466,6 +466,8 @@ Decided 2026-12-13, one formula for every day:
 - The time-weighted return card is the index today less 1, "from peak" is today's drawdown and
   the largest drawdown is the lowest of the history, so all three cover the last five years.
   The index of the same period beside them starts at the first trade, however old.
+- A fall of less than 0.05% shows as 0.0%, so "from peak", the largest drawdown under it and
+  the dashboard's line count it as the peak (decided 2026-12-13).
 - `성과` / `Performance` shows the share valued by hand: the part at a typed price or at cost
   over the total, empty on a day whose total is 0 or less.
 
