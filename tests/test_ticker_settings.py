@@ -13,7 +13,7 @@ import re
 import pytest
 from openpyxl import Workbook
 
-from owlfolio.sheet import labels, layout, style
+from owlfolio.sheet import labels, labels_en, layout, style
 from owlfolio.sheet.context import new_build
 from owlfolio.sheet.digest import cells
 from owlfolio.sheet.labels import Sheet, sheet_name
@@ -21,7 +21,7 @@ from owlfolio.sheet.layout import Hold, Set
 from owlfolio.sheet.refs import down, normal_code, sheet
 from owlfolio.sheet.sheets import inputs, rebalance, settings
 from shared_builds import Builds
-from test_language import PAD_PX, WIDTH_PX
+from test_language import PAD_PX, WIDTH_PX, lines_at
 from test_sheet_guide import pixels
 
 TABLE = layout.TICKER_SETTINGS
@@ -213,3 +213,22 @@ def test_the_trade_rows_have_twelve_columns_and_no_name_or_class(builds: Builds)
     ws = builds.alone(inputs.build, sample=True)[Sheet.INPUT]
     heads = [ws.cell(4, c).value for c in range(1, layout.TRADE_COLS.cols + 1)]
     assert not any("종목명" in str(h) or "자산군" in str(h) for h in heads)
+
+
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_the_saved_rates_label_is_merged_down_and_no_ticker_row_is_taller(
+    lang: str, builds: Builds
+) -> None:
+    """#466: the label's height comes from the rows it is merged over, not from row 7, which
+    is also a row of the ticker table. The label, its switch and every address stay."""
+    names = labels_en.SHEET_NAMES if lang == "en" else labels.SHEET_NAMES
+    ws = builds.read(lang)[names[Sheet.SETTINGS]]
+    col, save, rows = layout.SETTINGS_LABEL_COL, layout.SAVE_RATES, settings.SAVE_RATES_LABEL_ROWS
+    ticker_rows = range(layout.TRADE_FIRST_ROW, layout.TICKER_LAST_ROW + 1)
+    assert len({ws.row_dimensions[r].height for r in ticker_rows}) == 1
+    merged = [str(m) for m in ws.merged_cells.ranges]
+    assert merged == [f"{col}{save.row}:{col}{save.row + rows - 1}"]
+    label = str(ws[f"{col}{save.row}"].value)
+    assert label
+    assert ws[save.a1].value is True
+    assert lines_at(label, ws.column_dimensions[col].width) <= rows

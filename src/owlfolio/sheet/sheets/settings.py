@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from openpyxl.styles import Border
+from openpyxl.styles import Alignment, Border
 from openpyxl.utils import column_index_from_string
 from openpyxl.worksheet.worksheet import Worksheet
 
@@ -40,8 +40,9 @@ from .inputs import checked, dropdown, headed, written
 
 FIRST = layout.TRADE_FIRST_ROW
 #: The switch's label wraps in the label column, up to five lines in English. Row 7 is also a
-#: row of the ticker table, so that row is taller than its neighbours (#182).
-SAVE_RATES_HEIGHT = 80
+#: row of the ticker table, so the label is merged down over this many rows (the empty
+#: cells below it) instead of making that row taller than its neighbours (#182, #466).
+SAVE_RATES_LABEL_ROWS = 6
 HEAD_HEIGHT, HEAD_HEIGHT_EN = 56, 60  # the heading row's, taller in English for its four lines
 SLOT_LAST = layout.HOLDING_LAST_ROW
 TICKER_LAST = layout.TICKER_LAST_ROW
@@ -167,8 +168,10 @@ def _settings(ws: Worksheet, ctx: Build) -> None:
         put(ws, cell.a1, value if ctx.sample else None, F_KRW, kind="input", align="center")
     # The saved-rates switch (#182): a boolean, true in every build, and only true or false.
     save = layout.SAVE_RATES
-    put(ws, f"{label}{save.row}", INPUT["save_rates"]).alignment = style.aligned("left", wrap=True)
-    ws.row_dimensions[save.row].height = SAVE_RATES_HEIGHT
+    text_cell = put(ws, f"{label}{save.row}", INPUT["save_rates"])
+    text_cell.alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)
+    last = save.row + SAVE_RATES_LABEL_ROWS - 1
+    ws.merge_cells(f"{label}{save.row}:{label}{last}")
     put(ws, save.a1, True, kind="input", align="center")
     dropdown(ws, save.a1, written(("TRUE", "FALSE")), strict=True)
 

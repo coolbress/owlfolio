@@ -6,7 +6,9 @@ format and every in-cell chart option.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from openpyxl import Workbook
@@ -58,6 +60,19 @@ def font_rules(wb: Workbook, sheet: Sheet, sqref: str) -> list[tuple[str, str]]:
         if str(cf.sqref) == sqref
         for rule in cf.rules
     ]
+
+
+def test_the_ground_and_the_panel_are_the_brands_night_and_panel(wb: Workbook) -> None:
+    """#466: a panel is told from the ground; both are the values in brand/BRAND.md."""
+    brand = Path(__file__).parent.parent.joinpath("brand", "BRAND.md").read_text()
+    night = re.search(r"\| Night \| `#(\w{6})`", brand)
+    panel = re.search(r"\| Panel \| `#(\w{6})`", brand)
+    assert night
+    assert panel
+    assert (night[1], panel[1]) == (style.BG, style.PANEL)
+    fills = {colour for _, colour in used_colours(wb)}
+    assert {style.BG, style.PANEL} <= fills
+    assert "0D0D0D" not in fills  # the old panel
 
 
 def test_a_rise_is_the_brand_green_and_a_fall_the_brand_red() -> None:

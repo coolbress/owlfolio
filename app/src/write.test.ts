@@ -714,7 +714,7 @@ test("an edit that changes the day formats it first; one that does not sends no 
   expect(other.dayFormats).toHaveLength(0);
 });
 
-test("the module's only row insertion is the block's growth in write.ts", () => {
+test("the module's only row insertion is the block's growth in writeSave.ts", () => {
   const files = readdirSync("src", { recursive: true, withFileTypes: true });
   const code = files.filter((f) => f.isFile() && !/\.test\./.test(f.name));
   const found = code.filter((f) =>
@@ -722,8 +722,8 @@ test("the module's only row insertion is the block's growth in write.ts", () => 
       readFileSync(`${f.parentPath}/${f.name}`, "utf8"),
     ),
   );
-  expect(found.map((f) => f.name)).toEqual(["write.ts"]);
-  const source = readFileSync("src/write.ts", "utf8");
+  expect(found.map((f) => f.name)).toEqual(["writeSave.ts"]);
+  const source = readFileSync("src/writeSave.ts", "utf8");
   expect(source.match(/insertDimension/g)).toHaveLength(1);
   expect(source).not.toMatch(/appendDimension|insertRange/i);
 });
@@ -2221,13 +2221,28 @@ test("no Sheets cell write outside this module", () => {
   // allowed.
   const writes =
     /\/values\/|\/values:(?!batchGet)|:append|:clear|batchClear|updateCells|appendCells|pasteData|repeatCell|findReplace|copyPaste|cutPaste|sortRange|["'`]PUT["'`]/;
-  expect(readFileSync("src/write.ts", "utf8")).toMatch(writes);
+  // The files of the module that hold a cell write: each must hold one, so a
+  // file left on this list after its writes move on fails here.
+  const writers = [
+    "src/write.ts",
+    "src/writeEdit.ts",
+    "src/writeIds.ts",
+    "src/writeNames.ts",
+  ];
+  for (const writer of writers) {
+    expect(readFileSync(writer, "utf8")).toMatch(writes);
+  }
   for (const file of code) {
-    if (path(file) === "src/write.ts") continue;
+    if (writers.includes(path(file))) continue;
     const source = readFileSync(path(file), "utf8");
     expect(source).not.toMatch(writes);
     // zone.ts' `batchUpdate` sets the time zone, a property, not a cell (#167).
-    if (path(file) !== "src/zone.ts") {
+    // writeSave.ts' is the block's growth (#183), the one row insertion the
+    // test above holds to a single `insertDimension`: its one `batchUpdate`
+    // is allowed, and it still may not match `writes` above.
+    if (path(file) === "src/writeSave.ts") {
+      expect(source.match(/batchUpdate/g)).toHaveLength(1);
+    } else if (path(file) !== "src/zone.ts") {
       expect(source).not.toContain("batchUpdate");
     }
   }
