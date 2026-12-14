@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
 import { SaveLine } from "./SaveLine";
@@ -11,7 +12,9 @@ const draw = (saving: Saving, language: "en" | "ko" = "en") =>
 const after = (done: Done) => draw({ busy: false, done });
 
 test("the button cannot be pressed while a save runs", () => {
-  expect(draw({ busy: false })).toBe('<button type="button">Save</button>');
+  expect(draw({ busy: false })).toBe(
+    '<div class="save"><button type="button">Save</button></div>',
+  );
   expect(draw({ busy: true })).toContain("disabled");
 });
 
@@ -56,7 +59,7 @@ test("after a sentence, the trade can be saved changed or kept as is", () => {
 
 test("a saved trade with no sentence says saved, and an unread check says so", () => {
   expect(after({ state: "saved", id: "t1" })).toBe(
-    '<p role="status">Saved.</p><button type="button">Save</button>',
+    '<p role="status">Saved.</p><div class="save"><button type="button">Save</button></div>',
   );
   expect(after({ state: "saved", id: "t1", unchecked: true })).toContain(
     "Saved. Couldn't read the sheet's check of it.",
@@ -99,10 +102,35 @@ test("a save refused for sign-in offers signing in again, not a retry (#177)", (
     );
   expect(html("ko", () => {})).toBe(
     '<p role="alert" class="problem">저장하려면 다시 로그인해 주세요. 입력한 내용은 그대로 있습니다.</p>' +
-      '<button type="button">다시 로그인</button>',
+      '<div class="save"><button type="button">다시 로그인</button></div>',
   );
   expect(html("en", () => {})).toContain(">Sign in again</button>");
   expect(html("en")).not.toContain("Try again");
   // With no client ID it cannot be pressed, as on the start screen.
   expect(html("en")).toContain("disabled");
+});
+
+// #446: a layout cannot be measured here, so the three settings that put Save
+// in view over the keyboard, and the question's buttons in one row, are read.
+const read = (file: string) =>
+  readFileSync(new URL(file, import.meta.url), "utf8");
+const rule = (css: string, selector: string) =>
+  new RegExp(`^${selector.replace(".", "\\.")} \\{([^}]*)\\}`, "m").exec(
+    css,
+  )?.[1];
+
+test("the keyboard shrinks the page, and Save stays at the foot of what is in view", () => {
+  expect(read("../index.html")).toContain("interactive-widget=resizes-content");
+  const css = read("./style.css");
+  expect(rule(css, ".save")).toContain("position: sticky");
+  expect(rule(css, ".save")).toContain("bottom: 0");
+});
+
+test("a question's two buttons share one row and stay at least 48px high", () => {
+  const css = read("./style.css");
+  expect(rule(css, ".pair")).toContain("display: flex");
+  expect(rule(css, ".pair button")).toContain("flex: 1");
+  // The height comes from the rule for every button, which the row leaves be.
+  expect(rule(css, "button")).toContain("min-height: 48px");
+  expect(rule(css, ".pair button")).not.toContain("height");
 });

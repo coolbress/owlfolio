@@ -119,6 +119,27 @@ nav button[aria-current="page"] {
   color: #ffa028;
 }
 
+/* The save button stays at the foot of what is in view (#446); the page's
+   viewport meta makes the keyboard shrink the page, so it rises above it. */
+.save {
+  position: sticky;
+  bottom: 0;
+  padding: 8px 0;
+  background: #0b0b0c;
+}
+
+/* A question's two buttons side by side (#446), the amber border as before. */
+.pair {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pair button {
+  flex: 1;
+  margin-top: 0;
+}
+
 /* Delete, apart from Save above it (#180). */
 .delete {
   margin-top: 48px;

@@ -26,12 +26,14 @@ function Question({
   return (
     <p role="alert" class="problem">
       {text}{" "}
-      <button type="button" onClick={yes}>
-        {say.yes}
-      </button>{" "}
-      <button ref={safe} type="button" onClick={cancel}>
-        {say.cancel}
-      </button>
+      <span class="pair">
+        <button type="button" onClick={yes}>
+          {say.yes}
+        </button>{" "}
+        <button ref={safe} type="button" onClick={cancel}>
+          {say.cancel}
+        </button>
+      </span>
     </p>
   );
 }

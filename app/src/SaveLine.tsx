@@ -76,28 +76,30 @@ export function SaveLine({
   return (
     <>
       {done && <Answer language={language} done={done} />}
-      <button
-        type="button"
-        disabled={busy || (refused ? !signIn : nothing)}
-        aria-busy={busy || undefined}
-        onClick={refused ? signIn : press}
-      >
-        {refused
-          ? say.signIn
-          : fixOrKeep
-            ? say.fix
-            : done && done.state !== "saved"
-              ? say.retry
-              : say.save}
-      </button>
-      {fixOrKeep && keep && (
-        <>
-          {" "}
-          <button type="button" disabled={busy} onClick={keep}>
-            {say.keep}
-          </button>
-        </>
-      )}
+      <div class="save">
+        <button
+          type="button"
+          disabled={busy || (refused ? !signIn : nothing)}
+          aria-busy={busy || undefined}
+          onClick={refused ? signIn : press}
+        >
+          {refused
+            ? say.signIn
+            : fixOrKeep
+              ? say.fix
+              : done && done.state !== "saved"
+                ? say.retry
+                : say.save}
+        </button>
+        {fixOrKeep && keep && (
+          <>
+            {" "}
+            <button type="button" disabled={busy} onClick={keep}>
+              {say.keep}
+            </button>
+          </>
+        )}
+      </div>
     </>
   );
 }
