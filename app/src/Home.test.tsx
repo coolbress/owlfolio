@@ -414,10 +414,18 @@ test("Home's figures sit in cards and its controls take the named styles", () =>
   const none = show({ ...trades(), owl_first_day: [[null]] });
   expect(none).toContain('class="button-primary"');
   const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
-  for (const name of ["button-primary", "button-secondary", "chip", "link"]) {
-    expect(css).toContain(`.${name}:focus-visible`);
-  }
+  // Every button, field, select and link has the ring; a button answers a
+  // touch and, with a pointer, a hover (#465).
+  expect(css).toMatch(
+    /:where\(button, input, select, a\):focus-visible \{[^}]*outline: 2px solid #ffe2b0/,
+  );
+  expect(css).toContain(":where(button:not(:disabled):active)");
+  expect(css).toContain(":where(button:not(:disabled):hover)");
   expect(css).toContain("font-variant-numeric: tabular-nums");
+  // The + button sits by the column's edge without the viewport's width,
+  // which includes a desktop scrollbar.
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  expect(code).not.toContain("100vw");
   // Decided 2026-12-15 (#491): square panels, cream for the primary control,
   // amber for the total, the band's own colour.
   const rule = (selector: string) =>
@@ -426,10 +434,12 @@ test("Home's figures sit in cards and its controls take the named styles", () =>
   expect(rule("\\.button-primary")).toContain("background: #ffe2b0");
   expect(rule("\\.total")).toContain("color: #ffa028");
   expect(rule("\\.band")).toContain("background: #3b3b45");
-  for (const name of ["\\.problem", "\\.add", "\\.chip"]) {
+  for (const name of ["\\.problem", "\\.confirm"]) {
     expect(rule(name)).not.toContain("border-radius: 12px");
   }
-  for (const rule of ["main", "nav"]) {
+  // Add trade is the bar's cream middle cell (#502).
+  expect(css).toMatch(/nav \.bar-add \{[^}]*background: #ffe2b0/);
+  for (const rule of ["main", "nav", "\\.top"]) {
     const body = new RegExp(`^${rule} \\{([^}]*)\\}`, "m").exec(css)?.[1];
     expect(body).toContain("max-width: var(--page)");
   }

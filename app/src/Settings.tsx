@@ -50,7 +50,7 @@ export function Settings({
   return (
     <>
       <section>
-        <h2>{word.settingsLanguage}</h2>
+        <h2 class="band">{word.settingsLanguage}</h2>
         <div class="languages">
           <button
             type="button"
@@ -73,7 +73,7 @@ export function Settings({
         </div>
       </section>
       <section>
-        <h2>{word.settingsAccount}</h2>
+        <h2 class="band">{word.settingsAccount}</h2>
         {account && <p>{account}</p>}
         <button type="button" onClick={signOut}>
           {word.signOut}
@@ -81,10 +81,15 @@ export function Settings({
       </section>
       {sheet && (
         <section>
-          <h2>{word.find}</h2>
+          <h2 class="band">{word.find}</h2>
           {sheet.url && (
             <p>
-              <a href={sheet.url} target="_blank" rel="noopener noreferrer">
+              <a
+                href={sheet.url}
+                class="link"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 {word.homeOpenSheet}
               </a>
             </p>
@@ -103,7 +108,7 @@ export function Settings({
       )}
       {rates && (
         <section>
-          <h2>{word.settingsRates}</h2>
+          <h2 class="band">{word.settingsRates}</h2>
           <p>{word.settingsRatesLine}</p>
           <button
             type="button"

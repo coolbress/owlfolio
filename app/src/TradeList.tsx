@@ -162,7 +162,7 @@ export function TradeList({
     return (
       <>
         <p>{word.homeNone}</p>
-        <button type="button" onClick={add}>
+        <button type="button" class="button-primary" onClick={add}>
           {word.homeFirst}
         </button>
       </>

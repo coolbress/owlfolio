@@ -79,6 +79,7 @@ export function SaveLine({
       <div class="save">
         <button
           type="button"
+          class="button-primary"
           disabled={busy || (refused ? !signIn : nothing)}
           aria-busy={busy || undefined}
           onClick={refused ? signIn : press}

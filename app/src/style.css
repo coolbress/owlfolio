@@ -27,15 +27,66 @@ main {
   box-sizing: border-box;
   max-width: var(--page);
   margin-inline: auto;
-  /* the end of a screen scrolls above the button */
+  /* the end of a screen scrolls above the bar, which grows with the text size
+     (rem does too) */
   padding: 16px max(16px, env(safe-area-inset-right, 0px))
-    calc(160px + var(--inset)) max(16px, env(safe-area-inset-left, 0px));
+    calc(7rem + var(--inset)) max(16px, env(safe-area-inset-left, 0px));
   word-break: keep-all; /* a Korean line breaks between words */
 }
 
-button {
+/* No control keeps the browser's own look (#465): a plain button, field or
+   select is the secondary button; the named styles below say more. The rule has
+   no weight of its own, so every other rule wins over it. */
+:where(button, input, select) {
+  box-sizing: border-box;
   min-height: 48px;
+  border: 1px solid #3b3b45;
+  border-radius: 0;
+  background: #16161a;
+  color: #f4f4f6;
   font: inherit;
+}
+
+:where(button) {
+  padding: 0 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:where(input, select) {
+  padding: 0 12px;
+}
+
+/* The select's own arrow is drawn here, in the quiet grey. */
+:where(select) {
+  padding-inline-end: 40px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+    no-repeat right 12px center / 20px #16161a;
+  appearance: none;
+}
+
+:where(button:disabled) {
+  border-color: #27272f;
+  background: #27272f;
+  color: #a1a1aa;
+  cursor: default;
+}
+
+/* A control answers a touch (and, where there is a pointer, a hover). */
+:where(button:not(:disabled):active) {
+  filter: brightness(0.8);
+}
+
+@media (hover: hover) {
+  :where(button:not(:disabled):hover) {
+    filter: brightness(1.2);
+  }
+}
+
+:where(button, input, select, a):focus-visible {
+  outline: 2px solid #ffe2b0;
+  outline-offset: 2px;
 }
 
 /* "Saved." after a form (#179). Decided 2026-12-13: it stays at the top of the
@@ -54,15 +105,6 @@ button {
   display: flex;
   gap: 8px;
   margin-bottom: 16px;
-}
-
-/* Decided 2026-12-13: the saved-rates switch (#181), on, looks as a pressed
-   language button does; off, it is the plain grey button. */
-.languages button[aria-pressed="true"],
-.sorting button[aria-pressed="true"],
-button[role="switch"][aria-checked="true"] {
-  border-color: #ffa028;
-  color: #ffa028;
 }
 
 svg {
@@ -85,7 +127,7 @@ nav {
   padding: 0 env(safe-area-inset-right, 0px) var(--inset)
     env(safe-area-inset-left, 0px);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr 1.15fr 1fr;
   border-top: 1px solid #27272f;
   background: #16161a;
 }
@@ -94,12 +136,27 @@ nav button {
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 4px;
+  min-height: 64px;
   padding: 8px 0;
   border: 0;
   background: none;
   color: inherit;
   font-size: 0.75rem;
+  font-weight: 400;
+}
+
+/* The listed values are chips: the languages, the order, the accounts and
+   currencies, the saved-rates switch (#181). Pressed, a chip is cream. */
+.chip,
+.languages button,
+.sorting button,
+.picks button,
+button[role="switch"] {
+  padding: 0 16px;
+  border-color: #27272f;
+  font-weight: 400;
 }
 
 /* "Now": the tab the person is on, in amber with a rule over it. */
@@ -108,22 +165,41 @@ nav button[aria-current="page"] {
   color: #ffa028;
 }
 
-.add {
-  position: fixed;
-  /* Above the bar, at the right end of the page's column. */
-  right: max(
-    16px +
-    env(safe-area-inset-right, 0px),
-    calc((100vw - var(--page)) / 2 + 16px)
-  );
-  bottom: calc(88px + var(--inset));
-  display: grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border: 0;
+/* Add trade is the middle cell of the bar, in cream: the primary control. It is
+   never the current tab, since its screen has no bar. */
+nav .bar-add {
   background: #ffe2b0;
   color: #0b0b0c;
+}
+
+/* The row over a screen: the gear that opens the settings, at the end. */
+.top {
+  box-sizing: border-box;
+  display: flex;
+  justify-content: flex-end;
+  max-width: var(--page);
+  margin-inline: auto;
+  padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0
+    max(8px, env(safe-area-inset-left, 0px));
+}
+
+/* Under the gear's row the page does not add its own top space. */
+.top + main {
+  padding-top: 0;
+}
+
+.gear {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.gear[aria-current="page"] {
+  color: #ffe2b0;
 }
 
 /* Why the sheet's last read gave nothing new (#164): in the plain text colour,
@@ -152,9 +228,13 @@ nav button[aria-current="page"] {
   /* With viewport-fit=cover the page reaches the gesture area: keep clear. */
   padding: 8px 0 calc(8px + var(--inset));
   background: #0b0b0c;
+  /* The save button fills the row; a second button, when there is one, sits by
+     it at its own width. */
+  display: flex;
+  gap: 8px;
 }
 
-/* A question's two buttons side by side (#446), the amber border as before. */
+/* A question's two buttons side by side (#446). */
 .pair {
   display: flex;
   gap: 8px;
@@ -179,7 +259,7 @@ nav button[aria-current="page"] {
 }
 
 /* Add a trade (#176): a label over its field, the sheet's accounts and
-   currencies as buttons under theirs. Fields keep the browser's own look. */
+   currencies as buttons under theirs. */
 .trade label {
   display: block;
   margin-top: 16px;
@@ -187,11 +267,8 @@ nav button[aria-current="page"] {
 
 .trade input,
 .trade select {
-  box-sizing: border-box;
   width: 100%;
-  min-height: 48px;
   margin-top: 4px;
-  font: inherit;
 }
 
 .picks {
@@ -203,11 +280,6 @@ nav button[aria-current="page"] {
   border: 0;
 }
 
-.picks button[aria-pressed="true"] {
-  border-color: #ffa028;
-  color: #ffa028;
-}
-
 /* Home (#172): the warnings sit in the problem box; Up and Down are for data
    only, and the sign is in the text too. */
 .warnings {
@@ -215,57 +287,27 @@ nav button[aria-current="page"] {
   padding-inline-start: 32px;
 }
 
-/* The app's own controls (#465), shown on Home first: a primary button, a
-   secondary button, a chip for a listed value and the link that opens the
-   spreadsheet. Square, 48px to touch, each with a visible focus ring. The other
-   screens take these names after Home's look is in. */
-.button-primary,
-.button-secondary,
-.chip {
-  box-sizing: border-box;
-  min-height: 48px;
-  padding: 0 20px;
-  border-radius: 0;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-/* Cream is the primary control. */
+/* The app's own controls (#465): a primary button, a secondary button (what a
+   plain button already is), a chip for a listed value (above) and the link that
+   opens the spreadsheet. Square, 48px to touch, a visible focus ring (above). */
 .button-primary {
   width: 100%;
-  border: 1px solid #ffe2b0;
+  border-color: #ffe2b0;
   background: #ffe2b0;
   color: #0b0b0c;
 }
 
-.button-secondary {
-  border: 1px solid #3b3b45;
-  background: #16161a;
-  color: #f4f4f6;
-}
-
-.chip {
-  padding: 0 16px;
-  border: 1px solid #27272f;
-  background: #16161a;
-  color: inherit;
-  font-weight: 400;
-}
-
-/* Pressed is cream. */
-.chip[aria-pressed="true"] {
-  border-color: #ffe2b0;
-  color: #ffe2b0;
-}
-
-.button-primary:disabled,
-.button-secondary:disabled,
-.chip:disabled {
+/* Cream is the primary control; a disabled one is grey as any button is. */
+.button-primary:disabled {
   border-color: #27272f;
   background: #27272f;
   color: #a1a1aa;
-  cursor: default;
+}
+
+.button-secondary {
+  border-color: #3b3b45;
+  background: #16161a;
+  color: #f4f4f6;
 }
 
 .link {
@@ -274,14 +316,6 @@ nav button[aria-current="page"] {
   min-height: 48px;
   color: #f4f4f6;
   text-underline-offset: 3px;
-}
-
-.button-primary:focus-visible,
-.button-secondary:focus-visible,
-.chip:focus-visible,
-.link:focus-visible {
-  outline: 2px solid #ffe2b0;
-  outline-offset: 2px;
 }
 
 /* The figures sit in square panels, each a label on the left and its figure on
@@ -411,6 +445,7 @@ footer p {
   border-bottom: 1px solid #27272f;
   background: none;
   color: inherit;
+  font-weight: 400;
   text-align: start;
 }
 
@@ -418,6 +453,14 @@ footer p {
   display: flex;
   justify-content: space-between;
   gap: 16px;
+}
+
+/* The figure ends a row's first line: monospaced, to the right (the trades are
+   rows too). */
+.holding .line:not(.quiet) > :last-child,
+.opened dd {
+  font-family: var(--mono);
+  text-align: end;
 }
 
 .holding .mark {
@@ -484,10 +527,9 @@ footer p {
   align-items: center;
   gap: 8px;
   padding: 16px;
-  border: 2px solid #2c2c33;
-  border-radius: 12px;
-  background: #16161a;
+  border-color: #27272f;
   color: inherit;
+  font-weight: 400;
   text-align: start;
 }
 
@@ -503,15 +545,15 @@ footer p {
 }
 
 .bases button[aria-pressed="true"] {
-  border-color: #ffa028;
+  border-color: #ffe2b0;
 }
 
 .bases button[aria-pressed="true"] b {
-  color: #ffa028;
+  color: #ffe2b0;
 }
 
 /* Locked while the sheet is made: greyed like the button under them, the
-   chosen one still told apart by its border, but not in amber. */
+   chosen one still told apart by its border, but not in cream. */
 .bases button:disabled,
 .bases button:disabled b,
 .bases button:disabled small {
@@ -519,25 +561,25 @@ footer p {
 }
 
 .bases button:disabled[aria-pressed="true"] {
-  border-color: #52525b;
+  border-color: #3b3b45;
 }
 
+/* The base's confirm button is the primary button. */
 .confirm {
   width: 100%;
   margin-top: 8px;
-  border: 0;
-  border-radius: 12px;
-  background: #ffa028;
+  border-color: #ffe2b0;
+  background: #ffe2b0;
   color: #0b0b0c;
-  font-weight: 700;
 }
 
 .confirm:disabled {
-  background: #2c2c33;
+  border-color: #27272f;
+  background: #27272f;
   color: #a1a1aa;
 }
 
-/* The sheet being made (#166): the step under way, led by one amber dot that
+/* The sheet being made (#166): the step under way, led by one cream square that
    breathes while Google works. The only motion on the screen. */
 .making {
   display: flex;
@@ -551,8 +593,7 @@ footer p {
   flex: none;
   width: 8px;
   height: 8px;
-  border-radius: 50%;
-  background: #ffa028;
+  background: #ffe2b0;
   animation: breathe 1.2s ease-in-out infinite alternate;
 }
 
@@ -585,7 +626,7 @@ footer p {
   display: grid;
   gap: 4px;
   padding: 8px 0;
-  border-bottom: 1px solid #27272a;
+  border-bottom: 1px solid #27272f;
   content-visibility: auto;
   contain-intrinsic-size: auto 56px;
 }
@@ -600,4 +641,22 @@ footer p {
   display: flex;
   justify-content: space-between;
   gap: 16px;
+}
+
+/* Last, so these win over the rules above that name the same buttons. */
+
+/* A locked chip is grey, pressed or not: the cream is for what can be pressed. */
+.chip[aria-pressed="true"]:not(:disabled),
+.languages button[aria-pressed="true"]:not(:disabled),
+.sorting button[aria-pressed="true"]:not(:disabled),
+.picks button[aria-pressed="true"]:not(:disabled),
+button[role="switch"][aria-checked="true"]:not(:disabled) {
+  border-color: #ffe2b0;
+  color: #ffe2b0;
+}
+
+/* The save button fills its row; a second button sits by it at its own width. */
+.save .button-primary {
+  flex: 1;
+  width: auto;
 }
