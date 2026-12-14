@@ -3,6 +3,8 @@
 // failed, so nothing typed is lost.
 import { useState } from "preact/hooks";
 import { LeaveAsk, useUnsaved } from "./AddTrade";
+import { DeleteLine } from "./DeleteLine";
+import { answeredDelete, holdsDelete, pressDelete } from "./deleteForm";
 import {
   answeredEdit,
   type Editing,
@@ -69,7 +71,16 @@ export function EditTrade({
     if (!send) return;
     void edit.save(send).then((got) => setNow((was) => answeredEdit(was, got)));
   };
-  useUnsaved(isUnsaved(now), keptEdit(now), sheet.unsaved);
+  const removeIt = () => {
+    const { remove, ...pressed } = pressDelete(now);
+    setNow(pressed);
+    if (!remove) return;
+    void edit
+      .remove?.(remove)
+      .then((got) => setNow((was) => answeredDelete(was, got)));
+  };
+  const hold = holdsDelete(now);
+  useUnsaved(isUnsaved(now), keptEdit(now), sheet.unsaved, hold);
   const open = "draft" in opened;
   // Before a read, as just after a sign-in, the sheet's types are not known.
   const ready = sheet.values !== undefined && maySave(now);
@@ -139,6 +150,15 @@ export function EditTrade({
             </p>
           )}
         </>
+      )}
+      {edit.remove && (
+        <DeleteLine
+          language={language}
+          sheet={sheet}
+          now={now}
+          change={setNow}
+          yes={removeIt}
+        />
       )}
     </>
   );

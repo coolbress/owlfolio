@@ -119,6 +119,11 @@ nav button[aria-current="page"] {
   color: #ffa028;
 }
 
+/* Delete, apart from Save above it (#180). */
+.delete {
+  margin-top: 48px;
+}
+
 .quiet,
 .bases small,
 .sheets small {
