@@ -572,7 +572,7 @@ def test_a_needed_filled_cell_and_an_optional_cell_differ_and_keep_their_text_re
     assert style.NEEDED_BG != style.OPTIONAL_BG
     for fill in (style.NEEDED_BG, style.OPTIONAL_BG):
         assert contrast(style.INPUT_FG, fill) >= 4.5, fill
-    assert (style.NEED_BG, style.BG, style.WRONG_BG) == ("4A3600", "000000", "4A1414")
+    assert (style.NEED_BG, style.BG, style.WRONG_BG) == ("4A3600", "0B0B0C", "4A1414")
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])

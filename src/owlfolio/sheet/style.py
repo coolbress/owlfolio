@@ -27,8 +27,8 @@ if TYPE_CHECKING:
     from openpyxl.cell import _CellSetValue
 
 FONT = "Roboto Mono"
-BG = "000000"  # background
-PANEL = "0D0D0D"  # calculated cells, cards
+BG = "0B0B0C"  # background: the brand's Night (brand/BRAND.md)
+PANEL = "16161A"  # calculated cells, cards: the brand's Panel (brand/BRAND.md)
 HEAD = "161616"  # table headers
 LINE = "2A2A2A"
 TEXT = "EDEDED"
