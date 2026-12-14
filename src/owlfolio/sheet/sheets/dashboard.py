@@ -296,6 +296,41 @@ def _goal(ui: Ui) -> None:
     ui.ws.row_dimensions[13].height = 10
 
 
+def _top_share() -> str:
+    """The largest holding's share of total assets."""
+    return f"IF({TOTAL}=0,0,{top(1, Hold.VALUE_KRW)}/{TOTAL})"
+
+
+def _off_band() -> str:
+    """Buys and sells: every gap less those the verdict keeps, ABS(gap)<=tolerance, with
+    the tolerance read as the verdict reads it (empty is 0, negative keeps none).
+    Every code's gap, not only the rebalance table's 50 rows (#299)."""
+    gaps, tol = layout.holdings(Hold.RB_GAP), f"N({layout.RB_TOLERANCE.ref()})"
+    return f'(COUNT({gaps})-COUNTIFS({gaps},">="&-{tol},{gaps},"<="&{tol}))'
+
+
+def short_signals() -> list[str]:
+    """One short line of each watch signal, in `layout.SIGNAL_KEYS`' order, as formulas: the
+    one fact the sentence is built round, about 20 characters, for the phone app (#493). A
+    name is cut to 12 characters. Each reads what its sentence reads."""
+    track, dd = layout.TRACK_CASH.ref(), layout.FROM_PEAK.ref()
+    pct = '"0.0%"'
+    fx_share = f"IF({TOTAL}=0,0,{layout.FOREIGN_ASSETS.ref()}/{TOTAL})"
+    off_band, target_sum = _off_band(), layout.RB_TARGET_SUM.ref()
+    return [
+        f'=IF({has(1)},LEFT({top(1, Hold.NAME)},12)&" "&TEXT({_top_share()},{pct}),'
+        f'"{t["short_focus_none"]}")',
+        f'=IF({target_sum}=0,"{t["short_targets_unset"]}",IF({off_band}=0,'
+        f'"{t["short_targets_ok"]}",{off_band}&"{t["short_targets_off"]}"))',
+        f'=IF({track}<>"{layout.TRACKED}","{t["short_cash_untracked"]}",IF({cash.any_below()},'
+        f'"{t["short_cash_negative"]}","{t["short_cash"]}"&TEXT({CASH_SHARE},{pct})))',
+        f'="{t["short_fx"]}"&TEXT({fx_share},{pct})',
+        f'="{t["short_div"]}"&TEXT({layout.DIV_YTD.ref()},"{AMOUNT}")&"{t["short_div_end"]}"',
+        f'=IF({dd}="","{t["short_dd_wait"]}",IF({dd}>-{layout.AT_PEAK},"{t["short_dd_peak"]}",'
+        f'"{t["short_dd_below"]}"&TEXT({dd},{pct})))',
+    ]
+
+
 def _signals(ui: Ui, base: str) -> None:
     """Each sheet's conclusion as one sentence, with a status: warn, note or good.
 
@@ -306,12 +341,7 @@ def _signals(ui: Ui, base: str) -> None:
     warn, note, good = 1, 2, 3
     shown = f'[=1]"{t["warn"]}";[=2]"{t["note"]}";"{t["good"]}"'
     track, dd, fx = layout.TRACK_CASH.ref(), layout.FROM_PEAK.ref(), layout.CHOSEN_FOREIGN.ref()
-    top_share = f"IF({TOTAL}=0,0,{top(1, Hold.VALUE_KRW)}/{TOTAL})"
-    # Buys and sells: every gap less those the verdict keeps, ABS(gap)<=tolerance, with
-    # the tolerance read as the verdict reads it (empty is 0, negative keeps none).
-    # Every code's gap, not only the rebalance table's 50 rows (#299).
-    gaps, tol = layout.holdings(Hold.RB_GAP), f"N({layout.RB_TOLERANCE.ref()})"
-    off_band = f'(COUNT({gaps})-COUNTIFS({gaps},">="&-{tol},{gaps},"<="&{tol}))'
+    top_share, off_band = _top_share(), _off_band()
     target_sum = layout.RB_TARGET_SUM.ref()
     curs = down(
         Cur.CODE, layout.CURRENCY_FIRST_ROW, sheet(sheet_name(Sheet.CURRENCIES)), Cur.VS_BUY
