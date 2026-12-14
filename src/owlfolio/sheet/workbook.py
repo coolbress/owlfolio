@@ -29,6 +29,7 @@ from .sheets import (
     rebalance,
     settings,
     trades,
+    weekly_assets,
 )  # fmt: skip
 
 #: Each sheet's module, in the old builder's order. Each writes only its own sheet,
@@ -39,6 +40,7 @@ SHEETS: tuple[Callable[[Build], None], ...] = (
     dashboard.build, dividends.build, rebalance.build, performance.build,
     holdings_view.build, currency_view.build, guide.build, check.build,
     contract.build, past_rates.build, past_closes.build, daily_assets.build,
+    weekly_assets.build,
 )  # fmt: skip
 
 

@@ -178,6 +178,12 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_parts_share", layout.PARTS_SHARE, "read",
           "four rows, in owl_parts' order: that part's amount over owl_total_gain; empty "
           "when the total gain is 0 or less"),
+    # The weekly series (#494), added last too.
+    Entry("owl_weekly", layout.WEEKLY_ASSETS, "read",
+          "one row a week of the daily assets, oldest first, 262 rows: the week's last day (a "
+          "Sunday; the last row is today, whatever its day), total assets and net deposits on "
+          "that day, in the base currency; rows past the history are empty, and every row is "
+          "empty without trades"),
 )
 # fmt: on
 
