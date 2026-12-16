@@ -484,8 +484,11 @@ const top = (sheet: SheetShown = read(), language: Language = "ko") =>
   renderToString(<ReadAgain language={language} sheet={sheet} />);
 
 test("the read time moves with the last read; before one there is none", () => {
-  expect(top()).toContain('title="읽은 시각 14:05">14:05</time>');
-  expect(top(read(), "en")).toContain('title="Read at 14:05"');
+  // Shown as the time alone, said with its words.
+  expect(top()).toContain(
+    '<span aria-hidden="true">14:05</span><span class="sr">읽은 시각 14:05</span>',
+  );
+  expect(top(read(), "en")).toContain('<span class="sr">Read at 14:05</span>');
   expect(top()).toContain('aria-label="새로 읽기"');
   expect(top(read(), "en")).toContain('aria-label="Refresh"');
   const later = new Date(2026, 11, 10, 9, 30).getTime();
@@ -520,6 +523,8 @@ test("the button reads again, and is shut while a read is under way", () => {
   row.props.children[1]?.props.onClick();
   expect(retry).toHaveBeenCalledOnce();
   expect(top(read({ pulling: true }))).toContain('disabled aria-busy="true"');
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  expect(css).toMatch(/\.top \.gear:disabled \{[^}]*opacity/);
 });
 
 // #465: the look is in names the other screens can take, and in a page that

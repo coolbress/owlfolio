@@ -185,12 +185,22 @@ nav .bar-add {
   color: #ffa028;
 }
 
+/* A read from another day carries its date: where the row is narrow it wraps
+   inside the time, and the two buttons stay together. */
 .top time {
+  flex: 0 1 5.5rem;
   font-family: var(--mono);
   font-size: 0.875rem;
+  text-align: end;
 }
 
-/* Where the row is too narrow for it, "just refreshed" goes under. */
+/* A read is under way: the button cannot be pressed, and looks it. */
+.top .gear:disabled {
+  color: #a1a1aa;
+  opacity: 0.5;
+}
+
+/* "Just refreshed" has its own line under the row, for its few seconds. */
 .top .just {
   order: 1;
   flex-basis: 100%;
@@ -198,7 +208,9 @@ nav .bar-add {
   text-align: end;
 }
 
-/* The logo says where one is: Home's heading is left to a screen reader. */
+/* For a screen reader alone. The logo says where one is, so Home's heading is
+   one of these. */
+.sr,
 main.home > h1 {
   position: absolute;
   width: 1px;

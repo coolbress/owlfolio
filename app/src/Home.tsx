@@ -49,9 +49,10 @@ export function ReadAgain({
   return (
     <>
       {readAt !== undefined && (
-        // The words are for a screen reader; the row shows the time alone.
-        <time class="quiet" title={word.homeReadAt(formatTime(readAt))}>
-          {formatTime(readAt)}
+        // The row shows the time alone; a screen reader hears the words too.
+        <time class="quiet">
+          <span aria-hidden="true">{formatTime(readAt)}</span>
+          <span class="sr">{word.homeReadAt(formatTime(readAt))}</span>
         </time>
       )}
       <button
