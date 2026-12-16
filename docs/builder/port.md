@@ -1001,3 +1001,11 @@ its pull request.
   contract version stays 8. The new sheet is added to every stored build's sheet list and
   digests (in English and in other bases' builds too), and `앱 계약` changes in them; no other
   sheet's digest moves.
+- #495, a new hidden sheet `주별 벤치마크` / `Weekly benchmark`, after `주별 자산`: on the same
+  weeks, the chosen index's close, its return and the time-weighted return, both since the later
+  of the first trade day and five years ago; `앱 계약` mirrors `owl_weekly_benchmark` (262 x 3)
+  and `owl_benchmark_change_5y` after the existing names, version still 8.
+  `owl_benchmark_change` and the dashboard card are as before, since the first trade day. It
+  asks Google for the index's daily closes and price and its currency's daily rates and rate
+  (the dollar-style pair with the base; none when the index is in the base). As with #494, only
+  the new sheet and `앱 계약` change in the stored digests.

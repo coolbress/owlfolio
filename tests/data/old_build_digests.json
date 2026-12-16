@@ -17,6 +17,7 @@
       "지난 시세 hidden",
       "날짜별 자산 hidden",
       "주별 자산 hidden",
+      "주별 벤치마크 hidden",
       "환율과 목록 hidden",
       "앱 계약 hidden"
     ],
@@ -37,8 +38,9 @@
       "지난 시세": "abd1696b99d56e8bd3e817a5bad23adbf4db2d1afc959d2381f41f6f0dcd5e51",
       "날짜별 자산": "638c9c46a949c0285fd19d6055b789d24f5928230c53b7e9ea538af3e0c2f868",
       "주별 자산": "de22e5808cb4b9a290b36484b9296f36005c1c00a811eda1158446838e2db144",
+      "주별 벤치마크": "ed6a4e9f848e01f4d1bc6ea0f001e7e4b84049d1eeee248ab64e0c53c8c50ec8",
       "환율과 목록": "5b0f7a994123f10d0b1463a5b79ff9baa8b978d4579ee8a1fb40a889a323be4e",
-      "앱 계약": "1f075d84255ae0c286a01f0574d99ee9f265c22ce95e8a2fd35f2bced29c15d8"
+      "앱 계약": "33427396793385e5be28ba26a24e61ac825e3456a6eb667e8aa0a34ed7cc83f6"
     }
   },
   "sample": {
@@ -60,6 +62,7 @@
       "지난 시세 hidden",
       "날짜별 자산 hidden",
       "주별 자산 hidden",
+      "주별 벤치마크 hidden",
       "환율과 목록 hidden",
       "앱 계약 hidden"
     ],
@@ -81,8 +84,9 @@
       "지난 시세": "abd1696b99d56e8bd3e817a5bad23adbf4db2d1afc959d2381f41f6f0dcd5e51",
       "날짜별 자산": "638c9c46a949c0285fd19d6055b789d24f5928230c53b7e9ea538af3e0c2f868",
       "주별 자산": "de22e5808cb4b9a290b36484b9296f36005c1c00a811eda1158446838e2db144",
+      "주별 벤치마크": "ed6a4e9f848e01f4d1bc6ea0f001e7e4b84049d1eeee248ab64e0c53c8c50ec8",
       "환율과 목록": "5b0f7a994123f10d0b1463a5b79ff9baa8b978d4579ee8a1fb40a889a323be4e",
-      "앱 계약": "1f075d84255ae0c286a01f0574d99ee9f265c22ce95e8a2fd35f2bced29c15d8"
+      "앱 계약": "33427396793385e5be28ba26a24e61ac825e3456a6eb667e8aa0a34ed7cc83f6"
     }
   }
 }

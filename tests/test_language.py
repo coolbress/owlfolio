@@ -34,7 +34,7 @@ ENGLISH_SHEETS = [
     "Dashboard", "Input", "Settings", "Holdings", "Currencies", "Dividends",
     "Rebalance", "Performance", "Guide", "Check", "Trade calc", "Holding calc",
     "Currency calc", "Past rates", "Past closes", "Daily assets", "Weekly assets",
-    "Rates and lists", "App contract",
+    "Weekly benchmark", "Rates and lists", "App contract",
 ]  # fmt: skip
 
 

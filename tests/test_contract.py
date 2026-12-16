@@ -56,6 +56,7 @@ REQUIRED += [layout.BENCH_CHANGE, layout.BENCH_NAME]  # the chosen index, added 
 REQUIRED += [layout.RETURN_RATE, layout.TODAY_CHANGE, layout.TODAY_CHANGE_RATE,
              layout.CLASS_SHARES, layout.SIGNAL_SHORT, layout.PARTS_SHARE]  # fmt: skip
 REQUIRED += [layout.WEEKLY_ASSETS]  # the weekly series, added in #494
+REQUIRED += [layout.WEEKLY_BENCHMARK, layout.BENCH_CHANGE_5Y]  # added in #495
 
 ONE_REF = r"'[^']+'!\$[A-Z]+\$\d+(?::\$[A-Z]+\$\d+)?"
 

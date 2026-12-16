@@ -184,6 +184,18 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "Sunday; the last row is today, whatever its day), total assets and net deposits on "
           "that day, in the base currency; rows past the history are empty, and every row is "
           "empty without trades"),
+    # The weekly benchmark (#495), added last too.
+    Entry("owl_weekly_benchmark", layout.WEEKLY_BENCHMARK, "read",
+          "the chosen benchmark on the rows of owl_weekly, 262 rows: its close on the week's "
+          "last day or the last close before it, in the index's own currency; its return and "
+          "the time-weighted return, both since the later of the first trade day and five years "
+          "ago, the benchmark's in the base currency when the pair gives a past rate; the "
+          "benchmark's two columns are empty when Google gives no closes; every cell is empty "
+          "without trades"),
+    Entry("owl_benchmark_change_5y", layout.BENCH_CHANGE_5Y, "read",
+          "the chosen benchmark's change over the period of owl_twr (since the later of the "
+          "first trade day and five years ago), as the last row of owl_weekly_benchmark has "
+          "it; owl_benchmark_change stays since the first trade day"),
 )
 # fmt: on
 

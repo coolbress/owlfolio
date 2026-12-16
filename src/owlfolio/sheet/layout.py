@@ -389,6 +389,20 @@ WEEKS: Final = 5 * 52 + 2
 #: The week's last day, total assets and net deposits on that day, as the daily sheet has them.
 WEEKLY_ASSETS: Final = Area(Sheet.WEEKLY_ASSETS, "A", 5, "C", 5 + WEEKS - 1)
 
+#: The chosen benchmark on the same weeks (#495): its close, its return since the history's
+#: first day and the portfolio's time-weighted return since that day, beside the dates in A.
+WEEKLY_BENCHMARK: Final = Area(Sheet.WEEKLY_BENCH, "B", 5, "D", 5 + WEEKS - 1)
+#: The benchmark's change over `owl_twr`'s period, today; the history's first day is the
+#: later of the first trade day and five years ago (`HISTORY_START`).
+BENCH_CHANGE_5Y: Final = Cell(Sheet.WEEKLY_BENCH, "A", 3)
+BENCH_START_CLOSE: Final = Cell(Sheet.WEEKLY_BENCH, "B", 3)
+BENCH_START_RATE: Final = Cell(Sheet.WEEKLY_BENCH, "C", 3)
+BENCH_RATE_NOW: Final = Cell(Sheet.WEEKLY_BENCH, "D", 3)
+BENCH_PRICE_NOW: Final = Cell(Sheet.WEEKLY_BENCH, "E", 3)
+#: Google's daily closes of the index (F, G) and rates of its currency (H, I) from that day:
+#: five years of days at most, and a little over.
+BENCH_HISTORY: Final = Area(Sheet.WEEKLY_BENCH, "F", 5, "I", 5 + HISTORY_YEARS * 366 + 20)
+
 
 def daily_currency_cols(slot: int) -> tuple[str, str]:
     """The rate's column of currency slot `slot`, from 0, the base, and its cash's: the rates
