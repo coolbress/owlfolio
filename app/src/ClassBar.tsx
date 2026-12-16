@@ -12,17 +12,25 @@ export function ClassBar({
   language: Language;
   classes: { name: string; share: number }[];
 }) {
+  // A share below 0 is listed, not drawn: no square either.
+  const drawn = classes.filter((c) => c.share > 0);
   return (
     <div class="class-bar">
       {/* The legend under it says every part; the bar is for the eye. */}
       <svg class="chart" width="100%" height="12" aria-hidden="true">
-        {bandParts(classes.map((c) => c.share))}
+        {bandParts(drawn.map((c) => c.share))}
       </svg>
       <ul>
-        {classes.map((c, i) => (
+        {classes.map((c) => (
           <li class="entry" key={c.name}>
             <svg class="chart" width="8" height="8" aria-hidden="true">
-              <rect class={`share-${i % 4}`} width="100%" height="100%" />
+              {c.share > 0 && (
+                <rect
+                  class={`share-${drawn.indexOf(c) % 4}`}
+                  width="100%"
+                  height="100%"
+                />
+              )}
             </svg>
             <span>{c.name}</span>
             <b>{formatPercent(c.share, language)}</b>
