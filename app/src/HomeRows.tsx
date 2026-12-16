@@ -94,10 +94,9 @@ export function HomeRows({
         </span>
         {classes && (
           <ClassBand
-            shares={classes.flatMap((c) => (c.share > 0 ? [c.share] : []))}
+            shares={classes.map((c) => c.share)}
             label={word.pictureClasses(
               classes
-                .filter((c) => c.share > 0)
                 .map((c) => `${c.name} ${formatPercent(c.share, language)}`)
                 .join(", "),
             )}

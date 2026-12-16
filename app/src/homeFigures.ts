@@ -47,9 +47,8 @@ export type SectionFigures = {
   // How many signals warn (code 1), and the sheet's short line of the first.
   warns?: number;
   warnLine?: string;
-  // The tiny pictures (#503): every class (and cash) with a share, and each
-  // month's income, oldest first. Absent with nothing to draw. A share below 0
-  // (cash overdrawn) is listed on the holdings screen and drawn nowhere (#505).
+  // The tiny pictures (#503): every class (and cash) with a share above 0, and
+  // each month's income, oldest first. Absent with nothing to draw.
   classes?: { name: string; share: number }[];
   months?: { month: string; income: Amount }[];
 };
@@ -62,11 +61,11 @@ function classShares(values: Values): SectionFigures["classes"] {
   const rows = (Array.isArray(got) ? got : []).flatMap((row) => {
     const name = text(row[0]);
     const share = row[1];
-    return name && typeof share === "number" && share !== 0
+    return name && typeof share === "number" && share > 0
       ? [{ name, share }]
       : [];
   });
-  return rows.some((row) => row.share > 0) ? rows : undefined;
+  return rows.length > 0 ? rows : undefined;
 }
 
 function monthIncome(values: Values): SectionFigures["months"] {

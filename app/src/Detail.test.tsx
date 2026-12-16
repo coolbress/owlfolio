@@ -43,41 +43,11 @@ test("each screen says what Home says of its section", () => {
   expect(show("holdings", sheet)).toContain("시세를 못 가져왔습니다.");
 });
 
-test("the holdings screen has the count by its title and the class shares", () => {
+test("the holdings screen has the count by its title", () => {
   const head = renderToString(
     <DetailHead language="ko" screen="holdings" count={10} back={() => {}} />,
   );
   expect(head).toContain('<h1>보유 종목<span class="count"> 10</span></h1>');
-  const html = show(
-    "holdings",
-    values({
-      owl_total_assets: [[100]],
-      owl_class_shares: [
-        ["해외주식", 0.838],
-        ["현금", 0.162],
-      ],
-    }),
-  );
-  expect(html).toContain("<span>해외주식</span><b>83.8%</b>");
-  expect(html).toContain("<span>현금</span><b>16.2%</b>");
-  expect(html).toContain("총자산의 몫");
-});
-
-test("cash below 0 is in the legend and not in the bar", () => {
-  const html = show(
-    "holdings",
-    values({
-      owl_total_assets: [[100]],
-      owl_class_shares: [
-        ["해외주식", 1.1],
-        ["현금", -0.1],
-      ],
-    }),
-  );
-  expect(html).toContain("<span>현금</span><b>-10.0%</b>");
-  // One part in the bar and one square beside its name.
-  expect(html.match(/share-0/g)).toHaveLength(2);
-  expect(html).not.toContain("share-1");
 });
 
 test("an older sheet without the names leaves a screen empty, no error", () => {

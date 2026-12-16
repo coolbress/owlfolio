@@ -2,7 +2,6 @@
 // now, what Home already says of that section. Each screen's own content is its
 // own piece of #505.
 import { useEffect } from "preact/hooks";
-import { ClassBar } from "./ClassBar";
 import { Holdings } from "./HoldingList";
 import { Gains, Warnings } from "./Home";
 import type { Home as HomeFigures } from "./homeFigures";
@@ -65,19 +64,14 @@ export function Detail({
     <>
       <Warnings sentences={data} />
       {screen === "holdings" && (
-        <>
-          {!!figures.rows.classes?.length && (
-            <ClassBar language={language} classes={figures.rows.classes} />
-          )}
-          <Holdings
-            table
-            language={language}
-            base={figures.base}
-            holdings={figures.holdings}
-            save={sheet.price}
-            typed={sheet.typed}
-          />
-        </>
+        <Holdings
+          table
+          language={language}
+          base={figures.base}
+          holdings={figures.holdings}
+          save={sheet.price}
+          typed={sheet.typed}
+        />
       )}
       {screen === "gains" && <Gains language={language} figures={figures} />}
       {screen === "watch" && (

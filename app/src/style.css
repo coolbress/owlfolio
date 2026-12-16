@@ -1254,53 +1254,9 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
   }
 }
 
-/* The holdings screen's count and class-share bar (#505). */
+/* How many codes are held, beside the holdings screen's title (#505). */
 .detail-head .count {
   color: #a1a1aa;
   font-weight: 400;
   margin-inline-start: 8px;
-}
-
-.class-bar {
-  margin: -12px calc(-1 * var(--edge)) 0;
-  padding: 16px var(--edge) 8px;
-  border-bottom: 1px solid #27272f;
-  background: #16161a;
-  font-size: 0.875rem;
-}
-
-.class-bar > svg {
-  display: block;
-}
-
-.class-bar ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
-  gap: 8px 24px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.class-bar .entry {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  overflow-wrap: anywhere;
-}
-
-.class-bar .entry > :last-child {
-  margin-inline-start: auto;
-  font-family: var(--mono);
-  font-weight: 400;
-}
-
-.class-bar p {
-  margin: 6px 0 0;
-  font-size: 0.75rem;
-  text-align: end;
-}
-
-.class-bar + .holding-table {
-  margin-top: 0;
 }
