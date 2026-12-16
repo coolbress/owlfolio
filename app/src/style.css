@@ -751,9 +751,10 @@ footer p {
 
 /* Home's two figures (#503, decided 2026-12-16): where the rate shows, it
    alone is green or red and the amount is in the text colour. Where there is
-   no rate, or it has folded away, the amount keeps its colour. */
+   no rate, or it has folded away, or it rounds to 0.0% and has no colour, the
+   amount keeps its colour. */
 @container (min-width: 8.01rem) {
-  .cell .rate ~ span {
+  .cell .rate:is(.up, .down) ~ span {
     color: inherit;
   }
 }

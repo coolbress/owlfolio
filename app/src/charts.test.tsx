@@ -30,8 +30,8 @@ test("axes write each label and hold the plot", () => {
     <Axes
       across={[{ at: 0, text: "2024" }]}
       up={[{ at: 1, text: "1,500만" }]}
-      left={48}
-      height={220}
+      left={3}
+      height={200}
       plot={plot}
     >
       <Line values={[0, 10]} plot={plot} />
@@ -40,6 +40,9 @@ test("axes write each label and hold the plot", () => {
   expect(html).toContain(">2024</text>");
   expect(html).toContain(">1,500만</text>");
   expect(html).toContain('viewBox="0 0 100 50"');
+  // The labels' room is in rem, so it grows with the text.
+  expect(html).toContain('x1="3rem"');
+  expect(html).toContain('overflow="visible"');
 });
 
 test("the icons' size and stroke do not reach into a chart", () => {
@@ -52,6 +55,6 @@ test("the icons' size and stroke do not reach into a chart", () => {
 test("an amount takes the text colour only where its rate shows", () => {
   const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
   expect(css).toMatch(
-    /@container \(min-width: 8\.01rem\) \{\s*\.cell \.rate ~ span \{\s*color: inherit;/,
+    /@container \(min-width: 8\.01rem\) \{\s*\.cell \.rate:is\(\.up, \.down\) ~ span \{\s*color: inherit;/,
   );
 });
