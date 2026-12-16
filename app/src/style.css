@@ -194,12 +194,6 @@ nav .bar-add {
   text-align: end;
 }
 
-/* A read is under way: the button cannot be pressed, and looks it. */
-.top .gear:disabled {
-  color: #a1a1aa;
-  opacity: 0.5;
-}
-
 /* "Just refreshed" has its own line under the row, for its few seconds. */
 .top .just {
   order: 1;
@@ -249,6 +243,12 @@ main.home > h1 {
 
 .gear[aria-current="page"] {
   color: #ffe2b0;
+}
+
+/* A read is under way: the button cannot be pressed, and looks it. */
+.gear:disabled {
+  color: #a1a1aa;
+  opacity: 0.5;
 }
 
 /* Why the sheet's last read gave nothing new (#164): in the plain text colour,

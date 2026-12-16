@@ -524,7 +524,7 @@ test("the button reads again, and is shut while a read is under way", () => {
   expect(retry).toHaveBeenCalledOnce();
   expect(top(read({ pulling: true }))).toContain('disabled aria-busy="true"');
   const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
-  expect(css).toMatch(/\.top \.gear:disabled \{[^}]*opacity/);
+  expect(css).toMatch(/\.gear:disabled \{[^}]*opacity/);
 });
 
 // #465: the look is in names the other screens can take, and in a page that
