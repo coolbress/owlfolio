@@ -505,6 +505,14 @@ The reference model is `owlfolio.reference_stats`. `tests/test_reference_stats.p
 sheet's own formula text with a small calculator (`tests/sheet_eval.py`) and compares it with
 the model on the same series; it is not Google Sheets, where the values are looked at.
 
+### Realised gain by year and month
+
+`owl_realized_by_month` is three years, this one first, by twelve months: the trades' realised
+gain in the base, the column and the month key `owl_months` uses, so a trade counts in the
+month of its own day, valued as its row is (Exchange rates for foreign trades, above). Sales and returns of capital beyond cost count;
+dividends, interest and exchange gains do not. A month with no sale is 0; a month before the
+first trade's, a month to come and every month without a trade are empty.
+
 ## How the calculation sheets compute
 
 - One formula per column, an array formula in its first data row, which grows

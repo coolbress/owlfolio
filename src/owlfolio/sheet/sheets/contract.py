@@ -211,6 +211,12 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "side empty is empty"),
     Entry("owl_return_difference", layout.RETURN_DIFFERENCE, "read",
           "owl_twr minus owl_benchmark_change_5y; empty when either is"),
+    # Realised gain by month (#497), added last too.
+    Entry("owl_realized_by_month", layout.REALIZED_BY_MONTH, "read",
+          "three rows, this year first, January to December: the realised gain (sales and "
+          "returns of capital beyond cost, not dividends, interest or exchange gains) of the "
+          "trades dated in that month, in the base currency; 0 in a month with no sale; empty "
+          "before the first trade's month, after this month and without trades"),
 )
 # fmt: on
 
