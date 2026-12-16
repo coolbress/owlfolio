@@ -48,7 +48,8 @@ export function ChartPlace({
   );
 }
 
-function TodayMap({
+// Home's tab and the watch screen (#505) draw the same map.
+export function TodayMap({
   language,
   map,
 }: {

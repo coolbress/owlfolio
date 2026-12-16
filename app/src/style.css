@@ -1426,6 +1426,81 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
 }
 
 /* The months: the band names the 12-month total, then the columns. */
+/* The watch screen (#505): a tag and a sentence a line, then today's map. */
+.watch-list,
+.watch-map {
+  margin: 0 calc(-1 * var(--edge));
+}
+
+.watch-list h2,
+.watch-map h2 {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+/* The first band sits against the screen's head. */
+.watch-list h2 {
+  margin-top: -12px;
+}
+
+.watch-counts,
+.watch-today {
+  display: flex;
+  gap: 10px;
+  font-family: var(--mono);
+  font-weight: 400;
+}
+
+.watch-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.watch-line {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  align-items: start;
+  gap: 12px;
+  padding: 12px var(--edge);
+  border-bottom: 1px solid #27272f;
+}
+
+.watch-said {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Green is the drawing's mark for good alone; the words say the grade too. */
+.watch-tag {
+  padding-block: 2px;
+  border: 1px solid #3b3b45;
+  color: #a1a1aa;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.watch-tag.warn {
+  border-color: #b45309;
+  color: #ffe2b0;
+}
+
+.watch-tag.good {
+  border-color: #1f4d36;
+  color: #a7f3d0;
+}
+
+.watch-map {
+  background: #16161a;
+}
+
+/* A set height, as Home's panel has, so a cell's height is its row's weight. */
+.watch-map .chart-map {
+  height: 18rem;
+}
+
 .gain-months {
   margin: 0 calc(-1 * var(--edge));
   padding-bottom: 8px;

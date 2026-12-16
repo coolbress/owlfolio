@@ -1,6 +1,5 @@
-// The screens Home's section rows open (#505): a back control, a title and, for
-// now, what Home already says of that section. Each screen's own content is its
-// own piece of #505.
+// The screens Home's section rows open (#505): a back control, a title and the
+// screen's own content.
 import { useEffect } from "preact/hooks";
 import { ClassBar } from "./ClassBar";
 import { GainsScreen } from "./GainsScreen";
@@ -8,6 +7,7 @@ import { Holdings } from "./HoldingList";
 import { Warnings } from "./Home";
 import type { Home as HomeFigures } from "./homeFigures";
 import type { SheetShown } from "./SheetLines";
+import { WatchScreen } from "./WatchScreen";
 import { type Language, words } from "./words";
 
 export const DETAILS = ["holdings", "gains", "watch"] as const;
@@ -60,7 +60,6 @@ export function Detail({
   sheet: SheetShown;
 }) {
   if (figures.empty) return null;
-  const { warns } = figures.rows;
   const data = figures.warnings.filter((s) => s === figures.dataWarning);
   return (
     <>
@@ -84,14 +83,7 @@ export function Detail({
         <GainsScreen language={language} figures={figures} />
       )}
       {screen === "watch" && (
-        <>
-          {warns !== undefined && <p>{words[language].rowWarns(warns)}</p>}
-          <Warnings
-            sentences={figures.warnings.filter(
-              (s) => s !== figures.dataWarning,
-            )}
-          />
-        </>
+        <WatchScreen language={language} figures={figures} />
       )}
     </>
   );
