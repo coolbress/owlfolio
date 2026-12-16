@@ -61,6 +61,58 @@ test("the 12-month dividends need their own name alone", () => {
   expect(show(values({ owl_div_ttm: [[45_678]] }))).toContain("45,678");
 });
 
+// Twelve months ending in December, with these incomes.
+const months = (incomes: unknown[]) =>
+  incomes.map((income, i) => [
+    `2026-${String(i + 1).padStart(2, "0")}`,
+    0,
+    0,
+    income,
+  ]);
+const columns = (incomes: unknown[]) =>
+  show(values({ owl_months: months(incomes) }));
+const amounts = (html: string) =>
+  [...html.matchAll(/class="month-amount" y="([^"]+)"[^>]*>([^<]*)</g)].map(
+    ([, y, said]) => [said, Number(y)],
+  );
+
+test("the largest month and this month carry the sheet's amounts, no scale", () => {
+  const html = columns([0, 100, 9_000, 0, 0, 0, 0, 0, 0, 0, 0, 4_500]);
+  expect(html).toContain("달별 배당·이자 (₩)");
+  expect(html.match(/<rect/g)).toHaveLength(12 + 2);
+  expect(amounts(html).map(([said]) => said)).toEqual(["9,000", "4,500"]);
+  expect(html.match(/<line/g)).toHaveLength(2 + 1);
+  for (const name of ["1월", "3월", "6월", "9월", "12월"]) {
+    expect(html).toContain(`>${name}</text>`);
+  }
+});
+
+test("one month that is both is said once, and near amounts take two lines", () => {
+  const once = columns([...Array(11).fill(0), 700]);
+  expect(amounts(once)).toEqual([["700", 32]]);
+  const near = columns([...Array(10).fill(0), 1_000, 990]);
+  const [high, low] = amounts(near).map(([, y]) => y as number);
+  expect((low ?? 0) - (high ?? 0)).toBe(16);
+});
+
+test("a month below 0 has no column, and this month's amount is still said", () => {
+  const html = columns([...Array(10).fill(0), 300, -50]);
+  expect(amounts(html).map(([said]) => said)).toEqual(["300", "-50"]);
+  expect(html).toMatch(/class="month-now"[^>]*height="0"/);
+});
+
+test("twelve zeros, no number and no name are told apart", () => {
+  const zeros = columns(Array(12).fill(0));
+  expect(zeros).toContain("최근 12개월 배당·이자 없음");
+  const unread = columns(Array(12).fill("#REF!"));
+  expect(unread).toContain('class="gain-months-none">값 없음<');
+  expect(unread).not.toContain("배당·이자 없음");
+  const older = show(values({ owl_div_ttm: [[45_678]] }));
+  expect(older).toContain("12개월 45,678");
+  expect(older).not.toContain("gain-months-none");
+  expect(older).not.toContain("month-amount");
+});
+
 test("bars share one zero, and a part below it runs left", () => {
   const { zero, bars } = barsFrom([300, -100, null]);
   expect(zero).toBe(25);
