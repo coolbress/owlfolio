@@ -32,7 +32,7 @@ SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 #: that already; B to O keep their width until every block is rebuilt, as narrower cells
 #: would cut the labels of the blocks not yet rebuilt.
 WIDTHS = [2] + [12] * 14 + [5.29] * 10 + [2]
-#: In English, the asset-class tiles' labels (B29 down) need `Foreign stocks` whole (#36).
+#: In English, the asset-class tiles' labels (B44 down) need `Foreign stocks` whole (#36).
 WIDTHS_EN = {"B": 18}
 LAST_COL = 25  # Y, the last column in use
 #: The header row's places, each the columns of its value and of its change, by how many
@@ -41,6 +41,20 @@ STRIP = {
     4: (("F:G", "H:I"), ("J:K", "L:N"), ("O:Q", "R:T"), ("U:W", "X:Y")),
     5: (("E:F", "G:G"), ("H:I", "J:J"), ("K:M", "N:O"), ("P:R", "S:T"), ("U:W", "X:Y")),
 }
+
+#: A difference of two percentages, in points.
+PP = '+0.0%"p";-0.0%"p";0.0%"p"'
+#: The statistics table's rows, in `layout.STATS_PORTFOLIO`'s order: the words' key, how a
+#: value and the difference show, and whether a higher value is the worse one.
+STAT_ROWS = (
+    ("cagr", SIGNED_PCT, PP, False),
+    ("mdd", "0.0%", PP, False),
+    ("dd", "0.0%", PP, False),
+    ("vol", "0.0%", PP, True),
+    ("sharpe", "0.00", "+0.00;-0.00;0.00", False),
+    ("worst", "0.0%", PP, False),
+    ("up", "0%", '+0%"p";-0%"p";0%"p"', False),
+)
 
 t = DASHBOARD
 hc = layout.holdings
@@ -78,9 +92,9 @@ def build(ctx: Build) -> None:
     ws.freeze_panes = "A3"  # the header row, rows 1 and 2, stays in view
     _top(ui, ctx.base)
     _band(ui, ctx.base)
-    _bench_card(ui)
     _trend(ui)
     _signals(ui, ctx.base)
+    _benchmark(ui)
     _make_up(ui)
     _today(ui)
     _parts(ui)
@@ -265,23 +279,77 @@ def _band(ui: Ui, base: str) -> None:
         ui.ws.row_dimensions[r].height = height
 
 
-def _bench_card(ui: Ui) -> None:
-    """The index's change over the same period, in rows 10 to 12 beside the trend: the chart
-    places of the draft, where it stays until the benchmark block is built (#498)."""
-    # "Same period", then how the number is shown: in the base, or the index's own currency.
-    # With no number, why there is none (#408).
-    note, change = layout.BENCH_NOTE.ref(), layout.BENCH_CHANGE.ref()
-    label = (f'=IF({note}="","{t["bench"]}",IF({change}="","{t["bench_none"]} · ",'
-             f'"{t["bench_short"]} · ")&{note})')  # fmt: skip
-    ui.span("B10:G10", value=label, size=9, color=MUTED, bold=True)
-    ui.span("B11:G11", value=f"={change}", fmt=SIGNED_PCT, size=15, bold=True, align="left")
-    updown(ui.ws, "B11")
-    # The line under the number is the choice of index (#48): a name from the list, or a
-    # ticker typed by hand, kept as typed. The list is written into the rule so that it is
-    # still there after an import into Google Sheets; an empty cell counts as the default.
+def _or_blank(ref: str) -> str:
+    """Another cell's figure, "" while it has none (an empty cell would read as 0)."""
+    return f'=IF({ref}="","",{ref})'
+
+
+def _benchmark(ui: Ui) -> None:
+    """The benchmark block (#498), rows 28 to 40: the portfolio's return, the chosen index's
+    and their difference over one period, then the statistics of both (#496). Its left half,
+    B to K, is the chart's place (#499)."""
+    _heading(ui, 28, t["versus"])
+    # The period starts at the first trade, or five years ago when that is later.
+    start = layout.HISTORY_START.ref()
+    since = (f'=IF(N({start})=0,"{t["since_none"]}","{t["since_pre"]}"&'
+             f'TEXT({start},"yyyy-mm-dd")&"{t["since_post"]}")')  # fmt: skip
+    ui.span("F28:U28", value=since, size=9, bg=style.BAND)
+    # The choice of index (#48): a name from the list, or a ticker typed by hand, kept as
+    # typed. The list is written into the rule so that it is still there after an import
+    # into Google Sheets; an empty cell counts as the default.
     pick = layout.BENCH_CHOICE
-    ui.cell(pick.a1, markets.DEFAULT_BENCHMARK, size=9, color=ACCENT, bold=True, align="left")
+    ui.span(f"{pick.a1}:Y{pick.row}", value=markets.DEFAULT_BENCHMARK, size=9, color="000000",
+            bold=True, bg=style.PICK, align="center")  # fmt: skip
     dropdown(ui.ws, pick.a1, written(name for name, _, _ in markets.BENCHMARKS), strict=False)
+
+    figures = (
+        ("M", "P", t["mine"], layout.TWR, SIGNED_PCT, ACCENT),
+        ("Q", "T", t["bench"], layout.BENCH_CHANGE_5Y, SIGNED_PCT, MUTED),
+        ("U", "Y", t["diff"], layout.RETURN_DIFFERENCE, PP, None),
+    )
+    for c1, c2, label, source, fmt, mark in figures:
+        border = Border(left=Side(style="thick", color=mark)) if mark else Border()
+        ui.span(f"{c1}29:{c2}29", value=label, size=9, bold=True, border=border)
+        ui.span(f"{c1}30:{c2}30", value=_or_blank(source.ref()), fmt=fmt, size=18, bold=True,
+                align="left", border=border)  # fmt: skip
+        updown(ui.ws, f"{c1}30")
+
+    heads_ = (("M31:S31", t["metric"], "left"), ("T31:U31", t["mine"], "right"),
+              ("V31:W31", t["bench"], "right"), ("X31:Y31", t["diff"], "right"))  # fmt: skip
+    for rng, label, align in heads_:
+        ui.span(rng, value=label, size=8, color=MUTED, bold=True, border=UNDER, align=align)
+    for i, (key, fmt, diff_fmt, more_is_worse) in enumerate(STAT_ROWS):
+        r = 32 + i
+        mine, theirs, gap = (
+            _or_blank(layout.Cell(a.on, a.first_col, a.first_row + i).ref())
+            for a in (layout.STATS_PORTFOLIO, layout.STATS_BENCHMARK, layout.STATS_DIFFERENCE)
+        )
+        ui.span(f"M{r}:O{r}", value=t[f"st_{key}"], size=9, bold=True, border=UNDER)
+        ui.span(f"P{r}:S{r}", value=t[f"st_{key}_sub"], size=8, color=MUTED, border=UNDER)
+        ui.span(f"T{r}:U{r}", value=mine, fmt=fmt, bold=True, align="right", border=UNDER)
+        ui.span(f"V{r}:W{r}", value=theirs, fmt=fmt, align="right", border=UNDER)
+        ui.span(f"X{r}:Y{r}", value=gap, fmt=diff_fmt, bold=True, align="right", border=UNDER)
+        # Green for the better side: a wider swing is the worse one.
+        better, worse = (style.DOWN, style.UP) if more_is_worse else (style.UP, style.DOWN)
+        for op, color in (("greaterThan", better), ("lessThan", worse)):
+            rule = style.cell_is(op, "0", Font(color=color))
+            ui.ws.conditional_formatting.add(f"X{r}", rule)
+
+    rf = layout.RISK_FREE.ref()
+    ui.span("M39:Y39", size=8, color=MUTED,
+            value=f'=IF(ISNUMBER({rf}),"{t["rf_pre"]}"&TEXT({rf},"0.0%")&"{t["rf_post"]}",'
+                  f'"{t["rf_none"]}")')  # fmt: skip
+    # How the index's number is shown (its own currency, or the base), after the note on
+    # dividends; why there is no number (#408) goes before it.
+    note, change = layout.BENCH_NOTE.ref(), layout.BENCH_CHANGE.ref()
+    only = t["price_only"]
+    ui.span("M40:Y40", size=8, color=MUTED,
+            value=f'=IF({note}="","{only}",IF({change}="",{note}&" · {only}",'
+                  f'"{only} · "&{note}))')  # fmt: skip
+    heights = {28: 22, 29: 20, 30: 28, 31: 20, **dict.fromkeys(range(32, 39), 22), 39: 18,
+               40: 18, 42: 10}  # fmt: skip
+    for r, height in heights.items():
+        ui.ws.row_dimensions[r].height = height
 
 
 def _total_label() -> str:
@@ -451,12 +519,12 @@ def _share_row(ui: Ui, r: int, c1: str, label: str, share: str) -> None:
 
 
 def _make_up(ui: Ui) -> None:
-    ui.section(28, t["classes"], "B", "E")
-    ui.section(28, t["currencies"], "G", "J")
-    ui.section(28, t["largest"], "L", "O")
+    ui.section(43, t["classes"], "B", "E")
+    ui.section(43, t["currencies"], "G", "J")
+    ui.section(43, t["largest"], "L", "O")
     cls = layout.CLASS_LIST
     for i in range(5):
-        r = 29 + i
+        r = 44 + i
         if i < 4:
             share = (f'=IF(B{r}="","",IF({TOTAL}=0,0,SUMIFS({hc(Hold.VALUE_KRW)},'
                      f"{hc(Hold.CLASS)},B{r})/{TOTAL}))")  # fmt: skip
@@ -470,7 +538,7 @@ def _make_up(ui: Ui) -> None:
         k = i + 1
         share = f'=IF({has(k)},IF({TOTAL}=0,0,{top(k, Hold.VALUE_KRW)}/{TOTAL}),"")'
         _share_row(ui, r, "L", f'=IF({has(k)},{top(k, Hold.NAME)},"")', share)
-    ui.ws.row_dimensions[34].height = 10
+    ui.ws.row_dimensions[49].height = 10
 
 
 def _movers(descending: bool) -> str:
@@ -481,13 +549,13 @@ def _movers(descending: bool) -> str:
 
 
 def _today(ui: Ui) -> None:
-    ui.section(35, t["map"], "B", "K")
-    ui.section(35, t["movers"], "M", "O")
+    ui.section(50, t["map"], "B", "K")
+    ui.section(50, t["movers"], "M", "O")
     tiles = ((">=0.02", style.TILE_UP_BIG), (">0", style.TILE_UP),
              ("<=-0.02", style.TILE_DOWN_BIG), ("<0", style.TILE_DOWN))  # fmt: skip
     for k in range(1, 11):
         c = 2 + 2 * ((k - 1) % 5)
-        r0 = 36 + 3 * ((k - 1) // 5)
+        r0 = 51 + 3 * ((k - 1) // 5)
         a, b = col_of(c), col_of(c + 1)
         pct = f"${a}${r0 + 1}"
         weight = f'TEXT(IF({STOCK}=0,0,{top(k, Hold.VALUE_KRW)}/{STOCK}),"0.0%")'
@@ -505,13 +573,13 @@ def _today(ui: Ui) -> None:
         for r, height in ((r0, 22), (r0 + 1, 28), (r0 + 2, 18)):
             ui.ws.row_dimensions[r].height = height
     for k in range(1, 4):
-        for r, descending in ((35 + k, True), (38 + k, False)):
+        for r, descending in ((50 + k, True), (53 + k, False)):
             listed = _movers(descending)
             ui.span(f"M{r}:N{r}", value=f'=IFERROR(INDEX({listed},{k},1),"")', border=UNDER,
                     bold=True)  # fmt: skip
             ui.td(f"O{r}", f'=IFERROR(INDEX({listed},{k},2),"")', SIGNED_PCT, align="right")
-    updown(ui.ws, "O36:O41")
-    ui.ws.row_dimensions[42].height = 10
+    updown(ui.ws, "O51:O56")
+    ui.ws.row_dimensions[57].height = 10
 
 
 def _parts(ui: Ui) -> None:

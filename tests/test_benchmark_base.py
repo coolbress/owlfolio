@@ -81,8 +81,8 @@ def test_the_card_names_how_the_number_is_shown(builds: Builds, lang: str) -> No
         lists = wb[sheet_name(Sheet.LISTS)]
         note, base = layout.BENCH_NOTE.ref(), layout.BASE.ref()
         cell = layout.BENCH_NOTE.a1
-    assert str(dash["B10"].value).startswith("=")
-    assert note in str(dash["B10"].value)
+    assert str(dash["M40"].value).startswith("=")
+    assert note in str(dash["M40"].value)
     assert note in str(perf["K5"].value)
     text = str(lists[cell].value)
     cur, fx = layout.BENCH_CUR, layout.BENCH_FX
@@ -91,14 +91,15 @@ def test_the_card_names_how_the_number_is_shown(builds: Builds, lang: str) -> No
     assert base in text
 
 
-REASONS = {"ko": ("같은 기간", "지난 종가 없음", "지금 시세 없음"),
-           "en": ("Index", "no past close", "no price now")}  # fmt: skip
+REASONS = {"ko": ("지난 종가 없음", "지금 시세 없음"), "en": ("no past close", "no price now")}
+#: The footnote's standing words, after a reason and before how a number is shown (#498).
+ONLY = {"ko": "벤치마크는 배당을 뺀 값", "en": "Benchmark leaves dividends out"}
 
 
 def test_with_a_trade_and_no_change_the_cards_say_why(builds: Builds, lang: str) -> None:
     """#408: no past close, or a past close and no price now; nothing without a trade. The
-    dashboard puts a short word before the reason, the performance sheet nothing."""
-    head, no_close, no_price = REASONS[lang]
+    dashboard's footnote puts the reason before its standing words (#498)."""
+    (no_close, no_price), only = REASONS[lang], ONLY[lang]
     wb = builds.read(lang)
     with language(lang):
         dash, perf = wb[sheet_name(Sheet.DASHBOARD)], wb[sheet_name(Sheet.PERFORMANCE)]
@@ -109,21 +110,20 @@ def test_with_a_trade_and_no_change_the_cards_say_why(builds: Builds, lang: str)
     text = str(lists[layout.BENCH_NOTE.a1].value)
     assert text.startswith(f'=IF({here}="",IF({day}="","",IF(IFERROR(INDEX(GOOGLEFINANCE(')
     assert f'"close",{day},{day}+7),2,2),0)>0,"{no_price}","{no_close}")),IF(' in text
-    label = str(dash["B10"].value)
-    assert f'IF({change}="","{head} · ",' in label
-    assert label.endswith(f"&{note})")
+    assert dash["M40"].value == (f'=IF({note}="","{only}",IF({change}="",{note}&" · {only}",'
+                                 f'"{only} · "&{note}))')  # fmt: skip
     assert perf["K5"].value == (f'=IF({note}="",{name},IF({change}="","",{name}&" · ")&{note})')
 
 
 def test_the_reason_shows_whole_on_both_cards(builds: Builds, lang: str) -> None:
-    head, *reasons = REASONS[lang]
     wb = builds.read(lang)
     with language(lang):
         dash, perf = wb[sheet_name(Sheet.DASHBOARD)], wb[sheet_name(Sheet.PERFORMANCE)]
-    for ws, at, cols, before in ((dash, "B10", "BCDEFG", f"{head} · "), (perf, "K5", "KL", "")):
+    for ws, at, cols, after in ((dash, "M40", "MNOPQRSTUVWXY", f" · {ONLY[lang]}"),
+                                (perf, "K5", "KL", "")):  # fmt: skip
         room = sum(ws.column_dimensions[c].width for c in cols) * WIDTH_PX
-        for reason in reasons:
-            assert _pixels(before + reason, ws[at].font.sz) + PAD_PX <= room
+        for reason in REASONS[lang]:
+            assert _pixels(reason + after, ws[at].font.sz) + PAD_PX <= room
 
 
 def test_the_guide_says_the_index_leaves_out_dividends(lang: str) -> None:

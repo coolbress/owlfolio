@@ -22,7 +22,7 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "5a5f7739aeb52f2df5b497f1e5c5994d1caa0a93118506844d4aacdd17a4c162",
+      "Dashboard": "0a214aeacae2b672a65fa9f47eb35630e9759175b85f4a6d4cf210df3e66836c",
       "Input": "f2dd812c65e69f916d24520a47e5d5bb456aa888a792a5db7377f3d752bd3fdb",
       "Settings": "9ff399d03625ef7699b8a516d4873c6d4551294f332def8eabd7867867f6def8",
       "Holdings": "1da544a032ee6ebf7ed498956f31dc862adff88206e3d940722ca667a14eb539",
@@ -38,9 +38,9 @@
       "Past closes": "0655849f19a939890027e7caf8cc87a9c362b10a31ad38d5cd23aa4c299c5cb5",
       "Daily assets": "9de6ba4573a8773cb0c486ca31986cafa15445a5512fa418dadf8ad0b7ae2822",
       "Weekly assets": "c95e570fe18fb88e839fbb4922d639131f15a6fa57050a7e616c3843295d396e",
-      "Weekly benchmark": "ff34bfbfc8fa73f7a67a0b9aa00c0b3a09370a413940458a587af82e71f7d4e0",
-      "Rates and lists": "66ccf8d81148136d6fcd3be05441c99d2d2c89617dc5f602b8e0de5d083704b3",
-      "App contract": "3a4e716f0f66b59975d3777e2efdb3f76fbbc52f59eee823ccbad8a011057fa3"
+      "Weekly benchmark": "8db70b8ba20e112e9faa1fb9748adc9c022490183768f06ea5894e270cd0807f",
+      "Rates and lists": "c10baca81b3791367dfb2209fe69a64c9b954e3505714658fd3c7baa6820e8c2",
+      "App contract": "9c9ce5c341667828b405c6bf2ad6049c7d62ec869eb49a20e24bf4c7be01ab95"
     }
   },
   "sample": {
@@ -67,7 +67,7 @@
       "App contract hidden"
     ],
     "digests": {
-      "Dashboard": "5a5f7739aeb52f2df5b497f1e5c5994d1caa0a93118506844d4aacdd17a4c162",
+      "Dashboard": "0a214aeacae2b672a65fa9f47eb35630e9759175b85f4a6d4cf210df3e66836c",
       "Input": "50e4ba24edebfc3ebeab2ccbbd64c5bb9dd96c4dc6cfaa87c7be914d3d458bf9",
       "Settings": "3055e69e6756e7433f57428cb5a1acae3266cc7b7a76602ef32a74d5837ab9d6",
       "Holdings": "1da544a032ee6ebf7ed498956f31dc862adff88206e3d940722ca667a14eb539",
@@ -84,9 +84,9 @@
       "Past closes": "0655849f19a939890027e7caf8cc87a9c362b10a31ad38d5cd23aa4c299c5cb5",
       "Daily assets": "9de6ba4573a8773cb0c486ca31986cafa15445a5512fa418dadf8ad0b7ae2822",
       "Weekly assets": "c95e570fe18fb88e839fbb4922d639131f15a6fa57050a7e616c3843295d396e",
-      "Weekly benchmark": "ff34bfbfc8fa73f7a67a0b9aa00c0b3a09370a413940458a587af82e71f7d4e0",
-      "Rates and lists": "66ccf8d81148136d6fcd3be05441c99d2d2c89617dc5f602b8e0de5d083704b3",
-      "App contract": "3a4e716f0f66b59975d3777e2efdb3f76fbbc52f59eee823ccbad8a011057fa3"
+      "Weekly benchmark": "8db70b8ba20e112e9faa1fb9748adc9c022490183768f06ea5894e270cd0807f",
+      "Rates and lists": "c10baca81b3791367dfb2209fe69a64c9b954e3505714658fd3c7baa6820e8c2",
+      "App contract": "9c9ce5c341667828b405c6bf2ad6049c7d62ec869eb49a20e24bf4c7be01ab95"
     }
   }
 }
