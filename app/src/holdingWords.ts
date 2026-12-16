@@ -10,6 +10,18 @@ export const holdingWords = {
     // Decided 2026-12-10: column U is a share of all holdings' value, cash
     // left out, so the words say of what (#173).
     weight: (percent: string) => `${percent} of holdings`,
+    // The holdings table (#505): its orders, its column titles, and what the
+    // weight is a share of.
+    orders: { weight: "By weight", today: "By today", rate: "By gain" },
+    columns: {
+      name: "Holding",
+      weight: "Weight",
+      value: (sign: string) => `Value (${sign})`,
+      today: "Today",
+      rate: "Gain",
+    },
+    weightNote: "Weight: share of all holdings",
+    gain: "Gain",
     quantity: "Quantity",
     average: "Average cost",
     price: "Price",
@@ -48,6 +60,16 @@ export const holdingWords = {
   ko: {
     title: "보유종목",
     weight: (percent: string) => `보유종목 중 ${percent}`,
+    orders: { weight: "비중순", today: "오늘 등락순", rate: "손익순" },
+    columns: {
+      name: "종목",
+      weight: "비중",
+      value: (sign: string) => `금액 (${sign})`,
+      today: "오늘",
+      rate: "손익",
+    },
+    weightNote: "비중: 보유 종목 중의 몫",
+    gain: "손익",
     quantity: "수량",
     average: "평균단가",
     price: "현재가",

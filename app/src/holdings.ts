@@ -128,3 +128,14 @@ export function readHoldings(values: Values): Holding[] {
     )
     .map(({ holding }) => holding);
 }
+
+// The holdings table's three orders (#505), each largest first by the column it
+// names. "weight" is the list's own order; without a value a row goes last.
+export const ORDERS = ["weight", "today", "rate"] as const;
+export type Order = (typeof ORDERS)[number];
+
+export function ordered(holdings: Holding[], by: Order): Holding[] {
+  if (by === "weight") return holdings;
+  const of = (h: Holding) => h[by] ?? -Number.MAX_VALUE;
+  return [...holdings].sort((a, b) => of(b) - of(a));
+}
