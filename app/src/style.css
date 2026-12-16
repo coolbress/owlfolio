@@ -1144,8 +1144,8 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
   width: auto;
 }
 
-/* The holdings screen (#505): three orders, then one grid whose columns the
-   titles and every row share. */
+/* The holdings screen (#505): one grid whose columns the titles and every row
+   share. */
 .holding-table {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(4, auto);
@@ -1167,28 +1167,6 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
 .holding-table .titles {
   display: grid;
   grid-template-columns: subgrid;
-}
-
-.holding-table .sorting {
-  gap: 1px;
-  margin: 0;
-  background: #27272f;
-}
-
-.holding-table .sorting button {
-  flex: 1;
-  padding: 0 4px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: #0b0b0c;
-  color: #a1a1aa;
-}
-
-.holding-table .sorting button[aria-pressed="true"] {
-  border-bottom-color: #ffe2b0;
-  background: #16161a;
-  color: #ffe2b0;
-  font-weight: 700;
 }
 
 .holding-table .titles,

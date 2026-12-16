@@ -9,13 +9,7 @@ import {
   formatNumber,
   formatPercent,
 } from "./format";
-import {
-  type Figure,
-  type Holding,
-  ORDERS,
-  type Order,
-  ordered,
-} from "./holdings";
+import type { Figure, Holding } from "./holdings";
 import { holdingWords } from "./holdingWords";
 import { money, signed } from "./homeFigures";
 import type { PriceKept } from "./priceKept";
@@ -454,8 +448,7 @@ export function Holdings({
   language: Language;
   base: string;
   holdings: Holding[];
-  // The holdings screen's table with its order buttons (#505); Home's list
-  // has neither.
+  // The holdings screen's table (#505), in place of Home's list.
   table?: boolean;
   // The row open to begin with (for a test; a person opens one by tapping).
   opened?: string;
@@ -484,7 +477,6 @@ export function Holdings({
   useEffect(() => {
     if (save && reopen) setOpen(reopen);
   }, [save, reopen]);
-  const [by, setBy] = useState<Order>("weight");
   if (holdings.length === 0) return null;
   const word = holdingWords[language];
   const { columns } = word;
@@ -492,18 +484,6 @@ export function Holdings({
     <section class={table ? "holding-table" : undefined}>
       {table ? (
         <>
-          <div class="sorting">
-            {ORDERS.map((order) => (
-              <button
-                key={order}
-                type="button"
-                aria-pressed={order === by}
-                onClick={() => setBy(order)}
-              >
-                {word.orders[order]}
-              </button>
-            ))}
-          </div>
           {/* Each cell says its own column to a screen reader. */}
           <div class="titles quiet" aria-hidden="true">
             <span>{columns.name}</span>
@@ -518,7 +498,7 @@ export function Holdings({
         <h2 class="band">{word.title}</h2>
       )}
       <ul class="holdings">
-        {(table ? ordered(holdings, by) : holdings).map((holding) => (
+        {holdings.map((holding) => (
           <Row
             key={holding.code}
             language={language}
