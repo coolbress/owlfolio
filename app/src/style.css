@@ -428,6 +428,59 @@ nav .bar-add {
   }
 }
 
+/* The four sections: title and caption on the left, one figure on the right. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #27272f;
+}
+
+.rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  border-bottom: 1px solid #27272f;
+}
+
+.rows li > :where(span:first-child) {
+  display: grid;
+  min-width: 0;
+}
+
+.rows small {
+  font-size: 0.875rem;
+}
+
+.rows .fig {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rows .warn {
+  padding: 2px 8px;
+  border: 1px solid #ffa028;
+  color: #ffe2b0;
+}
+
+/* A small phone or large text (em follows the text size): the captions that
+   only add fold away, and gains and dividends goes under the other rows. */
+@media (max-height: 44em) {
+  .rows .fold {
+    display: none;
+  }
+
+  .rows .row-gains {
+    order: 1;
+  }
+}
+
 /* The total is the one amber figure, the largest, to the right. */
 .total {
   color: #ffa028;

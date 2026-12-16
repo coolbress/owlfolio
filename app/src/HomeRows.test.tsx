@@ -1,0 +1,130 @@
+import { readFileSync } from "node:fs";
+import { renderToString } from "preact-render-to-string";
+import { expect, test } from "vitest";
+import { HomeRows } from "./HomeRows";
+import { HOME_NAMES, readHome, type Values } from "./homeFigures";
+import type { Value } from "./sheets";
+import type { Language } from "./words";
+
+const holding = (code: string, quantity: number) => {
+  const cells: Value[] = Array.from({ length: 38 }, () => null);
+  cells[0] = code;
+  cells[5] = quantity;
+  return cells;
+};
+
+// A sheet with every name the rows read.
+const sheet = (more: Values = {}): Values => ({
+  owl_base_currency: [["KRW"]],
+  owl_twr: [[0.357]],
+  owl_benchmark_name: [["S&P 500"]],
+  owl_class_shares: [
+    ["해외주식", 0.368],
+    ["현금", 0.2],
+  ],
+  owl_holdings: [holding("AAPL", 3), holding("MSFT", 1), holding("OLD", 0)],
+  owl_div_ttm: [[45_678]],
+  owl_signals: [
+    ["집중", 1, "긴 문장 하나."],
+    ["현금", 3, "좋음."],
+    ["통화", 1, "긴 문장 둘."],
+  ],
+  owl_signal_short: [["Apple이 총자산의 22.4%"], [""], ["달러가 많음"]],
+  ...more,
+});
+
+const show = (values: Values, language: Language = "ko") => {
+  const home = readHome(values);
+  return renderToString(
+    <HomeRows language={language} base={home.base} figures={home.rows} />,
+  );
+};
+
+test("each row shows the figure and caption the sheet gives by name", () => {
+  const html = show(sheet());
+  expect(html).toContain("내 5년 수익률 · S&amp;P 500");
+  expect(html).toContain('<span class="fig up">+35.7%</span>');
+  // Held now: the row with no quantity is not one.
+  expect(html).toContain('<span class="fig">2종목</span>');
+  expect(html).toContain("해외주식 36.8%");
+  expect(html).toContain('<span class="fig">₩45,678</span>');
+  expect(html).toContain('<span class="fig warn">주의 2</span>');
+  expect(html).toContain("Apple이 총자산의 22.4%");
+  expect(html).not.toContain("긴 문장");
+  expect(show(sheet(), "en")).toContain("2 holdings");
+  for (const name of [
+    "owl_twr",
+    "owl_benchmark_name",
+    "owl_class_shares",
+    "owl_signal_short",
+  ]) {
+    expect(HOME_NAMES).toContain(name);
+  }
+});
+
+test("the short line is the first warning's, by the code, in the signals' order", () => {
+  const html = show(
+    sheet({
+      owl_signals: [
+        ["a", 2, "참고."],
+        ["b", 3, "좋음."],
+        ["c", 1, "경고."],
+      ],
+    }),
+  );
+  expect(html).toContain("주의 1");
+  expect(html).toContain("달러가 많음");
+  expect(html).not.toContain("Apple");
+  const none = show(sheet({ owl_signals: [["a", 3, "좋음."]] }));
+  expect(none).toContain('<span class="fig">주의 0</span>');
+  expect(none).not.toContain("Apple");
+});
+
+test("an old sheet without a name leaves that row's part empty, no error", () => {
+  const html = show({
+    owl_base_currency: [["KRW"]],
+    owl_twr: "missing",
+    owl_benchmark_name: "missing",
+    owl_class_shares: "missing",
+    owl_signal_short: "missing",
+    owl_holdings: "missing",
+    owl_div_ttm: "missing",
+    owl_signals: "missing",
+  });
+  for (const title of [
+    "벤치마크 대비",
+    "보유 종목",
+    "번 돈·배당",
+    "눈여겨볼 것",
+  ]) {
+    expect(html).toContain(title);
+  }
+  expect(html.match(/<li/g)).toHaveLength(4);
+  expect(html).not.toContain("<small");
+  expect(html).not.toContain('class="fig');
+  // Only the names of #509 missing: the figures that are there still show.
+  const older = show(
+    sheet({ owl_class_shares: "missing", owl_signal_short: "missing" }),
+  );
+  expect(older).toContain("2종목");
+  expect(older).toContain("주의 2");
+  expect(older).not.toContain("해외주식");
+  expect(older).not.toContain("Apple");
+});
+
+test("an empty cell says so or says nothing, never 0; rows are not links", () => {
+  const html = show(sheet({ owl_twr: [[null]], owl_div_ttm: [[null]] }));
+  expect(html).not.toContain("0.0%");
+  expect(html).toContain("값 없음");
+  expect(show(sheet())).not.toMatch(/<a |<button/);
+});
+
+test("small screens fold the extra captions and put gains under the rows", () => {
+  const html = show(sheet());
+  expect(html.match(/class="quiet fold"/g)).toHaveLength(2);
+  expect(html).toContain('<li class="row-gains">');
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  expect(css).toMatch(
+    /@media \(max-height: 44em\) \{\s*\.rows \.fold \{\s*display: none;\s*\}\s*\.rows \.row-gains \{\s*order: 1;/,
+  );
+});

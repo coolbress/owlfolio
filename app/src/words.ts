@@ -111,6 +111,16 @@ const en = {
   homeGain: "Gain",
   // Home's second figure (#502): the sheet's holdings column W, "Today".
   homeToday: "Today",
+  // Home's section rows (#502).
+  rowBenchmark: "Against the benchmark",
+  rowOwnRate: (name?: string) =>
+    name ? `My 5-year return · ${name}` : "My 5-year return",
+  rowHoldings: "Holdings",
+  rowHeld: (n: number) => (n === 1 ? "1 holding" : `${n} holdings`),
+  rowGains: "Gains and dividends",
+  rowTwelve: "Dividends and interest, 12 months",
+  rowWatch: "Watch",
+  rowWarns: (n: number) => `${n} to watch`,
   homeDividends: "Dividends",
   homeDividendLine: (year: string, twelve: string) =>
     `Dividends and interest this year: ${year}; last 12 months: ${twelve}.`,
@@ -244,6 +254,15 @@ export const words = {
     homeNetInStock: "매수 - 매도 - 배당",
     homeGain: "번 돈",
     homeToday: "오늘 변동",
+    rowBenchmark: "벤치마크 대비",
+    rowOwnRate: (name?: string) =>
+      name ? `내 5년 수익률 · ${name}` : "내 5년 수익률",
+    rowHoldings: "보유 종목",
+    rowHeld: (n: number) => `${n}종목`,
+    rowGains: "번 돈·배당",
+    rowTwelve: "최근 12개월 배당·이자",
+    rowWatch: "눈여겨볼 것",
+    rowWarns: (n: number) => `주의 ${n}`,
     homeDividends: "배당",
     // 를 after a last digit read with a vowel (2, 4, 5, 9), 을 otherwise.
     homeDividendLine: (year: string, twelve: string) =>
