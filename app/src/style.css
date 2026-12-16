@@ -529,12 +529,35 @@ main.home {
 .chart-tab {
   display: grid;
   place-items: center;
+  border: 0;
   border-bottom: 1px solid #27272f;
+  background: none;
+  font-weight: 400;
 }
 
-.chart-first {
+.chart-tab[aria-pressed="true"] {
   border-bottom: 2px solid #ffe2b0;
   color: #ffe2b0;
+}
+
+/* The map fills the panel (#503); more rows than fit scroll inside it. */
+.chart-map {
+  grid-column: 1 / -1;
+  min-height: 0;
+  padding: 8px 16px;
+}
+
+.heat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.heat > svg {
+  flex-basis: 0;
+  flex-shrink: 0;
+  min-height: 3.2em;
 }
 
 .chart-place :where(p) {
@@ -803,7 +826,7 @@ footer p {
 
 .heat-text {
   box-sizing: border-box;
-  container-type: inline-size;
+  container-type: size;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -816,9 +839,17 @@ footer p {
 .heat-text span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
+  flex-shrink: 0;
   overflow: hidden;
   overflow-wrap: anywhere;
+}
+
+/* A second line of the name where the cell is tall enough for it. */
+@container (min-height: 4.4em) {
+  .heat-text span {
+    -webkit-line-clamp: 2;
+  }
 }
 
 /* A figure is never cut: in a narrow cell on large text it takes the size
