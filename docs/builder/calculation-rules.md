@@ -501,6 +501,10 @@ included though they are shorter.
   `owl_return_difference` is `owl_twr` less `owl_benchmark_change_5y`.
 - The benchmark's figures exclude dividends.
 
+The reference model is `owlfolio.reference_stats`. `tests/test_reference_stats.py` works out the
+sheet's own formula text with a small calculator (`tests/sheet_eval.py`) and compares it with
+the model on the same series; it is not Google Sheets, where the values are looked at.
+
 ## How the calculation sheets compute
 
 - One formula per column, an array formula in its first data row, which grows
