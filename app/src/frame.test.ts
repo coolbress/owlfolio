@@ -110,7 +110,7 @@ test.each(["#/nowhere", "#/start", "#nowhere"])(
   },
 );
 
-test.each(["trades", "settings"] as const)(
+test.each(["trades", "settings", "holdings", "gains", "watch"] as const)(
   "back on %s goes to Home, and back on Home leaves the app",
   (screen) => {
     const app = open(OPEN);

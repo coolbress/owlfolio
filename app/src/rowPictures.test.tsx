@@ -13,7 +13,12 @@ const show = (more: Record<string, unknown>) => {
     ...more,
   } as unknown as Values;
   return renderToString(
-    <HomeRows language="ko" base="KRW" figures={readHome(values).rows} />,
+    <HomeRows
+      language="ko"
+      base="KRW"
+      figures={readHome(values).rows}
+      go={() => {}}
+    />,
   );
 };
 
@@ -59,20 +64,20 @@ test("a month in error is no value, and a very small part still shows", () => {
 });
 
 test("with nothing to draw, or an older sheet, a row has no picture", () => {
-  expect(show({})).not.toContain("<svg");
+  expect(show({})).not.toContain('class="chart"');
   expect(
     show({
       owl_class_shares: [[null, null]],
       owl_months: months(Array(12).fill(0)),
     }),
-  ).not.toContain("<svg");
+  ).not.toContain('class="chart"');
   // Total assets below 0: the shares' signs are turned.
   expect(
     show({
       owl_total_assets: [[-50]],
       owl_class_shares: [["현금", 3]],
     }),
-  ).not.toContain("<svg");
+  ).not.toContain('class="chart"');
 });
 
 // The box wraps a picture that does not fit under itself, out of sight, so it

@@ -70,7 +70,7 @@ const show = (
       language={language}
       figures={readHome(values)}
       sheet={sheet}
-      add={() => {}}
+      go={() => {}}
     />,
   );
 
@@ -142,14 +142,14 @@ test("a sheet without a trades list decides by its first trade day", () => {
 });
 
 test("the empty state's button opens add-a-trade", () => {
-  const add = vi.fn();
+  const go = vi.fn();
   const figures = readHome({ ...trades(), owl_first_day: [[null]] });
   const sheet = read();
-  const home = Home({ language: "ko", figures, sheet, add }) as unknown as {
+  const home = Home({ language: "ko", figures, sheet, go }) as unknown as {
     props: { children: { props: { onClick?: () => void } }[] };
   };
   home.props.children[2]?.props.onClick?.();
-  expect(add).toHaveBeenCalledOnce();
+  expect(go).toHaveBeenCalledExactlyOnceWith("add");
 });
 
 // Each figure is one value read by name: changing one value changes that figure
