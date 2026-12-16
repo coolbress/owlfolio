@@ -31,6 +31,9 @@ export const HOME_NAMES = [
   ...HOLDING_NAMES,
 ] as const;
 
+// Read with Home's, for the gains screen alone (#505): Home draws without them.
+export const GAINS_NAMES = ["owl_xirr", "owl_parts_share"] as const;
+
 export type Values = Extract<Read, { state: "read" }>["values"];
 
 // A figure: `null` is a cell with no value (empty, or an error value).
@@ -100,7 +103,9 @@ export type Home = {
   returnRate?: Amount;
   todayChange?: Amount;
   todayRate?: Amount;
-  parts: { label: string; amount: Amount }[];
+  // `share` is the sheet's, of the total gain; absent where it gives none.
+  parts: { label: string; amount: Amount; share?: number }[];
+  xirr?: Amount;
   dividends?: { year: Amount; twelve: Amount };
   // The holdings now held, in the order to show them (#173).
   holdings: Holding[];
@@ -216,6 +221,8 @@ export function readHome(values: Values): Home {
   ];
   const track = cell(values, "owl_track_cash");
   const parts = values.owl_parts;
+  const shares = values.owl_parts_share;
+  const xirr = amount(cell(values, "owl_xirr"));
   const year = amount(cell(values, "owl_div_ytd"));
   const twelve = amount(cell(values, "owl_div_ttm"));
   const total = amount(cell(values, "owl_total_assets"));
@@ -240,10 +247,20 @@ export function readHome(values: Values): Home {
     ...(returnRate !== undefined && { returnRate }),
     ...(todayChange !== undefined && { todayChange }),
     ...(todayRate !== undefined && { todayRate }),
-    parts: (Array.isArray(parts) ? parts : []).flatMap((row) => {
+    parts: (Array.isArray(parts) ? parts : []).flatMap((row, i) => {
       const label = text(row[0]);
-      return label ? [{ label, amount: amount(row[2]) ?? null }] : [];
+      const share = Array.isArray(shares) ? shares[i]?.[0] : undefined;
+      return label
+        ? [
+            {
+              label,
+              amount: amount(row[2]) ?? null,
+              ...(typeof share === "number" && { share }),
+            },
+          ]
+        : [];
     }),
+    ...(xirr !== undefined && { xirr }),
     ...(year !== undefined &&
       twelve !== undefined && { dividends: { year, twelve } }),
     holdings,

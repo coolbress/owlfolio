@@ -17,7 +17,7 @@ import { fromKept, startEdit } from "./editForm";
 import { openTrade } from "./editTrade";
 import { type Found, findSheet } from "./find";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
-import { HOME_NAMES } from "./homeFigures";
+import { GAINS_NAMES, HOME_NAMES } from "./homeFigures";
 import { chooseLanguage, chosenLanguage, showLanguage } from "./language";
 import { openMissing } from "./missing";
 import { dropPrice, keepPrice, type PriceKept, takePrice } from "./priceKept";
@@ -355,6 +355,7 @@ export function openSession(
       // nothing, and each read replaces the values and "back" ends at Home.
       names: () => [
         ...HOME_NAMES,
+        ...GAINS_NAMES,
         ...FORM_NAMES,
         ...TRADE_NAMES,
         ...CHECK_NAMES,
