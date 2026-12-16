@@ -76,6 +76,7 @@ export function Detail({
             holdings={figures.holdings}
             save={sheet.price}
             typed={sheet.typed}
+            restored={sheet.restoredPrice}
           />
         </>
       )}

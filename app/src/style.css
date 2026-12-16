@@ -614,7 +614,7 @@ main.home {
 }
 
 .share-3 {
-  fill: #4b4b55;
+  fill: #7ea6cf; /* blue, violet and sky tell parts apart, nothing more */
 }
 
 /* Seven parts before a colour repeats: six asset classes and cash (#505). */
@@ -623,11 +623,11 @@ main.home {
 }
 
 .share-5 {
-  fill: #7c3f0a;
+  fill: #8a6fb0;
 }
 
 .share-6 {
-  fill: #d6a878;
+  fill: #8ecae6;
 }
 
 .month-column {
