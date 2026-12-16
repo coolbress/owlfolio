@@ -705,17 +705,17 @@ main.home {
   margin-inline-start: -12px;
 }
 
-/* A figure with no picture before it keeps to the end of the row. */
-.rows span:first-child + .fig {
-  margin-inline-start: auto;
-}
-
 /* One width for the pictured rows' figures, so the pictures line up. Where room
    runs short it gives way first, down to the figure itself. */
 .rows .row-picture ~ .fig {
   flex: 0 999 var(--figures);
   min-width: max-content;
   text-align: end;
+}
+
+/* A figure with no picture before it keeps to the end of the row. */
+.rows span:first-child + .fig {
+  margin-inline-start: auto;
 }
 
 /* A small phone or large text (em follows the text size): the captions that
