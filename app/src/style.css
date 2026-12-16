@@ -572,6 +572,59 @@ main.home {
   }
 }
 
+/* The rows' tiny pictures (#503). The box takes what the words and the figure
+   leave, and no more: where the picture does not fit beside the box's empty
+   first item, it wraps under it and is cut off. The margin takes back the gap
+   the box would add, so words and figure wrap as they would without it. */
+.row-picture {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 22px;
+  margin-inline-start: -12px;
+  overflow: hidden;
+}
+
+.row-picture::before {
+  content: "";
+  height: 22px;
+}
+
+.row-picture svg {
+  align-self: center;
+  margin-inline-start: 12px;
+}
+
+.share-part {
+  stroke: #0b0b0c; /* the gap between parts */
+}
+
+.share-0 {
+  fill: #c9650c;
+}
+
+.share-1 {
+  fill: #a1a1aa;
+}
+
+.share-2 {
+  fill: #71717a;
+}
+
+.share-3 {
+  fill: #4b4b55;
+}
+
+.month-column {
+  fill: #8b8b95;
+}
+
+.month-column.month-now {
+  fill: #ffa028;
+}
+
 /* The four sections: title and caption on the left, one figure on the right. */
 .rows {
   display: flex;

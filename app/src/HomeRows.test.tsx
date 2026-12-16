@@ -128,7 +128,8 @@ test("an old sheet without a name leaves that row's part empty, no error", () =>
 
 test("an empty cell says so or says nothing, never 0; rows are not links", () => {
   const html = show(sheet({ owl_twr: [[null]], owl_div_ttm: [[null]] }));
-  expect(html).not.toContain("0.0%");
+  // A 0.0% of its own: the class picture's words may end a share in one.
+  expect(html).not.toMatch(/(?<![\d.])0\.0%/);
   // The benchmark row and the gains row both say it.
   expect(html.match(/값 없음/g)).toHaveLength(2);
   expect(show(sheet())).not.toMatch(/<a |<button/);
