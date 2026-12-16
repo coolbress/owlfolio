@@ -127,6 +127,9 @@ def test_the_rate_trends_and_the_dashboard_follow_the_same_rank(builds: Builds) 
     for i in range(4):
         assert dash[f"W{55 + i}"].value == f'=IFERROR(INDEX({held},{i + 1},1),"")'
         assert f"INDEX({held},{i + 1},2)" in str(dash[f"X{55 + i}"].value)
+    # The fifth row is the rest together when there are more than five.
+    assert f'IF(IFERROR(ROWS({held}),0)>5,"' in str(dash["W59"].value)
+    assert f"SUM({shares})-SUM(ARRAY_CONSTRAIN(" in str(dash["X59"].value)
 
 
 def test_nothing_on_the_view_reads_a_currency_row_by_position(builds: Builds) -> None:

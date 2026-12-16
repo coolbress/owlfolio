@@ -80,8 +80,8 @@ def test_the_income_block_reads_the_twelve_months_and_the_dividends_total() -> N
 
 @pytest.mark.parametrize(
     ("base", "shown"),
-    [("KRW", "/10000"), ("JPY", "/10000"), ("USD", '/1000,"+#,##0.0;-#,##0.0")&"K"'),
-     ("EUR", '/1000,"+#,##0.0;-#,##0.0")&"K"')],
+    [("KRW", "/10000"), ("JPY", "/10000"), ("USD", '/1000,"+0.0;-0.0"))&"K"'),
+     ("EUR", '/1000,"+0.0;-0.0"))&"K"')],
 )  # fmt: skip
 def test_the_realized_maps_unit_follows_the_base_and_nothing_reads_its_text(
     base: str, shown: str, builds: Builds
@@ -111,16 +111,21 @@ def test_an_amount_under_one_unit_keeps_a_decimal_and_a_month_of_zero_is_blank(
     assert re.search(rf'IF\(ABS\([^)]*\)<{unit},TEXT\([^,]*/{unit},"\+0\.0;-0\.0"\),', cell)
 
 
-def test_the_maps_short_texts_fit_their_column() -> None:
+def test_the_maps_and_the_class_shares_texts_fit() -> None:
     """A monospaced character is 0.6 of the size in points, 4/3 pixels to a point; a unit of
-    column width is about 7 pixels and the cell's padding about 4."""
+    column width is about 7 pixels and the cell's padding about 6."""
     ctx = new_build()
     dashboard.build(ctx)
     ws = ctx[Sheet.DASHBOARD]
-    size = ws["N63"].font.sz
+
+    def pixels(text: str, ref: str) -> float:
+        return float(len(text) * 0.6 * ws[ref].font.sz * 4 / 3 + 6)
+
     narrow = ws.column_dimensions["P"].width * 7
-    for text in ("-0.5", "+0.0", "+123", "-999", "+1.2K", "-9.9K"):
-        assert len(text) * 0.6 * size * 4 / 3 + 4 <= narrow, text
+    for text in ("-0.5", "+123", "+1.2K", "-9.9K", "+1234", "-9999", "+999K"):
+        assert pixels(text, "N63") <= narrow, text
+    assert "R55:S55" in {str(m) for m in ws.merged_cells.ranges}
+    assert pixels("100.0%", "R55") <= 2 * narrow
 
 
 def test_the_largest_holdings_are_bars_against_the_largest() -> None:

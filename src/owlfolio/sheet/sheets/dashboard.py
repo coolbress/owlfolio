@@ -642,7 +642,7 @@ def _mix(ui: Ui) -> None:
               ("T53:Y53", t["top_currency"], f"INDEX({held},1,1)"))  # fmt: skip
     for rng, label, name in heads_:
         ui.span(rng, value=f'="{label}"&IFERROR({name},"")', size=9, color=MUTED)
-    ui.span("M54:S54", value="=S55", fmt=SHARE, size=22, bold=True, align="left")
+    ui.span("M54:S54", value="=R55", fmt=SHARE, size=22, bold=True, align="left")
     ui.span("T54:Y54", value="=X55", fmt=SHARE, size=22, bold=True, align="left")
     for i in range(5):
         r = 55 + i
@@ -658,8 +658,9 @@ def _mix(ui: Ui) -> None:
             top4 = f"SUM(ARRAY_CONSTRAIN(INDEX({held},0,2),4,1))"
             name = f'IF({many},"{t["others"]}",{name})'
             amount = f"IF({many},SUM({shares})-{top4},{amount})"
-        ui.span(f"P{r}:R{r}", value=f'={own}&""', size=9, border=UNDER)
-        ui.cell(f"S{r}", f'=IF(P{r}="","",{share})', SHARE, size=9, bold=True,
+        # The share takes two columns, as `100.0%` does not fit one.
+        ui.span(f"O{r}:Q{r}", value=f'={own}&""', size=9, border=UNDER)
+        ui.span(f"R{r}:S{r}", value=f'=IF(O{r}="","",{share})', fmt=SHARE, size=9, bold=True,
                 align="right", border=UNDER)  # fmt: skip
         ui.cell(f"W{r}", f"={name}", size=9, border=UNDER)
         ui.span(f"X{r}:Y{r}", value=f'=IF(W{r}="","",{amount})', fmt=SHARE, size=9, bold=True,
@@ -681,7 +682,8 @@ def _realized_map(ui: Ui, base: str) -> None:
     ui.span("S61:Y61", value=unit, size=9, bg=style.BAND, align="right")
     area, lists = layout.REALIZED_BY_MONTH, sheet(sheet_name(Sheet.LISTS))
     left = column_index_from_string(area.first_col)
-    signed = '"+#,##0;-#,##0;0"'
+    # No thousands separator and, from 10K, no decimal: five characters are what fits.
+    signed = '"+0;-0;0"'
     for j in range(area.cols):
         ui.cell(f"{col_of(14 + j)}62", j + 1, DIVIDENDS["month_fmt"], size=8, color=MUTED,
                 align="center")  # fmt: skip
@@ -696,9 +698,9 @@ def _realized_map(ui: Ui, base: str) -> None:
             if whole:
                 more = f"TEXT(ROUND({v}/10000),{signed})"
             else:
-                thousands = f'TEXT({v}/1000,"+#,##0.0;-#,##0.0")&"K"'
-                # Under 1,000 there is no thousands separator to write.
-                more = f'IF(ABS({v})>=999.5,{thousands},TEXT(ROUND({v}),"+0;-0;0"))'
+                thousands = (f'IF(ABS({v})>=9950,TEXT({v}/1000,{signed}),'
+                             f'TEXT({v}/1000,"+0.0;-0.0"))&"K"')  # fmt: skip
+                more = f"IF(ABS({v})>=999.5,{thousands},TEXT(ROUND({v}),{signed}))"
             text = f"IF(ABS({v})<{shown_unit},{part},{more})"
             # Rounded to the cent: a sum's last digits are no gain.
             ui.cell(f"{col_of(14 + j)}{r}", f'=IF(ROUND(N({v}),2)=0,"",{text})', size=HEAT_SIZE,

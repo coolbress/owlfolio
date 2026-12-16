@@ -62,6 +62,14 @@ def font_rules(wb: Workbook, sheet: Sheet, sqref: str) -> list[tuple[str, str]]:
     ]
 
 
+def fill_rules(wb: Workbook) -> dict[str, list[tuple[str, str]]]:
+    """Each dashboard range's conditional formats as (first formula, fill colour)."""
+    return {
+        str(cf.sqref): [(r.formula[0], r.dxf.fill.fgColor.rgb[-6:]) for r in cf.rules if r.dxf.fill]
+        for cf in wb[sheet_name(Sheet.DASHBOARD)].conditional_formatting
+    }
+
+
 def test_the_ground_and_the_panel_are_the_brands_night_and_panel(wb: Workbook) -> None:
     """#466: a panel is told from the ground; both are the values in brand/BRAND.md."""
     brand = Path(__file__).parent.parent.joinpath("brand", "BRAND.md").read_text()
@@ -85,18 +93,19 @@ def test_nothing_uses_the_old_up_or_down_colours(wb: Workbook) -> None:
 
 def test_todays_map_tiles_are_green_above_zero_and_red_below(wb: Workbook) -> None:
     """Each tile's fill follows its change: the brand's green or red, brighter from 2%."""
-    rules = [
-        (rule.formula[0], rule.dxf.fill.fgColor.rgb[-6:])
-        for cf in wb[sheet_name(Sheet.DASHBOARD)].conditional_formatting
-        if str(cf.sqref) == "B62:C63"
-        for rule in cf.rules
-    ]
-    assert rules == [
-        ("N($B$63)>=0.02", style.TILE_UP_BIG),
-        ("N($B$63)>0", style.TILE_UP),
-        ("N($B$63)<=-0.02", style.TILE_DOWN_BIG),
-        ("N($B$63)<0", style.TILE_DOWN),
-    ]
+    shades = [style.TILE_UP_BIG, style.TILE_UP, style.TILE_DOWN_BIG, style.TILE_DOWN]
+    rules = fill_rules(wb)
+    for row in (62, 64):
+        for col, end in zip("BDFHJ", "CEGIK", strict=True):
+            at = f"N(${col}${row + 1})"
+            assert rules[f"{col}{row}:{end}{row + 1}"] == list(
+                zip((f"{at}>=0.02", f"{at}>0", f"{at}<=-0.02", f"{at}<0"), shades, strict=True)
+            )
+    # The monthly map (#498): the same shades, on the sign of the amount on the lists sheet.
+    months = rules["N63:Y65"]
+    assert [shade for _, shade in months] == shades
+    assert [">0" in f for f, _ in months] == [True, True, False, False]
+    assert ["<0" in f for f, _ in months] == [False, False, True, True]
 
 
 def test_a_trades_realised_gain_is_green_or_red(wb: Workbook) -> None:
