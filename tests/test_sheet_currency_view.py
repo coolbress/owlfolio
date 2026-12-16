@@ -123,7 +123,7 @@ def test_the_rate_trends_and_the_dashboard_follow_the_same_rank(builds: Builds) 
     first, last = layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW
     codes, shares = (f"{here}${c}${first}:${c}${last}" for c in (Cur.CODE, Cur.SHARE))
     held = (f'SORT(FILTER(HSTACK({codes},{shares}),{codes}<>"",ISNUMBER({shares}),'
-            f"{shares}<>0),2,FALSE)")  # fmt: skip
+            f"ROUND({shares},6)<>0),2,FALSE)")  # fmt: skip
     for i in range(4):
         assert dash[f"W{55 + i}"].value == f'=IFERROR(INDEX({held},{i + 1},1),"")'
         assert f"INDEX({held},{i + 1},2)" in str(dash[f"X{55 + i}"].value)

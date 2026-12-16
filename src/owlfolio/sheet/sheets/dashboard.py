@@ -599,6 +599,8 @@ def _income(ui: Ui, base: str) -> None:
 
 
 SHARE = '0.0%;-0.0%;"-"'
+#: The monthly map's text size: its columns are 5.29 characters wide.
+HEAT_SIZE = 7
 
 
 def _largest(ui: Ui) -> None:
@@ -630,11 +632,12 @@ def _mix(ui: Ui) -> None:
     _heading(ui, 52, t["mix"], "M:Y")
     lists, cur = (sheet(sheet_name(s)) for s in (Sheet.LISTS, Sheet.CURRENCIES))
     area = layout.CLASS_SHARES
-    first, last = area.first_row, area.last_row
+    first = area.first_row
     codes, shares = (f"{cur}${c}${layout.CURRENCY_FIRST_ROW}:${c}${layout.CURRENCY_LAST_ROW}"
                      for c in (Cur.CODE, Cur.SHARE))  # fmt: skip
+    # A currency spent to the last unit can leave a sum's last digits: under a millionth.
     held = (f'SORT(FILTER(HSTACK({codes},{shares}),{codes}<>"",ISNUMBER({shares}),'
-            f"{shares}<>0),2,FALSE)")  # fmt: skip
+            f"ROUND({shares},6)<>0),2,FALSE)")  # fmt: skip
     heads_ = (("M53:S53", t["top_class"], f"{lists}${area.first_col}${first}"),
               ("T53:Y53", t["top_currency"], f"INDEX({held},1,1)"))  # fmt: skip
     for rng, label, name in heads_:
@@ -647,7 +650,9 @@ def _mix(ui: Ui) -> None:
         name, amount = (f'IFERROR(INDEX({held},{i + 1},{n}),"")' for n in (1, 2))
         if i == 4:
             more = f'{lists}${area.first_col}${first + 5}<>""'
-            rest = f"SUM({lists}${area.last_col}${first + 4}:${area.last_col}${last})"
+            # What the four leave, not a sum of rows: the lists block stops at eight classes.
+            four = f"SUM({lists}${area.last_col}${first}:${area.last_col}${first + 3})"
+            rest = f"IF({TOTAL}=0,0,1-{four})"
             own, share = f'IF({more},"{t["others"]}",{own})', f"IF({more},{rest},{share})"
             many = f"IFERROR(ROWS({held}),0)>5"
             top4 = f"SUM(ARRAY_CONSTRAIN(INDEX({held},0,2),4,1))"
@@ -666,8 +671,10 @@ def _mix(ui: Ui) -> None:
 
 def _realized_map(ui: Ui, base: str) -> None:
     """Realised gain by year and month (#498), rows 61 to 65, M to Y, from the lists sheet's
-    block (#497): a filled cell a month with a sale, brighter from half the largest month up.
-    A base without decimals shows units of 10,000; one with decimals `1.2K` from 1,000."""
+    block (#497): a filled cell a month with a gain or a loss, brighter from half the largest
+    month up. A base without decimals shows units of 10,000, one with decimals the amount and
+    `1.2K` from 1,000; either way an amount under one shown unit has one decimal, so it is
+    never a bare 0. A month of 0 is left as an empty one."""
     whole = DECIMALS[base] == 0
     _heading(ui, 61, t["realized_map"], "M:Y")
     unit = t["unit_man" if whole else "unit_k"].format(base=base)
@@ -684,17 +691,21 @@ def _realized_map(ui: Ui, base: str) -> None:
                 color=MUTED, bold=True)  # fmt: skip
         for j in range(area.cols):
             v = f"{lists}${col_of(left + j)}${source}"
+            unit = 10000 if whole else 1
+            part = f'TEXT({v}/{unit},"+0.0;-0.0")'
             if whole:
-                text = f"TEXT(ROUND({v}/10000),{signed})"
+                more = f"TEXT(ROUND({v}/10000),{signed})"
             else:
                 thousands = f'TEXT({v}/1000,"+#,##0.0;-#,##0.0")&"K"'
                 # Under 1,000 there is no thousands separator to write.
-                text = f'IF(ABS({v})>=999.5,{thousands},TEXT(ROUND({v}),"+0;-0;0"))'
-            ui.cell(f"{col_of(14 + j)}{r}", f'=IF(N({v})=0,"",{text})', size=8, bold=True,
-                    bg=style.PANEL, align="center")  # fmt: skip
+                more = f'IF(ABS({v})>=999.5,{thousands},TEXT(ROUND({v}),"+0;-0;0"))'
+            text = f"IF(ABS({v})<{unit},{part},{more})"
+            # Rounded to the cent: a sum's last digits are no gain.
+            ui.cell(f"{col_of(14 + j)}{r}", f'=IF(ROUND(N({v}),2)=0,"",{text})', size=HEAT_SIZE,
+                    bold=True, bg=style.PANEL, align="center")  # fmt: skip
     # The cell shows text, so the colours read its amount where it comes from.
     offset = f"ADDRESS(ROW()-{63 - area.first_row},COLUMN()+{left - 14})"
-    value = f'N(INDIRECT("{lists}"&{offset}))'
+    value = f'ROUND(N(INDIRECT("{lists}"&{offset})),2)'
     every = f'INDIRECT("{lists}{area.a1}")'
     half = f"MAX(MAX({every}),-MIN({every}))/2"
     for cond, color in ((f"{value}>0,{value}>={half}", style.TILE_UP_BIG),

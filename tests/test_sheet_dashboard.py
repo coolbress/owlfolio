@@ -99,6 +99,30 @@ def test_the_realized_maps_unit_follows_the_base_and_nothing_reads_its_text(
     assert [f for f in own if cell.search(re.sub(r"'[^']*'![$A-Z0-9:]+", "", f))] == []
 
 
+@pytest.mark.parametrize(("base", "unit"), [("KRW", 10000), ("USD", 1)])
+def test_an_amount_under_one_unit_keeps_a_decimal_and_a_month_of_zero_is_blank(
+    base: str, unit: int, builds: Builds
+) -> None:
+    """#498, decided 2026-12-17: under 10,000 in a base without decimals (under 1 with them)
+    one decimal, so a gain is never a bare 0; a month of 0 shows as an empty one."""
+    ws = builds.read("en", base=base)[labels_en.SHEET_NAMES[Sheet.DASHBOARD]]
+    cell = ws["N63"].value
+    assert cell.startswith("=IF(ROUND(N(")
+    assert re.search(rf'IF\(ABS\([^)]*\)<{unit},TEXT\([^,]*/{unit},"\+0\.0;-0\.0"\),', cell)
+
+
+def test_the_maps_short_texts_fit_their_column() -> None:
+    """A monospaced character is 0.6 of the size in points, 4/3 pixels to a point; a unit of
+    column width is about 7 pixels and the cell's padding about 4."""
+    ctx = new_build()
+    dashboard.build(ctx)
+    ws = ctx[Sheet.DASHBOARD]
+    size = ws["N63"].font.sz
+    narrow = ws.column_dimensions["P"].width * 7
+    for text in ("-0.5", "+0.0", "+123", "-999", "+1.2K", "-9.9K"):
+        assert len(text) * 0.6 * size * 4 / 3 + 4 <= narrow, text
+
+
 def test_the_largest_holdings_are_bars_against_the_largest() -> None:
     ctx = new_build()
     dashboard.build(ctx)
