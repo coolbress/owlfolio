@@ -1,5 +1,6 @@
 // The gains screen's monthly columns (#505): no scale and no grid, one floor
 // line, and the sheet's amounts above the largest month and this month.
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { gainWords } from "./gainWords";
 import { money, type SectionFigures } from "./homeFigures";
 import { incomeSaid } from "./rowPictures";
@@ -13,6 +14,12 @@ const LINE = 16;
 // The months named under the floor, as the drawing has them.
 const NAMED = [0, 2, 5, 8, 11];
 
+// Whether the largest month's amount, on the left, reaches this month's: the
+// two as drawn, with their rims between them.
+type Span = { left: number; right: number };
+export const meet = (largest?: Span, now?: Span) =>
+  !!largest && !!now && largest.right + 4 > now.left;
+
 export function MonthsChart({
   language,
   base,
@@ -25,6 +32,22 @@ export function MonthsChart({
   months: NonNullable<SectionFigures["months"]>;
 }) {
   const word = gainWords[language];
+  const largestText = useRef<SVGTextElement>(null);
+  const nowText = useRef<SVGTextElement>(null);
+  const [meeting, setMeeting] = useState(false);
+  // How wide the amounts are is known once drawn, and against the screen's.
+  useLayoutEffect(() => {
+    const measure = () =>
+      setMeeting(
+        meet(
+          largestText.current?.getBoundingClientRect(),
+          nowText.current?.getBoundingClientRect(),
+        ),
+      );
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  });
   const incomes = months.map((m) => m.income ?? 0);
   // With no number there is nothing to say of the months; "none" is said of
   // twelve zeros alone.
@@ -51,10 +74,10 @@ export function MonthsChart({
       : i > now - 2
         ? { x: `${(i + 0.8) * slot}%`, "text-anchor": "end" }
         : { x: `${(i + 0.5) * slot}%`, "text-anchor": "middle" };
-  const amount = (i: number, y: number) => {
+  const amount = (i: number, y: number, ref: typeof nowText) => {
     const income = months[i]?.income ?? null;
     return (
-      <text class="month-amount" y={y} {...place(i)}>
+      <text ref={ref} class="month-amount" y={y} {...place(i)}>
         {income === null
           ? word.none
           : money(income, base, language).replace(sign, "").trim()}
@@ -65,7 +88,7 @@ export function MonthsChart({
   // Two amounts that would run into each other take the two lines above the
   // tallest column, so neither hides its top.
   const two = best >= 0 && best !== now;
-  const stacked = two && now - best <= 4 && nowTop - TOP < LINE;
+  const stacked = two && meeting && nowTop - TOP < LINE;
   const nowY = (stacked ? TOP : nowTop) - 4;
   const name = new Intl.DateTimeFormat(language, {
     month: "short",
@@ -95,12 +118,15 @@ export function MonthsChart({
           />
         ))}
         <line x1="0" x2="100%" y1={FLOOR} y2={FLOOR} />
-        {two && amount(best, stacked ? nowY - LINE : TOP - 4)}
-        {amount(now, nowY)}
+        {two && amount(best, stacked ? nowY - LINE : TOP - 4, largestText)}
+        {amount(now, nowY, nowText)}
         {NAMED.map((i) => {
           const month = Number(months[i]?.month.slice(5));
+          // Text that is no month number is left unnamed, not read as one.
           return (
-            month > 0 && (
+            Number.isInteger(month) &&
+            month >= 1 &&
+            month <= 12 && (
               <text key={i} class="month-name" y={FLOOR + LINE} {...place(i)}>
                 {name.format(Date.UTC(2000, month - 1))}
               </text>

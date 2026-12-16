@@ -2,6 +2,7 @@ import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
 import { barsFrom, GainsScreen } from "./GainsScreen";
 import { GAINS_NAMES, HOME_NAMES, readHome, type Values } from "./homeFigures";
+import { meet } from "./MonthsChart";
 
 const values = (more: Record<string, unknown> = {}) =>
   ({
@@ -87,12 +88,25 @@ test("the largest month and this month carry the sheet's amounts, no scale", () 
   }
 });
 
-test("one month that is both is said once, and near amounts take two lines", () => {
+test("one month that is both is said once", () => {
   const once = columns([...Array(11).fill(0), 700]);
   expect(amounts(once)).toEqual([["700", 32]]);
-  const near = columns([...Array(10).fill(0), 1_000, 990]);
-  const [high, low] = amounts(near).map(([, y]) => y as number);
-  expect((low ?? 0) - (high ?? 0)).toBe(16);
+});
+
+// The widths come from the drawn text, which no test here has.
+test("amounts meet by how far they reach, however many columns apart", () => {
+  const now = { left: 198, right: 321 };
+  expect(meet({ left: 90, right: 212 }, now)).toBe(true);
+  expect(meet({ left: 90, right: 180 }, now)).toBe(false);
+  expect(meet(undefined, now)).toBe(false);
+});
+
+test("a month that is no number from 1 to 12 is left unnamed", () => {
+  const rows = months(Array(11).fill(0).concat(5)).map((row, i) =>
+    i === 0 ? ["12/1/2026", ...row.slice(1)] : row,
+  );
+  const html = show(values({ owl_months: rows }));
+  expect(html.match(/class="month-name"/g)).toHaveLength(4);
 });
 
 test("a month below 0 has no column, and this month's amount is still said", () => {
