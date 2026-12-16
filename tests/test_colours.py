@@ -84,7 +84,7 @@ def test_nothing_uses_the_old_up_or_down_colours(wb: Workbook) -> None:
 
 
 def test_todays_change_is_green_above_zero_and_red_below(wb: Workbook) -> None:
-    assert font_rules(wb, Sheet.DASHBOARD, "O51:O56") == [("0", GREEN), ("0", RED)]
+    assert font_rules(wb, Sheet.DASHBOARD, "O60:O65") == [("0", GREEN), ("0", RED)]
 
 
 def test_a_trades_realised_gain_is_green_or_red(wb: Workbook) -> None:

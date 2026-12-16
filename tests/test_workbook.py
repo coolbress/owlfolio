@@ -61,7 +61,7 @@ def test_the_guide_equals_the_old_build_above_its_left_out_sections(
 #: rows moved up four in #347, then a role column (S) and its note on row 58. The list gained
 #: a row for the missing-amount kind in #360 and one for the codes at cost in #50. The
 #: performance sheet has a row for each day of the five years of history (#50).
-TRIMMED = {"대시보드": (76, 26), "보유종목": (58, 19), "통화·환전": (32, 14), "배당": (31, 24),
+TRIMMED = {"대시보드": (78, 26), "보유종목": (58, 19), "통화·환전": (32, 14), "배당": (31, 24),
            "리밸런싱": (73, 17), "성과": (1878, 14), GUIDE: (101, 11)}  # fmt: skip
 
 

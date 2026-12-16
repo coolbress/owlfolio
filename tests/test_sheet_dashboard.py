@@ -23,6 +23,43 @@ def test_dashboard_equals_the_old_build(kind: str, tmp_path: Path) -> None:
     assert built == stored_digest(Sheet.DASHBOARD, kind)
 
 
+def test_the_gain_bars_are_sorted_and_a_loss_and_a_gain_run_from_one_zero_line() -> None:
+    """#498: a bar's length is its amount over the largest absolute amount. Both sides are
+    two columns of one width, so equal amounts are equal lengths; what was made decides
+    whether a share shows."""
+    ctx = new_build()
+    dashboard.build(ctx)
+    ws = ctx[Sheet.DASHBOARD]
+    spans = {str(m) for m in ws.merged_cells.ranges}
+    widths = {ws.column_dimensions[c].width for c in "DEFG"}
+    assert len(widths) == 1
+    ranked = f"SORT({layout.PARTS.ref()},3,FALSE)"
+    biggest = "MAX(MAX($H$46:$H$49),-MIN($H$46:$H$49),1)"
+    made = f"N({layout.MADE.a1})"
+    for k, r in enumerate(range(46, 50), 1):
+        assert {f"D{r}:E{r}", f"F{r}:G{r}"} <= spans
+        assert ws[f"B{r}"].value == f"=INDEX({ranked},{k},1)"
+        assert ws[f"H{r}"].value == f"=INDEX({ranked},{k},3)"
+        assert f"SPARKLINE(-H{r}/{biggest}," in str(ws[f"D{r}"].value)
+        assert f"SPARKLINE(H{r}/{biggest}," in str(ws[f"F{r}"].value)
+        assert ws[f"J{r}"].value == f'=IF({made}<=0,"",H{r}/{made})'
+    assert ws["H50"].value == "=SUM(H46:H49)"
+    assert ws["J50"].value == f'=IF({made}<=0,"",SUM(J46:J49))'
+
+
+def test_the_income_block_reads_the_twelve_months_and_the_dividends_total() -> None:
+    """The total is the dividends sheet's, the average its twelfth, and the columns the
+    month table's twelve calendar months, this month last (#498)."""
+    ctx = new_build()
+    dashboard.build(ctx)
+    ws, months = ctx[Sheet.DASHBOARD], layout.MONTHS
+    assert ws["M45"].value == f"={layout.DIV_TTM.ref()}"
+    assert ws["T45"].value == f"={layout.DIV_TTM.ref()}/12"
+    assert f"$V${months.first_row}:$V${months.last_row}" in str(ws["N46"].value)
+    assert f"$S${months.first_row}," in str(ws["N50"].value)
+    assert f"$S${months.last_row}," in str(ws["Y50"].value)
+
+
 def test_the_rebalance_signal_counts_gaps_not_verdict_words() -> None:
     """A gap beyond the tolerance either way is a code to trade; the verdict's words are
     for reading, so renaming them cannot change the count (#36). The count is every

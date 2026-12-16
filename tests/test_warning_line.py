@@ -182,5 +182,6 @@ def test_no_bottom_row_is_cut(builds: Builds, lang: str) -> None:
         assert height <= 68  # no taller than the longest needs
 
 
-def test_the_parts_total_stays_where_it_was() -> None:
-    assert layout.PARTS_TOTAL_ROW == layout.PARTS.last_row + 1 == 63
+def test_the_gain_bars_stand_where_the_draft_has_them() -> None:
+    """Four rows under the block's heading and figure, the total on row 50 (#498)."""
+    assert layout.GAIN_BARS.a1 == "B46:K49"

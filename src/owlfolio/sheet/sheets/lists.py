@@ -207,9 +207,15 @@ def _app_blocks(ws: Worksheet) -> None:
     )
     for i, formula in enumerate(dashboard.short_signals()):
         put(ws, f"{short_lines.first_col}{short_lines.first_row + i}", formula, kind="help")
+    made = layout.PARTS
+    heads(ws, {made.first_col: t["h_parts"]}, made.first_row - 1)
+    for i, (label, formula) in enumerate(dashboard.gain_parts()):
+        row = made.first_row + i
+        put(ws, f"{made.first_col}{row}", label, kind="help")
+        put(ws, f"{made.last_col}{row}", formula, F_KRW, kind="help")
     gain = layout.MADE.ref()
     for i in range(parts.rows):
-        amount = layout.Cell(Sheet.DASHBOARD, "D", layout.PARTS.first_row + i).ref()
+        amount = f"{made.last_col}{made.first_row + i}"
         put(
             ws,
             f"{parts.first_col}{parts.first_row + i}",

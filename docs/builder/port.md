@@ -1039,3 +1039,12 @@ its pull request.
   the card's note on how the number is shown is on the footnote (row 40). The index's
   drop-down is at V28 (was B12). The blocks below move down fifteen rows. The stored digests
   of `대시보드`, `주별 벤치마크`, `환율과 목록` and `앱 계약` change, no other.
+- #498, fifth part: "번 돈의 구성" (B to K) and dividends and interest (M to Y) on rows 43 to
+  50. The four parts show largest first, each on one zero line, with its share of what was
+  made. `owl_parts` keeps its order: it moves to `환율과 목록` BE5:BG8, which the dashboard
+  sorts. The dividends block has the dividends sheet's twelve-month total (a year back from
+  today), its twelfth, and a column for each of the last twelve calendar months, so the
+  columns need not add up to the total. The monthly columns of money put in and realised
+  gain are gone. The asset-class block, the map and the warnings move down (rows 52, 59, 67).
+  Version still 8. The stored digests of `대시보드`, `환율과 목록` and `앱 계약` change, no
+  other.
