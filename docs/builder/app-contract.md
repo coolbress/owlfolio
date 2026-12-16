@@ -265,7 +265,8 @@ version, or reads it knowing what changed.
     return since then (a fraction, as before), so the app never shows a figure
     the dashboard hides. It is still one fraction, or empty, so the version
     stays 8 while the template is not yet released; only the name's
-    description changed. The app does not show the name today.
+    description changed. The app's gains screen shows it (#505), with a fixed
+    line saying that under a year it is not annualized: no name says which it is.
   - Still version 8, `owl_trade_checks` has one more message (#293), level 1
     in `owl_trade_check_levels`: on a row of a code whose written currency
     differs (trimmed, any case) from the one on the code's bottom row that

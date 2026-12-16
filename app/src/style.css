@@ -617,6 +617,19 @@ main.home {
   fill: #4b4b55;
 }
 
+/* Seven parts before a colour repeats: six asset classes and cash (#505). */
+.share-4 {
+  fill: #d4d4d8;
+}
+
+.share-5 {
+  fill: #7c3f0a;
+}
+
+.share-6 {
+  fill: #d6a878;
+}
+
 .month-column {
   fill: #8b8b95;
 }
@@ -1144,8 +1157,8 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
   width: auto;
 }
 
-/* The holdings screen (#505): one grid whose columns the titles and every row
-   share. */
+/* The holdings screen (#505): three orders, then one grid whose columns the
+   titles and every row share. */
 .holding-table {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(4, auto);
@@ -1167,6 +1180,31 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
 .holding-table .titles {
   display: grid;
   grid-template-columns: subgrid;
+}
+
+.holding-table .sorting {
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+  background: #27272f;
+}
+
+.holding-table .sorting button {
+  flex: 1;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: #0b0b0c;
+  color: #a1a1aa;
+}
+
+.holding-table .sorting button[aria-pressed="true"] {
+  border-bottom-color: #ffe2b0;
+  background: #16161a;
+  color: #ffe2b0;
+  font-weight: 700;
 }
 
 .holding-table .titles,
@@ -1230,4 +1268,238 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
   .holding-table .name + span {
     grid-column-start: 2;
   }
+}
+
+/* The holdings screen's count and class-share bar (#505). */
+.detail-head .count {
+  color: #a1a1aa;
+  font-weight: 400;
+  margin-inline-start: 8px;
+}
+
+.class-bar {
+  margin: -12px calc(-1 * var(--edge)) 0;
+  padding: 16px var(--edge) 8px;
+  border-bottom: 1px solid #27272f;
+  background: #16161a;
+  font-size: 0.875rem;
+}
+
+.class-bar > svg {
+  display: block;
+}
+
+.class-bar ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+  gap: 8px 24px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.class-bar .entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.class-bar .entry > :last-child {
+  margin-inline-start: auto;
+  font-family: var(--mono);
+  font-weight: 400;
+}
+
+.class-bar p {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  text-align: end;
+}
+
+.class-bar + .holding-table {
+  margin-top: 0;
+}
+
+/* The gains screen (#505): two figures side by side, then the parts' bars. */
+.gain-tops,
+.gain-parts {
+  margin: 0 calc(-1 * var(--edge));
+}
+
+/* A figure too long for half the width puts the two one above the other. */
+.gain-tops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin-top: -12px;
+  background: #27272f;
+  border-bottom: 1px solid #27272f;
+}
+
+.gain-tops > div {
+  /* The padding comes on top: two of these fit 360 px. */
+  flex: 1 1 8em;
+  display: grid;
+  align-content: start;
+  padding: 10px var(--edge);
+  background: #16161a;
+}
+
+.gain-tops > div > * {
+  text-align: end;
+}
+
+.gain-tops > div > :first-child {
+  text-align: start;
+}
+
+.gain-figure {
+  font-family: var(--mono);
+}
+
+.gain-tops .gain-figure {
+  font-size: 1.3rem;
+}
+
+.gain-parts h2 {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.gain-parts .gain-note {
+  font-weight: 400;
+}
+
+.gain-parts ul {
+  display: grid;
+  grid-template-columns: auto minmax(48px, 1fr) auto auto;
+  column-gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.gain-parts ul > * {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--edge);
+  border-bottom: 1px solid #27272f;
+}
+
+.gain-parts ul > * > :nth-child(n + 3) {
+  font-family: var(--mono);
+  text-align: end;
+}
+
+.gain-parts ul > .gain-total {
+  font-weight: 700;
+}
+
+.gain-parts svg {
+  display: block;
+  align-self: stretch;
+  height: 100%;
+  /* A zero line at an edge keeps its whole width. */
+  overflow: visible;
+}
+
+.gain-parts rect {
+  fill: none;
+}
+
+.gain-parts rect.up {
+  fill: #22c55e;
+}
+
+.gain-parts rect.down {
+  fill: #ef4444;
+}
+
+.gain-parts line {
+  stroke: #a1a1aa;
+}
+
+/* The months: the band names the 12-month total, then the columns. */
+.gain-months {
+  margin: 0 calc(-1 * var(--edge));
+  padding-bottom: 8px;
+  background: #16161a;
+}
+
+.gain-months h2 {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.gain-months .gain-note {
+  font-family: var(--mono);
+  font-weight: 400;
+}
+
+.gain-months svg {
+  display: block;
+  width: calc(100% - 2 * var(--edge));
+  margin: 0 var(--edge);
+}
+
+.gain-months rect {
+  fill: #52525b;
+}
+
+.gain-months rect.month-now {
+  fill: #ffa028;
+}
+
+.gain-months line {
+  stroke: #52525b;
+}
+
+.gain-months text {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.gain-months .month-name {
+  fill: #a1a1aa;
+}
+
+/* A rim in the panel's colour keeps an amount clear over a taller column. */
+.gain-months .month-amount {
+  fill: #f4f4f6;
+  stroke: #16161a;
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+
+.gain-legend {
+  display: flex;
+  gap: 16px;
+  margin: 12px var(--edge) 0;
+  font-size: 0.75rem;
+  color: #a1a1aa;
+}
+
+.gain-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  background: #52525b;
+}
+
+.gain-legend .now::before {
+  background: #ffa028;
+}
+
+.gain-months-none {
+  margin: 16px var(--edge);
+  color: #a1a1aa;
 }

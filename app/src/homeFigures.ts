@@ -31,6 +31,9 @@ export const HOME_NAMES = [
   ...HOLDING_NAMES,
 ] as const;
 
+// Read with Home's, for the gains screen alone (#505): Home draws without them.
+export const GAINS_NAMES = ["owl_xirr", "owl_parts_share"] as const;
+
 export type Values = Extract<Read, { state: "read" }>["values"];
 
 // A figure: `null` is a cell with no value (empty, or an error value).
@@ -47,8 +50,9 @@ export type SectionFigures = {
   // How many signals warn (code 1), and the sheet's short line of the first.
   warns?: number;
   warnLine?: string;
-  // The tiny pictures (#503): every class (and cash) with a share above 0, and
-  // each month's income, oldest first. Absent with nothing to draw.
+  // The tiny pictures (#503): every class (and cash) with a share, and each
+  // month's income, oldest first. Absent with nothing to draw. A share below 0
+  // (cash overdrawn) is listed on the holdings screen and drawn nowhere (#505).
   classes?: { name: string; share: number }[];
   months?: { month: string; income: Amount }[];
 };
@@ -61,22 +65,27 @@ function classShares(values: Values): SectionFigures["classes"] {
   const rows = (Array.isArray(got) ? got : []).flatMap((row) => {
     const name = text(row[0]);
     const share = row[1];
-    return name && typeof share === "number" && share > 0
+    return name && typeof share === "number" && share !== 0
       ? [{ name, share }]
       : [];
   });
-  return rows.length > 0 ? rows : undefined;
+  return rows.some((row) => row.share > 0) ? rows : undefined;
 }
 
-function monthIncome(values: Values): SectionFigures["months"] {
+function readMonths(values: Values): SectionFigures["months"] {
   const got = values.owl_months;
   if (!Array.isArray(got)) return;
-  const months = got.map((row) => ({
+  return got.map((row) => ({
     month: text(row[0]) ?? "",
     // An error in the sheet is no value, not 0.
     income: typeof row[3] === "number" ? row[3] : null,
   }));
-  return months.some((m) => (m.income ?? 0) > 0) ? months : undefined;
+}
+
+// Home's tiny picture is left out with nothing to draw.
+function monthIncome(values: Values): SectionFigures["months"] {
+  const months = readMonths(values);
+  return months?.some((m) => (m.income ?? 0) > 0) ? months : undefined;
 }
 
 export type Home = {
@@ -99,7 +108,11 @@ export type Home = {
   returnRate?: Amount;
   todayChange?: Amount;
   todayRate?: Amount;
-  parts: { label: string; amount: Amount }[];
+  // `share` is the sheet's, of the total gain; absent where it gives none.
+  parts: { label: string; amount: Amount; share?: number }[];
+  xirr?: Amount;
+  // Every month the sheet lists, for the gains screen's columns (#505).
+  months?: SectionFigures["months"];
   dividends?: { year: Amount; twelve: Amount };
   // The holdings now held, in the order to show them (#173).
   holdings: Holding[];
@@ -215,6 +228,8 @@ export function readHome(values: Values): Home {
   ];
   const track = cell(values, "owl_track_cash");
   const parts = values.owl_parts;
+  const shares = values.owl_parts_share;
+  const xirr = amount(cell(values, "owl_xirr"));
   const year = amount(cell(values, "owl_div_ytd"));
   const twelve = amount(cell(values, "owl_div_ttm"));
   const total = amount(cell(values, "owl_total_assets"));
@@ -225,8 +240,10 @@ export function readHome(values: Values): Home {
   const todayRate = amount(cell(values, "owl_today_change_rate"));
   const holdings = readHoldings(values);
   const map = todayMap(values, holdings);
+  const months = readMonths(values);
   return {
     ...(map && { map }),
+    ...(months && { months }),
     rows: sections(values),
     base,
     empty: noTrades(values),
@@ -239,10 +256,20 @@ export function readHome(values: Values): Home {
     ...(returnRate !== undefined && { returnRate }),
     ...(todayChange !== undefined && { todayChange }),
     ...(todayRate !== undefined && { todayRate }),
-    parts: (Array.isArray(parts) ? parts : []).flatMap((row) => {
+    parts: (Array.isArray(parts) ? parts : []).flatMap((row, i) => {
       const label = text(row[0]);
-      return label ? [{ label, amount: amount(row[2]) ?? null }] : [];
+      const share = Array.isArray(shares) ? shares[i]?.[0] : undefined;
+      return label
+        ? [
+            {
+              label,
+              amount: amount(row[2]) ?? null,
+              ...(typeof share === "number" && { share }),
+            },
+          ]
+        : [];
     }),
+    ...(xirr !== undefined && { xirr }),
     ...(year !== undefined &&
       twelve !== undefined && { dividends: { year, twelve } }),
     holdings,

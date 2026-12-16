@@ -2,8 +2,10 @@
 // now, what Home already says of that section. Each screen's own content is its
 // own piece of #505.
 import { useEffect } from "preact/hooks";
+import { ClassBar } from "./ClassBar";
+import { GainsScreen } from "./GainsScreen";
 import { Holdings } from "./HoldingList";
-import { Gains, Warnings } from "./Home";
+import { Warnings } from "./Home";
 import type { Home as HomeFigures } from "./homeFigures";
 import type { SheetShown } from "./SheetLines";
 import { type Language, words } from "./words";
@@ -17,10 +19,13 @@ export const isDetail = (screen: string): screen is DetailScreen =>
 export function DetailHead({
   language,
   screen,
+  count,
   back,
 }: {
   language: Language;
   screen: DetailScreen;
+  // How many codes are held, beside the holdings screen's title.
+  count?: number | undefined;
   back: () => void;
 }) {
   const word = words[language];
@@ -35,7 +40,10 @@ export function DetailHead({
           <path d="M15 5l-7 7 7 7" />
         </svg>
       </button>
-      <h1>{word[screen]}</h1>
+      <h1>
+        {word[screen]}
+        {!!count && <span class="count"> {count}</span>}
+      </h1>
     </div>
   );
 }
@@ -58,16 +66,23 @@ export function Detail({
     <>
       <Warnings sentences={data} />
       {screen === "holdings" && (
-        <Holdings
-          table
-          language={language}
-          base={figures.base}
-          holdings={figures.holdings}
-          save={sheet.price}
-          typed={sheet.typed}
-        />
+        <>
+          {!!figures.rows.classes?.length && (
+            <ClassBar language={language} classes={figures.rows.classes} />
+          )}
+          <Holdings
+            table
+            language={language}
+            base={figures.base}
+            holdings={figures.holdings}
+            save={sheet.price}
+            typed={sheet.typed}
+          />
+        </>
       )}
-      {screen === "gains" && <Gains language={language} figures={figures} />}
+      {screen === "gains" && (
+        <GainsScreen language={language} figures={figures} />
+      )}
       {screen === "watch" && (
         <>
           {warns !== undefined && <p>{words[language].rowWarns(warns)}</p>}

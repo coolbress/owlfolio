@@ -6,7 +6,7 @@
 import type { DetailScreen } from "./Detail";
 import { formatPercent } from "./format";
 import { money, ratio, type SectionFigures } from "./homeFigures";
-import { ClassBand, MonthColumns } from "./rowPictures";
+import { ClassBand, incomeSaid, MonthColumns } from "./rowPictures";
 import { type Language, words } from "./words";
 
 type Go = (to: DetailScreen) => void;
@@ -94,9 +94,10 @@ export function HomeRows({
         </span>
         {classes && (
           <ClassBand
-            shares={classes.map((c) => c.share)}
+            shares={classes.flatMap((c) => (c.share > 0 ? [c.share] : []))}
             label={word.pictureClasses(
               classes
+                .filter((c) => c.share > 0)
                 .map((c) => `${c.name} ${formatPercent(c.share, language)}`)
                 .join(", "),
             )}
@@ -117,17 +118,7 @@ export function HomeRows({
         {months && (
           <MonthColumns
             values={months.map((m) => m.income ?? 0)}
-            label={word.pictureIncome(
-              months
-                .map(({ month, income }) => {
-                  const said =
-                    income === null
-                      ? word.noValue
-                      : money(income, base, language);
-                  return `${month} ${said}`;
-                })
-                .join(", "),
-            )}
+            label={incomeSaid(months, base, language)}
           />
         )}
         {twelveText && <span class="fig">{twelveText}</span>}
