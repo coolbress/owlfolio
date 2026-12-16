@@ -51,6 +51,10 @@ test("no share from the sheet, no share shown", () => {
   }
 });
 
+test("the 12-month dividends need their own name alone", () => {
+  expect(show(values({ owl_div_ttm: [[45_678]] }))).toContain("45,678");
+});
+
 test("bars share one zero, and a part below it runs left", () => {
   const { zero, bars } = barsFrom([300, -100, null]);
   expect(zero).toBe(25);

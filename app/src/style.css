@@ -1327,9 +1327,10 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
   margin: 0 calc(-1 * var(--edge));
 }
 
+/* A figure too long for half the width puts the two one above the other. */
 .gain-tops {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10em, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1px;
   margin-top: -12px;
   background: #27272f;
@@ -1337,6 +1338,7 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
 }
 
 .gain-tops > div {
+  flex: 1 1 10em;
   display: grid;
   align-content: start;
   padding: 10px var(--edge);
@@ -1402,6 +1404,8 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
   display: block;
   align-self: stretch;
   height: 100%;
+  /* A zero line at an edge keeps its whole width. */
+  overflow: visible;
 }
 
 .gain-parts rect {

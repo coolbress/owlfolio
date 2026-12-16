@@ -43,6 +43,7 @@ export function GainsScreen({
     n === null ? word.none : formatPercent(n, language, plus);
   const shared = parts.some((p) => p.share !== undefined);
   const { zero, bars } = barsFrom(parts.map((p) => p.amount));
+  const { twelve } = figures.rows;
   return (
     <>
       {(gain !== undefined || xirr !== undefined) && (
@@ -104,15 +105,13 @@ export function GainsScreen({
           </ul>
         </section>
       )}
-      {figures.dividends && (
+      {twelve !== undefined && (
         <p class="gain-dividends">
           <small class="quiet">{word.twelve(sign)}</small>
           <b class="gain-figure">
-            {figures.dividends.twelve === null
+            {twelve === null
               ? word.none
-              : money(figures.dividends.twelve, base, language)
-                  .replace(sign, "")
-                  .trim()}
+              : money(twelve, base, language).replace(sign, "").trim()}
           </b>
         </p>
       )}
