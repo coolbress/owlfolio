@@ -789,6 +789,47 @@ footer p {
   stroke: #27272f;
 }
 
+.heat-cell {
+  fill: #3b3b45;
+  stroke: #16161a; /* the gap between cells */
+  stroke-width: 2;
+}
+
+.chart-bar,
+.heat-cell.up,
+.heat-cell.down {
+  fill: currentColor;
+}
+
+.heat-text {
+  box-sizing: border-box;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 0.3em 0.5em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.heat-text span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* A figure is never cut: in a narrow cell on large text it takes the size
+   that fits, as Home's amounts do (#513). */
+.heat-text b {
+  font-size: min(1em, 22cqw);
+  white-space: nowrap;
+  font-family: var(--mono);
+  text-align: end;
+}
+
 /* The base: each choice is led by its sign, the thing a person knows it by.
    The sheets to pick from (#184) are cards drawn the same way. */
 .bases,
