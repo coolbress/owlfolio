@@ -57,6 +57,8 @@ REQUIRED += [layout.RETURN_RATE, layout.TODAY_CHANGE, layout.TODAY_CHANGE_RATE,
              layout.CLASS_SHARES, layout.SIGNAL_SHORT, layout.PARTS_SHARE]  # fmt: skip
 REQUIRED += [layout.WEEKLY_ASSETS]  # the weekly series, added in #494
 REQUIRED += [layout.WEEKLY_BENCHMARK, layout.BENCH_CHANGE_5Y]  # added in #495
+REQUIRED += [layout.STATS_PORTFOLIO, layout.STATS_BENCHMARK, layout.STATS_DIFFERENCE,
+             layout.RETURN_DIFFERENCE]  # added in #496  # fmt: skip
 
 ONE_REF = r"'[^']+'!\$[A-Z]+\$\d+(?::\$[A-Z]+\$\d+)?"
 

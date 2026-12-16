@@ -528,6 +528,30 @@
       "app": "read",
       "rows": 1,
       "cols": 1
+    },
+    "owl_stats_portfolio": {
+      "about": "seven statistics of the portfolio's weekly series, top to bottom: CAGR, maximum drawdown, current drawdown, volatility (weekly, times the square root of 52), Sharpe (CAGR minus the settings sheet's risk-free rate, over volatility), the worst calendar month, the share of months up; all empty under 35 days of history, CAGR and Sharpe empty under 365, Sharpe empty without a rate or a volatility",
+      "app": "read",
+      "rows": 7,
+      "cols": 1
+    },
+    "owl_stats_benchmark": {
+      "about": "the same seven for the benchmark's weekly series; empty when it has none",
+      "app": "read",
+      "rows": 7,
+      "cols": 1
+    },
+    "owl_stats_difference": {
+      "about": "owl_stats_portfolio minus owl_stats_benchmark, row by row; a row with either side empty is empty",
+      "app": "read",
+      "rows": 7,
+      "cols": 1
+    },
+    "owl_return_difference": {
+      "about": "owl_twr minus owl_benchmark_change_5y; empty when either is",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
     }
   }
 }

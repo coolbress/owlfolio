@@ -227,7 +227,9 @@ def test_the_saved_rates_label_is_merged_down_and_no_ticker_row_is_taller(
     ticker_rows = range(layout.TRADE_FIRST_ROW, layout.TICKER_LAST_ROW + 1)
     assert len({ws.row_dimensions[r].height for r in ticker_rows}) == 1
     merged = [str(m) for m in ws.merged_cells.ranges]
-    assert merged == [f"{col}{save.row}:{col}{save.row + rows - 1}"]
+    free = layout.RISK_FREE.row  # #496: the rate's label is merged down the same way
+    assert merged == [f"{col}{r}:{col}{r + rows - 1}" for r in (save.row, free)]
+    assert lines_at(str(ws[f"{col}{free}"].value), ws.column_dimensions[col].width) <= rows
     label = str(ws[f"{col}{save.row}"].value)
     assert label
     assert ws[save.a1].value is True
