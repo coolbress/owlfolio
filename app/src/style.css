@@ -669,6 +669,55 @@ main.home {
   color: #ffe2b0;
 }
 
+/* A row that opens a screen: its title is the link, touched anywhere on it. */
+.rows li {
+  position: relative;
+}
+
+.rows a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rows a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rows a:active::after {
+  background: rgb(255 226 176 / 8%);
+}
+
+/* The row's arrow; the return row keeps its room only out of what is left. */
+.rows .go {
+  flex: none;
+  width: 12px;
+  height: 18px;
+  margin-inline-start: -4px;
+  color: #ffe2b0;
+}
+
+.rows span.go {
+  flex: 1 1 0;
+  max-width: 20px;
+  min-width: 0;
+  margin-inline-start: -12px;
+}
+
+/* A figure with no picture before it keeps to the end of the row. */
+.rows span:first-child + .fig {
+  margin-inline-start: auto;
+}
+
+/* One width for the pictured rows' figures, so the pictures line up. Where room
+   runs short it gives way first, down to the figure itself. */
+.rows .row-picture ~ .fig {
+  flex: 0 999 var(--figures);
+  min-width: max-content;
+  text-align: end;
+}
+
 /* A small phone or large text (em follows the text size): the captions that
    only add fold away, and gains and dividends goes under the other rows. */
 @media (max-height: 44em) {
@@ -683,6 +732,37 @@ main.home {
   .rows li {
     min-height: 48px;
   }
+}
+
+/* A detail screen's top row (#505): back, then the title, over the screen. */
+main.detail {
+  --edge: 16px;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.detail-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 calc(-1 * var(--edge)) 12px;
+  border-bottom: 1px solid #27272f;
+}
+
+main.detail h1 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.detail-head .back {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-width: 0 1px 0 0;
+  border-color: #27272f;
+  background: none;
+  color: #ffe2b0;
 }
 
 /* The total is the one amber figure, the largest, to the right. */

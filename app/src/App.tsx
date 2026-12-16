@@ -1,6 +1,7 @@
 import { AddTrade } from "./AddTrade";
 import { BUILD } from "./build";
 import { Currency } from "./Currency";
+import { DETAILS, Detail, DetailHead, isDetail } from "./Detail";
 import { deleteWords } from "./deleteWords";
 import { EditTrade } from "./EditScreen";
 import { Home, ReadAgain } from "./Home";
@@ -35,6 +36,7 @@ const OPEN_SHEET: readonly string[] = [
   "trades",
   "edit",
   "settings",
+  ...DETAILS,
 ];
 
 function Icon({ name }: { name: keyof typeof ICONS }) {
@@ -104,8 +106,22 @@ export function App({
           </button>
         </header>
       )}
-      <main class={screen === "home" ? "home" : undefined}>
-        <h1>{word[screen === "start" ? "name" : screen]}</h1>
+      <main
+        class={
+          screen === "home" ? "home" : isDetail(screen) ? "detail" : undefined
+        }
+      >
+        {/* A detail screen has its title beside the back control (#505). */}
+        {isDetail(screen) ? (
+          <DetailHead
+            key={screen}
+            language={language}
+            screen={screen}
+            back={() => go("home")}
+          />
+        ) : (
+          <h1>{word[screen === "start" ? "name" : screen]}</h1>
+        )}
         {/* The screen a saved (#177) or deleted (#180) trade's form returned to. */}
         {(saved || deleted) && (
           <p role="status" class="saved">
@@ -177,7 +193,15 @@ export function App({
             language={language}
             figures={readHome(sheet.values)}
             sheet={sheet}
-            add={() => go("add")}
+            go={go}
+          />
+        )}
+        {isDetail(screen) && sheet?.values && homeRead(sheet.values) && (
+          <Detail
+            language={language}
+            screen={screen}
+            figures={readHome(sheet.values)}
+            sheet={sheet}
           />
         )}
         {(screen === "trades" || screen === "edit") && sheet?.values && (
@@ -222,7 +246,7 @@ export function App({
           />
         )}
       </main>
-      {WITH_BAR.includes(screen) && (
+      {(WITH_BAR.includes(screen) || isDetail(screen)) && (
         <nav>
           {BAR.map((tab) => (
             <button
