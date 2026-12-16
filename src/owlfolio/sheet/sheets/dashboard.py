@@ -571,7 +571,8 @@ def _gain(ui: Ui, base: str) -> None:
     ui.span(f"J{total}:K{total}", value=f'=IF({made}<=0,"",SUM(J{first}:J{last}))', fmt=share,
             bold=True, align="right", border=UNDER)  # fmt: skip
     updown(ui.ws, f"H{first}:H{total}")
-    for r, height in ((44, 16), (45, 34), *((r, 20) for r in range(first, total + 1)), (51, 10)):
+    heights = {43: 22, 44: 16, 45: 34, **dict.fromkeys(range(first, total + 1), 20), 51: 10}
+    for r, height in heights.items():
         ui.ws.row_dimensions[r].height = height
 
 
