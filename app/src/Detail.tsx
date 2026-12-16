@@ -60,10 +60,9 @@ export function Detail({
   sheet: SheetShown;
 }) {
   if (figures.empty) return null;
-  const data = figures.warnings.filter((s) => s === figures.dataWarning);
   return (
     <>
-      <Warnings sentences={data} />
+      <Warnings sentence={figures.dataWarning} />
       {screen === "holdings" && (
         <>
           {!!figures.rows.classes?.length && (

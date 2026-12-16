@@ -109,7 +109,6 @@ const en = {
   homeNone: "No trades yet.",
   homeFirst: "Add the first trade",
   homeTotal: "Total assets",
-  homeNetIn: "Money in",
   homeNetInCash: "Deposits - withdrawals",
   homeNetInStock: "Buys - sells - income",
   homeGain: "Gain",
@@ -140,9 +139,6 @@ const en = {
   rowTwelve: "Dividends and interest, 12 months",
   rowWatch: "Watch",
   rowWarns: (n: number) => `${n} to watch`,
-  homeDividends: "Dividends",
-  homeDividendLine: (year: string, twelve: string) =>
-    `Dividends and interest this year: ${year}; last 12 months: ${twelve}.`,
   noValue: "no value",
   // Home's read time and button (top row, #502) and foot (#172). Decided
   // 2026-12-10: one button to read again, and the
@@ -273,7 +269,6 @@ export const words = {
     homeNone: "아직 거래가 없습니다.",
     homeFirst: "첫 거래 추가",
     homeTotal: "총자산",
-    homeNetIn: "넣은 돈",
     homeNetInCash: "입금 - 출금",
     homeNetInStock: "매수 - 매도 - 배당",
     homeGain: "번 돈",
@@ -297,10 +292,6 @@ export const words = {
     rowTwelve: "최근 12개월 배당·이자",
     rowWatch: "눈여겨볼 것",
     rowWarns: (n: number) => `주의 ${n}`,
-    homeDividends: "배당",
-    // 를 after a last digit read with a vowel (2, 4, 5, 9), 을 otherwise.
-    homeDividendLine: (year: string, twelve: string) =>
-      `올해 배당·이자로 ${year}, 최근 12개월 ${twelve}${/[2459]$/.test(twelve) ? "를" : "을"} 받았습니다.`,
     noValue: "값 없음",
     homeReadAt: (time: string) => `읽은 시각 ${time}`,
     homeRefresh: "새로 읽기",
