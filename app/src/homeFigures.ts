@@ -15,7 +15,6 @@ export const HOME_NAMES = [
   "owl_parts",
   "owl_warning",
   "owl_signals",
-  "owl_div_ytd",
   "owl_div_ttm",
   // The sheet's own rates (#509): gain over net deposits, and today's change.
   "owl_return_rate",
@@ -93,9 +92,7 @@ export type Home = {
   base: string;
   // No trades: nothing else is shown.
   empty: boolean;
-  // The warning line, then each code-1 sentence, as written.
-  warnings: string[];
-  // The one of them that is the sheet's warning line, about its data.
+  // The sheet's warning line, about its data.
   dataWarning?: string;
   // A figure absent here is a name the sheet lacks: its line is left out.
   total?: Amount;
@@ -115,7 +112,6 @@ export type Home = {
   signals?: Signal[];
   // Every month the sheet lists, for the gains screen's columns (#505).
   months?: SectionFigures["months"];
-  dividends?: { year: Amount; twelve: Amount };
   // The holdings now held, in the order to show them (#173).
   holdings: Holding[];
   // Today's map (#503): the holdings, and cash's share where the sheet lists
@@ -185,7 +181,7 @@ export type Signal = {
   sentence?: string;
 };
 
-// The one list Home's count and warnings and the watch screen all read: warn,
+// The one list Home's count and short line and the watch screen read: warn,
 // note, good, then lines without a code, each in the sheet's order. A row that
 // says nothing is no line.
 function readSignals(values: Values): Signal[] | undefined {
@@ -207,9 +203,6 @@ function readSignals(values: Values): Signal[] | undefined {
     .sort((a, b) => (a.code ?? 4) - (b.code ?? 4));
 }
 
-const warning1 = (signals: Signal[] | undefined) =>
-  (signals ?? []).filter((signal) => signal.code === 1);
-
 function sections(
   values: Values,
   signals: Signal[] | undefined,
@@ -220,7 +213,7 @@ function sections(
   const twelve = amount(cell(values, "owl_div_ttm"));
   const classes = values.owl_class_shares;
   const [name, share] = (Array.isArray(classes) ? classes[0] : undefined) ?? [];
-  const warned = warning1(signals);
+  const warned = (signals ?? []).filter((signal) => signal.code === 1);
   const short = values.owl_signal_short;
   const line =
     Array.isArray(short) && warned[0]
@@ -248,21 +241,10 @@ export function readHome(values: Values): Home {
   const base = text(cell(values, "owl_base_currency")) ?? "";
   const signals = readSignals(values);
   const warning = text(cell(values, "owl_warning"));
-  // A sentence said twice is said once.
-  const warnings = [
-    ...new Set([
-      ...(warning ? [warning] : []),
-      ...warning1(signals).flatMap(({ sentence }) =>
-        sentence ? [sentence] : [],
-      ),
-    ]),
-  ];
   const track = cell(values, "owl_track_cash");
   const parts = values.owl_parts;
   const shares = values.owl_parts_share;
   const xirr = amount(cell(values, "owl_xirr"));
-  const year = amount(cell(values, "owl_div_ytd"));
-  const twelve = amount(cell(values, "owl_div_ttm"));
   const total = amount(cell(values, "owl_total_assets"));
   const netIn = amount(cell(values, "owl_net_deposits"));
   const gain = amount(cell(values, "owl_total_gain"));
@@ -279,7 +261,6 @@ export function readHome(values: Values): Home {
     rows: sections(values, signals),
     base,
     empty: noTrades(values),
-    warnings,
     ...(warning !== undefined && { dataWarning: warning }),
     ...(total !== undefined && { total }),
     ...(netIn !== undefined && { netIn }),
@@ -302,8 +283,6 @@ export function readHome(values: Values): Home {
         : [];
     }),
     ...(xirr !== undefined && { xirr }),
-    ...(year !== undefined &&
-      twelve !== undefined && { dividends: { year, twelve } }),
     holdings,
   };
 }

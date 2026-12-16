@@ -253,7 +253,7 @@ test("Home's 'no trades' comes from the trade rows the read gives", async () => 
   };
   expect(await home([leftOut])).toMatchObject({
     empty: false,
-    warnings: ["1개 행이 빠졌습니다."],
+    dataWarning: "1개 행이 빠졌습니다.",
   });
   expect(await home([])).toMatchObject({ empty: true });
 });
