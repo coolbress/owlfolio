@@ -510,6 +510,12 @@
       "app": "read",
       "rows": 4,
       "cols": 1
+    },
+    "owl_weekly": {
+      "about": "one row a week of the daily assets, oldest first, 262 rows: the week's last day (a Sunday; the last row is today, whatever its day), total assets and net deposits on that day, in the base currency; rows past the history are empty, and every row is empty without trades",
+      "app": "read",
+      "rows": 262,
+      "cols": 3
     }
   }
 }
