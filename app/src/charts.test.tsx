@@ -79,6 +79,21 @@ test("heat cells are packed largest first, cash last, sized by weight", () => {
   expect(first?.height).toBeGreaterThan(second?.height ?? 1000);
 });
 
+test("no cell is alone in the last row, and a negative weight counts as 0", () => {
+  const cell = (name: string, weight: number) => ({
+    name,
+    weight,
+    figure: "",
+  });
+  const six = ["a", "b", "c", "d", "e", "f"].map((n) => cell(n, 0.165));
+  expect(
+    rows(six, 280, [cell("cash", 0.01)]).map((r) => r.cells.length),
+  ).toEqual([3, 2, 2]);
+  const [only] = rows([cell("a", 0.05)], 100, [cell("cash", -0.1)]);
+  expect(only?.height).toBe(100);
+  expect(only?.cells.map((c) => c.width > 0)).toEqual([true, true]);
+});
+
 test("a heat cell keeps room for its text and shows its tone", () => {
   const html = renderToString(
     <Heat

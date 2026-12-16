@@ -803,6 +803,7 @@ footer p {
 
 .heat-text {
   box-sizing: border-box;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -820,7 +821,11 @@ footer p {
   overflow-wrap: anywhere;
 }
 
+/* A figure is never cut: in a narrow cell on large text it takes the size
+   that fits, as Home's amounts do (#513). */
 .heat-text b {
+  font-size: min(1em, 22cqw);
+  white-space: nowrap;
   font-family: var(--mono);
   text-align: end;
 }

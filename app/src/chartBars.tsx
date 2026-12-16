@@ -18,6 +18,8 @@ export function Bars({
       class="chart"
       width="100%"
       height={values.length * row}
+      // The zero line stands whole at either edge.
+      overflow="visible"
       aria-hidden="true"
     >
       {values.map((v, i) =>
