@@ -18,7 +18,7 @@ from ..context import Build
 from ..labels import DASHBOARD, SHORT, Sheet, currencies, english, sheet_name
 from ..layout import Cur, Hold, Month, Tx
 from ..refs import Later, down, joined, sheet
-from ..style import ACCENT, ALERT, AMOUNT, F_KRW, GOOD, MUTED, UNDER, updown
+from ..style import ACCENT, ALERT, AMOUNT, F_KRW, MUTED, UNDER, updown
 from ..ui import Ui
 from .currencies import nth, uncounted
 from .inputs import dropdown, written
@@ -73,7 +73,7 @@ def has(k: int) -> str:
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.DASHBOARD]
     ui = Ui(ws, wrap=None)
-    style.paint(ws, 60, LAST_COL + 1)
+    style.paint(ws, layout.DASH_LAST_ROW, LAST_COL + 1)
     style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
     ws.freeze_panes = "A3"  # the header row, rows 1 and 2, stays in view
     _top(ui, ctx.base)
@@ -214,12 +214,17 @@ def _rate_item(ui: Ui, place: tuple[str, str]) -> None:
                 f'={head}IF({none},"",{change}))')  # fmt: skip
 
 
+def _heading(ui: Ui, row: int, text: str) -> None:
+    """A block's heading band (#498): B to Y, the name at its left."""
+    for c in range(2, LAST_COL + 1):
+        ui.cell(f"{col_of(c)}{row}", bg=style.BAND)
+    ui.span(f"B{row}:E{row}", value=text, bold=True, bg=style.BAND)
+
+
 def _band(ui: Ui, base: str) -> None:
     """The "내 자산" number band (#498), rows 4 to 8: a heading with the day, the base and the
     drop-down for the total in another currency, then the total on amber and five figures."""
-    for c in range(2, LAST_COL + 1):
-        ui.cell(f"{col_of(c)}4", bg=style.BAND)
-    ui.span("B4:E4", value=t["band"], bold=True, bg=style.BAND)
+    _heading(ui, 4, t["band"])
     day = f'=TEXT(TODAY(),"yyyy-mm-dd")&"  {t["base_is"]}"&{layout.BASE.ref()}'
     ui.span("F4:P4", value=day, size=9, bg=style.BAND)
     _view_in(ui, base)
@@ -350,7 +355,8 @@ def short_signals() -> list[str]:
 
 
 def _signals(ui: Ui, base: str) -> None:
-    """Each sheet's conclusion as one sentence, with a status: warn, note or good.
+    """The watch list (#498), rows 20 to 26: each sheet's conclusion on one row, a status
+    tag (warn, note or good), its name and one sentence.
 
     The status is a code, 1 warn, 2 note, 3 good; the cell's number format shows it as
     this language's word and the colours compare the number, so the words can change
@@ -402,27 +408,38 @@ def _signals(ui: Ui, base: str) -> None:
          f'=IF({dd}="","{t["dd_wait"]}",IF({dd}>-{layout.AT_PEAK},"{t["dd_peak"]}","{t["dd_below"]}"&'
          f'TEXT({dd},"0.0%")&"{t["dd_end"]}")&"{t["dd_link"]}")'),
     ]  # fmt: skip
-    sig, codes = layout.SIGNALS, layout.SIGNAL_CODES
-    ui.section(sig.first_row - 1, t["watch"], "B", "O")
-    # The rate line's currency (#48): Auto, or a currency the build lists. The list is written
-    # into the rule so that it survives an import into Google Sheets; one that is not held
-    # (never bought, or sold out) behaves as Auto, and the currency sheet's card follows.
-    choice, line = layout.CURRENCY_CHOICE, Border(bottom=Side(style="thin", color=ACCENT))
-    ui.span(f"K{choice.row}:L{choice.row}", value=t["fx_choice"], size=9, color=MUTED, bold=True,
-            border=line, align="right")  # fmt: skip
-    ui.span(f"{choice.a1}:O{choice.row}", value=t["fx_auto"], size=9, color=ACCENT, bold=True,
-            border=line, align="left")  # fmt: skip
+    codes, name_col, text_col = (
+        layout.SIGNAL_CODES, layout.SIGNAL_NAME_COL, layout.SIGNAL_TEXT_COL
+    )  # fmt: skip
+    choice = layout.CURRENCY_CHOICE
+    _heading(ui, choice.row, t["watch"])
+    # The rate line's currency (#48), at the heading's right: Auto, or a currency the build
+    # lists. The list is written into the rule so that it survives an import into Google
+    # Sheets; one that is not held (never bought, or sold out) behaves as Auto, and the
+    # currency sheet's card follows.
+    ui.span(f"M{choice.row}:R{choice.row}", value=t["fx_choice"], size=9, bold=True,
+            bg=style.BAND, align="right")  # fmt: skip
+    ui.span(f"{choice.a1}:Y{choice.row}", value=t["fx_auto"], size=9, color="000000", bold=True,
+            bg=style.PICK, align="center")  # fmt: skip
     dropdown(ui.ws, choice.a1, written((t["fx_auto"], *currencies(base)[1:])))
+    ui.ws.row_dimensions[choice.row].height = 22
     for i, (label, status, text) in enumerate(signals):
-        r = sig.first_row + i
-        ui.td(f"B{r}", label, size=9, color=MUTED, bold=True)
-        ui.td(f"{codes.first_col}{r}", status, shown, bold=True, align="center")
-        ui.span(f"D{r}:O{r}", value=text, border=UNDER)
+        r = codes.first_row + i
+        ui.td(f"{codes.first_col}{r}", status, shown, size=9, align="center")
+        ui.span(f"{name_col}{r}:D{r}", value=label, bold=True, border=UNDER)
+        ui.span(f"{text_col}{r}:Y{r}", value=text, border=UNDER)
         ui.ws.row_dimensions[r].height = 22
-    for code, color in ((warn, ALERT), (note, ACCENT), (good, GOOD)):
-        rule = style.cell_is("equal", str(code), Font(color=color, bold=True))
+    # The draft's tags: warn a filled white tag, note bold, good muted. A tag holds no
+    # colour of its own: green and red are kept for values.
+    looks = (
+        (warn, Font(color="000000", bold=True), style.fill(style.TEXT)),
+        (note, Font(color=style.TEXT, bold=True), None),
+        (good, Font(color=MUTED), None),
+    )
+    for code, font, fill in looks:
+        rule = style.cell_is("equal", str(code), font, fill)
         ui.ws.conditional_formatting.add(codes.a1, rule)
-    ui.ws.row_dimensions[sig.last_row + 1].height = 10
+    ui.ws.row_dimensions[codes.last_row + 1].height = 10
 
 
 def _share_row(ui: Ui, r: int, c1: str, label: str, share: str) -> None:
@@ -434,12 +451,12 @@ def _share_row(ui: Ui, r: int, c1: str, label: str, share: str) -> None:
 
 
 def _make_up(ui: Ui) -> None:
-    ui.section(22, t["classes"], "B", "E")
-    ui.section(22, t["currencies"], "G", "J")
-    ui.section(22, t["largest"], "L", "O")
+    ui.section(28, t["classes"], "B", "E")
+    ui.section(28, t["currencies"], "G", "J")
+    ui.section(28, t["largest"], "L", "O")
     cls = layout.CLASS_LIST
     for i in range(5):
-        r = 23 + i
+        r = 29 + i
         if i < 4:
             share = (f'=IF(B{r}="","",IF({TOTAL}=0,0,SUMIFS({hc(Hold.VALUE_KRW)},'
                      f"{hc(Hold.CLASS)},B{r})/{TOTAL}))")  # fmt: skip
@@ -453,7 +470,7 @@ def _make_up(ui: Ui) -> None:
         k = i + 1
         share = f'=IF({has(k)},IF({TOTAL}=0,0,{top(k, Hold.VALUE_KRW)}/{TOTAL}),"")'
         _share_row(ui, r, "L", f'=IF({has(k)},{top(k, Hold.NAME)},"")', share)
-    ui.ws.row_dimensions[28].height = 10
+    ui.ws.row_dimensions[34].height = 10
 
 
 def _movers(descending: bool) -> str:
@@ -464,13 +481,13 @@ def _movers(descending: bool) -> str:
 
 
 def _today(ui: Ui) -> None:
-    ui.section(29, t["map"], "B", "K")
-    ui.section(29, t["movers"], "M", "O")
+    ui.section(35, t["map"], "B", "K")
+    ui.section(35, t["movers"], "M", "O")
     tiles = ((">=0.02", style.TILE_UP_BIG), (">0", style.TILE_UP),
              ("<=-0.02", style.TILE_DOWN_BIG), ("<0", style.TILE_DOWN))  # fmt: skip
     for k in range(1, 11):
         c = 2 + 2 * ((k - 1) % 5)
-        r0 = 30 + 3 * ((k - 1) // 5)
+        r0 = 36 + 3 * ((k - 1) // 5)
         a, b = col_of(c), col_of(c + 1)
         pct = f"${a}${r0 + 1}"
         weight = f'TEXT(IF({STOCK}=0,0,{top(k, Hold.VALUE_KRW)}/{STOCK}),"0.0%")'
@@ -488,13 +505,13 @@ def _today(ui: Ui) -> None:
         for r, height in ((r0, 22), (r0 + 1, 28), (r0 + 2, 18)):
             ui.ws.row_dimensions[r].height = height
     for k in range(1, 4):
-        for r, descending in ((29 + k, True), (32 + k, False)):
+        for r, descending in ((35 + k, True), (38 + k, False)):
             listed = _movers(descending)
             ui.span(f"M{r}:N{r}", value=f'=IFERROR(INDEX({listed},{k},1),"")', border=UNDER,
                     bold=True)  # fmt: skip
             ui.td(f"O{r}", f'=IFERROR(INDEX({listed},{k},2),"")', SIGNED_PCT, align="right")
-    updown(ui.ws, "O30:O35")
-    ui.ws.row_dimensions[36].height = 10
+    updown(ui.ws, "O36:O41")
+    ui.ws.row_dimensions[42].height = 10
 
 
 def _parts(ui: Ui) -> None:

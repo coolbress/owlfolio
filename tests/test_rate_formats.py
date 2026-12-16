@@ -109,7 +109,7 @@ def test_the_dashboard_sentence_shows_its_rates_at_1_or_more(built: tuple[Built,
     small-rate format is needed; one decimal in the won, two elsewhere."""
     wb, base = built
     with language(wb.lang):
-        sentence = str(wb.wb[sheet_name(Sheet.DASHBOARD)]["D18"].value)
+        sentence = str(wb.wb[sheet_name(Sheet.DASHBOARD)]["E24"].value)
     assert f'"{SMALL_RATE}"' not in sentence
     assert "IF(N(now_rate)>0,now_rate,avg_rate)>=1" in sentence  # the average reads as today
     decimals = '"#,##0.0")' if base == "KRW" else '"#,##0.00")'

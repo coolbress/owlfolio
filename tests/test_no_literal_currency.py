@@ -118,7 +118,7 @@ def _shown_rates(built: Built) -> list[tuple[str, str]]:
     cells += [f"C{r}" for r in range(layout.CV_TREND_FIRST, layout.CV_LAST_ROW + 1)]
     # The market strip's rate (#48): its name, its price and its change.
     strip = ["U1", "U2", "X2"]  # the header row's last place (#498)
-    return [(view, at) for at in cells] + [(board, "D18")] + [(board, at) for at in strip]
+    return [(view, at) for at in cells] + [(board, "E24")] + [(board, at) for at in strip]
 
 
 def test_no_list_rule_or_format_names_a_currency_but_the_currency_list(built: Built) -> None:
