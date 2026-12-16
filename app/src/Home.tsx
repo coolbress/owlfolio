@@ -2,12 +2,14 @@
 // top to bottom, the warnings, total assets (largest), money in, gain with its
 // four parts, then dividends, then the holdings now held (#173), then the foot.
 
-import { formatPercent, formatTime } from "./format";
+import { formatTime } from "./format";
 import { Holdings } from "./HoldingList";
+import { HomeRows } from "./HomeRows";
 import {
   type Amount,
   type Home as HomeFigures,
   money,
+  ratio,
   signed,
 } from "./homeFigures";
 import type { SheetShown } from "./SheetLines";
@@ -126,16 +128,6 @@ export function Home({
       : n > 0
         ? "up"
         : "down";
-  // The sheet's rate as written, with its colour; none where the cell is empty
-  // (no net deposits, no quote) or the sheet lacks the name: never a 0%.
-  const rate = (n: Amount | undefined) => {
-    if (n === undefined || n === null) return undefined;
-    const text = formatPercent(n, language, true);
-    return {
-      text,
-      tone: /^[+\-−]/.test(text) ? (n > 0 ? "up" : "down") : undefined,
-    };
-  };
 
   if (figures.empty) {
     return (
@@ -173,7 +165,7 @@ export function Home({
               label={word.homeGain}
               amount={withSign(gain)}
               amountTone={tone(gain)}
-              rate={rate(returnRate)}
+              rate={ratio(returnRate, language)}
             />
           )}
           {todayChange !== undefined && (
@@ -181,11 +173,12 @@ export function Home({
               label={word.homeToday}
               amount={withSign(todayChange)}
               amountTone={tone(todayChange)}
-              rate={rate(todayRate)}
+              rate={ratio(todayRate, language)}
             />
           )}
         </section>
       )}
+      <HomeRows language={language} base={base} figures={figures.rows} />
       {(netIn !== undefined || figures.parts.length > 0) && (
         <section class="card">
           {netIn !== undefined && (

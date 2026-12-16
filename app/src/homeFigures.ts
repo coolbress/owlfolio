@@ -1,6 +1,6 @@
 // What Home shows (#172): each figure is one value read by name, as the sheet
 // worked it out. Nothing here adds or subtracts two values.
-import { formatMoney, formatNumber } from "./format";
+import { formatMoney, formatNumber, formatPercent } from "./format";
 import { HOLDING_NAMES, type Holding, readHoldings } from "./holdings";
 import type { Read, Value } from "./sheets";
 import { readTrades } from "./trades";
@@ -21,6 +21,11 @@ export const HOME_NAMES = [
   "owl_return_rate",
   "owl_today_change",
   "owl_today_change_rate",
+  // The section rows (#502).
+  "owl_twr",
+  "owl_benchmark_name",
+  "owl_class_shares",
+  "owl_signal_short",
   ...HOLDING_NAMES,
 ] as const;
 
@@ -29,7 +34,21 @@ export type Values = Extract<Read, { state: "read" }>["values"];
 // A figure: `null` is a cell with no value (empty, or an error value).
 export type Amount = number | null;
 
+// What the four section rows say. A key is absent where the sheet lacks the name.
+export type SectionFigures = {
+  twr?: Amount;
+  benchmark?: string;
+  // How many holdings are held now, and the largest class with its share.
+  held?: number;
+  topClass?: { name: string; share: number };
+  twelve?: Amount;
+  // How many signals warn (code 1), and the sheet's short line of the first.
+  warns?: number;
+  warnLine?: string;
+};
+
 export type Home = {
+  rows: SectionFigures;
   base: string;
   // No trades: nothing else is shown.
   empty: boolean;
@@ -82,6 +101,53 @@ function noTrades(values: Values): boolean {
     : cell(values, "owl_first_day") === null;
 }
 
+// The sheet's fraction as a signed percentage with its colour; `undefined` for
+// an empty cell or a name the sheet lacks. No colour where it rounds to zero.
+export function ratio(n: Amount | undefined, language: Language) {
+  if (n === undefined || n === null) return undefined;
+  const text = formatPercent(n, language, true);
+  return {
+    text,
+    tone: /^[+\-−]/.test(text) ? (n > 0 ? "up" : "down") : undefined,
+  };
+}
+
+// The signals that warn are chosen by their code, never by their words. The
+// sixth row is the drawdown's, left out until #50 gives it a value.
+function warning1(signals: Values[string] | undefined) {
+  return (Array.isArray(signals) ? signals.slice(0, 5) : []).flatMap(
+    (row, at) => (row[1] === 1 ? [{ at, sentence: text(row[2]) }] : []),
+  );
+}
+
+function sections(values: Values): SectionFigures {
+  const twr = amount(cell(values, "owl_twr"));
+  const benchmark = text(cell(values, "owl_benchmark_name"));
+  const twelve = amount(cell(values, "owl_div_ttm"));
+  const classes = values.owl_class_shares;
+  const [name, share] = (Array.isArray(classes) ? classes[0] : undefined) ?? [];
+  const warned = warning1(values.owl_signals);
+  const short = values.owl_signal_short;
+  const line =
+    Array.isArray(short) && warned[0]
+      ? text(short[warned[0].at]?.[0])
+      : undefined;
+  return {
+    ...(twr !== undefined && { twr }),
+    ...(benchmark !== undefined && { benchmark }),
+    ...(Array.isArray(values.owl_holdings) && {
+      held: readHoldings(values).length,
+    }),
+    ...(text(name) !== undefined &&
+      typeof share === "number" && {
+        topClass: { name: String(name), share },
+      }),
+    ...(twelve !== undefined && { twelve }),
+    ...(Array.isArray(values.owl_signals) && { warns: warned.length }),
+    ...(line !== undefined && { warnLine: line }),
+  };
+}
+
 export function readHome(values: Values): Home {
   const base = text(cell(values, "owl_base_currency")) ?? "";
   const signals = values.owl_signals;
@@ -90,12 +156,9 @@ export function readHome(values: Values): Home {
   const warnings = [
     ...new Set([
       ...(warning ? [warning] : []),
-      // Chosen by the code, read unformatted: 1 warns. Never by the words. The
-      // sixth row is the drawdown's, left out until #50 gives it a value.
-      ...(Array.isArray(signals) ? signals.slice(0, 5) : []).flatMap((row) => {
-        const sentence = text(row[2]);
-        return row[1] === 1 && sentence ? [sentence] : [];
-      }),
+      ...warning1(signals).flatMap(({ sentence }) =>
+        sentence ? [sentence] : [],
+      ),
     ]),
   ];
   const track = cell(values, "owl_track_cash");
@@ -109,6 +172,7 @@ export function readHome(values: Values): Home {
   const todayChange = amount(cell(values, "owl_today_change"));
   const todayRate = amount(cell(values, "owl_today_change_rate"));
   return {
+    rows: sections(values),
     base,
     empty: noTrades(values),
     warnings,

@@ -33,6 +33,10 @@ const trades = (): Values => ({
   owl_return_rate: "missing",
   owl_today_change: "missing",
   owl_today_change_rate: "missing",
+  owl_twr: "missing",
+  owl_benchmark_name: "missing",
+  owl_class_shares: "missing",
+  owl_signal_short: "missing",
   owl_holdings: "missing",
   owl_holding_no_quote: "missing",
   owl_ticker_settings: "missing",
@@ -382,7 +386,8 @@ test("the two figures are read by name, and the rate folds on a narrow cell", ()
 test("a name the sheet lacks leaves that line out and the rest shows", () => {
   const values = { ...trades(), owl_total_gain: "missing" as const };
   const html = show(values);
-  expect(html).not.toContain("번 돈");
+  // The label alone: the section row "번 돈·배당" stays.
+  expect(html).not.toContain(">번 돈<");
   expect(html).toContain("총자산");
   expect(html).toContain("넣은 돈");
   const old = { ...trades(), owl_div_ytd: "missing" as const };
