@@ -48,8 +48,8 @@ def test_the_choice_sits_beside_the_total_and_the_base_stays_named(
         ws = wb[sheet_name(Sheet.DASHBOARD)]
         base = layout.BASE.ref()
     merged = {str(r) for r in ws.merged_cells.ranges}
-    assert {"B8:C8", "D8:E8", "B7:E7", "B6:E6"} <= merged  # the total card's four rows
-    assert str(ws["B8"].value).endswith(f"&{base}")  # "Base currency: KRW", as before
+    assert {"F4:P4", "U4:Y4", "B5:H5", "B6:H8"} <= merged  # the band's heading and total
+    assert str(ws["F4"].value).endswith(f"&{base}")  # "Base currency: KRW", after the day
 
 
 @pytest.mark.parametrize("lang", LANGS)
@@ -62,7 +62,7 @@ def test_the_label_adds_the_total_in_the_pick_s_currency_at_todays_rate(
         pick, total = layout.VIEW_CURRENCY.ref(), layout.TOTAL_KRW.ref()
         end = labels.DASHBOARD["view_end"]
         rate = layout.VIEW_RATE.ref()
-    label = str(ws["B6"].value)
+    label = str(ws["B5"].value)
     assert label.startswith("=")
     assert pick in label
     assert total in label  # today's total in the base, which the card shows
@@ -103,5 +103,5 @@ def test_cost_and_profit_are_not_converted(builds: Builds, lang: str) -> None:
     with language(lang):
         ws = wb[sheet_name(Sheet.DASHBOARD)]
         pick = layout.VIEW_CURRENCY.ref()
-    for at in ("F6", "F7", "F8", "H6", "H7", "H8"):  # money in, and what was made
+    for at in ("K5", "K6", "K8", "O5", "O6", "O8"):  # money in, and what was made
         assert pick not in str(ws[at].value)

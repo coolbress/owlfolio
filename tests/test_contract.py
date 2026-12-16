@@ -165,9 +165,9 @@ def test_owl_total_gain_mirrors_the_dashboards_made_card_and_adds_no_formula(
     sheet, cell = source.rsplit("!", 1)
     assert (sheet.strip("'"), cell) == (
         SHEET_NAMES[Sheet.DASHBOARD] if lang == "ko" else labels_en.SHEET_NAMES[Sheet.DASHBOARD],
-        "$H$7",
+        "$O$6",
     )
-    assert wb[sheet.strip("'")]["H7"].value == "=B7-F7"  # the card's own figure, worked out once
+    assert wb[sheet.strip("'")]["O6"].value == "=B6-K6"  # the card's own figure, worked out once
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])

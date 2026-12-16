@@ -470,6 +470,7 @@ DASHBOARD: dict[str, str] = {
     "more_warnings": "",
     "more_warnings_end": " warnings · ",
     "all_warnings": "All warnings",
+    "band": "My assets",
     "total": "Total assets (¤)",
     "base_is": "Base currency ",
     "net_in": "Money in",
@@ -485,9 +486,8 @@ DASHBOARD: dict[str, str] = {
     "bench": "Index, same period",
     "bench_short": "Same period",
     "bench_none": "Index",  # "Same period" before the reason is wider than the card (#408)
-    "now": "Assets now",
     "goal": "Target assets",
-    "goal_unset": "Target assets (Settings ③)",
+    "goal_unset": "Set in Settings ③",
     "reached": "Reached ",
     "trend": "Assets over time",
     "trend_wait": "Assets over time (day after the first trade)",
