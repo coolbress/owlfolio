@@ -45,12 +45,32 @@ test("the gains row draws twelve months of income, this month as now", () => {
   expect(html).toMatch(/class="month-column month-now"[^>]*height="11"/);
 });
 
+test("a month in error is no value, and a very small part still shows", () => {
+  const html = show({
+    owl_months: months([0, 100]).concat([["2026-03", 0, 0, null]]),
+    owl_class_shares: [
+      ["해외주식", 0.99],
+      ["현금", 0.01],
+    ],
+  });
+  expect(html).toContain("2026-02 ₩100, 2026-03 값 없음");
+  // 0.05 of 1.04, not 0.01 of 1.
+  expect(html).toMatch(/class="share-part share-1"[^>]*width="4\.80/);
+});
+
 test("with nothing to draw, or an older sheet, a row has no picture", () => {
   expect(show({})).not.toContain("<svg");
   expect(
     show({
       owl_class_shares: [[null, null]],
       owl_months: months(Array(12).fill(0)),
+    }),
+  ).not.toContain("<svg");
+  // Total assets below 0: the shares' signs are turned.
+  expect(
+    show({
+      owl_total_assets: [[-50]],
+      owl_class_shares: [["현금", 3]],
     }),
   ).not.toContain("<svg");
 });

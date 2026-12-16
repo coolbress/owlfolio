@@ -36,11 +36,14 @@ export function ClassBand({
   shares: number[];
   label: string;
 }) {
-  const total = shares.reduce((sum, share) => sum + share, 0);
+  const whole = shares.reduce((sum, share) => sum + share, 0);
+  // A very small part keeps a width that shows beside the gaps: 1/20th.
+  const drawn = shares.map((share) => Math.max(share / whole, 0.05));
+  const total = drawn.reduce((sum, share) => sum + share, 0);
   let before = 0;
   return (
     <Picture label={label} height={10}>
-      {shares.map((share, i) => {
+      {drawn.map((share, i) => {
         const x = before;
         before += share;
         return (

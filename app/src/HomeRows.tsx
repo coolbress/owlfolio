@@ -70,10 +70,16 @@ export function HomeRows({
         </span>
         {months && (
           <MonthColumns
-            values={months.map((m) => m.income)}
+            values={months.map((m) => m.income ?? 0)}
             label={word.pictureIncome(
               months
-                .map((m) => `${m.month} ${money(m.income, base, language)}`)
+                .map(({ month, income }) => {
+                  const said =
+                    income === null
+                      ? word.noValue
+                      : money(income, base, language);
+                  return `${month} ${said}`;
+                })
                 .join(", "),
             )}
           />
