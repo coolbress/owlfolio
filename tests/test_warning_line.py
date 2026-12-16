@@ -183,4 +183,4 @@ def test_no_bottom_row_is_cut(builds: Builds, lang: str) -> None:
 
 
 def test_the_parts_total_stays_where_it_was() -> None:
-    assert layout.PARTS_TOTAL_ROW == layout.PARTS.last_row + 1 == 42
+    assert layout.PARTS_TOTAL_ROW == layout.PARTS.last_row + 1 == 48

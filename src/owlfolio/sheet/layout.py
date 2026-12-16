@@ -291,7 +291,7 @@ CHOSEN_FOREIGN: Final = Cell(Sheet.CURRENCIES, "L", 2)  # row 4 is the table's h
 VIEW_RATE: Final = Cell(Sheet.CURRENCIES, "O", 2)
 #: The drop-down on the right of the dashboard's "worth a look" rule: `Auto (largest
 #: foreign currency)` or a currency the build lists. A pick that is no longer held is Auto.
-CURRENCY_CHOICE: Final = Cell(Sheet.DASHBOARD, "M", 14)
+CURRENCY_CHOICE: Final = Cell(Sheet.DASHBOARD, "S", 20)
 #: The drop-down at the right of the number band's heading (#498): the placeholder (nothing
 #: shown) or a currency the build lists but the base; the total's label then adds the total in
 #: it (#48).
@@ -599,12 +599,17 @@ WARNING_KINDS: Final = Area(Sheet.LISTS, "B", 27, "B", 37)
 #: Every warning in full, the kinds joined in order: what the app reads as `owl_warning`.
 WARNING_FULL: Final = Cell(Sheet.LISTS, "B", 26)
 MADE: Final = Cell(Sheet.DASHBOARD, "O", 6)  # "what was made": total assets less money put in
-SIGNALS: Final = Area(Sheet.DASHBOARD, "B", 15, "D", 20)
-#: Each signal's verdict code (1 warn, 2 note, 3 good), one row per key below, in this order:
-#: the app reads each by its key's name, so a row moved or added changes the contract.
-SIGNAL_CODES: Final = Area(Sheet.DASHBOARD, "C", 15, "C", 20)
+#: Each signal's verdict code (1 warn, 2 note, 3 good), the watch list's tag, one row per key
+#: below, in this order: the app reads each by its key's name, so a row moved or added
+#: changes the contract.
+SIGNAL_CODES: Final = Area(Sheet.DASHBOARD, "B", 21, "B", 26)
+SIGNAL_NAME_COL: Final = "C"  # beside its tag, the signal's name
+SIGNAL_TEXT_COL: Final = "E"  # then its sentence, to the right edge
+#: The watch list in the order the app reads it (name, code, sentence): the dashboard draws
+#: the tag first (#498), so the lists sheet copies the three into this order.
+SIGNALS: Final = Area(Sheet.LISTS, "BA", 5, "BC", 10)
 SIGNAL_KEYS: Final = ("focus", "targets", "cash", "fx", "dividends", "drawdown")
-PARTS: Final = Area(Sheet.DASHBOARD, "B", 38, "D", 41)
+PARTS: Final = Area(Sheet.DASHBOARD, "B", 44, "D", 47)
 DIV_YTD: Final = Cell(Sheet.DIVIDENDS, "B", 4)
 DIV_TTM: Final = Cell(Sheet.DIVIDENDS, "C", 4)
 PARTS_TOTAL_ROW: Final = PARTS.last_row + 1

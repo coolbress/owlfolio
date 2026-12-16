@@ -42,7 +42,7 @@ WRITTEN: list[Cell | Area] = [
     Area(Sheet.CURRENCIES, layout.CURRENCY_LIVE, 5, layout.CURRENCY_LIVE, 16),
 ]  # fmt: skip
 #: The dashboard's six verdicts: 1 warn, 2 note, 3 good.
-VERDICTS = [Cell(Sheet.DASHBOARD, "C", row) for row in range(15, 21)]
+VERDICTS = [Cell(Sheet.DASHBOARD, "B", row) for row in range(21, 27)]
 #: The warning line's cell (B2) the old scripts read now shows the first warning and a count;
 #: every warning in full, which the name has always carried, has a cell of its own (#300).
 REQUIRED: list[Cell | Area] = [

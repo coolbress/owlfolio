@@ -117,8 +117,8 @@ def test_the_rate_trends_and_the_dashboard_follow_the_same_rank(builds: Builds) 
     assert _nth("E", 2) in str(view[f"E{first}"].value)  # the rate of the same currency
     assert _nth("AB", 2) in str(view[f"F{first}"].value)  # and its exchange's day
     for i in range(5):
-        assert dash[f"G{23 + i}"].value == f'={_nth("A", 1 + i)}&""'
-        assert _nth("H", 1 + i) in str(dash[f"J{23 + i}"].value)
+        assert dash[f"G{29 + i}"].value == f'={_nth("A", 1 + i)}&""'
+        assert _nth("H", 1 + i) in str(dash[f"J{29 + i}"].value)
 
 
 def test_nothing_on_the_view_reads_a_currency_row_by_position(builds: Builds) -> None:

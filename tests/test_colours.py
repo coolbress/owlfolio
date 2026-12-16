@@ -84,7 +84,7 @@ def test_nothing_uses_the_old_up_or_down_colours(wb: Workbook) -> None:
 
 
 def test_todays_change_is_green_above_zero_and_red_below(wb: Workbook) -> None:
-    assert font_rules(wb, Sheet.DASHBOARD, "O30:O35") == [("0", GREEN), ("0", RED)]
+    assert font_rules(wb, Sheet.DASHBOARD, "O36:O41") == [("0", GREEN), ("0", RED)]
 
 
 def test_a_trades_realised_gain_is_green_or_red(wb: Workbook) -> None:
@@ -151,7 +151,12 @@ def test_a_warning_has_its_own_red_not_a_data_colour(wb: Workbook) -> None:
     inputs = wb[sheet_name(Sheet.INPUT)]
     check = inputs[f"{Check.MESSAGE}{layout.TRADE_FIRST_ROW}"]
     assert check.font.color.rgb[-6:] == ALERT
-    signals = f"C{layout.SIGNALS.first_row}:C{layout.SIGNALS.last_row}"
-    assert font_rules(wb, Sheet.DASHBOARD, signals)[0] == ("1", ALERT)  # 1: caution (#36)
+    # The watch list's tags (#498) are no data colour: 1, caution, is a filled white tag.
+    signals = layout.SIGNAL_CODES.a1
+    tags = [("1", "000000"), ("2", style.TEXT), ("3", style.MUTED)]
+    assert font_rules(wb, Sheet.DASHBOARD, signals) == tags
+    ws = wb[sheet_name(Sheet.DASHBOARD)]
+    rules = [r for cf in ws.conditional_formatting if str(cf.sqref) == signals for r in cf.rules]
+    assert [r.dxf.fill.fgColor.rgb[-6:] for r in rules if r.dxf.fill] == [style.TEXT]
     assert font_rules(wb, Sheet.REBALANCE, layout.RB_TARGET_SUM.a1) == [("1.0005", ALERT)]
     assert wb[sheet_name(Sheet.DASHBOARD)][layout.WARNING.a1].font.color.rgb[-6:] == ALERT

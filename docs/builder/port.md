@@ -1028,3 +1028,8 @@ its pull request.
   `owl_total_gain` mirrors O6 (was H7); the drop-down for another currency is at U4 (was D8),
   the index at B12 (was N8). Version still 8. The stored digests of `대시보드`, `통화 계산`,
   `주별 벤치마크`, `환율과 목록` and `앱 계약` change, no other.
+- #498, third part: the watch list on rows 20 to 26, a tag (B), a name (C:D) and a sentence
+  (E to Y) each; the currency drop-down is at S20 (was M14). The blocks below move down six
+  rows. `owl_signals` keeps its order (name, code, sentence): `환율과 목록` BA5:BC10 copies
+  the three, and the contract sheet mirrors that block. Version still 8. The stored digests of
+  `대시보드`, `통화 계산`, `환율과 목록` and `앱 계약` change, no other.

@@ -31,7 +31,7 @@ def test_the_rebalance_signal_counts_gaps_not_verdict_words() -> None:
     ctx = new_build()
     dashboard.build(ctx)
     ws = ctx[Sheet.DASHBOARD]
-    signals = [str(ws[f"{col}{r}"].value) for col in "CD" for r in range(1, ws.max_row + 1)]
+    signals = [str(ws[f"{col}{r}"].value) for col in "BE" for r in range(1, ws.max_row + 1)]
     gaps = layout.holdings(Hold.RB_GAP)  # every code's, not the table's 50 rows (#299)
     tol = "N('리밸런싱'!$M$4)"
     counted = f'(COUNT({gaps})-COUNTIFS({gaps},">="&-{tol},{gaps},"<="&{tol}))'
@@ -50,12 +50,12 @@ def verdicts(lang: str) -> Worksheet:
 
 
 def verdict_cells(ws: Worksheet) -> list[Cell]:
-    sig = layout.SIGNALS
-    return [ws[f"C{r}"] for r in range(sig.first_row, sig.last_row + 1)]
+    sig = layout.SIGNAL_CODES
+    return [ws[f"B{r}"] for r in range(sig.first_row, sig.last_row + 1)]
 
 
 def colour_rules(ws: Worksheet) -> list[tuple[str, list[str], str | None]]:
-    sig = f"C{layout.SIGNALS.first_row}:C{layout.SIGNALS.last_row}"
+    sig = layout.SIGNAL_CODES.a1
     return [(rule.operator, list(rule.formula), rule.dxf.font.color.rgb)
             for cf in ws.conditional_formatting if str(cf.sqref) == sig
             for rule in cf.rules]  # fmt: skip
@@ -86,9 +86,9 @@ def test_the_cash_line_warns_per_currency_and_names_each_one_below_zero(lang: st
     balance within `DUST` of zero, cents spent to the last cent, is zero as on the trades
     sheet, and the currency view's line on cash below zero asks the same."""
     ws = verdicts(lang)
-    r = layout.SIGNALS.first_row + 2
+    r = layout.SIGNAL_CODES.first_row + 2
     with language(lang):
-        assert ws[f"B{r}"].value == DASHBOARD["cash"]
+        assert ws[f"C{r}"].value == DASHBOARD["cash"]
         sentence = DASHBOARD["cash_negative"]
         cash = layout.column_area(layout.CURRENCY_READ, Cur.CASH)
         codes = layout.column_area(layout.CURRENCY_READ, Cur.CODE)
@@ -97,7 +97,7 @@ def test_the_cash_line_warns_per_currency_and_names_each_one_below_zero(lang: st
         currency_view.build(ctx)
         view = str(ctx[Sheet.CURRENCY_VIEW]["B6"].value)
     below = f'COUNTIF({cash},"<-{DUST}")>0'
-    verdict, line = str(ws[f"C{r}"].value), str(ws[f"D{r}"].value)
+    verdict, line = str(ws[f"B{r}"].value), str(ws[f"E{r}"].value)
     for formula in (verdict, line, view):
         assert below in formula
         assert total not in formula
