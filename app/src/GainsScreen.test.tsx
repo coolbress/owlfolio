@@ -45,6 +45,19 @@ test("money in is the sheet's amount, with its rate and how it is counted", () =
   expect(put()).toContain("넣은 돈 10,000,000 대비 +23.5%");
   expect(put()).toContain("입금 - 출금");
   expect(put({ owl_track_cash: [["no"]] })).toContain("매수 - 매도 - 배당");
+  const en = renderToString(
+    <GainsScreen
+      language="en"
+      figures={readHome(
+        values({
+          owl_net_deposits: [[10_000_000]],
+          owl_track_cash: [["yes"]],
+        }),
+      )}
+    />,
+  );
+  expect(en).toContain("+23.5% on 10,000,000 put in");
+  expect(en).toContain("Deposits - withdrawals");
   // No rate, as on money in of 0 or less: the amount still shows.
   const none = put({ owl_net_deposits: [[-500]], owl_return_rate: [[null]] });
   expect(none).toContain(">넣은 돈 -500<");
@@ -57,6 +70,13 @@ test("each part's amount and the sheet's share of it, then the total", () => {
   for (const said of ["+2,545,678", "108.5%", "-200,000", "-8.5%"]) {
     expect(html).toContain(said);
   }
+  // The sheet's labels, and a gain's bar Up and a loss's Down.
+  expect(html).toContain("평가손익");
+  expect(html).toContain('class="up"');
+  expect(html).toContain('class="down"');
+  // A part with no value is a dash, not 0.
+  const empty = show(values({ owl_parts: [["라벨", null, null]] }));
+  expect(empty).toContain("<span>–</span>");
   // The total's share is no figure of the sheet's, so its cell is empty.
   expect(html).not.toContain("100.0%");
 });

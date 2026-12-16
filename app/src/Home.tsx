@@ -1,13 +1,11 @@
 // Home (#172): the sheet's own figures, each read by name. Top to bottom
-// (#502, #520): the sheet's data warning, total assets (largest), the gain and
-// today's change, the pictures' place, the section rows, the signals'
-// sentences, then money in and the gain's four parts, dividends, the holdings
-// now held (#173) and the foot.
+// (#502, #505): the sheet's data warning, total assets (largest), the gain and
+// today's change, the pictures' place, the section rows and the foot. The rest
+// is on the screens the rows open.
 
 import { ChartPlace } from "./ChartPlace";
 import { formatTime } from "./format";
 import type { Screen } from "./frame";
-import { Holdings } from "./HoldingList";
 import { HomeRows } from "./HomeRows";
 import {
   type Amount,
@@ -82,7 +80,7 @@ export function ReadAgain({
   );
 }
 
-// A figure as Home and the detail screens (#505) write it.
+// A figure as Home writes it.
 function said(base: string, language: Language) {
   const word = words[language];
   return {
@@ -101,70 +99,12 @@ function said(base: string, language: Language) {
   };
 }
 
-// Money in with the gain's four parts, and the dividends.
-export function Gains({
-  language,
-  figures,
-}: {
-  language: Language;
-  figures: HomeFigures;
-}) {
-  const word = words[language];
-  const { plain, withSign, tone } = said(figures.base, language);
-  const { netIn, track, dividends } = figures;
-  return (
-    <>
-      {(netIn !== undefined || figures.parts.length > 0) && (
-        <section class="card">
-          {netIn !== undefined && (
-            <div class="figure">
-              <small class="quiet">{word.homeNetIn}</small>
-              <span>
-                {plain(netIn)}
-                {track && (
-                  <small class="quiet">
-                    {" "}
-                    {track === "yes" ? word.homeNetInCash : word.homeNetInStock}
-                  </small>
-                )}
-              </span>
-            </div>
-          )}
-          {figures.parts.length > 0 && (
-            <ul class="parts">
-              {figures.parts.map(({ label, amount }) => (
-                <li key={label}>
-                  {label} <span class={tone(amount)}>{withSign(amount)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-      {dividends && (
-        <section class="card">
-          <div class="figure">
-            <small class="quiet">{word.homeDividends}</small>
-            <span class="sentence">
-              {word.homeDividendLine(
-                plain(dividends.year),
-                plain(dividends.twelve),
-              )}
-            </span>
-          </div>
-        </section>
-      )}
-    </>
-  );
-}
-
-export function Warnings({ sentences }: { sentences: string[] }) {
-  if (sentences.length === 0) return null;
+// The sheet's warning about its data, over the figures it is about.
+export function Warnings({ sentence }: { sentence: string | undefined }) {
+  if (!sentence) return null;
   return (
     <ul class="problem warnings">
-      {sentences.map((sentence) => (
-        <li key={sentence}>{sentence}</li>
-      ))}
+      <li>{sentence}</li>
     </ul>
   );
 }
@@ -225,12 +165,7 @@ export function Home({
   const { returnRate, todayChange, todayRate } = figures;
   return (
     <>
-      {/* The sheet's warning about its data is said over the figures it is
-          about; the signals' sentences go under the rows (#520), where the
-          watch row already counts them, so the first screen holds the rows. */}
-      <Warnings
-        sentences={figures.warnings.filter((s) => s === figures.dataWarning)}
-      />
+      <Warnings sentence={figures.dataWarning} />
       {total !== undefined && (
         <section class="card hero">
           <small class="quiet">{word.homeTotal}</small>
@@ -263,18 +198,6 @@ export function Home({
         base={base}
         figures={figures.rows}
         go={go}
-      />
-      <Warnings
-        sentences={figures.warnings.filter((s) => s !== figures.dataWarning)}
-      />
-      <Gains language={language} figures={figures} />
-      <Holdings
-        language={language}
-        base={base}
-        holdings={figures.holdings}
-        save={sheet.price}
-        typed={sheet.typed}
-        restored={sheet.restoredPrice}
       />
       <Foot language={language} sheet={sheet} />
     </>

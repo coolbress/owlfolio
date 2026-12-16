@@ -412,39 +412,6 @@ main.home {
   }
 }
 
-.figure {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 2px 16px;
-  min-height: 48px;
-  padding: 8px 0;
-}
-
-.figure + .figure {
-  border-top: 1px solid #27272f;
-}
-
-.figure > :where(span:not(.sentence)) {
-  margin-inline-start: auto;
-  font-family: var(--mono);
-  font-size: 1.125rem;
-  font-weight: 700;
-  text-align: end;
-}
-
-.figure small {
-  font-family: system-ui, sans-serif;
-  font-size: 0.875rem;
-  font-weight: 400;
-}
-
-/* A sentence, not a figure: it takes the card's width under its label. */
-.figure .sentence {
-  flex-basis: 100%;
-}
-
 /* The two figures under the total, side by side (#502): the label and the rate
    on one line, the amount under them, one line between the cells. Where a cell
    is narrow (large text: the threshold is in rem, so it grows with the text)
@@ -784,31 +751,6 @@ main.detail h1 {
   font-family: var(--mono);
   font-size: 2rem;
   font-weight: 700;
-  text-align: end;
-}
-
-.parts {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.figure ~ .parts {
-  margin-top: 8px;
-  padding-top: 16px;
-  border-top: 1px solid #27272f;
-}
-
-.parts li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.parts :where(li > span) {
-  font-family: var(--mono);
   text-align: end;
 }
 
