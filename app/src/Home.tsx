@@ -38,11 +38,50 @@ function Cell({
   );
 }
 
-// What is always under Home: when the sheet was last read, a button to read it
-// again, the notice, and a link that opens the spreadsheet.
+// In the top row on Home (#502): when the sheet was last read, a button to read
+// it again, and "just refreshed" by the button, not where SheetLines is.
+export function ReadAgain({
+  language,
+  sheet: { readAt, pulling, just, retry },
+}: {
+  language: Language;
+  sheet: SheetShown;
+}) {
+  const word = words[language];
+  return (
+    <>
+      {readAt !== undefined && (
+        // The row shows the time alone; a screen reader hears the words too.
+        <time class="quiet">
+          <span aria-hidden="true">{formatTime(readAt)}</span>
+          <span class="sr">{word.homeReadAt(formatTime(readAt))}</span>
+        </time>
+      )}
+      <button
+        type="button"
+        class="gear"
+        aria-label={pulling ? word.homeReading : word.homeRefresh}
+        disabled={pulling}
+        aria-busy={pulling}
+        onClick={retry}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" />
+        </svg>
+      </button>
+      {just && (
+        <span role="status" class="just">
+          {word.just}
+        </span>
+      )}
+    </>
+  );
+}
+
+// What is always under Home: the notice, and a link that opens the spreadsheet.
 export function Foot({
   language,
-  sheet: { readAt, pulling, just, retry, url },
+  sheet: { url },
 }: {
   language: Language;
   sheet: SheetShown;
@@ -50,20 +89,6 @@ export function Foot({
   const word = words[language];
   return (
     <footer>
-      <p class="quiet">
-        {readAt !== undefined && <>{word.homeReadAt(formatTime(readAt))} </>}
-        <button
-          type="button"
-          class="button-secondary"
-          disabled={pulling}
-          aria-busy={pulling}
-          onClick={retry}
-        >
-          {pulling ? word.homeReading : word.homeRefresh}
-        </button>
-        {/* Here, by the button, and not at the top where SheetLines is. */}
-        {just && <span role="status"> {word.just}</span>}
-      </p>
       <p class="quiet">{word.homeNotice}</p>
       {url && (
         <p>

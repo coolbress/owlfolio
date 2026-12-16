@@ -125,7 +125,8 @@ const en = {
   homeDividendLine: (year: string, twelve: string) =>
     `Dividends and interest this year: ${year}; last 12 months: ${twelve}.`,
   noValue: "no value",
-  // Home's foot (#172). Decided 2026-12-10: one button to read again, and the
+  // Home's read time and button (top row, #502) and foot (#172). Decided
+  // 2026-12-10: one button to read again, and the
   // notice that the values are Google Sheets' own.
   homeReadAt: (time: string) => `Read at ${time}`,
   homeRefresh: "Refresh",

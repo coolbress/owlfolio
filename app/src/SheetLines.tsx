@@ -120,7 +120,7 @@ export function SheetLines({
 }: {
   language: Language;
   sheet: SheetShown;
-  // The screen says "just refreshed" itself, by its own button (Home's foot).
+  // The screen says "just refreshed" itself, by its own button (Home's top row).
   byButton?: true;
   // Absent while the app has no client ID: the button cannot be pressed.
   signIn?: (() => void) | undefined;

@@ -3,7 +3,7 @@ import { BUILD } from "./build";
 import { Currency } from "./Currency";
 import { deleteWords } from "./deleteWords";
 import { EditTrade } from "./EditScreen";
-import { Home } from "./Home";
+import { Home, ReadAgain } from "./Home";
 import { homeRead, readHome } from "./homeFigures";
 import { MissingTrades } from "./MissingTrades";
 import { Settings } from "./Settings";
@@ -87,6 +87,12 @@ export function App({
     <>
       {WITH_BAR.includes(screen) && (
         <header class="top">
+          <span class="logo">
+            owl<b>folio</b>
+          </span>
+          {screen === "home" && sheet?.values && homeRead(sheet.values) && (
+            <ReadAgain language={language} sheet={sheet} />
+          )}
           <button
             type="button"
             class="gear"
@@ -98,7 +104,7 @@ export function App({
           </button>
         </header>
       )}
-      <main>
+      <main class={screen === "home" ? "home" : undefined}>
         <h1>{word[screen === "start" ? "name" : screen]}</h1>
         {/* The screen a saved (#177) or deleted (#180) trade's form returned to. */}
         {(saved || deleted) && (

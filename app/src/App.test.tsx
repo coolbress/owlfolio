@@ -82,7 +82,12 @@ test("the same screens in English", () => {
 // are behind the gear at the top, which is the current one on that screen.
 test("the bar's middle cell adds a trade and the gear opens the settings", () => {
   const home = page("home");
-  expect(home).toMatch(/<header class="top"><button[^>]*class="gear"/);
+  // The row holds the logo and, at its end, the gear (#502); with no sheet
+  // read there is no time and no read-again button yet.
+  expect(home).toMatch(
+    /<header class="top"><span class="logo">owl<b>folio<\/b><\/span><button[^>]*class="gear"/,
+  );
+  expect(home).toContain('<main class="home"><h1>홈</h1>');
   expect(home).toMatch(
     /<nav>.*홈<\/button><button[^>]*class="bar-add"[^>]*>.*거래 추가<\/button><button[^>]*>.*거래<\/button><\/nav>/,
   );
