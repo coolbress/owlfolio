@@ -1022,3 +1022,9 @@ its pull request.
   warning line on row 3 (B3, was B2) and today's date on row 4. P to Y take the draft's width;
   B to O keep theirs until every block is rebuilt, so that no label is cut. No name on
   `앱 계약` moves. The stored digests of `대시보드` change, no other.
+- #498, second part: the "내 자산" number band on rows 4 to 8 (the total on amber; today's
+  change, money in, gain, annualised return and the goal with its bar). Until their pieces,
+  the index card and the trend line stand on rows 10 to 12, in the draft's chart places.
+  `owl_total_gain` mirrors O6 (was H7); the drop-down for another currency is at U4 (was D8),
+  the index at B12 (was N8). Version still 8. The stored digests of `대시보드`, `통화 계산`,
+  `주별 벤치마크`, `환율과 목록` and `앱 계약` change, no other.

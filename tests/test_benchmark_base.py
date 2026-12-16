@@ -81,8 +81,8 @@ def test_the_card_names_how_the_number_is_shown(builds: Builds, lang: str) -> No
         lists = wb[sheet_name(Sheet.LISTS)]
         note, base = layout.BENCH_NOTE.ref(), layout.BASE.ref()
         cell = layout.BENCH_NOTE.a1
-    assert str(dash["N6"].value).startswith("=")
-    assert note in str(dash["N6"].value)
+    assert str(dash["B10"].value).startswith("=")
+    assert note in str(dash["B10"].value)
     assert note in str(perf["K5"].value)
     text = str(lists[cell].value)
     cur, fx = layout.BENCH_CUR, layout.BENCH_FX
@@ -109,7 +109,7 @@ def test_with_a_trade_and_no_change_the_cards_say_why(builds: Builds, lang: str)
     text = str(lists[layout.BENCH_NOTE.a1].value)
     assert text.startswith(f'=IF({here}="",IF({day}="","",IF(IFERROR(INDEX(GOOGLEFINANCE(')
     assert f'"close",{day},{day}+7),2,2),0)>0,"{no_price}","{no_close}")),IF(' in text
-    label = str(dash["N6"].value)
+    label = str(dash["B10"].value)
     assert f'IF({change}="","{head} · ",' in label
     assert label.endswith(f"&{note})")
     assert perf["K5"].value == (f'=IF({note}="",{name},IF({change}="","",{name}&" · ")&{note})')
@@ -120,7 +120,7 @@ def test_the_reason_shows_whole_on_both_cards(builds: Builds, lang: str) -> None
     wb = builds.read(lang)
     with language(lang):
         dash, perf = wb[sheet_name(Sheet.DASHBOARD)], wb[sheet_name(Sheet.PERFORMANCE)]
-    for ws, at, cols, before in ((dash, "N6", "NO", f"{head} · "), (perf, "K5", "KL", "")):
+    for ws, at, cols, before in ((dash, "B10", "BCDEFG", f"{head} · "), (perf, "K5", "KL", "")):
         room = sum(ws.column_dimensions[c].width for c in cols) * WIDTH_PX
         for reason in reasons:
             assert _pixels(before + reason, ws[at].font.sz) + PAD_PX <= room

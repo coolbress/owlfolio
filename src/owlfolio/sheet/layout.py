@@ -292,9 +292,10 @@ VIEW_RATE: Final = Cell(Sheet.CURRENCIES, "O", 2)
 #: The drop-down on the right of the dashboard's "worth a look" rule: `Auto (largest
 #: foreign currency)` or a currency the build lists. A pick that is no longer held is Auto.
 CURRENCY_CHOICE: Final = Cell(Sheet.DASHBOARD, "M", 14)
-#: The drop-down under the total, beside the base's name: the placeholder (nothing shown) or a
-#: currency the build lists but the base; the total's label then adds the total in it (#48).
-VIEW_CURRENCY: Final = Cell(Sheet.DASHBOARD, "D", 8)
+#: The drop-down at the right of the number band's heading (#498): the placeholder (nothing
+#: shown) or a currency the build lists but the base; the total's label then adds the total in
+#: it (#48).
+VIEW_CURRENCY: Final = Cell(Sheet.DASHBOARD, "U", 4)
 KRW_ASSETS: Final = Cell(Sheet.CURRENCIES, "L", 5)
 FOREIGN_ASSETS: Final = Cell(Sheet.CURRENCIES, "M", 5)
 
@@ -471,7 +472,7 @@ KOSPI: Final = Cell(Sheet.LISTS, "B", 20)
 #: base (piece 3), through the pair of the index's currency (`BENCH_CUR`) and the base: the
 #: pair's rate today over its rate on the first day (`BENCH_FX`, empty when the pair gives
 #: none), and a few words saying how the number is shown, or why there is none (`BENCH_NOTE`).
-BENCH_CHOICE: Final = Cell(Sheet.DASHBOARD, "N", 8)
+BENCH_CHOICE: Final = Cell(Sheet.DASHBOARD, "B", 12)
 BENCHMARKS: Final = Area(Sheet.LISTS, "X", 5, "Z", 14)  # name, ticker, currency
 BENCH_CHANGE: Final = Cell(Sheet.LISTS, "B", 38)
 BENCH_NAME: Final = Cell(Sheet.LISTS, "B", 39)
@@ -597,7 +598,7 @@ WARNING: Final = Cell(Sheet.DASHBOARD, "B", 3)  # under the header row (#498)
 WARNING_KINDS: Final = Area(Sheet.LISTS, "B", 27, "B", 37)
 #: Every warning in full, the kinds joined in order: what the app reads as `owl_warning`.
 WARNING_FULL: Final = Cell(Sheet.LISTS, "B", 26)
-MADE: Final = Cell(Sheet.DASHBOARD, "H", 7)  # "what was made": total assets less money put in
+MADE: Final = Cell(Sheet.DASHBOARD, "O", 6)  # "what was made": total assets less money put in
 SIGNALS: Final = Area(Sheet.DASHBOARD, "B", 15, "D", 20)
 #: Each signal's verdict code (1 warn, 2 note, 3 good), one row per key below, in this order:
 #: the app reads each by its key's name, so a row moved or added changes the contract.

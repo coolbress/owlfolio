@@ -591,6 +591,7 @@ DASHBOARD = Words("DASHBOARD", {
     "more_warnings": "경고 ",
     "more_warnings_end": "건 (맨 아래) · ",
     "all_warnings": "경고 전체",
+    "band": "내 자산",
     "total": "총자산 (¤)",
     "base_is": "기준 통화 ",
     "net_in": "넣은 돈",
@@ -606,9 +607,8 @@ DASHBOARD = Words("DASHBOARD", {
     "bench": "같은 기간 지수",
     "bench_short": "같은 기간",
     "bench_none": "같은 기간",  # before the reason there is no change (#408)
-    "now": "지금 자산",
     "goal": "목표 자산",
-    "goal_unset": "목표 자산 (설정 시트 ③ 에 적기)",
+    "goal_unset": "설정 시트 ③ 에 적기",
     "reached": "달성 ",
     "trend": "자산 추이",
     "trend_wait": "자산 추이 (첫 거래 다음 날부터 표시)",
