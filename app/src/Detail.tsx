@@ -3,8 +3,9 @@
 // own piece of #505.
 import { useEffect } from "preact/hooks";
 import { ClassBar } from "./ClassBar";
+import { GainsScreen } from "./GainsScreen";
 import { Holdings } from "./HoldingList";
-import { Gains, Warnings } from "./Home";
+import { Warnings } from "./Home";
 import type { Home as HomeFigures } from "./homeFigures";
 import type { SheetShown } from "./SheetLines";
 import { type Language, words } from "./words";
@@ -79,7 +80,9 @@ export function Detail({
           />
         </>
       )}
-      {screen === "gains" && <Gains language={language} figures={figures} />}
+      {screen === "gains" && (
+        <GainsScreen language={language} figures={figures} />
+      )}
       {screen === "watch" && (
         <>
           {warns !== undefined && <p>{words[language].rowWarns(warns)}</p>}

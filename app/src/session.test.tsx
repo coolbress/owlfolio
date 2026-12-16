@@ -6,7 +6,7 @@ import type { Sheet } from "./bases";
 import type { Made } from "./create";
 import { keptEdit } from "./editForm";
 import type { Found } from "./find";
-import { HOME_NAMES } from "./homeFigures";
+import { GAINS_NAMES, HOME_NAMES } from "./homeFigures";
 import { CHECK_MS } from "./missing";
 import { RATE_NAMES } from "./rates";
 import { MERGE_MS } from "./refresh";
@@ -535,7 +535,7 @@ test("a read asks for Home's names with the gate", async () => {
   expect(app.now().screen).toBe("home");
   expect(asked).toEqual([
     [
-      ...[...HOME_NAMES, ...FORM_NAMES, ...TRADE_NAMES],
+      ...[...HOME_NAMES, ...GAINS_NAMES, ...FORM_NAMES, ...TRADE_NAMES],
       ...["owl_trade_checks", "owl_trade_check_levels", ...RATE_NAMES],
     ],
   ]);
