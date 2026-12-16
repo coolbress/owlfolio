@@ -130,12 +130,13 @@ export function readHoldings(values: Values): Holding[] {
 }
 
 // The holdings table's three orders (#505), each largest first by the column it
-// names. "weight" is the list's own order; without a value a row goes last.
+// names. "weight" is the list's own order; in the other two, a row without a
+// value or without a quote (whose -100% is no gain) goes last.
 export const ORDERS = ["weight", "today", "rate"] as const;
 export type Order = (typeof ORDERS)[number];
 
 export function ordered(holdings: Holding[], by: Order): Holding[] {
   if (by === "weight") return holdings;
-  const of = (h: Holding) => h[by] ?? -Number.MAX_VALUE;
+  const of = (h: Holding) => (h.noQuote ? null : h[by]) ?? -Number.MAX_VALUE;
   return [...holdings].sort((a, b) => of(b) - of(a));
 }

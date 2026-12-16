@@ -77,10 +77,32 @@ test("today's and the gain's orders put the largest first, no value last", () =>
   expect(show(list)).toContain('aria-pressed="true">비중순</button>');
 });
 
-test("a row without a quote or values says so with dashes, not 0", () => {
-  const html = show([
-    holding("A", { noQuote: true, today: null, rate: null, value: null }),
-  ]);
-  expect(html).toContain("시세 없음");
-  expect(html).toContain("</span>–</span>");
+// What the sheet gives a code with no quote: value 0, weight 0, rate -1.
+const unquoted = holding("Q", {
+  noQuote: true,
+  value: 0,
+  weight: 0,
+  rate: -1,
+  gain: -500_000,
+  price: 0,
+  today: null,
+});
+
+test("a row without a quote shows dashes heard as such, not 0 or -100%", () => {
+  const html = show([unquoted], "KRW", "Q");
+  for (const stand of ["0.0%", "-100.0%", "500,000", 'class="down"']) {
+    expect(html).not.toContain(stand);
+  }
+  // Weight, value, today, the rate and the opened row's gain.
+  const heard =
+    '<span aria-hidden="true">–</span><span class="sr">시세 없음</span>';
+  expect(html.split(heard)).toHaveLength(6);
+});
+
+test("a row without a quote goes last by today and by gain", () => {
+  const list = [unquoted, holding("A", { rate: -2, today: -0.5 })];
+  for (const by of ["today", "rate"] as const) {
+    expect(ordered(list, by).map((h) => h.name)).toEqual(["A", "Q"]);
+  }
+  expect(ordered(list, "weight")[0]?.name).toBe("Q");
 });

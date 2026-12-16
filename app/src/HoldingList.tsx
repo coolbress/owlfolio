@@ -319,6 +319,15 @@ function Row({
     tone(n === null ? n : Math.round(n * 10 ** (digits + 2)));
   // A column's title, heard by a screen reader before its figure.
   const said = (title: string) => <span class="sr">{title} </span>;
+  // With no quote the sheet's value 0, weight 0 and rate -100% are stand-ins:
+  // the table shows a dash, heard as "No quote".
+  const blank = table && h.noQuote;
+  const missing = (
+    <>
+      <span aria-hidden="true">{dash}</span>
+      <span class="sr">{word.noQuote}</span>
+    </>
+  );
   return (
     <li>
       <button
@@ -335,19 +344,19 @@ function Row({
             </span>
             <span>
               {said(word.columns.weight)}
-              {percent(h.weight)}
+              {blank ? missing : percent(h.weight)}
             </span>
             <span>
               {said(word.columns.value(currencySign(base, language)))}
-              {bare(h.value)}
+              {blank ? missing : bare(h.value)}
             </span>
             <span class={tint(h.today, 2)}>
               {said(word.columns.today)}
-              {percent(h.today, true, 2)}
+              {blank && h.today === null ? missing : percent(h.today, true, 2)}
             </span>
-            <span class={tint(h.rate, 1)}>
+            <span class={blank ? undefined : tint(h.rate, 1)}>
               {said(word.columns.rate)}
-              {percent(h.rate, true)}
+              {blank ? missing : percent(h.rate, true)}
             </span>
           </>
         ) : (
@@ -375,8 +384,12 @@ function Row({
           {table && (
             <>
               <dt>{word.gain}</dt>
-              <dd class={tone(h.gain)}>
-                {h.gain === null ? dash : signed(h.gain, base, language)}
+              <dd class={blank ? undefined : tone(h.gain)}>
+                {blank
+                  ? missing
+                  : h.gain === null
+                    ? dash
+                    : signed(h.gain, base, language)}
               </dd>
             </>
           )}
