@@ -1,7 +1,9 @@
 // Heat cells (#503): rows of cells, packed largest first. A cell's width is
 // its share of its row's weight, and a row's height follows the row's weight,
 // never below what its name and figure need: that least height is in em, so it
-// grows with the text. The weights are ratios for the drawing, not money.
+// grows with the text. The rows fill the height the map is given, and scroll in
+// it when their least heights need more. The weights are ratios for the
+// drawing, not money.
 
 export interface HeatCell {
   name: string;
@@ -17,7 +19,7 @@ const PER_ROW = 3;
 const LEAST_WIDE = 0.26; // of the row
 
 // `last` cells (cash) stay at the end, whatever their weight.
-export function rows(cells: HeatCell[], height: number, last: HeatCell[] = []) {
+export function rows(cells: HeatCell[], last: HeatCell[] = []) {
   // A weight below 0 (cash owed) has no size: it takes a cell's least.
   const all = [...[...cells].sort((a, b) => b.weight - a.weight), ...last].map(
     (c) => ({ ...c, weight: Math.max(0, c.weight) }),
@@ -43,29 +45,29 @@ export function rows(cells: HeatCell[], height: number, last: HeatCell[] = []) {
       x += width;
       return at;
     });
-    return { height: (weight / total) * height, cells: placed };
+    return { share: weight / total, cells: placed };
   });
 }
 
-// One svg a row, one under the other. A name too long for its cell wraps, and
-// past two lines ends in "…": the picture's text alternative says it whole.
+// One svg a row, one under the other. A name too long for its cell ends in "…"
+// (after two lines where the cell is tall): the picture's text alternative says
+// it whole.
 export function Heat({
   cells,
   last,
-  height,
 }: {
   cells: HeatCell[];
   last?: HeatCell[];
-  height: number;
 }) {
   const percent = (n: number) => `${n * 100}%`;
   return (
-    <div class="heat" aria-hidden="true">
-      {rows(cells, height, last).map((row, r) => (
+    // Not a tab stop, though it scrolls: it says nothing to a screen reader.
+    <div class="heat" aria-hidden="true" tabIndex={-1}>
+      {rows(cells, last).map((row, r) => (
         <svg
           class="chart"
           width="100%"
-          style={{ height: `max(${row.height}px, 4.6em)` }}
+          style={{ flexGrow: row.share }}
           aria-hidden="true"
           key={r}
         >
