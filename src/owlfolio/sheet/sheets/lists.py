@@ -142,7 +142,7 @@ def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
             # its unknown currency has no type in the calculation.
             layout.FIRST_DAY,
             t["first_day"],
-            f'=LET(d,IFERROR(FILTER({tc(Tx.DAY)},{tc(Tx.KIND)}<>""),),IF(COUNT(d)=0,"",MIN(d)))',
+            f'=LET(m,IFERROR(MIN(FILTER({tc(Tx.DAY)},{tc(Tx.KIND)}<>"")),0),IF(m=0,"",m))',
             "yyyy-mm-dd",
         ),
         (
