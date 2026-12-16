@@ -47,7 +47,7 @@ test("the gains row draws twelve months of income, this month as now", () => {
 
 test("a month in error is no value, and a very small part still shows", () => {
   const html = show({
-    owl_months: months([0, 100]).concat([["2026-03", 0, 0, null]]),
+    owl_months: [...months([0, 100]), ["2026-03", 0, 0, null]],
     owl_class_shares: [
       ["해외주식", 0.99],
       ["현금", 0.01],
