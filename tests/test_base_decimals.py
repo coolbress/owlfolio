@@ -73,9 +73,13 @@ def test_a_whole_number_base_shows_amounts_as_the_won_does(builds: Builds) -> No
     won, yen = formats("KRW", builds), formats("JPY", builds)
     rates = {at for at, text in yen.items() if "[<1]" in text.split("\t")[0]}
     assert len(rates) > 1000  # the input sheet's rate column and the rest
-    # The market strip has as many places as the base has indexes (#48): the won's has one
-    # fewer, so from its last place on (K) the two builds hold different things.
-    rates |= {f"Dashboard!{c}{r}" for c in "KLMNO" for r in (3, 4)}
+    # The header row has as many places as the base has indexes (#48): the won's has one
+    # fewer, so its places sit in other columns (E to Y) than the yen's (#498).
+    rates |= {f"Dashboard!{c}{r}" for c in "EFGHIJKLMNOPQRSTUVWXY" for r in (1, 2)}
+    # The first two places, S&P 500's and NASDAQ's, are compared place by place.
+    for in_won, in_yen in zip(("F2", "H2", "J2", "L2"), ("E2", "G2", "H2", "J2"), strict=True):
+        ours, theirs = won[f"Dashboard!{in_won}"], yen[f"Dashboard!{in_yen}"]
+        assert ours.split("\t")[0] == theirs.split("\t")[0]
     assert {at: text.split("\t")[0] for at, text in won.items() if at not in rates} == {
         at: text.split("\t")[0] for at, text in yen.items() if at not in rates
     }

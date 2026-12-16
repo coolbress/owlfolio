@@ -443,7 +443,6 @@ CHECK_HEADS: tuple[str, ...] = ("Item", "Worked out separately", "Sheet value", 
 #: Sentence pieces are joined by formulas: "Cash is " & amount & " KRW, " & share & is.
 #: `¤` names the base (`labels.BASE_MARK`).
 DASHBOARD: dict[str, str] = {
-    "bar": "PORTFOLIO  My portfolio",
     "wrong_qty": "Left out of the totals, wrong quantity: ",
     "wrong_qty_end": " Buy/Sell row(s) (their cash movements too). Fix the rows marked "
     "Quantity needed on the input sheet.  ",

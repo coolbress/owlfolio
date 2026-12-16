@@ -27,8 +27,20 @@ from .past_closes import at_cost_line
 SIGNED = "+#,##0;-#,##0;0"
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 
+#: Columns A to Z, in Excel's character widths: the margin, B to O, P to Y, the margin. The
+#: confirmed draft (#498) has B to K about 64 px, L 32 px and M to Y 42 px. P to Y have
+#: that already; B to O keep their width until every block is rebuilt, as narrower cells
+#: would cut the labels of the blocks not yet rebuilt.
+WIDTHS = [2] + [12] * 14 + [5.29] * 10 + [2]
 #: In English, the asset-class tiles' labels (B23 down) need `Foreign stocks` whole (#36).
 WIDTHS_EN = {"B": 18}
+LAST_COL = 25  # Y, the last column in use
+#: The header row's places, each the columns of its value and of its change, by how many
+#: there are: four as the draft places them; five for a base with two indexes of its own.
+STRIP = {
+    4: (("F:G", "H:I"), ("J:K", "L:N"), ("O:Q", "R:T"), ("U:W", "X:Y")),
+    5: (("E:F", "G:G"), ("H:I", "J:J"), ("K:M", "N:O"), ("P:R", "S:T"), ("U:W", "X:Y")),
+}
 
 t = DASHBOARD
 hc = layout.holdings
@@ -61,9 +73,9 @@ def has(k: int) -> str:
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.DASHBOARD]
     ui = Ui(ws, wrap=None)
-    style.paint(ws, 60, 20)
-    widths = [2] + [12] * 14 + [2]
-    style.widths(ws, style.changed(widths, WIDTHS_EN) if english() else widths)
+    style.paint(ws, 60, LAST_COL + 1)
+    style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
+    ws.freeze_panes = "A3"  # the header row, rows 1 and 2, stays in view
     _top(ui, ctx.base)
     _cards(ui, ctx.base)
     _goal(ui)
@@ -80,12 +92,14 @@ def _all_warnings(ui: Ui) -> None:
     rows = layout.WARNING_LIST
     ui.ws.row_dimensions[rows.first_row - 2].height = 10
     heading = f'=IF({layout.WARNING_FULL.ref()}="","","{t["all_warnings"]}")'
-    ui.span(f"B{rows.first_row - 1}:O{rows.first_row - 1}", value=heading, color=ALERT,
-            bold=True)  # fmt: skip
+    above = f"B{rows.first_row - 1}:{rows.last_col}{rows.first_row - 1}"
+    ui.span(above, value=heading, color=ALERT, bold=True)
     ui.ws.row_dimensions[rows.first_row - 1].height = 22
     for k in range(1, rows.rows + 1):
         r = rows.first_row + k - 1
-        ui.span(f"B{r}:O{r}", value=f"={_applying(k)}", size=9, color=ALERT, wrap=True)
+        ui.span(
+            f"B{r}:{rows.last_col}{r}", value=f"={_applying(k)}", size=9, color=ALERT, wrap=True
+        )
         # The k-th row holds a kind from the k-th on. The 6th and 7th kinds add a sentence
         # per currency and run to five lines, so the rows they can reach are that tall (#342).
         ui.ws.row_dimensions[r].height = 68 if k <= 7 else 26
@@ -145,44 +159,46 @@ def _applying(k: int | None = None) -> str:
 
 def _top(ui: Ui, base: str) -> None:
     ws = ui.ws
-    for c in range(2, 16):
-        ui.cell(f"{col_of(c)}1", bg=ACCENT)
-    ui.cell("B1", t["bar"], size=11, color="000000", bold=True, bg=ACCENT)
-    ui.cell("O1", '=TEXT(TODAY(),"yyyy-mm-dd")&"  "', size=10, color="000000", bold=True,
-            bg=ACCENT, align="right")  # fmt: skip
-    ws.row_dimensions[1].height = 24
+    # The header row (#48, #498), rows 1 and 2: the logo's place on the left, left empty
+    # (#500), then places, each a name over a price and its change since the previous close;
+    # the indexes first, then the rate of the largest foreign currency held, which a sheet
+    # with none leaves blank. A line runs under it.
+    for c in range(2, LAST_COL + 1):
+        ui.cell(f"{col_of(c)}2", border=UNDER)
+    indexes = markets.strip(base)
+    *places, rate_place = STRIP[len(indexes) + 1]
+    for place, (name, tick) in zip(places, indexes, strict=True):
+        _strip_item(ui, place, name,
+                    f'=IFERROR(GOOGLEFINANCE("{tick}","price"),"")',
+                    f'=IFERROR(GOOGLEFINANCE("{tick}","changepct")/100,"")')  # fmt: skip
+    _rate_item(ui, rate_place)
     # One row, no wrap: how many there are, when more than one, then the first warning
-    # (#342). The count comes first so a long first warning cannot cut it off at O.
+    # (#342). The count comes first so a long first warning cannot cut it off at Y.
     count = f'IF(n>1,"{t["more_warnings"]}"&n&"{t["more_warnings_end"]}","")'
     warning = f'=IFNA(LET(w,{_applying()},n,ROWS(w),{count}&TRIM(INDEX(w,1))),"")'
     w = layout.WARNING
-    ui.span(f"{w.a1}:O{w.row}", size=9, color=ALERT, bold=True, value=warning)
-    ws.row_dimensions[2].height = 18
-    # The strip (#48): places of two columns with one between, B to O. Each shows a name over
-    # a price and its change since the previous close; the indexes first, then the rate of
-    # the largest foreign currency held, which a sheet with none leaves blank.
-    for r in (3, 4):
-        for c in range(2, 16):
-            ui.cell(f"{col_of(c)}{r}", bg=PANEL)
-    for i, (name, tick) in enumerate(markets.strip(base)):
-        c1, c2 = col_of(2 + 3 * i), col_of(3 + 3 * i)
-        ui.span(f"{c1}3:{c2}3", value=name, size=9, color=ACCENT, bold=True, bg=PANEL)
-        ui.cell(f"{c1}4", f'=IFERROR(GOOGLEFINANCE("{tick}","price"),"")', "#,##0.00", bold=True,
-                bg=PANEL, align="left")  # fmt: skip
-        ui.cell(f"{c2}4", f'=IFERROR(GOOGLEFINANCE("{tick}","changepct")/100,"")', SIGNED_PCT,
-                size=9, bg=PANEL, align="left")  # fmt: skip
-        updown(ws, f"{c2}4")
-    _rate_item(ui, 2 + 3 * len(markets.strip(base)))
-    for r, height in ((3, 20), (4, 26), (5, 8)):
+    ui.span(f"{w.a1}:Y{w.row}", size=9, color=ALERT, bold=True, value=warning)
+    ui.span("V4:Y4", value='=TEXT(TODAY(),"yyyy-mm-dd")', size=9, color=MUTED, align="right")
+    for r, height in ((1, 22), (2, 32), (3, 18), (4, 20), (5, 8)):
         ws.row_dimensions[r].height = height
 
 
-def _rate_item(ui: Ui, column: int) -> None:
+def _strip_item(ui: Ui, place: tuple[str, str], name: str, price: str, change: str) -> None:
+    """One place of the header row: `name` over `price` and, right of it, `change`."""
+    (first, value_end), (change_at, last) = (part.split(":") for part in place)
+    ui.span(f"{first}1:{last}1", value=name, size=9, color=MUTED, bold=True)
+    ui.span(f"{first}2:{value_end}2", value=price, fmt="#,##0.00", size=13, bold=True,
+            align="left", border=UNDER)  # fmt: skip
+    ui.span(f"{change_at}2:{last}2", value=change, fmt=SIGNED_PCT, size=11, align="left",
+            border=UNDER)  # fmt: skip
+    updown(ui.ws, f"{change_at}2")
+
+
+def _rate_item(ui: Ui, place: tuple[str, str]) -> None:
     """The strip's last place: the largest foreign currency held against the base, its rate
     the way the rate line shows it (#47) and its change since the previous close, which is
     that of the shown number. The change comes from the pair's last two closes, as Google
     Finance gives no `changepct` for a currency; with none, or with no pair, it is blank."""
-    c1, c2 = col_of(column), col_of(column + 1)
     fx, base = layout.TOP_FOREIGN.ref(), layout.BASE.ref()
     curs = down(Cur.CODE, layout.CURRENCY_FIRST_ROW, sheet(sheet_name(Sheet.CURRENCIES)),
                 Cur.VS_BUY)  # fmt: skip
@@ -193,13 +209,9 @@ def _rate_item(ui: Ui, column: int) -> None:
     name = f'IF({shown.n}>1,{shown.n}&" ","")&{shown.left}&"/"&{shown.right}'
     change = (f"IFERROR(LET(h,{pair},k,ROWS(h),prev_rate,now_rate/(INDEX(h,k,2)/INDEX(h,k-1,2)),"
               f'{shown.value}/{before.value}-1),"")')  # fmt: skip
-    ui.span(f"{c1}3:{c2}3", value=f'={head}IF({none},"",{name}))', size=9, color=ACCENT,
-            bold=True, bg=PANEL)  # fmt: skip
-    ui.cell(f"{c1}4", f'={head}IF({none},"",{shown.value}))', "#,##0.00", bold=True, bg=PANEL,
-            align="left")  # fmt: skip
-    ui.cell(f"{c2}4", f'={head}IF({none},"",{change}))', SIGNED_PCT, size=9, bg=PANEL,
-            align="left")  # fmt: skip
-    updown(ui.ws, f"{c2}4")
+    _strip_item(ui, place, f'={head}IF({none},"",{name}))',
+                f'={head}IF({none},"",{shown.value}))',
+                f'={head}IF({none},"",{change}))')  # fmt: skip
 
 
 def _cards(ui: Ui, base: str) -> None:
