@@ -71,7 +71,22 @@ export type Home = {
   dividends?: { year: Amount; twelve: Amount };
   // The holdings now held, in the order to show them (#173).
   holdings: Holding[];
+  // Today's map (#503): the holdings, and cash's share where the sheet lists
+  // it. Absent where the sheet lacks a name the map needs.
+  map?: { holdings: Holding[]; cash?: number };
 };
+
+// Cash is a row of `owl_class_shares` under the sheet's word for it, in the
+// build's language; a sheet with no cash has no such row.
+function todayMap(values: Values, holdings: Holding[]): Home["map"] {
+  const classes = values.owl_class_shares;
+  if (!Array.isArray(values.owl_holdings) || !Array.isArray(classes)) return;
+  const cash = classes.find((row) => row[0] === "현금" || row[0] === "Cash");
+  return {
+    holdings,
+    ...(typeof cash?.[1] === "number" && { cash: cash[1] }),
+  };
+}
 
 // The cell of a name; `undefined` when the sheet lacks the name.
 function cell(values: Values, name: string) {
@@ -173,7 +188,10 @@ export function readHome(values: Values): Home {
   const returnRate = amount(cell(values, "owl_return_rate"));
   const todayChange = amount(cell(values, "owl_today_change"));
   const todayRate = amount(cell(values, "owl_today_change_rate"));
+  const holdings = readHoldings(values);
+  const map = todayMap(values, holdings);
   return {
+    ...(map && { map }),
     rows: sections(values),
     base,
     empty: noTrades(values),
@@ -192,7 +210,7 @@ export function readHome(values: Values): Home {
     }),
     ...(year !== undefined &&
       twelve !== undefined && { dividends: { year, twelve } }),
-    holdings: readHoldings(values),
+    holdings,
   };
 }
 

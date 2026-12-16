@@ -4,9 +4,10 @@
 // sentences, then money in and the gain's four parts, dividends, the holdings
 // now held (#173) and the foot.
 
+import { ChartPlace } from "./ChartPlace";
 import { formatTime } from "./format";
 import { Holdings } from "./HoldingList";
-import { ChartPlace, HomeRows } from "./HomeRows";
+import { HomeRows } from "./HomeRows";
 import {
   type Amount,
   type Home as HomeFigures,
@@ -190,7 +191,7 @@ export function Home({
           )}
         </section>
       )}
-      <ChartPlace language={language} />
+      <ChartPlace language={language} map={figures.map} />
       <HomeRows language={language} base={base} figures={figures.rows} />
       <Warnings
         sentences={figures.warnings.filter((s) => s !== figures.dataWarning)}

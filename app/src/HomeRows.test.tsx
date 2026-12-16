@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
 import { Home } from "./Home";
-import { ChartPlace, HomeRows } from "./HomeRows";
+import { HomeRows } from "./HomeRows";
 import { HOME_NAMES, readHome, type Values } from "./homeFigures";
 import type { Value } from "./sheets";
 import type { Language } from "./words";
@@ -134,15 +134,7 @@ test("an empty cell says so or says nothing, never 0; rows are not links", () =>
   expect(show(sheet())).not.toMatch(/<a |<button/);
 });
 
-test("the pictures' place names both, says they are not ready, and is no control", () => {
-  const ko = renderToString(<ChartPlace language="ko" />);
-  expect(ko).toContain("자산 추이");
-  expect(ko).toContain("오늘의 지도");
-  expect(ko).toContain("그림은 준비 중입니다.");
-  expect(ko).not.toMatch(/<a |<button|role="tab"/);
-  expect(renderToString(<ChartPlace language="en" />)).toContain(
-    "The charts are not ready yet.",
-  );
+test("the pictures' place sits over the rows, at the drawings' heights", () => {
   // Between the two figures and the rows, so it is what the rows fold under.
   const home = renderToString(
     <Home
