@@ -32,7 +32,7 @@ SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 #: that already; B to O keep their width until every block is rebuilt, as narrower cells
 #: would cut the labels of the blocks not yet rebuilt.
 WIDTHS = [2] + [12] * 14 + [5.29] * 10 + [2]
-#: In English, the asset-class tiles' labels (B23 down) need `Foreign stocks` whole (#36).
+#: In English, the asset-class tiles' labels (B29 down) need `Foreign stocks` whole (#36).
 WIDTHS_EN = {"B": 18}
 LAST_COL = 25  # Y, the last column in use
 #: The header row's places, each the columns of its value and of its change, by how many
