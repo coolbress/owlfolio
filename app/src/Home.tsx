@@ -78,6 +78,17 @@ export function ReadAgain({
   );
 }
 
+function Warnings({ sentences }: { sentences: string[] }) {
+  if (sentences.length === 0) return null;
+  return (
+    <ul class="problem warnings">
+      {sentences.map((sentence) => (
+        <li key={sentence}>{sentence}</li>
+      ))}
+    </ul>
+  );
+}
+
 // What is always under Home: the notice, and a link that opens the spreadsheet.
 export function Foot({
   language,
@@ -145,13 +156,12 @@ export function Home({
   const { returnRate, todayChange, todayRate } = figures;
   return (
     <>
-      {figures.warnings.length > 0 && (
-        <ul class="problem warnings">
-          {figures.warnings.map((sentence) => (
-            <li key={sentence}>{sentence}</li>
-          ))}
-        </ul>
-      )}
+      {/* The sheet's warning about its data is said over the figures it is
+          about; the signals' sentences go under the rows (#520), where the
+          watch row already counts them, so the first screen holds the rows. */}
+      <Warnings
+        sentences={figures.warnings.filter((s) => s === figures.dataWarning)}
+      />
       {total !== undefined && (
         <section class="card hero">
           <small class="quiet">{word.homeTotal}</small>
@@ -180,6 +190,9 @@ export function Home({
       )}
       <ChartPlace language={language} />
       <HomeRows language={language} base={base} figures={figures.rows} />
+      <Warnings
+        sentences={figures.warnings.filter((s) => s !== figures.dataWarning)}
+      />
       {(netIn !== undefined || figures.parts.length > 0) && (
         <section class="card">
           {netIn !== undefined && (

@@ -54,6 +54,8 @@ export type Home = {
   empty: boolean;
   // The warning line, then each code-1 sentence, as written.
   warnings: string[];
+  // The one of them that is the sheet's warning line, about its data.
+  dataWarning?: string;
   // A figure absent here is a name the sheet lacks: its line is left out.
   total?: Amount;
   netIn?: Amount;
@@ -176,6 +178,7 @@ export function readHome(values: Values): Home {
     base,
     empty: noTrades(values),
     warnings,
+    ...(warning !== undefined && { dataWarning: warning }),
     ...(total !== undefined && { total }),
     ...(netIn !== undefined && { netIn }),
     ...((track === "yes" || track === "no") && { track }),

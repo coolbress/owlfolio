@@ -138,8 +138,8 @@ nav button {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 64px;
-  padding: 8px 0;
+  min-height: 59px; /* with the line over the bar, the drawing's 60px */
+  padding: 6px 0;
   border: 0;
   background: none;
   color: inherit;
@@ -382,9 +382,33 @@ main.home > h1 {
   font-variant-numeric: tabular-nums;
 }
 
+/* Home's top takes the drawing's height (#520, docs/design): the total, the
+   two figures, the pictures' place and the rows reach the screen's edges, with
+   lines between them, not gaps. --edge is the page's side padding. */
+main.home {
+  --edge: 16px;
+}
+
+.hero,
+.cells,
+.chart-place,
+.rows {
+  margin-inline: calc(-1 * var(--edge, 16px));
+}
+
+/* The total is a low band with a thin amber rule on its left. */
 .hero {
-  gap: 4px;
-  padding: 24px 16px;
+  gap: 0;
+  margin-block: 0;
+  padding: 17px 16px 17px 13px;
+  border-width: 1px 0;
+  border-left: 3px solid #ffa028;
+}
+
+@media (max-height: 700px) {
+  .hero {
+    padding-block: 13px;
+  }
 }
 
 .figure {
@@ -420,10 +444,10 @@ main.home > h1 {
   flex-basis: 100%;
 }
 
-/* The two figures under the total, side by side (#502): a label, the rate and
-   the amount under it. Where a cell is narrow (a small phone, large text: the
-   threshold is in rem, so it grows with the text) the rate folds away and the
-   amount stays. */
+/* The two figures under the total, side by side (#502): the label and the rate
+   on one line, the amount under them, one line between the cells. Where a cell
+   is narrow (large text: the threshold is in rem, so it grows with the text)
+   the rate folds away and the amount stays. */
 /* An amount is never broken across lines: sign, currency sign and digits stay
    together. Each cell knows its amount's length (--len, the characters written)
    and takes the size that fits its own width, 1rem at most and 0.75rem at
@@ -432,8 +456,10 @@ main.home > h1 {
 .cells {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin: 0 0 12px;
+  gap: 1px; /* the line between the cells, stacked or side by side */
+  margin-block: 0 8px;
+  border-bottom: 1px solid #27272f;
+  background: #27272f;
 }
 
 .cell {
@@ -445,12 +471,20 @@ main.home > h1 {
   min-width: calc(var(--len, 0) * 0.65 * 0.75rem + 34px);
   container-type: inline-size;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px;
-  border: 1px solid #27272f;
-  background: #16161a;
+  flex-wrap: wrap;
+  align-content: start;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 8px;
+  padding: 11px 16px;
+  background: #0b0b0c;
   font-variant-numeric: tabular-nums;
+}
+
+@media (max-height: 700px) {
+  .cell {
+    padding-block: 8px;
+  }
 }
 
 .cell small {
@@ -458,12 +492,13 @@ main.home > h1 {
 }
 
 .cell .rate {
+  margin-inline-start: auto;
   font-family: var(--mono);
-  font-size: 1.375rem;
-  text-align: end;
+  font-size: 0.875rem;
 }
 
 .cell > span {
+  flex-basis: 100%;
   font-family: var(--mono);
   font-size: clamp(0.75rem, calc(100cqw / (var(--len, 1) * 0.65)), 1rem);
   font-weight: 700;
@@ -471,7 +506,7 @@ main.home > h1 {
   white-space: nowrap;
 }
 
-@container (max-width: 7rem) {
+@container (max-width: 9rem) {
   .cell .rate {
     display: none;
   }
@@ -485,8 +520,8 @@ main.home > h1 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: minmax(48px, auto) 14.5rem;
-  margin: 0 0 12px;
-  border: 1px solid #27272f;
+  margin-block: 0 8px;
+  border-block: 1px solid #27272f;
   background: #16161a;
 }
 
@@ -517,19 +552,22 @@ main.home > h1 {
 .rows {
   display: flex;
   flex-direction: column;
-  margin: 0 0 12px;
+  margin-block: 0 12px;
   padding: 0;
   list-style: none;
   border-top: 1px solid #27272f;
 }
 
 .rows li {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 64px;
+  min-height: 54px;
+  padding: 0 16px;
   border-bottom: 1px solid #27272f;
+  line-height: 1.3;
 }
 
 .rows li > :where(span:first-child) {
@@ -563,6 +601,10 @@ main.home > h1 {
 
   .rows .row-gains {
     order: 1;
+  }
+
+  .rows li {
+    min-height: 48px;
   }
 }
 
