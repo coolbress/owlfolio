@@ -117,6 +117,11 @@ export function App({
             key={screen}
             language={language}
             screen={screen}
+            count={
+              screen === "holdings" && sheet?.values && homeRead(sheet.values)
+                ? readHome(sheet.values).rows.held
+                : undefined
+            }
             back={() => go("home")}
           />
         ) : (

@@ -43,6 +43,13 @@ test("each screen says what Home says of its section", () => {
   expect(show("holdings", sheet)).toContain("시세를 못 가져왔습니다.");
 });
 
+test("the holdings screen has the count by its title", () => {
+  const head = renderToString(
+    <DetailHead language="ko" screen="holdings" count={10} back={() => {}} />,
+  );
+  expect(head).toContain('<h1>보유 종목<span class="count"> 10</span></h1>');
+});
+
 test("an older sheet without the names leaves a screen empty, no error", () => {
   for (const screen of ["holdings", "gains", "watch"] as const) {
     expect(show(screen, values())).toBe("");

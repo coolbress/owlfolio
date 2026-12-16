@@ -9,7 +9,14 @@ import {
   formatNumber,
   formatPercent,
 } from "./format";
-import type { Figure, Holding } from "./holdings";
+import {
+  type Figure,
+  type Holding,
+  ORDERS,
+  type Order,
+  ordered,
+  unpriced,
+} from "./holdings";
 import { holdingWords } from "./holdingWords";
 import { money, signed } from "./homeFigures";
 import type { PriceKept } from "./priceKept";
@@ -313,15 +320,12 @@ function Row({
     tone(n === null ? n : Math.round(n * 10 ** (digits + 2)));
   // A column's title, heard by a screen reader before its figure.
   const said = (title: string) => <span class="sr">{title} </span>;
-  // With no quote the sheet's value 0, weight 0 and rate -100% are stand-ins:
-  // the table shows a dash, heard as "No quote".
-  const blank = table && h.noQuote;
-  const missing = (
-    <>
-      <span aria-hidden="true">{dash}</span>
-      <span class="sr">{word.noQuote}</span>
-    </>
-  );
+  // With no price the sheet's value 0, weight 0 and rate -100% are stand-ins:
+  // the table shows dashes, which a screen reader passes over, hearing "No
+  // quote" once beside the name. Home's list keeps the sheet's own mark.
+  const noPrice = table ? unpriced(h) : h.noQuote;
+  const blank = table && noPrice;
+  const noToday = blank && h.today === null;
   return (
     <li>
       <button
@@ -334,23 +338,26 @@ function Row({
           <>
             <span class="name">
               <b>{h.name}</b>
-              {h.noQuote && <span class="mark">{word.noQuote}</span>}
+              {noPrice && <span class="mark">{word.noQuote}</span>}
             </span>
-            <span>
+            <span aria-hidden={blank || undefined}>
               {said(word.columns.weight)}
-              {blank ? missing : percent(h.weight)}
+              {blank ? dash : percent(h.weight)}
             </span>
-            <span>
+            <span aria-hidden={blank || undefined}>
               {said(word.columns.value(currencySign(base, language)))}
-              {blank ? missing : bare(h.value)}
+              {blank ? dash : bare(h.value)}
             </span>
-            <span class={tint(h.today, 2)}>
+            <span class={tint(h.today, 2)} aria-hidden={noToday || undefined}>
               {said(word.columns.today)}
-              {blank && h.today === null ? missing : percent(h.today, true, 2)}
+              {percent(h.today, true, 2)}
             </span>
-            <span class={blank ? undefined : tint(h.rate, 1)}>
+            <span
+              class={blank ? undefined : tint(h.rate, 1)}
+              aria-hidden={blank || undefined}
+            >
               {said(word.columns.rate)}
-              {blank ? missing : percent(h.rate, true)}
+              {blank ? dash : percent(h.rate, true)}
             </span>
           </>
         ) : (
@@ -379,11 +386,9 @@ function Row({
             <>
               <dt>{word.gain}</dt>
               <dd class={blank ? undefined : tone(h.gain)}>
-                {blank
-                  ? missing
-                  : h.gain === null
-                    ? dash
-                    : signed(h.gain, base, language)}
+                {blank || h.gain === null
+                  ? dash
+                  : signed(h.gain, base, language)}
               </dd>
             </>
           )}
@@ -396,7 +401,7 @@ function Row({
           <dt>{word.price}</dt>
           <dd>
             {/* No quote: the 0 is the sheet's stand-in for an unknown price. */}
-            {h.noQuote ? dash : own(h.price)}
+            {noPrice ? dash : own(h.price)}
             {h.manual && (
               <small class="quiet">
                 {" "}
@@ -448,7 +453,8 @@ export function Holdings({
   language: Language;
   base: string;
   holdings: Holding[];
-  // The holdings screen's table (#505), in place of Home's list.
+  // The holdings screen's table with its order buttons (#505); Home's list
+  // has neither.
   table?: boolean;
   // The row open to begin with (for a test; a person opens one by tapping).
   opened?: string;
@@ -477,6 +483,7 @@ export function Holdings({
   useEffect(() => {
     if (save && reopen) setOpen(reopen);
   }, [save, reopen]);
+  const [by, setBy] = useState<Order>("weight");
   if (holdings.length === 0) return null;
   const word = holdingWords[language];
   const { columns } = word;
@@ -484,6 +491,18 @@ export function Holdings({
     <section class={table ? "holding-table" : undefined}>
       {table ? (
         <>
+          <div class="sorting">
+            {ORDERS.map((order) => (
+              <button
+                key={order}
+                type="button"
+                aria-pressed={order === by}
+                onClick={() => setBy(order)}
+              >
+                {word.orders[order]}
+              </button>
+            ))}
+          </div>
           {/* Each cell says its own column to a screen reader. */}
           <div class="titles quiet" aria-hidden="true">
             <span>{columns.name}</span>
@@ -498,7 +517,7 @@ export function Holdings({
         <h2 class="band">{word.title}</h2>
       )}
       <ul class="holdings">
-        {holdings.map((holding) => (
+        {(table ? ordered(holdings, by) : holdings).map((holding) => (
           <Row
             key={holding.code}
             language={language}

@@ -17,10 +17,13 @@ export const isDetail = (screen: string): screen is DetailScreen =>
 export function DetailHead({
   language,
   screen,
+  count,
   back,
 }: {
   language: Language;
   screen: DetailScreen;
+  // How many codes are held, beside the holdings screen's title.
+  count?: number | undefined;
   back: () => void;
 }) {
   const word = words[language];
@@ -35,7 +38,10 @@ export function DetailHead({
           <path d="M15 5l-7 7 7 7" />
         </svg>
       </button>
-      <h1>{word[screen]}</h1>
+      <h1>
+        {word[screen]}
+        {!!count && <span class="count"> {count}</span>}
+      </h1>
     </div>
   );
 }
