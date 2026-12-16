@@ -30,7 +30,7 @@ SCRIPT_POSITIONS = [
     (Sheet.DIVIDENDS, "C4", layout.DIV_TTM),
     (Sheet.DASHBOARD, "B3", layout.WARNING),
     (Sheet.LISTS, "BA5:BC10", layout.SIGNALS),
-    (Sheet.DASHBOARD, "B44:D47", layout.PARTS),
+    (Sheet.DASHBOARD, "B59:D62", layout.PARTS),
 ]
 
 

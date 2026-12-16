@@ -319,8 +319,7 @@ def cut_labels(book: Workbook) -> dict[str, str]:
     fx = f"{words['fx_share']}100.0%{words['is']}{rate}+11.5%{words['fx_end']}"
     ws = book["Dashboard"]
     small = {
-        "B10": [words["bench"], *(f"{words['bench_short']} · {x}"
-                                  for x in (own, conv, notes["note_unknown"]))],
+        "M40": [f"{words['price_only']} · {x}" for x in (own, conv, notes["note_unknown"])],
         "U4": [words["view_off"] + " " * ARROW],
         "K8": [words["net_in_cash"], words["net_in_stock"]],
     }  # fmt: skip
@@ -340,7 +339,7 @@ def test_the_labels_once_cut_off_show_whole(builds: Builds) -> None:
         ws = book["Dashboard"]
         assert labels_en.DASHBOARD["fx_end"] in ws["E24"].value
         assert labels_en.DASHBOARD["net_in_stock"] in ws["K8"].value
-        assert labels_en.DASHBOARD["bench_short"] in ws["B10"].value
+        assert labels_en.DASHBOARD["price_only"] in ws["M40"].value
         assert ws["U4"].value == labels_en.DASHBOARD["view_off"]
         assert book["Input"]["M3"].value == labels_en.INPUT["check"]
         assert cut_labels(book) == {}
@@ -353,7 +352,7 @@ def test_the_korean_cells_beside_them_keep_their_words(builds: Builds) -> None:
     assert book["입력"]["M3"].value == "자동 확인 · 입력·붙여넣기 금지"
     assert ws["U4"].value == "다른 통화로 보기"
     assert '"매수 - 매도 - 배당"' in ws["K8"].value
-    assert '"같은 기간 · "' in ws["B10"].value
+    assert '"벤치마크는 배당을 뺀 값 · "' in ws["M40"].value
     assert ").  → 통화·환전 시트" in ws["E24"].value
 
 

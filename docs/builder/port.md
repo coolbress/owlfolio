@@ -1033,3 +1033,9 @@ its pull request.
   rows. `owl_signals` keeps its order (name, code, sentence): `환율과 목록` BA5:BC10 copies
   the three, and the contract sheet mirrors that block. Version still 8. The stored digests of
   `대시보드`, `통화 계산`, `환율과 목록` and `앱 계약` change, no other.
+- #498, fourth part: the benchmark block on rows 28 to 40: the portfolio's return, the
+  chosen index's and their difference, then the seven statistics of #496. Its subtitle names
+  the period's first day (`HISTORY_START`). It takes the place of the "same period" card;
+  the card's note on how the number is shown is on the footnote (row 40). The index's
+  drop-down is at V28 (was B12). The blocks below move down fifteen rows. The stored digests
+  of `대시보드`, `주별 벤치마크`, `환율과 목록` and `앱 계약` change, no other.

@@ -79,7 +79,7 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_kospi", layout.KOSPI, "read", "the KOSPI's change since the first trade day"),
     Entry("owl_benchmark_change", layout.BENCH_CHANGE, "read",
           "the change since the first trade day of the index the person chose for the same "
-          "period, the number the dashboard card shows: in the base currency, or in the "
+          "period, the number the performance sheet shows: in the base currency, or in the "
           "index's own currency when the pair gives no past rate; empty without trades"),
     Entry("owl_benchmark_name", layout.BENCH_NAME, "read",
           "the name of the index chosen for the same period, or the ticker typed"),
