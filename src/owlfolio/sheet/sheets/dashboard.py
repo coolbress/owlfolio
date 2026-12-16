@@ -244,7 +244,9 @@ def _band(ui: Ui, base: str) -> None:
     for c1, c2, label, formula, fmt, sub, subfmt, colored in figures:
         ui.span(f"{c1}5:{c2}5", value=label, size=9, bold=True, border=Border(left=side),
                 wrap=True)  # fmt: skip
-        ui.span(f"{c1}6:{c2}6", value=formula, fmt=fmt, size=18, bold=True, align="left",
+        # The goal's four narrow columns would show "####" for a billion at 18 pt.
+        size = 14 if c1 == "V" else 18
+        ui.span(f"{c1}6:{c2}6", value=formula, fmt=fmt, size=size, bold=True, align="left",
                 border=Border(left=side))  # fmt: skip
         ui.span(f"{c1}8:{c2}8", value=sub, fmt=subfmt, size=9, color=MUTED, align="left",
                 border=Border(left=side, bottom=side), wrap=True)  # fmt: skip
