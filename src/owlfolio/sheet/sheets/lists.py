@@ -24,8 +24,10 @@ from ..labels import (
     currencies,
     kind_name,
     kind_words,
+    sheet_name,
 )
 from ..layout import Hold, Month, Tx
+from ..refs import sheet
 from ..style import F_KRW, heads, paint, put, title
 from . import dashboard
 
@@ -217,6 +219,21 @@ def _app_blocks(ws: Worksheet) -> None:
         )
 
 
+def _signals(ws: Worksheet) -> None:
+    """The dashboard's watch list in the order the app reads it (name, code, sentence), as
+    the dashboard draws the code first (#498)."""
+    area, codes = layout.SIGNALS, layout.SIGNAL_CODES
+    head = area.first_row - 1
+    cols = (area.first_col, "BB", area.last_col)
+    heads(ws, {area.first_col: LISTS["h_signals"]}, head)
+    dash = sheet(sheet_name(Sheet.DASHBOARD))
+    sources = (layout.SIGNAL_NAME_COL, codes.first_col, layout.SIGNAL_TEXT_COL)
+    for i in range(area.rows):
+        for col, source in zip(cols, sources, strict=True):
+            put(ws, f"{col}{area.first_row + i}", f"={dash}{source}{codes.first_row + i}",
+                kind="help")  # fmt: skip
+
+
 def _headings(ws: Worksheet) -> None:
     t = LISTS
     columns = {"A": "h_currency", "F": "h_account", "H": "h_kind", "I": "h_code", "J": "h_class",
@@ -344,3 +361,4 @@ def build(ctx: Build) -> None:
     _months(ws)
     _app_blocks(ws)
     _realized_by_month(ws)
+    _signals(ws)

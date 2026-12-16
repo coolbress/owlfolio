@@ -326,7 +326,7 @@ def cut_labels(book: Workbook) -> dict[str, str]:
     }  # fmt: skip
     cut = {at: text for at, texts in small.items() for text in texts
            if len(text) * 0.9 + SMALL_SPARE > width_of(ws, ws[at])}  # fmt: skip
-    for sheet_, at, text in ((ws, "D18", fx), (book["Input"], "M3", labels_en.INPUT["check"])):
+    for sheet_, at, text in ((ws, "E24", fx), (book["Input"], "M3", labels_en.INPUT["check"])):
         if not latin_fits(text, width_of(sheet_, sheet_[at])):
             cut[at] = text
     return cut
@@ -338,7 +338,7 @@ def test_the_labels_once_cut_off_show_whole(builds: Builds) -> None:
     for sample_ in (False, True):
         book = builds.read("en", sample=sample_)
         ws = book["Dashboard"]
-        assert labels_en.DASHBOARD["fx_end"] in ws["D18"].value
+        assert labels_en.DASHBOARD["fx_end"] in ws["E24"].value
         assert labels_en.DASHBOARD["net_in_stock"] in ws["K8"].value
         assert labels_en.DASHBOARD["bench_short"] in ws["B10"].value
         assert ws["U4"].value == labels_en.DASHBOARD["view_off"]
@@ -354,7 +354,7 @@ def test_the_korean_cells_beside_them_keep_their_words(builds: Builds) -> None:
     assert ws["U4"].value == "다른 통화로 보기"
     assert '"매수 - 매도 - 배당"' in ws["K8"].value
     assert '"같은 기간 · "' in ws["B10"].value
-    assert ").  → 통화·환전 시트" in ws["D18"].value
+    assert ").  → 통화·환전 시트" in ws["E24"].value
 
 
 def shown_amount(value: float, number_format: str) -> str:
