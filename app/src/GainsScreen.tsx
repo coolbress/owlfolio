@@ -1,10 +1,11 @@
 // The gains screen (#505), as docs/design/app-detail-gains.png draws it: what
 // was made and its yearly return, then where it came from, one bar a part from
-// a zero line they share. Every figure is the sheet's; the bars' lengths alone
-// are worked out here.
+// a zero line they share, and each month's dividends and interest. Every figure
+// is the sheet's; the bars' and columns' lengths alone are worked out here.
 import { currencySign, formatPercent } from "./format";
 import { gainWords } from "./gainWords";
 import { type Amount, type Home, money, signed } from "./homeFigures";
+import { MonthsChart } from "./MonthsChart";
 import type { Language } from "./words";
 
 // Where each bar begins and ends, in percent of the track: all share one zero,
@@ -31,7 +32,7 @@ export function GainsScreen({
   figures: Home;
 }) {
   const word = gainWords[language];
-  const { base, gain, returnRate, xirr, parts } = figures;
+  const { base, gain, returnRate, xirr, parts, months } = figures;
   // The titles name the sign, so the amounts carry none.
   const sign =
     base === "KRW" || base === "USD" ? currencySign(base, language) : base;
@@ -110,15 +111,29 @@ export function GainsScreen({
           </ul>
         </section>
       )}
-      {twelve !== undefined && (
-        <p class="gain-dividends">
-          <small class="quiet">{word.twelve(sign)}</small>
-          <b class="gain-figure">
-            {twelve === null
-              ? word.none
-              : money(twelve, base, language).replace(sign, "").trim()}
-          </b>
-        </p>
+      {(months || twelve !== undefined) && (
+        <section class="gain-months">
+          <h2 class="band">
+            {word.months(sign)}
+            {twelve !== undefined && (
+              <span class="gain-note">
+                {word.twelve(
+                  twelve === null
+                    ? word.none
+                    : money(twelve, base, language).replace(sign, "").trim(),
+                )}
+              </span>
+            )}
+          </h2>
+          {months && (
+            <MonthsChart
+              language={language}
+              base={base}
+              sign={sign}
+              months={months}
+            />
+          )}
+        </section>
       )}
     </>
   );

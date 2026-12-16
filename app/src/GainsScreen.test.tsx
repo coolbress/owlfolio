@@ -2,6 +2,7 @@ import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
 import { barsFrom, GainsScreen } from "./GainsScreen";
 import { GAINS_NAMES, HOME_NAMES, readHome, type Values } from "./homeFigures";
+import { meet } from "./MonthsChart";
 
 const values = (more: Record<string, unknown> = {}) =>
   ({
@@ -59,6 +60,71 @@ test("no share from the sheet, no share shown", () => {
 
 test("the 12-month dividends need their own name alone", () => {
   expect(show(values({ owl_div_ttm: [[45_678]] }))).toContain("45,678");
+});
+
+// Twelve months ending in December, with these incomes.
+const months = (incomes: unknown[]) =>
+  incomes.map((income, i) => [
+    `2026-${String(i + 1).padStart(2, "0")}`,
+    0,
+    0,
+    income,
+  ]);
+const columns = (incomes: unknown[]) =>
+  show(values({ owl_months: months(incomes) }));
+const amounts = (html: string) =>
+  [...html.matchAll(/class="month-amount" y="([^"]+)"[^>]*>([^<]*)</g)].map(
+    ([, y, said]) => [said, Number(y)],
+  );
+
+test("the largest month and this month carry the sheet's amounts, no scale", () => {
+  const html = columns([0, 100, 9_000, 0, 0, 0, 0, 0, 0, 0, 0, 4_500]);
+  expect(html).toContain("달별 배당·이자 (₩)");
+  expect(html.match(/<rect/g)).toHaveLength(12 + 2);
+  expect(amounts(html).map(([said]) => said)).toEqual(["9,000", "4,500"]);
+  expect(html.match(/<line/g)).toHaveLength(2 + 1);
+  for (const name of ["1월", "3월", "6월", "9월", "12월"]) {
+    expect(html).toContain(`>${name}</text>`);
+  }
+});
+
+test("one month that is both is said once", () => {
+  const once = columns([...Array(11).fill(0), 700]);
+  expect(amounts(once)).toEqual([["700", 32]]);
+});
+
+// The widths come from the drawn text, which no test here has.
+test("amounts meet by how far they reach, however many columns apart", () => {
+  const now = { left: 198, right: 321 };
+  expect(meet({ left: 90, right: 212 }, now)).toBe(true);
+  expect(meet({ left: 90, right: 180 }, now)).toBe(false);
+  expect(meet(undefined, now)).toBe(false);
+});
+
+test("a month that is no number from 1 to 12 is left unnamed", () => {
+  const rows = months(Array(11).fill(0).concat(5)).map((row, i) =>
+    i === 0 ? ["12/1/2026", ...row.slice(1)] : row,
+  );
+  const html = show(values({ owl_months: rows }));
+  expect(html.match(/class="month-name"/g)).toHaveLength(4);
+});
+
+test("a month below 0 has no column, and this month's amount is still said", () => {
+  const html = columns([...Array(10).fill(0), 300, -50]);
+  expect(amounts(html).map(([said]) => said)).toEqual(["300", "-50"]);
+  expect(html).toMatch(/class="month-now"[^>]*height="0"/);
+});
+
+test("twelve zeros, no number and no name are told apart", () => {
+  const zeros = columns(Array(12).fill(0));
+  expect(zeros).toContain("최근 12개월 배당·이자 없음");
+  const unread = columns(Array(12).fill("#REF!"));
+  expect(unread).toContain('class="gain-months-none">값 없음<');
+  expect(unread).not.toContain("배당·이자 없음");
+  const older = show(values({ owl_div_ttm: [[45_678]] }));
+  expect(older).toContain("12개월 45,678");
+  expect(older).not.toContain("gain-months-none");
+  expect(older).not.toContain("month-amount");
 });
 
 test("bars share one zero, and a part below it runs left", () => {

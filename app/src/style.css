@@ -1425,8 +1425,81 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
   stroke: #a1a1aa;
 }
 
-.gain-dividends {
-  display: flex;
+/* The months: the band names the 12-month total, then the columns. */
+.gain-months {
+  margin: 0 calc(-1 * var(--edge));
+  padding-bottom: 8px;
+  background: #16161a;
+}
+
+.gain-months h2 {
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.gain-months .gain-note {
+  font-family: var(--mono);
+  font-weight: 400;
+}
+
+.gain-months svg {
+  display: block;
+  width: calc(100% - 2 * var(--edge));
+  margin: 0 var(--edge);
+}
+
+.gain-months rect {
+  fill: #52525b;
+}
+
+.gain-months rect.month-now {
+  fill: #ffa028;
+}
+
+.gain-months line {
+  stroke: #52525b;
+}
+
+.gain-months text {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.gain-months .month-name {
+  fill: #a1a1aa;
+}
+
+/* A rim in the panel's colour keeps an amount clear over a taller column. */
+.gain-months .month-amount {
+  fill: #f4f4f6;
+  stroke: #16161a;
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+
+.gain-legend {
+  display: flex;
   gap: 16px;
+  margin: 12px var(--edge) 0;
+  font-size: 0.75rem;
+  color: #a1a1aa;
+}
+
+.gain-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  background: #52525b;
+}
+
+.gain-legend .now::before {
+  background: #ffa028;
+}
+
+.gain-months-none {
+  margin: 16px var(--edge);
+  color: #a1a1aa;
 }

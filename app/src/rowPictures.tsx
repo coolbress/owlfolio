@@ -3,6 +3,26 @@
 // words and figure leave, and is left out of sight where that is too little:
 // its box wraps it under, cut off (style.css).
 import type { ComponentChildren } from "preact";
+import { money, type SectionFigures } from "./homeFigures";
+import { type Language, words } from "./words";
+
+// What a picture of the months says to a screen reader.
+export function incomeSaid(
+  months: NonNullable<SectionFigures["months"]>,
+  base: string,
+  language: Language,
+) {
+  const word = words[language];
+  return word.pictureIncome(
+    months
+      .map(({ month, income }) => {
+        const said =
+          income === null ? word.noValue : money(income, base, language);
+        return `${month} ${said}`;
+      })
+      .join(", "),
+  );
+}
 
 // The last column is this month, "now": amber.
 function Picture({

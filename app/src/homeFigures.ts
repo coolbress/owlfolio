@@ -72,15 +72,20 @@ function classShares(values: Values): SectionFigures["classes"] {
   return rows.some((row) => row.share > 0) ? rows : undefined;
 }
 
-function monthIncome(values: Values): SectionFigures["months"] {
+function readMonths(values: Values): SectionFigures["months"] {
   const got = values.owl_months;
   if (!Array.isArray(got)) return;
-  const months = got.map((row) => ({
+  return got.map((row) => ({
     month: text(row[0]) ?? "",
     // An error in the sheet is no value, not 0.
     income: typeof row[3] === "number" ? row[3] : null,
   }));
-  return months.some((m) => (m.income ?? 0) > 0) ? months : undefined;
+}
+
+// Home's tiny picture is left out with nothing to draw.
+function monthIncome(values: Values): SectionFigures["months"] {
+  const months = readMonths(values);
+  return months?.some((m) => (m.income ?? 0) > 0) ? months : undefined;
 }
 
 export type Home = {
@@ -106,6 +111,8 @@ export type Home = {
   // `share` is the sheet's, of the total gain; absent where it gives none.
   parts: { label: string; amount: Amount; share?: number }[];
   xirr?: Amount;
+  // Every month the sheet lists, for the gains screen's columns (#505).
+  months?: SectionFigures["months"];
   dividends?: { year: Amount; twelve: Amount };
   // The holdings now held, in the order to show them (#173).
   holdings: Holding[];
@@ -233,8 +240,10 @@ export function readHome(values: Values): Home {
   const todayRate = amount(cell(values, "owl_today_change_rate"));
   const holdings = readHoldings(values);
   const map = todayMap(values, holdings);
+  const months = readMonths(values);
   return {
     ...(map && { map }),
+    ...(months && { months }),
     rows: sections(values),
     base,
     empty: noTrades(values),
