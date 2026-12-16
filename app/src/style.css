@@ -172,11 +172,48 @@ nav .bar-add {
   color: #0b0b0c;
 }
 
-/* The row over a screen: the gear that opens the settings, at the end. */
+/* The row over a screen: the logo, then on Home the last read's time and the
+   read-again button, then the gear that opens the settings, at the end. */
+.logo {
+  margin-inline-end: auto;
+  padding-inline-start: 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.logo b {
+  color: #ffa028;
+}
+
+.top time {
+  font-family: var(--mono);
+  font-size: 0.875rem;
+}
+
+/* Where the row is too narrow for it, "just refreshed" goes under. */
+.top .just {
+  order: 1;
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  text-align: end;
+}
+
+/* The logo says where one is: Home's heading is left to a screen reader. */
+main.home > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .top {
   box-sizing: border-box;
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 4px;
   max-width: var(--page);
   margin-inline: auto;
   padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0

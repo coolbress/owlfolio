@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { renderToString } from "preact-render-to-string";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { formatTime } from "./format";
-import { Foot, Home } from "./Home";
+import { Home, ReadAgain } from "./Home";
 import { HOME_NAMES, homeRead, readHome, type Values } from "./homeFigures";
 import type { SheetShown } from "./SheetLines";
 import type { Value } from "./sheets";
@@ -463,61 +463,63 @@ test.each(["ko", "en"] as const)(
   },
 );
 
-// Under the figures, with trades or without: when the sheet was read, the
-// button, the notice and the link.
+// Under the figures, with trades or without: the notice and the link.
 test.each(["with trades", "with none"])("the foot, %s", (kind) => {
   const values =
     kind === "with none" ? { ...trades(), owl_first_day: [[null]] } : trades();
   const ko = show(values);
-  expect(ko).toContain("읽은 시각 14:05");
-  expect(ko).toContain(">새로 읽기</button>");
   expect(ko).toContain("최대 20분 늦을 수 있습니다");
   expect(ko).toContain("투자 조언이 아닙니다");
   expect(ko).toContain(`<a href="${LINK}"`);
   expect(ko).toContain(">스프레드시트 열기</a>");
   const en = show(values, "en");
-  expect(en).toContain("Read at 14:05");
-  expect(en).toContain(">Refresh</button>");
   expect(en).toContain(
     "delayed up to 20 minutes. For information, not advice.",
   );
   expect(en).toContain(">Open the spreadsheet</a>");
 });
 
+// #502: the last read's time and the read-again button are in the top row.
+const top = (sheet: SheetShown = read(), language: Language = "ko") =>
+  renderToString(<ReadAgain language={language} sheet={sheet} />);
+
 test("the read time moves with the last read; before one there is none", () => {
+  expect(top()).toContain('title="읽은 시각 14:05">14:05</time>');
+  expect(top(read(), "en")).toContain('title="Read at 14:05"');
+  expect(top()).toContain('aria-label="새로 읽기"');
+  expect(top(read(), "en")).toContain('aria-label="Refresh"');
   const later = new Date(2026, 11, 10, 9, 30).getTime();
-  expect(show(trades(), "ko", read({ readAt: later }))).toContain("09:30");
+  expect(top(read({ readAt: later }))).toContain("09:30");
   const { readAt: _, ...unread } = read();
-  expect(show(trades(), "ko", unread)).not.toContain("읽은 시각");
+  expect(top(unread)).not.toContain("<time");
   // A read from another day carries its date, so it does not look like today's.
   const tomorrow = new Date(2026, 11, 11, 9, 0).getTime();
   expect(formatTime(READ_AT, tomorrow)).toBe("2026-12-10 14:05");
   expect(formatTime(READ_AT, READ_AT)).toBe("14:05");
 });
 
-test("the foot says it is reading, and just refreshed, by the button", () => {
-  const html = show(trades(), "ko", read({ pulling: true }));
-  expect(html).toContain(">읽는 중…</button>");
-  expect(show(trades(), "en", read({ pulling: true }))).toContain("Reading…");
-  expect(show(trades(), "ko", read({ just: true }))).toContain(
-    '<span role="status"> 방금 새로 읽었습니다.</span>',
+test("the top row says it is reading, and just refreshed, by the button", () => {
+  const html = top(read({ pulling: true }));
+  expect(html).toContain('aria-label="읽는 중…"');
+  expect(top(read({ pulling: true }), "en")).toContain("Reading…");
+  expect(top(read({ just: true }))).toContain(
+    '<span role="status" class="just">방금 새로 읽었습니다.</span>',
   );
-  expect(show(trades(), "ko")).not.toContain("방금");
+  expect(top()).not.toContain("방금");
 });
 
 test("the button reads again, and is shut while a read is under way", () => {
   const retry = vi.fn();
-  // The footer's first line holds the time and then the button.
-  const foot = Foot({ language: "ko", sheet: read({ retry }) }) as unknown as {
-    props: {
-      children: { props: { children: { props: { onClick: () => void } }[] } }[];
-    };
+  // The time, then the button, then "just refreshed".
+  const row = ReadAgain({
+    language: "ko",
+    sheet: read({ retry }),
+  }) as unknown as {
+    props: { children: { props: { onClick: () => void } }[] };
   };
-  foot.props.children[0]?.props.children[1]?.props.onClick();
+  row.props.children[1]?.props.onClick();
   expect(retry).toHaveBeenCalledOnce();
-  expect(show(trades(), "ko", read({ pulling: true }))).toContain(
-    'disabled aria-busy="true"',
-  );
+  expect(top(read({ pulling: true }))).toContain('disabled aria-busy="true"');
 });
 
 // #465: the look is in names the other screens can take, and in a page that
@@ -525,7 +527,6 @@ test("the button reads again, and is shut while a read is under way", () => {
 test("Home's figures sit in cards and its controls take the named styles", () => {
   const html = show(trades());
   expect(html).toContain('<section class="card hero">');
-  expect(html).toMatch(/class="button-secondary"[^>]*>새로 읽기/);
   expect(html).toContain(`<a href="${LINK}" class="link"`);
   const none = show({ ...trades(), owl_first_day: [[null]] });
   expect(none).toContain('class="button-primary"');
