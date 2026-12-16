@@ -9,13 +9,14 @@ from __future__ import annotations
 
 from openpyxl.formatting.rule import Rule
 from openpyxl.styles import Border, Font, Side
+from openpyxl.utils import column_index_from_string
 from openpyxl.utils import get_column_letter as col_of
 
 from ... import markets
 from ...money import DECIMALS, rate_text, rate_way
 from .. import cash, layout, short, style
 from ..context import Build
-from ..labels import DASHBOARD, SHORT, Sheet, currencies, english, sheet_name
+from ..labels import DASHBOARD, DIVIDENDS, SHORT, Sheet, currencies, english, sheet_name
 from ..layout import Cur, Hold, Month, Tx
 from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_KRW, MUTED, UNDER, updown
@@ -95,9 +96,10 @@ def build(ctx: Build) -> None:
     _trend(ui)
     _signals(ui, ctx.base)
     _benchmark(ui)
+    _gain(ui, ctx.base)
+    _income(ui, ctx.base)
     _make_up(ui)
     _today(ui)
-    _parts(ui)
     _all_warnings(ui)
 
 
@@ -228,11 +230,13 @@ def _rate_item(ui: Ui, place: tuple[str, str]) -> None:
                 f'={head}IF({none},"",{change}))')  # fmt: skip
 
 
-def _heading(ui: Ui, row: int, text: str) -> None:
-    """A block's heading band (#498): B to Y, the name at its left."""
-    for c in range(2, LAST_COL + 1):
+def _heading(ui: Ui, row: int, text: str, cols: str = "B:Y") -> None:
+    """A block's heading band (#498) across `cols`, the name in its first four columns."""
+    first, last = (column_index_from_string(c) for c in cols.split(":"))
+    for c in range(first, last + 1):
         ui.cell(f"{col_of(c)}{row}", bg=style.BAND)
-    ui.span(f"B{row}:E{row}", value=text, bold=True, bg=style.BAND)
+    name = f"{col_of(first)}{row}:{col_of(first + 3)}{row}"
+    ui.span(name, value=text, bold=True, bg=style.BAND)
 
 
 def _band(ui: Ui, base: str) -> None:
@@ -518,13 +522,99 @@ def _share_row(ui: Ui, r: int, c1: str, label: str, share: str) -> None:
     ui.td(f"{d}{r}", share, '0.0%;-0.0%;"-"', align="right")
 
 
+def gain_parts() -> list[tuple[str, str]]:
+    """Where the gain came from, each part's name and formula, in the order the app reads it
+    (`layout.PARTS`, on the lists sheet)."""
+    tc = layout.trades
+    return [
+        (t["unrealized"], f"={STOCK}-SUM({hc(Hold.COST_KRW)})"),
+        (t["realized"], f"=SUM({tc(Tx.REALIZED_KRW)})"),
+        (t["income"], f"=SUM({tc(Tx.INCOME_KRW)})"),
+        (t["fx_gain"], f"=SUM({tc(Tx.FX_GAIN)})+{layout.FX_GAIN_OPEN.ref()}"),
+    ]
+
+
+def _gain(ui: Ui, base: str) -> None:
+    """ "번 돈의 구성" (#498), rows 43 to 50, B to K: what was made, then its four parts, the
+    largest first, each a bar from one zero line (a loss runs left), an amount and a share of
+    what was made, then their total. A share is empty when what was made is 0 or less."""
+    _heading(ui, 43, t["parts"], "B:K")
+    ui.span("B44:E44", value=f"{t['made']} ({base})", size=9, color=MUTED)
+    ui.span("F44:K44", value=t["share_of_made"], size=9, color=MUTED, align="right")
+    ui.span("B45:F45", value=f"={layout.MADE.a1}", fmt=SIGNED, size=22, bold=True, align="left")
+    updown(ui.ws, "B45")
+    bars, parts = layout.GAIN_BARS, layout.PARTS
+    first, last = bars.first_row, bars.last_row
+    total = last + 1
+    biggest = f"MAX(MAX($H${first}:$H${last}),-MIN($H${first}:$H${last}),1)"
+    down_rtl, up = layout.SPARK["down_rtl"].ref(), layout.SPARK["up"].ref()
+    money, share = '+#,##0;-#,##0;"-"', "0.0%"
+    made = f"N({layout.MADE.a1})"
+    zero = Border(left=Side(style="thin", color=style.TEXT), bottom=UNDER.bottom)
+    for k, r in enumerate(range(first, total), 1):
+        # Sorted by the amount itself, so a loss comes last.
+        ranked = f"SORT({parts.ref()},{parts.cols},FALSE)"
+        ui.span(f"B{r}:C{r}", value=f"=INDEX({ranked},{k},1)", border=UNDER)
+        # Two columns a side, so a loss and a gain of one size are one length.
+        loss = f"SPARKLINE(-H{r}/{biggest},{down_rtl})"
+        won = f"SPARKLINE(H{r}/{biggest},{up})"
+        ui.span(f"D{r}:E{r}", border=UNDER, value=f'=IFERROR(IF(H{r}<0,{loss},""),"")')
+        ui.span(f"F{r}:G{r}", border=UNDER, value=f'=IFERROR(IF(H{r}>0,{won},""),"")')
+        ui.ws[f"F{r}"].border = zero
+        ui.span(f"H{r}:I{r}", value=f"=INDEX({ranked},{k},{parts.cols})", fmt=money, bold=True,
+                align="right", border=UNDER)  # fmt: skip
+        ui.span(f"J{r}:K{r}", value=f'=IF({made}<=0,"",H{r}/{made})', fmt=share, align="right",
+                border=UNDER)  # fmt: skip
+    ui.span(f"B{total}:G{total}", value=t["sum"], bold=True, border=UNDER)
+    ui.span(f"H{total}:I{total}", value=f"=SUM(H{first}:H{last})", fmt=money, bold=True,
+            align="right", border=UNDER)  # fmt: skip
+    ui.span(f"J{total}:K{total}", value=f'=IF({made}<=0,"",SUM(J{first}:J{last}))', fmt=share,
+            bold=True, align="right", border=UNDER)  # fmt: skip
+    updown(ui.ws, f"H{first}:H{total}")
+    heights = {43: 22, 44: 16, 45: 34, **dict.fromkeys(range(first, total + 1), 20), 51: 10}
+    for r, height in heights.items():
+        ui.ws.row_dimensions[r].height = height
+
+
+def _income(ui: Ui, base: str) -> None:
+    """Dividends and interest (#498), rows 43 to 50, M to Y: the last twelve months' total as
+    the dividends sheet has it (a year back from today), its twelfth, and a column for each of
+    the last twelve calendar months, this one, not over yet, in amber."""
+    _heading(ui, 43, t["flow"], "M:Y")
+    ttm = layout.DIV_TTM.ref()
+    ui.span("M44:S44", value=f"{t['twelve']} ({base})", size=9, color=MUTED)
+    ui.span("T44:Y44", value=t["monthly"], size=9, color=MUTED, align="right")
+    ui.span("M45:S45", value=f"={ttm}", fmt=F_KRW, size=22, bold=True, align="left")
+    ui.span("T45:Y45", value=f"={ttm}/12", fmt=F_KRW, size=22, bold=True, align="right")
+    months, lists = layout.MONTHS, sheet(sheet_name(Sheet.LISTS))
+    column = f"{lists}${Month.INCOME}${months.first_row}:${Month.INCOME}${months.last_row}"
+    # A chart to a month, in its name's own column: one chart over all twelve would give them
+    # equal widths, which the columns do not have. They share one top, so heights compare.
+    narrow = min(WIDTHS[13:25])  # N to Y
+    for i in range(months.rows):
+        col, row = col_of(14 + i), months.first_row + i
+        now = i == months.rows - 1
+        value = f"{lists}${Month.INCOME}${row}"
+        options = (f'{{"charttype","column";"ymin",0;"ymax",MAX({column});'
+                   f'"color","#{ACCENT if now else MUTED}"}}')  # fmt: skip
+        # The value between zeros, which leave the gaps: a chart shares its cell's width
+        # among its values, so a wider column takes more zeros and its bar is as thick as
+        # the others, a third of the narrowest column. A month with nothing draws nothing.
+        side = ",".join("0" * round((WIDTHS[13 + i] * 3 / narrow - 1) / 2))
+        bar = f"SPARKLINE({{{side},{value},{side}}},{options})"
+        ui.span(f"{col}46:{col}49", value=f'=IFERROR(IF(N({value})>0,{bar},""),"")', border=UNDER)
+        month = f"{lists}${Month.MONTH}${row}"
+        ui.cell(f"{col}50", f'=IFERROR(VALUE(RIGHT({month},2)),"")', DIVIDENDS["month_fmt"],
+                size=8, color=ACCENT if now else MUTED, bold=now, align="center")  # fmt: skip
+
+
 def _make_up(ui: Ui) -> None:
-    ui.section(43, t["classes"], "B", "E")
-    ui.section(43, t["currencies"], "G", "J")
-    ui.section(43, t["largest"], "L", "O")
+    ui.section(52, t["classes"], "B", "E")
+    ui.section(52, t["currencies"], "G", "J")
+    ui.section(52, t["largest"], "L", "O")
     cls = layout.CLASS_LIST
     for i in range(5):
-        r = 44 + i
+        r = 53 + i
         if i < 4:
             share = (f'=IF(B{r}="","",IF({TOTAL}=0,0,SUMIFS({hc(Hold.VALUE_KRW)},'
                      f"{hc(Hold.CLASS)},B{r})/{TOTAL}))")  # fmt: skip
@@ -538,7 +628,7 @@ def _make_up(ui: Ui) -> None:
         k = i + 1
         share = f'=IF({has(k)},IF({TOTAL}=0,0,{top(k, Hold.VALUE_KRW)}/{TOTAL}),"")'
         _share_row(ui, r, "L", f'=IF({has(k)},{top(k, Hold.NAME)},"")', share)
-    ui.ws.row_dimensions[49].height = 10
+    ui.ws.row_dimensions[58].height = 10
 
 
 def _movers(descending: bool) -> str:
@@ -549,13 +639,13 @@ def _movers(descending: bool) -> str:
 
 
 def _today(ui: Ui) -> None:
-    ui.section(50, t["map"], "B", "K")
-    ui.section(50, t["movers"], "M", "O")
+    ui.section(59, t["map"], "B", "K")
+    ui.section(59, t["movers"], "M", "O")
     tiles = ((">=0.02", style.TILE_UP_BIG), (">0", style.TILE_UP),
              ("<=-0.02", style.TILE_DOWN_BIG), ("<0", style.TILE_DOWN))  # fmt: skip
     for k in range(1, 11):
         c = 2 + 2 * ((k - 1) % 5)
-        r0 = 51 + 3 * ((k - 1) // 5)
+        r0 = 60 + 3 * ((k - 1) // 5)
         a, b = col_of(c), col_of(c + 1)
         pct = f"${a}${r0 + 1}"
         weight = f'TEXT(IF({STOCK}=0,0,{top(k, Hold.VALUE_KRW)}/{STOCK}),"0.0%")'
@@ -573,48 +663,10 @@ def _today(ui: Ui) -> None:
         for r, height in ((r0, 22), (r0 + 1, 28), (r0 + 2, 18)):
             ui.ws.row_dimensions[r].height = height
     for k in range(1, 4):
-        for r, descending in ((50 + k, True), (53 + k, False)):
+        for r, descending in ((59 + k, True), (62 + k, False)):
             listed = _movers(descending)
             ui.span(f"M{r}:N{r}", value=f'=IFERROR(INDEX({listed},{k},1),"")', border=UNDER,
                     bold=True)  # fmt: skip
             ui.td(f"O{r}", f'=IFERROR(INDEX({listed},{k},2),"")', SIGNED_PCT, align="right")
-    updown(ui.ws, "O51:O56")
-    ui.ws.row_dimensions[57].height = 10
-
-
-def _parts(ui: Ui) -> None:
-    """Where the money came from, and the last twelve months' flows."""
-    tc, parts_at = layout.trades, layout.PARTS
-    ui.section(parts_at.first_row - 1, t["parts"], "B", "H")
-    ui.section(parts_at.first_row - 1, t["flow"], "J", "O")
-    cost = f"SUM({hc(Hold.COST_KRW)})"
-    parts = ((t["unrealized"], f"={STOCK}-{cost}"), (t["realized"], f"=SUM({tc(Tx.REALIZED_KRW)})"),
-             (t["income"], f"=SUM({tc(Tx.INCOME_KRW)})"),
-             (t["fx_gain"], f"=SUM({tc(Tx.FX_GAIN)})+{layout.FX_GAIN_OPEN.ref()}"))  # fmt: skip
-    first, last = parts_at.first_row, parts_at.last_row
-    biggest = f"MAX(MAX($D${first}:$D${last}),-MIN($D${first}:$D${last}),1)"
-    down_rtl, up = layout.SPARK["down_rtl"].ref(), layout.SPARK["up"].ref()
-    for i, (label, formula) in enumerate(parts):
-        r = first + i
-        ui.span(f"B{r}:C{r}", value=label, border=UNDER)
-        ui.span(f"D{r}:E{r}", value=formula, fmt='+#,##0;-#,##0;"-"', bold=True, align="right",
-                border=UNDER)  # fmt: skip
-        ui.td(f"F{r}", f'=IFERROR(IF(D{r}<0,SPARKLINE(-D{r}/{biggest},{down_rtl}),""),"")')
-        ui.span(f"G{r}:H{r}", value=f'=IFERROR(IF(D{r}>0,SPARKLINE(D{r}/{biggest},{up}),""),"")',
-                border=UNDER)  # fmt: skip
-    total = layout.PARTS_TOTAL_ROW
-    ui.span(f"B{total}:C{total}", value=t["sum"], bold=True, color=ACCENT, border=UNDER)
-    ui.span(f"D{total}:E{total}", value=f"=SUM(D{first}:D{last})", fmt='+#,##0;-#,##0;"-"',
-            bold=True, color=ACCENT, align="right", border=UNDER)  # fmt: skip
-    for c in "FGH":
-        ui.td(f"{c}{total}")
-    updown(ui.ws, f"D{first}:D{total}")
-    months, lists = layout.MONTHS, sheet(sheet_name(Sheet.LISTS))
-    flows = ((t["net_in"], Month.NET_IN, "col"), (t["realized"], Month.REALIZED, "colpl"),
-             (t["income"], Month.INCOME, "col"))  # fmt: skip
-    for i, (label, col, option) in enumerate(flows):
-        r = first + 2 * i if i < 2 else total
-        r2 = r + 1 if i < 2 else r
-        ui.span(f"J{r}:K{r2}", value=label, size=9, color=MUTED, bold=True, border=UNDER)
-        column = f"{lists}${col}${months.first_row}:${col}${months.last_row}"
-        ui.span(f"L{r}:O{r2}", value=ui.spark(column, option), border=UNDER)
+    updown(ui.ws, "O60:O65")
+    ui.ws.row_dimensions[66].height = 10
