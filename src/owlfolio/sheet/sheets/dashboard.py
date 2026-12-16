@@ -21,7 +21,7 @@ from ..layout import Cur, Hold, Month, Tx
 from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_KRW, MUTED, UNDER, updown
 from ..ui import Ui
-from .currencies import nth, uncounted
+from .currencies import uncounted
 from .inputs import dropdown, written
 from .past_closes import at_cost_line
 
@@ -33,7 +33,8 @@ SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 #: that already; B to O keep their width until every block is rebuilt, as narrower cells
 #: would cut the labels of the blocks not yet rebuilt.
 WIDTHS = [2] + [12] * 14 + [5.29] * 10 + [2]
-#: In English, the asset-class tiles' labels (B44 down) need `Foreign stocks` whole (#36).
+#: In English, column B is wider, as `Foreign stocks` once stood in it (#36); the piece that
+#: narrows B to O takes this with it.
 WIDTHS_EN = {"B": 18}
 LAST_COL = 25  # Y, the last column in use
 #: The header row's places, each the columns of its value and of its change, by how many
@@ -65,11 +66,6 @@ CASH = Later(lambda: f"({TOTAL}-{STOCK})")
 CASH_SHARE = Later(lambda: f"IF({TOTAL}=0,0,{CASH}/{TOTAL})")
 
 
-def on(which: Sheet, col: str, row: int) -> str:
-    """A relative reference to one cell on another sheet."""
-    return f"{sheet(sheet_name(which))}{col}{row}"
-
-
 def rank_row(k: int) -> str:
     """The holdings row of the k-th largest holding."""
     return layout.Cell(
@@ -98,8 +94,10 @@ def build(ctx: Build) -> None:
     _benchmark(ui)
     _gain(ui, ctx.base)
     _income(ui, ctx.base)
-    _make_up(ui)
+    _largest(ui)
+    _mix(ui)
     _today(ui)
+    _realized_map(ui, ctx.base)
     _all_warnings(ui)
 
 
@@ -514,14 +512,6 @@ def _signals(ui: Ui, base: str) -> None:
     ui.ws.row_dimensions[codes.last_row + 1].height = 10
 
 
-def _share_row(ui: Ui, r: int, c1: str, label: str, share: str) -> None:
-    """A name, a two-cell bar and a share, on one row."""
-    a, b, c, d = (col_of(ui.ws[f"{c1}1"].column + k) for k in range(4))
-    ui.td(f"{a}{r}", label, bold=True)
-    ui.span(f"{b}{r}:{c}{r}", value=ui.spark(f"MIN(MAX(N({d}{r}),0),1)", "acc"), border=UNDER)
-    ui.td(f"{d}{r}", share, '0.0%;-0.0%;"-"', align="right")
-
-
 def gain_parts() -> list[tuple[str, str]]:
     """Where the gain came from, each part's name and formula, in the order the app reads it
     (`layout.PARTS`, on the lists sheet)."""
@@ -608,65 +598,134 @@ def _income(ui: Ui, base: str) -> None:
                 size=8, color=ACCENT if now else MUTED, bold=now, align="center")  # fmt: skip
 
 
-def _make_up(ui: Ui) -> None:
-    ui.section(52, t["classes"], "B", "E")
-    ui.section(52, t["currencies"], "G", "J")
-    ui.section(52, t["largest"], "L", "O")
-    cls = layout.CLASS_LIST
-    for i in range(5):
-        r = 53 + i
-        if i < 4:
-            share = (f'=IF(B{r}="","",IF({TOTAL}=0,0,SUMIFS({hc(Hold.VALUE_KRW)},'
-                     f"{hc(Hold.CLASS)},B{r})/{TOTAL}))")  # fmt: skip
-            _share_row(ui, r, "B", f'={on(Sheet.LISTS, cls.col, cls.row + i)}&""', share)
-        else:
-            _share_row(ui, r, "B", t["cash"], f"={CASH_SHARE}")
-        # The base, then the largest foreign currencies, as on the currency view (#258).
-        cur = sheet(sheet_name(Sheet.CURRENCIES))
-        _share_row(ui, r, "G", f'={nth(Cur.CODE, i + 1, cur)}&""',
-                   f'=IF(G{r}="","",{nth(Cur.SHARE, i + 1, cur)})')  # fmt: skip
-        k = i + 1
+SHARE = '0.0%;-0.0%;"-"'
+
+
+def _largest(ui: Ui) -> None:
+    """The biggest holdings (#498), rows 52 to 59, B to K: the largest one's share and the
+    largest three's, then five names, each a bar against the largest and its share."""
+    _heading(ui, 52, t["largest"], "B:K")
+    ui.span("F52:K52", value=t["of_total"], size=9, bg=style.BAND, align="right")
+    ui.span("B53:E53", value=t["top_one"], size=9, color=MUTED)
+    ui.span("H53:K53", value=t["top_three"], size=9, color=MUTED, align="right")
+    ui.span("B54:E54", value="=I55", fmt=SHARE, size=22, bold=True, align="left")
+    ui.span("H54:K54", value=f'=IF({has(1)},SUM(I55:I57),"")', fmt=SHARE, size=22, bold=True,
+            align="right")  # fmt: skip
+    for k in range(1, 6):
+        r = 54 + k
+        first = k <= 3
+        ui.span(f"B{r}:C{r}", value=f'=IF({has(k)},{top(k, Hold.NAME)},"")', bold=first,
+                border=UNDER)  # fmt: skip
+        options = f'{{"charttype","bar";"max",1;"color1","#{style.TEXT if first else MUTED}"}}'
+        bar = f"SPARKLINE(MAX(N(I{r})/N($I$55),0),{options})"
+        ui.span(f"D{r}:H{r}", value=f'=IFERROR(IF(N($I$55)>0,{bar},""),"")', border=UNDER)
         share = f'=IF({has(k)},IF({TOTAL}=0,0,{top(k, Hold.VALUE_KRW)}/{TOTAL}),"")'
-        _share_row(ui, r, "L", f'=IF({has(k)},{top(k, Hold.NAME)},"")', share)
-    ui.ws.row_dimensions[58].height = 10
+        ui.span(f"I{r}:K{r}", value=share, fmt=SHARE, bold=first, align="right", border=UNDER)
 
 
-def _movers(descending: bool) -> str:
-    """Held codes with today's change, largest first or last."""
-    name, change, qty = hc(Hold.NAME), hc(Hold.CHANGE), hc(Hold.QTY)
-    order = "FALSE" if descending else "TRUE"
-    return f"SORT(FILTER(HSTACK({name},{change}),{qty}>0,ISNUMBER({change})),2,{order})"
+def _mix(ui: Ui) -> None:
+    """Asset classes and currencies (#498), rows 52 to 59, M to Y: the largest of each and its
+    share, then names and shares, largest first, the fifth row the rest together when there
+    are more. The columns left of the lists are the doughnuts' places (#499)."""
+    _heading(ui, 52, t["mix"], "M:Y")
+    lists, cur = (sheet(sheet_name(s)) for s in (Sheet.LISTS, Sheet.CURRENCIES))
+    area = layout.CLASS_SHARES
+    first, last = area.first_row, area.last_row
+    codes, shares = (f"{cur}${c}${layout.CURRENCY_FIRST_ROW}:${c}${layout.CURRENCY_LAST_ROW}"
+                     for c in (Cur.CODE, Cur.SHARE))  # fmt: skip
+    held = (f'SORT(FILTER(HSTACK({codes},{shares}),{codes}<>"",ISNUMBER({shares}),'
+            f"{shares}<>0),2,FALSE)")  # fmt: skip
+    heads_ = (("M53:S53", t["top_class"], f"{lists}${area.first_col}${first}"),
+              ("T53:Y53", t["top_currency"], f"INDEX({held},1,1)"))  # fmt: skip
+    for rng, label, name in heads_:
+        ui.span(rng, value=f'="{label}"&IFERROR({name},"")', size=9, color=MUTED)
+    ui.span("M54:S54", value="=S55", fmt=SHARE, size=22, bold=True, align="left")
+    ui.span("T54:Y54", value="=X55", fmt=SHARE, size=22, bold=True, align="left")
+    for i in range(5):
+        r = 55 + i
+        own, share = (f"{lists}${c}${first + i}" for c in (area.first_col, area.last_col))
+        name, amount = (f'IFERROR(INDEX({held},{i + 1},{n}),"")' for n in (1, 2))
+        if i == 4:
+            more = f'{lists}${area.first_col}${first + 5}<>""'
+            rest = f"SUM({lists}${area.last_col}${first + 4}:${area.last_col}${last})"
+            own, share = f'IF({more},"{t["others"]}",{own})', f"IF({more},{rest},{share})"
+            many = f"IFERROR(ROWS({held}),0)>5"
+            top4 = f"SUM(ARRAY_CONSTRAIN(INDEX({held},0,2),4,1))"
+            name = f'IF({many},"{t["others"]}",{name})'
+            amount = f"IF({many},SUM({shares})-{top4},{amount})"
+        ui.span(f"P{r}:R{r}", value=f'={own}&""', size=9, border=UNDER)
+        ui.cell(f"S{r}", f'=IF(P{r}="","",{share})', SHARE, size=9, bold=True,
+                align="right", border=UNDER)  # fmt: skip
+        ui.cell(f"W{r}", f"={name}", size=9, border=UNDER)
+        ui.span(f"X{r}:Y{r}", value=f'=IF(W{r}="","",{amount})', fmt=SHARE, size=9, bold=True,
+                align="right", border=UNDER)  # fmt: skip
+    heights = {52: 22, 53: 16, 54: 34, **dict.fromkeys(range(55, 60), 20), 60: 10}
+    for r, height in heights.items():
+        ui.ws.row_dimensions[r].height = height
+
+
+def _realized_map(ui: Ui, base: str) -> None:
+    """Realised gain by year and month (#498), rows 61 to 65, M to Y, from the lists sheet's
+    block (#497): a filled cell a month with a sale, brighter from half the largest month up.
+    A base without decimals shows units of 10,000; one with decimals `1.2K` from 1,000."""
+    whole = DECIMALS[base] == 0
+    _heading(ui, 61, t["realized_map"], "M:Y")
+    unit = t["unit_man" if whole else "unit_k"].format(base=base)
+    ui.span("S61:Y61", value=unit, size=9, bg=style.BAND, align="right")
+    area, lists = layout.REALIZED_BY_MONTH, sheet(sheet_name(Sheet.LISTS))
+    left = column_index_from_string(area.first_col)
+    signed = '"+#,##0;-#,##0;0"'
+    for j in range(area.cols):
+        ui.cell(f"{col_of(14 + j)}62", j + 1, DIVIDENDS["month_fmt"], size=8, color=MUTED,
+                align="center")  # fmt: skip
+    for y in range(area.rows):
+        r, source = 63 + y, area.first_row + y
+        ui.cell(f"M{r}", f"={lists}${layout.REALIZED_YEAR_COL}${source}", "0", size=8,
+                color=MUTED, bold=True)  # fmt: skip
+        for j in range(area.cols):
+            v = f"{lists}${col_of(left + j)}${source}"
+            if whole:
+                text = f"TEXT(ROUND({v}/10000),{signed})"
+            else:
+                thousands = f'TEXT({v}/1000,"+#,##0.0;-#,##0.0")&"K"'
+                # Under 1,000 there is no thousands separator to write.
+                text = f'IF(ABS({v})>=999.5,{thousands},TEXT(ROUND({v}),"+0;-0;0"))'
+            ui.cell(f"{col_of(14 + j)}{r}", f'=IF(N({v})=0,"",{text})', size=8, bold=True,
+                    bg=style.PANEL, align="center")  # fmt: skip
+    # The cell shows text, so the colours read its amount where it comes from.
+    offset = f"ADDRESS(ROW()-{63 - area.first_row},COLUMN()+{left - 14})"
+    value = f'N(INDIRECT("{lists}"&{offset}))'
+    every = f'INDIRECT("{lists}{area.a1}")'
+    half = f"MAX(MAX({every}),-MIN({every}))/2"
+    for cond, color in ((f"{value}>0,{value}>={half}", style.TILE_UP_BIG),
+                        (f"{value}>0", style.TILE_UP),
+                        (f"{value}<0,{value}<=-{half}", style.TILE_DOWN_BIG),
+                        (f"{value}<0", style.TILE_DOWN)):  # fmt: skip
+        rule = style.when(f"AND({cond})", fill=style.fill(color))
+        rule.stopIfTrue = True
+        ui.ws.conditional_formatting.add(f"N63:Y{62 + area.rows}", rule)
 
 
 def _today(ui: Ui) -> None:
-    ui.section(59, t["map"], "B", "K")
-    ui.section(59, t["movers"], "M", "O")
+    """Today's map (#498), rows 61 to 65, B to K: the ten largest holdings, each a name over
+    today's change, on a colour that is brighter from 2% up."""
+    _heading(ui, 61, t["map"], "B:K")
+    ui.span("F61:K61", value=t["map_note"], size=9, bg=style.BAND, align="right")
     tiles = ((">=0.02", style.TILE_UP_BIG), (">0", style.TILE_UP),
              ("<=-0.02", style.TILE_DOWN_BIG), ("<0", style.TILE_DOWN))  # fmt: skip
     for k in range(1, 11):
         c = 2 + 2 * ((k - 1) % 5)
-        r0 = 60 + 3 * ((k - 1) // 5)
+        r0 = 62 + 2 * ((k - 1) // 5)
         a, b = col_of(c), col_of(c + 1)
         pct = f"${a}${r0 + 1}"
-        weight = f'TEXT(IF({STOCK}=0,0,{top(k, Hold.VALUE_KRW)}/{STOCK}),"0.0%")'
         ui.span(f"{a}{r0}:{b}{r0}", value=f'=IF({has(k)},{top(k, Hold.NAME)},"")', size=10,
                 bold=True, bg=style.TILE, align="center")  # fmt: skip
         change = f'=IF({has(k)},{top(k, Hold.CHANGE)},"")'
         ui.span(f"{a}{r0 + 1}:{b}{r0 + 1}", value=change, fmt='+0.00%;-0.00%;"-"', size=14,
                 bold=True, bg=style.TILE, align="center")  # fmt: skip
-        ui.span(f"{a}{r0 + 2}:{b}{r0 + 2}", value=f'=IF({has(k)},"{t["share"]}"&{weight},"")',
-                size=8, color=style.TILE_SUB, bg=style.TILE, align="center")  # fmt: skip
         for cond, color in tiles:
             rule: Rule = style.when(f"N({pct}){cond}", fill=style.fill(color))
             rule.stopIfTrue = True
-            ui.ws.conditional_formatting.add(f"{a}{r0}:{b}{r0 + 2}", rule)
-        for r, height in ((r0, 22), (r0 + 1, 28), (r0 + 2, 18)):
-            ui.ws.row_dimensions[r].height = height
-    for k in range(1, 4):
-        for r, descending in ((59 + k, True), (62 + k, False)):
-            listed = _movers(descending)
-            ui.span(f"M{r}:N{r}", value=f'=IFERROR(INDEX({listed},{k},1),"")', border=UNDER,
-                    bold=True)  # fmt: skip
-            ui.td(f"O{r}", f'=IFERROR(INDEX({listed},{k},2),"")', SIGNED_PCT, align="right")
-    updown(ui.ws, "O60:O65")
-    ui.ws.row_dimensions[66].height = 10
+            ui.ws.conditional_formatting.add(f"{a}{r0}:{b}{r0 + 1}", rule)
+    for r, height in ((62, 22), (63, 28), (64, 28), (65, 28), (66, 10)):
+        ui.ws.row_dimensions[r].height = height

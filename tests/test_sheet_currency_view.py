@@ -12,7 +12,9 @@ from old_build import KINDS, built_digest, stored_digest
 from owlfolio.money import base_currency
 from owlfolio.sheet import layout
 from owlfolio.sheet.context import new_build
-from owlfolio.sheet.labels import CURRENCY_VIEW, DASHBOARD, Sheet, language
+from owlfolio.sheet.labels import CURRENCY_VIEW, DASHBOARD, Sheet, language, sheet_name
+from owlfolio.sheet.layout import Cur
+from owlfolio.sheet.refs import sheet
 from owlfolio.sheet.sheets import currency_view, dashboard
 from shared_builds import Builds
 
@@ -116,9 +118,15 @@ def test_the_rate_trends_and_the_dashboard_follow_the_same_rank(builds: Builds) 
     ]
     assert _nth("E", 2) in str(view[f"E{first}"].value)  # the rate of the same currency
     assert _nth("AB", 2) in str(view[f"F{first}"].value)  # and its exchange's day
-    for i in range(5):
-        assert dash[f"G{53 + i}"].value == f'={_nth("A", 1 + i)}&""'
-        assert _nth("H", 1 + i) in str(dash[f"J{53 + i}"].value)
+    # The dashboard's list is by share, from the currency sheet's codes and shares (#498).
+    here = sheet(sheet_name(Sheet.CURRENCIES))
+    first, last = layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW
+    codes, shares = (f"{here}${c}${first}:${c}${last}" for c in (Cur.CODE, Cur.SHARE))
+    held = (f'SORT(FILTER(HSTACK({codes},{shares}),{codes}<>"",ISNUMBER({shares}),'
+            f"{shares}<>0),2,FALSE)")  # fmt: skip
+    for i in range(4):
+        assert dash[f"W{55 + i}"].value == f'=IFERROR(INDEX({held},{i + 1},1),"")'
+        assert f"INDEX({held},{i + 1},2)" in str(dash[f"X{55 + i}"].value)
 
 
 def test_nothing_on_the_view_reads_a_currency_row_by_position(builds: Builds) -> None:

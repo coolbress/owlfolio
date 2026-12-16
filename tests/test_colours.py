@@ -83,8 +83,20 @@ def test_nothing_uses_the_old_up_or_down_colours(wb: Workbook) -> None:
     assert [(at, colour) for at, colour in used_colours(wb) if colour in OLD] == []
 
 
-def test_todays_change_is_green_above_zero_and_red_below(wb: Workbook) -> None:
-    assert font_rules(wb, Sheet.DASHBOARD, "O60:O65") == [("0", GREEN), ("0", RED)]
+def test_todays_map_tiles_are_green_above_zero_and_red_below(wb: Workbook) -> None:
+    """Each tile's fill follows its change: the brand's green or red, brighter from 2%."""
+    rules = [
+        (rule.formula[0], rule.dxf.fill.fgColor.rgb[-6:])
+        for cf in wb[sheet_name(Sheet.DASHBOARD)].conditional_formatting
+        if str(cf.sqref) == "B62:C63"
+        for rule in cf.rules
+    ]
+    assert rules == [
+        ("N($B$63)>=0.02", style.TILE_UP_BIG),
+        ("N($B$63)>0", style.TILE_UP),
+        ("N($B$63)<=-0.02", style.TILE_DOWN_BIG),
+        ("N($B$63)<0", style.TILE_DOWN),
+    ]
 
 
 def test_a_trades_realised_gain_is_green_or_red(wb: Workbook) -> None:
