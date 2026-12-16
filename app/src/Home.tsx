@@ -4,7 +4,7 @@
 
 import { formatTime } from "./format";
 import { Holdings } from "./HoldingList";
-import { HomeRows } from "./HomeRows";
+import { ChartPlace, HomeRows } from "./HomeRows";
 import {
   type Amount,
   type Home as HomeFigures,
@@ -178,6 +178,7 @@ export function Home({
           )}
         </section>
       )}
+      <ChartPlace language={language} />
       <HomeRows language={language} base={base} figures={figures.rows} />
       {(netIn !== undefined || figures.parts.length > 0) && (
         <section class="card">

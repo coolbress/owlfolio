@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
-import { HomeRows } from "./HomeRows";
+import { Home } from "./Home";
+import { ChartPlace, HomeRows } from "./HomeRows";
 import { HOME_NAMES, readHome, type Values } from "./homeFigures";
 import type { Value } from "./sheets";
 import type { Language } from "./words";
@@ -131,6 +132,36 @@ test("an empty cell says so or says nothing, never 0; rows are not links", () =>
   // The benchmark row and the gains row both say it.
   expect(html.match(/값 없음/g)).toHaveLength(2);
   expect(show(sheet())).not.toMatch(/<a |<button/);
+});
+
+test("the pictures' place names both, says they are not ready, and is no control", () => {
+  const ko = renderToString(<ChartPlace language="ko" />);
+  expect(ko).toContain("자산 추이");
+  expect(ko).toContain("오늘의 지도");
+  expect(ko).toContain("그림은 준비 중입니다.");
+  expect(ko).not.toMatch(/<a |<button|role="tab"/);
+  expect(renderToString(<ChartPlace language="en" />)).toContain(
+    "The charts are not ready yet.",
+  );
+  // Between the two figures and the rows, so it is what the rows fold under.
+  const home = renderToString(
+    <Home
+      language="ko"
+      figures={readHome({
+        ...sheet(),
+        owl_first_day: [[46000]],
+        owl_total_gain: [[1]],
+      })}
+      sheet={{ retry: () => {}, url: "https://x" }}
+      add={() => {}}
+    />,
+  );
+  expect(home).toMatch(/class="cells".*class="chart-place".*class="rows"/s);
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  expect(css).toMatch(/\.chart-place \{[^}]*grid-template-rows: 48px 14\.5rem/);
+  expect(css).toMatch(
+    /@media \(max-height: 700px\) \{\s*\.chart-place \{\s*grid-template-rows: 48px 11\.3rem/,
+  );
 });
 
 test("small screens fold the extra captions and put gains under the rows", () => {

@@ -7,6 +7,19 @@ import { formatPercent } from "./format";
 import { money, ratio, type SectionFigures } from "./homeFigures";
 import { type Language, words } from "./words";
 
+// The place of the trend and the map (#503, #504): their names over an empty
+// panel that says they are not ready. Not controls until they are.
+export function ChartPlace({ language }: { language: Language }) {
+  const word = words[language];
+  return (
+    <section class="chart-place">
+      <span class="chart-tab chart-first">{word.homeTrend}</span>
+      <span class="chart-tab">{word.homeMap}</span>
+      <p class="quiet">{word.homeSoon}</p>
+    </section>
+  );
+}
+
 export function HomeRows({
   language,
   base,
