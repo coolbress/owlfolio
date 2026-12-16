@@ -42,7 +42,6 @@ const show = (values: Values, language: Language = "ko") => {
 
 test("each row shows the figure and caption the sheet gives by name", () => {
   const html = show(sheet());
-  expect(html).toContain("내 최근 5년 수익률 · S&amp;P 500");
   expect(html).toContain('<span class="fig up">+35.7%</span>');
   // Held now: the row with no quantity is not one.
   expect(html).toContain('<span class="fig">2종목</span>');
@@ -60,6 +59,25 @@ test("each row shows the figure and caption the sheet gives by name", () => {
   ]) {
     expect(HOME_NAMES).toContain(name);
   }
+});
+
+// Until the sheet has the difference (#495, #496), the first row must not read
+// as one: its figure is the person's own return.
+test("the first row is my return, and says the comparison is not ready", () => {
+  const ko = show(sheet());
+  expect(ko).toContain(
+    '<b>내 수익률</b><small class="quiet">최근 5년 · S&amp;P 500 비교는 준비 중</small>',
+  );
+  expect(ko).not.toContain("벤치마크 대비");
+  const en = show(sheet(), "en");
+  expect(en).toContain(
+    '<b>My return</b><small class="quiet">Last 5 years · S&amp;P 500 comparison not ready</small>',
+  );
+  expect(en).not.toContain("Against the benchmark");
+  // No benchmark name: the years alone.
+  expect(show(sheet({ owl_benchmark_name: "missing" }))).toContain(
+    '<small class="quiet">최근 5년</small>',
+  );
 });
 
 test("the short line is the first warning's, by the code, in the signals' order", () => {
@@ -91,12 +109,7 @@ test("an old sheet without a name leaves that row's part empty, no error", () =>
     owl_div_ttm: "missing",
     owl_signals: "missing",
   });
-  for (const title of [
-    "벤치마크 대비",
-    "보유 종목",
-    "번 돈·배당",
-    "눈여겨볼 것",
-  ]) {
+  for (const title of ["내 수익률", "보유 종목", "번 돈·배당", "눈여겨볼 것"]) {
     expect(html).toContain(title);
   }
   expect(html.match(/<li/g)).toHaveLength(4);

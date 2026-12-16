@@ -22,11 +22,11 @@ export function HomeRows({
     <ul class="rows">
       <li>
         <span>
-          <b>{word.rowBenchmark}</b>
-          {/* Stays on a small screen: without it the figure, the person's own
-              return, would read as the difference. */}
+          <b>{word.rowReturn}</b>
+          {/* Stays on a small screen: it says the figure's years, and that it
+              is not yet set against the benchmark. */}
           {twr !== undefined && (
-            <small class="quiet">{word.rowOwnRate(benchmark)}</small>
+            <small class="quiet">{word.rowReturnNote(benchmark)}</small>
           )}
         </span>
         {twr !== undefined && (
