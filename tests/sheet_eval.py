@@ -1,4 +1,4 @@
-"""A small calculator for the functions the statistics formulas use (#496).
+"""A small calculator for the functions some sheet formulas use (#496, #497).
 
 It reads the formula text of a built workbook and works it out on given values, so that the
 sheet and the Python model can be compared on the same input. It is not Google Sheets: that
@@ -17,12 +17,14 @@ from typing import Any
 
 TOKEN = re.compile(
     r"\s*((?:'[^']*'!)?\$[A-Z]+\$\d+(?::\$[A-Z]+\$\d+)?"  # a cell or a block
-    r"|[A-Z]+\d+:[A-Z]+\d+"
-    r'|"[^"]*"|\d+(?:\.\d+)?|[A-Za-z_]+|<>|[-+*/^=<>(),])'
+    r"|[A-Z]+\d+:[A-Z]+\d+|\$[A-Z]+\d+"
+    r'|"[^"]*"|\d+(?:\.\d+)?|[A-Za-z_]+|<>|<=|[-+*/^=<>(),&])'
 )
 #: Binary operators by how tightly they bind.
-LEVELS = [("=", "<>", "<", ">"), ("+", "-"), ("*", "/"), ("^",)]
+LEVELS = [("=", "<>", "<", ">", "<="), ("&",), ("+", "-"), ("*", "/"), ("^",)]
 OPERATORS: dict[str, Callable[[Any, Any], Any]] = {
+    "<=": operator.le,
+    "&": lambda a, b: _text(a) + _text(b),
     "=": operator.eq, "<>": operator.ne, "<": operator.lt, ">": operator.gt,
     "+": operator.add, "-": operator.sub, "*": operator.mul, "/": operator.truediv,
     "^": operator.pow,
@@ -97,6 +99,17 @@ def _cell(sign: Callable[[Any, Any], Any], a: Any, b: Any) -> Any:
         return "#VALUE!"
 
 
+def _text(value: Any) -> str:
+    """A number as `&` writes it: a whole one without its ".0"."""
+    return str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
+
+
+def _date(year: float, month: float, day: float) -> int:
+    """`DATE`, a month past December counting into the next year."""
+    later, index = divmod(int(month) - 1, 12)
+    return date(int(year) + later, index + 1, int(day)).toordinal()
+
+
 def _flat(values: tuple[Any, ...]) -> list[Any]:
     return [x for v in values for x in (v if isinstance(v, list) else [v])]
 
@@ -115,6 +128,8 @@ def evaluate(node: Node, env: Env) -> Any:
         sign = OPERATORS[node[1]]
         return _each(lambda a, b: _cell(sign, a, b), evaluate(node[2], env), evaluate(node[3], env))
     name, args = node[1], node[2]
+    if name == "TODAY":
+        return env["TODAY"]
     # The functions that do not work out every argument first.
     if name == "IF":
         test = evaluate(args[0], env)
@@ -172,4 +187,9 @@ FUNCTIONS: dict[str, Callable[..., Any]] = {
     "YEAR": lambda d: _each(lambda x: date.fromordinal(int(x)).year, d),
     "MONTH": lambda d: _each(lambda x: date.fromordinal(int(x)).month, d),
     "SUMPRODUCT": lambda block: sum(block),
+    "OR": lambda *v: any(_flat(v)),
+    "DATE": _date,
+    "SUMIFS": lambda add, where, what: sum(
+        a for a, w in zip(add, where, strict=True) if w == what and _number(a)
+    ),
 }
