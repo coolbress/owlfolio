@@ -94,8 +94,10 @@ def test_the_first_trade_day_is_the_earliest_counted_row(builds: Builds, lang: s
     with language(lang):
         days, kinds = layout.trades(Tx.DAY), layout.trades(Tx.KIND)
         cell = wb[sheet_name(Sheet.LISTS)][layout.FIRST_DAY.a1]
-    counted = f'IFERROR(FILTER({days},{kinds}<>""),)'
-    assert cell.value == f'=LET(d,{counted},IF(COUNT(d)=0,"",MIN(d)))'
+    # With no counted row the cell is "", not 0: COUNT of the empty stand-in a failed FILTER
+    # leaves was 1, and 0 read as a day (the dashboard said the index had no past close).
+    earliest = f'IFERROR(MIN(FILTER({days},{kinds}<>"")),0)'
+    assert cell.value == f'=LET(m,{earliest},IF(m=0,"",m))'
 
 
 @pytest.mark.parametrize(

@@ -1050,3 +1050,7 @@ its pull request.
   gain are gone. The asset-class block, the map and the warnings move down (rows 52, 59, 67).
   Version still 8. The stored digests of `대시보드`, `환율과 목록` and `앱 계약` change, no
   other.
+- #498, a fix before the last piece: the first trade day (`owl_first_day`, `환율과 목록` B22)
+  is "" with no counted trade. It was 0, as `COUNT` of the empty value a failed `FILTER` left
+  was 1, so a sheet without trades read as starting on a day. Version still 8. The stored
+  digest of `환율과 목록` changes, no other.
