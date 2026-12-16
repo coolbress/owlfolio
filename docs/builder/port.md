@@ -1014,3 +1014,6 @@ its pull request.
   `owl_stats_portfolio`, `owl_stats_benchmark`, `owl_stats_difference` and
   `owl_return_difference`; version still 8. The stored digests of `설정`, `주별 벤치마크` and
   `앱 계약` change, no other.
+- #497, realised gain by year and month on `환율과 목록` AM4:AY7 (the year in AM, the months in
+  AN:AY), mirrored on `앱 계약` as `owl_realized_by_month` after the existing names; version
+  still 8. The stored digests of `환율과 목록` and `앱 계약` change, no other.

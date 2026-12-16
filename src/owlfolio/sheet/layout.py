@@ -485,6 +485,10 @@ FIRST_DAY: Final = Cell(Sheet.LISTS, "B", 22)
 TWR: Final = Cell(Sheet.LISTS, "B", 23)
 MAX_DRAWDOWN: Final = Cell(Sheet.LISTS, "B", 24)  # B25 held the dollar's rate in won (#38)
 MONTHS: Final = Area(Sheet.LISTS, "S", 5, "V", 16)  # last 12 months: month, in, realised, income
+#: Realised gain by year and month (#497): three years, newest first, January to December.
+#: The year itself is in the column left of the block, so the block is the twelve months.
+REALIZED_BY_MONTH: Final = Area(Sheet.LISTS, "AN", 5, "AY", 7)
+REALIZED_YEAR_COL: Final = "AM"
 #: Small values Home reads by name (#493), worked out here: the return rate (gain over net
 #: deposits), today's change of the holdings in the base and its rate, then the asset
 #: classes held with their shares, largest first, cash a row too; one short line per watch

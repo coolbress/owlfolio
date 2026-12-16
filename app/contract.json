@@ -552,6 +552,12 @@
       "app": "read",
       "rows": 1,
       "cols": 1
+    },
+    "owl_realized_by_month": {
+      "about": "three rows, this year first, January to December: the realised gain (sales and returns of capital beyond cost, not dividends, interest or exchange gains) of the trades dated in that month, in the base currency; 0 in a month with no sale; empty before the first trade's month, after this month and without trades",
+      "app": "read",
+      "rows": 3,
+      "cols": 12
     }
   }
 }

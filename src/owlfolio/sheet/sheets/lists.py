@@ -8,13 +8,23 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from ... import markets, money
 from ...trades import SHEET_KINDS, Kind
 from .. import layout
 from ..context import Build
-from ..labels import DAILY_ASSETS, DASHBOARD, LISTS, Sheet, currencies, kind_name, kind_words
+from ..labels import (
+    DAILY_ASSETS,
+    DASHBOARD,
+    DIVIDENDS,
+    LISTS,
+    Sheet,
+    currencies,
+    kind_name,
+    kind_words,
+)
 from ..layout import Hold, Month, Tx
 from ..style import F_KRW, heads, paint, put, title
 from . import dashboard
@@ -296,6 +306,31 @@ def _months(ws: Worksheet) -> None:
         put(ws, f"{m.INCOME}{row}", f"=SUMIFS({income},{month},{key})", F_KRW, kind="help")
 
 
+def _realized_by_month(ws: Worksheet) -> None:
+    """Realised gain by year and month (#497): the same column and the same month key as
+    `_months`, the trade's own day. Empty before the first trade's month, after this month
+    and without a trade; 0 in a month with no sale."""
+    area, year_col = layout.REALIZED_BY_MONTH, layout.REALIZED_YEAR_COL
+    head = area.first_row - 1
+    left = column_index_from_string(area.first_col)
+    columns = [get_column_letter(left + n) for n in range(area.cols)]
+    heads(ws, {year_col: LISTS["h_year"], **{col: str(n) for n, col in enumerate(columns, 1)}},
+          head)  # fmt: skip
+    first = _here(layout.FIRST_DAY)
+    for n, col in enumerate(columns, 1):
+        ws[f"{col}{head}"].value = n  # a number shown as "1월"
+        ws[f"{col}{head}"].number_format = DIVIDENDS["month_fmt"]
+    for back, row in enumerate(range(area.first_row, area.last_row + 1)):
+        year = f"${year_col}{row}"
+        put(ws, f"{year_col}{row}", f"=YEAR(TODAY())-{back}", "0", kind="help")
+        for n, col in enumerate(columns, 1):
+            outside = f"DATE({year},{n},1)>TODAY(),DATE({year},{n + 1},1)<={first}"
+            total = f'SUMIFS({tc(Tx.REALIZED_KRW)},{tc(Tx.MONTH)},{year}&"-{n:02d}")'
+            put(ws, f"{col}{row}",
+                f'=IF(N({first})=0,"",IF(OR({outside}),"",{total}))', F_KRW,
+                kind="help")  # fmt: skip
+
+
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.LISTS]
     paint(ws, 60, 20)
@@ -308,3 +343,4 @@ def build(ctx: Build) -> None:
     _options_and_ranks(ws)
     _months(ws)
     _app_blocks(ws)
+    _realized_by_month(ws)
