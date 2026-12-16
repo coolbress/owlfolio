@@ -506,7 +506,7 @@ main.home {
   white-space: nowrap;
 }
 
-@container (max-width: 9rem) {
+@container (max-width: 8rem) {
   .cell .rate {
     display: none;
   }
