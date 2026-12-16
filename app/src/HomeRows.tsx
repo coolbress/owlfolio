@@ -29,8 +29,10 @@ export function HomeRows({
             <small class="quiet">{word.rowOwnRate(benchmark)}</small>
           )}
         </span>
-        {rate && (
-          <span class={`fig ${rate.tone ?? ""}`.trim()}>{rate.text}</span>
+        {twr !== undefined && (
+          <span class={`fig ${rate?.tone ?? ""}`.trim()}>
+            {rate?.text ?? word.noValue}
+          </span>
         )}
       </li>
       <li>

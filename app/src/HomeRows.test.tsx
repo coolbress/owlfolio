@@ -42,7 +42,7 @@ const show = (values: Values, language: Language = "ko") => {
 
 test("each row shows the figure and caption the sheet gives by name", () => {
   const html = show(sheet());
-  expect(html).toContain("내 5년 수익률 · S&amp;P 500");
+  expect(html).toContain("내 최근 5년 수익률 · S&amp;P 500");
   expect(html).toContain('<span class="fig up">+35.7%</span>');
   // Held now: the row with no quantity is not one.
   expect(html).toContain('<span class="fig">2종목</span>');
@@ -115,7 +115,8 @@ test("an old sheet without a name leaves that row's part empty, no error", () =>
 test("an empty cell says so or says nothing, never 0; rows are not links", () => {
   const html = show(sheet({ owl_twr: [[null]], owl_div_ttm: [[null]] }));
   expect(html).not.toContain("0.0%");
-  expect(html).toContain("값 없음");
+  // The benchmark row and the gains row both say it.
+  expect(html.match(/값 없음/g)).toHaveLength(2);
   expect(show(sheet())).not.toMatch(/<a |<button/);
 });
 

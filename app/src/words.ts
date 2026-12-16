@@ -114,7 +114,7 @@ const en = {
   // Home's section rows (#502).
   rowBenchmark: "Against the benchmark",
   rowOwnRate: (name?: string) =>
-    name ? `My 5-year return · ${name}` : "My 5-year return",
+    name ? `My return, last 5 years · ${name}` : "My return, last 5 years",
   rowHoldings: "Holdings",
   rowHeld: (n: number) => (n === 1 ? "1 holding" : `${n} holdings`),
   rowGains: "Gains and dividends",
@@ -256,7 +256,7 @@ export const words = {
     homeToday: "오늘 변동",
     rowBenchmark: "벤치마크 대비",
     rowOwnRate: (name?: string) =>
-      name ? `내 5년 수익률 · ${name}` : "내 5년 수익률",
+      name ? `내 최근 5년 수익률 · ${name}` : "내 최근 5년 수익률",
     rowHoldings: "보유 종목",
     rowHeld: (n: number) => `${n}종목`,
     rowGains: "번 돈·배당",
