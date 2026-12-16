@@ -1425,7 +1425,6 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
   stroke: #a1a1aa;
 }
 
-/* The months: the band names the 12-month total, then the columns. */
 /* The watch screen (#505): a tag and a sentence a line, then today's map. */
 .watch-list,
 .watch-map {
@@ -1501,6 +1500,7 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
   height: 18rem;
 }
 
+/* The months: the band names the 12-month total, then the columns. */
 .gain-months {
   margin: 0 calc(-1 * var(--edge));
   padding-bottom: 8px;
