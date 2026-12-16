@@ -60,7 +60,7 @@ def _bench(tick: str, rate: str | None = None) -> str:
     )
 
 
-def _chosen() -> tuple[str, str]:
+def chosen() -> tuple[str, str]:
     """The name chosen on the dashboard and its ticker, as formula text (#48): an empty cell
     is the default; a name on the list gives its ticker; anything else typed is the ticker."""
     pick = f"TRIM({layout.BENCH_CHOICE.ref()})"
@@ -76,7 +76,7 @@ def _chosen_cells(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str
     gives either rate or the currency is unknown: the change then stays the index's own, and
     the note names its currency. With a trade and no change, the note says what Google does not
     give: the past close, or else the price now (#408)."""
-    name, tick = _chosen()
+    name, tick = chosen()
     base, day = layout.BASE.ref(), _here(layout.FIRST_DAY)
     cur, fx = _here(layout.BENCH_CUR), _here(layout.BENCH_FX)
     pair = f'"CURRENCY:"&{cur}&{base}'

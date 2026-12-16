@@ -42,6 +42,7 @@ SHEET_NAMES: dict[str, str] = {
     "past_closes": "Past closes",
     "daily_assets": "Daily assets",
     "weekly_assets": "Weekly assets",
+    "weekly_bench": "Weekly benchmark",
     "lists": "Rates and lists",
     "contract": "App contract",
 }
@@ -222,6 +223,19 @@ WEEKLY_ASSETS: dict[str, str] = {
     "sub": "One row a week of the daily assets: each Sunday, and the last row, today. The app "
     "and the charts read it. Nothing here is edited.",
     "end": "The weeks fill the rows above this one.",
+}
+WEEKLY_BENCH: dict[str, str] = {
+    "title": "Weekly benchmark",
+    "sub": "The chosen benchmark on the weeks of the weekly assets, beside the time-weighted "
+    "return. Both are counted from the same day: the later of the first trade day and five "
+    "years ago. Nothing here is edited.",
+    "h_close": "Benchmark close",
+    "h_bench": "Benchmark since start",
+    "h_mine": "Mine since start",
+    "h_day": "Date",
+    "h_price": "Index value",
+    "h_rate": "Rate",
+    "end": "The histories of the index and the rate fill the rows above this one.",
 }
 SHORT: dict[str, str] = {
     "dash": "More was sold than bought of some tickers: ",
