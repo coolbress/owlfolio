@@ -3,7 +3,12 @@
 // figures the sheet already has. One row is open at a time. Every figure is one
 // cell of the block; a cell with no value is a dash, never 0.
 import { useEffect, useState } from "preact/hooks";
-import { formatDate, formatNumber, formatPercent } from "./format";
+import {
+  currencySign,
+  formatDate,
+  formatNumber,
+  formatPercent,
+} from "./format";
 import type { Figure, Holding } from "./holdings";
 import { holdingWords } from "./holdingWords";
 import { money, signed } from "./homeFigures";
@@ -265,10 +270,12 @@ function Row({
   save,
   start,
   typed,
+  table,
 }: {
   language: Language;
   base: string;
   holding: Holding;
+  table?: boolean | undefined;
   open: boolean;
   toggle: () => void;
   save?: PriceSave | undefined;
@@ -291,8 +298,30 @@ function Row({
       ? `${text} ${h.currency}`
       : text;
   };
-  const percent = (n: Figure, plus = false) =>
-    n === null ? dash : formatPercent(n, language, plus);
+  const percent = (n: Figure, plus = false, digits = 1) =>
+    n === null ? dash : formatPercent(n, language, plus, digits);
+  // In the table the column's title names the sign, so the amount carries none;
+  // its digits are those money() writes.
+  const bare = (n: Figure) => {
+    if (n === null) return dash;
+    const sign =
+      base === "KRW" || base === "USD" ? currencySign(base, language) : base;
+    return money(n, base, language).replace(sign, "").trim();
+  };
+  // A percent that shows as zero takes no colour.
+  const tint = (n: Figure, digits: number) =>
+    tone(n === null ? n : Math.round(n * 10 ** (digits + 2)));
+  // A column's title, heard by a screen reader before its figure.
+  const said = (title: string) => <span class="sr">{title} </span>;
+  // With no quote the sheet's value 0, weight 0 and rate -100% are stand-ins:
+  // the table shows a dash, heard as "No quote".
+  const blank = table && h.noQuote;
+  const missing = (
+    <>
+      <span aria-hidden="true">{dash}</span>
+      <span class="sr">{word.noQuote}</span>
+    </>
+  );
   return (
     <li>
       <button
@@ -301,23 +330,63 @@ function Row({
         aria-expanded={open}
         onClick={toggle}
       >
-        <span class="line">
-          <b>{h.name}</b>
-          <span>
-            {h.value === null ? dash : money(h.value, base, language)}
-          </span>
-        </span>
-        <span class="line quiet">
-          <span class={tone(h.gain)}>
-            {h.gain === null ? dash : signed(h.gain, base, language)}{" "}
-            {percent(h.rate, true)}
-          </span>
-          <span>{word.weight(percent(h.weight))}</span>
-        </span>
-        {h.noQuote && <span class="mark">{word.noQuote}</span>}
+        {table ? (
+          <>
+            <span class="name">
+              <b>{h.name}</b>
+              {h.noQuote && <span class="mark">{word.noQuote}</span>}
+            </span>
+            <span>
+              {said(word.columns.weight)}
+              {blank ? missing : percent(h.weight)}
+            </span>
+            <span>
+              {said(word.columns.value(currencySign(base, language)))}
+              {blank ? missing : bare(h.value)}
+            </span>
+            <span class={tint(h.today, 2)}>
+              {said(word.columns.today)}
+              {blank && h.today === null ? missing : percent(h.today, true, 2)}
+            </span>
+            <span class={blank ? undefined : tint(h.rate, 1)}>
+              {said(word.columns.rate)}
+              {blank ? missing : percent(h.rate, true)}
+            </span>
+          </>
+        ) : (
+          <>
+            <span class="line">
+              <b>{h.name}</b>
+              <span>
+                {h.value === null ? dash : money(h.value, base, language)}
+              </span>
+            </span>
+            <span class="line quiet">
+              <span class={tone(h.gain)}>
+                {h.gain === null ? dash : signed(h.gain, base, language)}{" "}
+                {percent(h.rate, true)}
+              </span>
+              <span>{word.weight(percent(h.weight))}</span>
+            </span>
+            {h.noQuote && <span class="mark">{word.noQuote}</span>}
+          </>
+        )}
       </button>
       {open && (
         <dl class="opened">
+          {/* The closed row of the table shows the gain's rate alone. */}
+          {table && (
+            <>
+              <dt>{word.gain}</dt>
+              <dd class={blank ? undefined : tone(h.gain)}>
+                {blank
+                  ? missing
+                  : h.gain === null
+                    ? dash
+                    : signed(h.gain, base, language)}
+              </dd>
+            </>
+          )}
           <dt>{word.quantity}</dt>
           <dd>
             {h.quantity === null ? dash : formatNumber(h.quantity, language)}
@@ -350,7 +419,9 @@ function Row({
             />
           )}
           <dt>{word.today}</dt>
-          <dd class={tone(h.today)}>{percent(h.today, true)}</dd>
+          <dd class={tint(h.today, table ? 2 : 1)}>
+            {percent(h.today, true, table ? 2 : 1)}
+          </dd>
           <dt>{word.realised}</dt>
           <dd class={tone(h.realised)}>
             {h.realised === null ? dash : signed(h.realised, base, language)}
@@ -372,10 +443,13 @@ export function Holdings({
   start,
   typed,
   restored,
+  table,
 }: {
   language: Language;
   base: string;
   holdings: Holding[];
+  // The holdings screen's table (#505), in place of Home's list.
+  table?: boolean;
   // The row open to begin with (for a test; a person opens one by tapping).
   opened?: string;
   // Absent while the sheet cannot be written: no price field shows.
@@ -404,9 +478,25 @@ export function Holdings({
     if (save && reopen) setOpen(reopen);
   }, [save, reopen]);
   if (holdings.length === 0) return null;
+  const word = holdingWords[language];
+  const { columns } = word;
   return (
-    <section>
-      <h2 class="band">{holdingWords[language].title}</h2>
+    <section class={table ? "holding-table" : undefined}>
+      {table ? (
+        <>
+          {/* Each cell says its own column to a screen reader. */}
+          <div class="titles quiet" aria-hidden="true">
+            <span>{columns.name}</span>
+            <span>{columns.weight}</span>
+            <span>{columns.value(currencySign(base, language))}</span>
+            <span>{columns.today}</span>
+            <span>{columns.rate}</span>
+          </div>
+          <p class="quiet note">{word.weightNote}</p>
+        </>
+      ) : (
+        <h2 class="band">{word.title}</h2>
+      )}
       <ul class="holdings">
         {holdings.map((holding) => (
           <Row
@@ -426,6 +516,7 @@ export function Holdings({
                 : start
             }
             typed={typed}
+            table={table}
           />
         ))}
       </ul>
