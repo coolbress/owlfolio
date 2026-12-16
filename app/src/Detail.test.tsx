@@ -1,0 +1,50 @@
+import { renderToString } from "preact-render-to-string";
+import { expect, test } from "vitest";
+import { Detail, DetailHead } from "./Detail";
+import { HOME_NAMES, readHome, type Values } from "./homeFigures";
+
+const values = (more: Record<string, unknown> = {}) =>
+  ({
+    ...Object.fromEntries(HOME_NAMES.map((name) => [name, "missing"])),
+    owl_base_currency: [["KRW"]],
+    owl_first_day: [[46000]],
+    ...more,
+  }) as unknown as Values;
+
+const show = (screen: "holdings" | "gains" | "watch", of: Values) =>
+  renderToString(
+    <Detail
+      language="ko"
+      screen={screen}
+      figures={readHome(of)}
+      sheet={{ retry: () => {}, url: "https://x" }}
+    />,
+  );
+
+test("the head has a named back control beside the screen's title", () => {
+  const html = renderToString(
+    <DetailHead language="ko" screen="gains" back={() => {}} />,
+  );
+  expect(html).toContain('class="back" aria-label="뒤로"');
+  expect(html).toContain("<h1>번 돈·배당</h1>");
+});
+
+test("each screen says what Home says of its section", () => {
+  const sheet = values({
+    owl_net_deposits: [[10_000_000]],
+    owl_signals: [["a", 1, "경고 하나."]],
+    owl_warning: [["시세를 못 가져왔습니다."]],
+  });
+  expect(show("gains", sheet)).toContain("₩10,000,000");
+  expect(show("watch", sheet)).toContain("주의 1");
+  expect(show("watch", sheet)).toContain("<li>경고 하나.</li>");
+  expect(show("watch", sheet)).not.toContain("₩10,000,000");
+  // The data warning is over every screen's figures.
+  expect(show("holdings", sheet)).toContain("시세를 못 가져왔습니다.");
+});
+
+test("an older sheet without the names leaves a screen empty, no error", () => {
+  for (const screen of ["holdings", "gains", "watch"] as const) {
+    expect(show(screen, values())).toBe("");
+  }
+});

@@ -37,7 +37,12 @@ const sheet = (more: Values = {}): Values => ({
 const show = (values: Values, language: Language = "ko") => {
   const home = readHome(values);
   return renderToString(
-    <HomeRows language={language} base={home.base} figures={home.rows} />,
+    <HomeRows
+      language={language}
+      base={home.base}
+      figures={home.rows}
+      go={() => {}}
+    />,
   );
 };
 
@@ -126,13 +131,29 @@ test("an old sheet without a name leaves that row's part empty, no error", () =>
   expect(older).not.toContain("Apple");
 });
 
-test("an empty cell says so or says nothing, never 0; rows are not links", () => {
+// The return row's screen is not built yet (#506): no link, only the room.
+test("three rows open their screen, and the pictured figures share a width", () => {
+  const html = show(sheet());
+  expect(html.match(/href="#\/\w+"/g)).toEqual([
+    'href="#/holdings"',
+    'href="#/gains"',
+    'href="#/watch"',
+  ]);
+  expect(html.match(/<svg class="go"/g)).toHaveLength(3);
+  expect(html.match(/<span class="go"/g)).toHaveLength(1);
+  // "₩45,678" is wider than "2종목": both figures get its 7ch.
+  expect(html).toContain('style="--figures:7ch"');
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  expect(css).toMatch(/\.rows a::after \{[^}]*position: absolute;\s*inset: 0/);
+  expect(css).toMatch(/\.rows \.row-picture ~ \.fig \{\s*flex: 0 999/);
+});
+
+test("an empty cell says so or says nothing, never 0", () => {
   const html = show(sheet({ owl_twr: [[null]], owl_div_ttm: [[null]] }));
   // A 0.0% of its own: the class picture's words may end a share in one.
   expect(html).not.toMatch(/(?<![\d.])0\.0%/);
   // The benchmark row and the gains row both say it.
   expect(html.match(/값 없음/g)).toHaveLength(2);
-  expect(show(sheet())).not.toMatch(/<a |<button/);
 });
 
 test("the pictures' place sits over the rows, at the drawings' heights", () => {
@@ -146,7 +167,7 @@ test("the pictures' place sits over the rows, at the drawings' heights", () => {
         owl_total_gain: [[1]],
       })}
       sheet={{ retry: () => {}, url: "https://x" }}
-      add={() => {}}
+      go={() => {}}
     />,
   );
   expect(home).toMatch(/class="cells".*class="chart-place".*class="rows"/s);

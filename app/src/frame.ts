@@ -13,6 +13,10 @@ export type Screen =
   // A trade opened from Trades (#179).
   | "edit"
   | "settings"
+  // Opened from Home's section rows (#505).
+  | "holdings"
+  | "gains"
+  | "watch"
   | "version";
 
 export type Facts = {
@@ -34,6 +38,9 @@ const OPEN_SHEET: readonly Screen[] = [
   "trades",
   "edit",
   "settings",
+  "holdings",
+  "gains",
+  "watch",
 ];
 // The screens over another, left for it by "back" and by a save.
 const FORMS: readonly (Screen | undefined)[] = ["add", "edit"];

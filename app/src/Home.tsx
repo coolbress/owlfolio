@@ -6,6 +6,7 @@
 
 import { ChartPlace } from "./ChartPlace";
 import { formatTime } from "./format";
+import type { Screen } from "./frame";
 import { Holdings } from "./HoldingList";
 import { HomeRows } from "./HomeRows";
 import {
@@ -157,7 +158,7 @@ export function Gains({
   );
 }
 
-function Warnings({ sentences }: { sentences: string[] }) {
+export function Warnings({ sentences }: { sentences: string[] }) {
   if (sentences.length === 0) return null;
   return (
     <ul class="problem warnings">
@@ -195,14 +196,14 @@ export function Home({
   language,
   figures,
   sheet,
-  add,
+  go,
 }: {
   language: Language;
   figures: HomeFigures;
   // What the sheet's last read gave, for the foot.
   sheet: SheetShown;
-  // Opens add-a-trade.
-  add: () => void;
+  // Opens add-a-trade, or the screen of a section row.
+  go: (to: Screen) => void;
 }) {
   const word = words[language];
   const { base } = figures;
@@ -213,7 +214,7 @@ export function Home({
       <>
         <p class="total">{money(0, base, language)}</p>
         <p>{word.homeNone}</p>
-        <button type="button" class="button-primary" onClick={add}>
+        <button type="button" class="button-primary" onClick={() => go("add")}>
           {word.homeFirst}
         </button>
         <Foot language={language} sheet={sheet} />
@@ -257,7 +258,12 @@ export function Home({
         </section>
       )}
       <ChartPlace language={language} map={figures.map} />
-      <HomeRows language={language} base={base} figures={figures.rows} />
+      <HomeRows
+        language={language}
+        base={base}
+        figures={figures.rows}
+        go={go}
+      />
       <Warnings
         sentences={figures.warnings.filter((s) => s !== figures.dataWarning)}
       />
