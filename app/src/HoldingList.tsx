@@ -314,6 +314,9 @@ function Row({
       base === "KRW" || base === "USD" ? currencySign(base, language) : base;
     return money(n, base, language).replace(sign, "").trim();
   };
+  // A percent that shows as zero takes no colour.
+  const tint = (n: Figure, digits: number) =>
+    tone(n === null ? n : Math.round(n * 10 ** (digits + 2)));
   // A column's title, heard by a screen reader before its figure.
   const said = (title: string) => <span class="sr">{title} </span>;
   return (
@@ -338,11 +341,11 @@ function Row({
               {said(word.columns.value(currencySign(base, language)))}
               {bare(h.value)}
             </span>
-            <span class={tone(h.today)}>
+            <span class={tint(h.today, 2)}>
               {said(word.columns.today)}
               {percent(h.today, true, 2)}
             </span>
-            <span class={tone(h.rate)}>
+            <span class={tint(h.rate, 1)}>
               {said(word.columns.rate)}
               {percent(h.rate, true)}
             </span>
@@ -409,7 +412,9 @@ function Row({
             />
           )}
           <dt>{word.today}</dt>
-          <dd class={tone(h.today)}>{percent(h.today, true)}</dd>
+          <dd class={tint(h.today, table ? 2 : 1)}>
+            {percent(h.today, true, table ? 2 : 1)}
+          </dd>
           <dt>{word.realised}</dt>
           <dd class={tone(h.realised)}>
             {h.realised === null ? dash : signed(h.realised, base, language)}

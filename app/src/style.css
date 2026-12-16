@@ -1234,6 +1234,12 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
 .holding-table .name {
   display: grid;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Under 16px a phone browser zooms in on a focused field. */
+.holding-table .price-field input {
+  font-size: 1rem;
 }
 
 /* A narrow phone or large text: the name takes its own line over the figures. */
