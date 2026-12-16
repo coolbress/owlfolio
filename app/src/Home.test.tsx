@@ -207,6 +207,32 @@ test("a fall in what was made is red and a rise green, each with its sign", () =
   );
 });
 
+// #520: the data warning stays over the figures; the signals' sentences go
+// under the section rows, so that the first screen holds the four rows.
+test("the data warning is over the total, the signals' sentences under the rows", () => {
+  const html = show({
+    ...trades(),
+    owl_warning: [["시세를 못 가져왔습니다."]],
+    owl_signals: [["a", 1, "경고 하나."]],
+  });
+  expect(html).toMatch(
+    /시세를 못 가져왔습니다\.<\/li><\/ul>.*class="card hero".*class="rows".*<li>경고 하나\.<\/li>/s,
+  );
+  // With no data warning, nothing sits over the total.
+  const only = show({ ...trades(), owl_signals: [["a", 1, "경고 하나."]] });
+  expect(only.startsWith('<section class="card hero">')).toBe(true);
+});
+
+test("Home's top has the drawing's lines, not gaps, and edge to edge", () => {
+  const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
+  expect(css).toMatch(
+    /\.hero,\s*\.cells,\s*\.chart-place,\s*\.rows \{\s*margin-inline: calc\(-1 \* var\(--edge/,
+  );
+  expect(css).toMatch(/\.hero \{[^}]*border-left: 3px solid #ffa028/);
+  expect(css).toMatch(/\.cells \{[^}]*gap: 1px/);
+  expect(css).toMatch(/\.rows li \{[^}]*min-height: 54px/);
+});
+
 test("the dividends line is the sheet's sentence, in both languages", () => {
   expect(show(trades())).toContain(
     "올해 배당·이자로 ₩45,678, 최근 12개월 ₩52,000을 받았습니다.",
