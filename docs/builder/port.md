@@ -1046,7 +1046,7 @@ its pull request.
   today), its twelfth, and a column for each of the last twelve calendar months, so the
   columns need not add up to the total. Each month is its own chart in its name's column,
   as the columns have two widths until the last piece; all have the largest month as their
-  top. The monthly columns of money put in and realised
+  top, and zeros each side of the value, more in a wider column, for bars of one thickness. The monthly columns of money put in and realised
   gain are gone. The asset-class block, the map and the warnings move down (rows 52, 59, 67).
   Version still 8. The stored digests of `대시보드`, `환율과 목록` and `앱 계약` change, no
   other.

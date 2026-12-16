@@ -63,7 +63,14 @@ def test_the_income_block_reads_the_twelve_months_and_the_dividends_total() -> N
         row = months.first_row + i
         assert f"{col}46:{col}49" in spans
         bar = str(ws[f"{col}46"].value)
-        assert re.search(rf"SPARKLINE\(\{{0,[^,]*\$V\${row},0\}},", bar)
+        drawn = re.search(rf"SPARKLINE\(\{{((?:0,)+)[^,]*\$V\${row}((?:,0)+)\}},", bar)
+        assert drawn
+        before, after = (side.count("0") for side in drawn.groups())
+        assert before == after
+        # A column's width over its chart's values is the bar's thickness, the same for
+        # all twelve within a tenth.
+        thickness = ws.column_dimensions[col].width / (2 * before + 1)
+        assert thickness == pytest.approx(ws.column_dimensions["P"].width / 3, rel=0.1)
         assert '"ymin",0;"ymax",MAX(' in bar
         assert top in bar
         assert ("#FFA028" in bar) == (col == "Y")

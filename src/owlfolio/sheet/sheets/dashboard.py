@@ -590,14 +590,18 @@ def _income(ui: Ui, base: str) -> None:
     column = f"{lists}${Month.INCOME}${months.first_row}:${Month.INCOME}${months.last_row}"
     # A chart to a month, in its name's own column: one chart over all twelve would give them
     # equal widths, which the columns do not have. They share one top, so heights compare.
+    narrow = min(WIDTHS[13:25])  # N to Y
     for i in range(months.rows):
         col, row = col_of(14 + i), months.first_row + i
         now = i == months.rows - 1
         value = f"{lists}${Month.INCOME}${row}"
         options = (f'{{"charttype","column";"ymin",0;"ymax",MAX({column});'
                    f'"color","#{ACCENT if now else MUTED}"}}')  # fmt: skip
-        # The zeros leave a gap each side of the bar; a month with nothing draws nothing.
-        bar = f"SPARKLINE({{0,{value},0}},{options})"
+        # The value between zeros, which leave the gaps: a chart shares its cell's width
+        # among its values, so a wider column takes more zeros and its bar is as thick as
+        # the others, a third of the narrowest column. A month with nothing draws nothing.
+        side = ",".join("0" * round((WIDTHS[13 + i] * 3 / narrow - 1) / 2))
+        bar = f"SPARKLINE({{{side},{value},{side}}},{options})"
         ui.span(f"{col}46:{col}49", value=f'=IFERROR(IF(N({value})>0,{bar},""),"")', border=UNDER)
         month = f"{lists}${Month.MONTH}${row}"
         ui.cell(f"{col}50", f'=IFERROR(VALUE(RIGHT({month},2)),"")', DIVIDENDS["month_fmt"],
