@@ -81,6 +81,82 @@ export function ReadAgain({
   );
 }
 
+// A figure as Home and the detail screens (#505) write it.
+function said(base: string, language: Language) {
+  const word = words[language];
+  return {
+    // A cell with no value is said so, never shown as 0.
+    plain: (n: Amount) =>
+      n === null ? word.noValue : money(n, base, language),
+    withSign: (n: Amount) =>
+      n === null ? word.noValue : signed(n, base, language),
+    // A figure that is zero, or rounds to zero as written, takes no colour (#468).
+    tone: (n: Amount) =>
+      n === null || money(n, base, language) === money(0, base, language)
+        ? undefined
+        : n > 0
+          ? "up"
+          : "down",
+  };
+}
+
+// Money in with the gain's four parts, and the dividends.
+export function Gains({
+  language,
+  figures,
+}: {
+  language: Language;
+  figures: HomeFigures;
+}) {
+  const word = words[language];
+  const { plain, withSign, tone } = said(figures.base, language);
+  const { netIn, track, dividends } = figures;
+  return (
+    <>
+      {(netIn !== undefined || figures.parts.length > 0) && (
+        <section class="card">
+          {netIn !== undefined && (
+            <div class="figure">
+              <small class="quiet">{word.homeNetIn}</small>
+              <span>
+                {plain(netIn)}
+                {track && (
+                  <small class="quiet">
+                    {" "}
+                    {track === "yes" ? word.homeNetInCash : word.homeNetInStock}
+                  </small>
+                )}
+              </span>
+            </div>
+          )}
+          {figures.parts.length > 0 && (
+            <ul class="parts">
+              {figures.parts.map(({ label, amount }) => (
+                <li key={label}>
+                  {label} <span class={tone(amount)}>{withSign(amount)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+      {dividends && (
+        <section class="card">
+          <div class="figure">
+            <small class="quiet">{word.homeDividends}</small>
+            <span class="sentence">
+              {word.homeDividendLine(
+                plain(dividends.year),
+                plain(dividends.twelve),
+              )}
+            </span>
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
+
 function Warnings({ sentences }: { sentences: string[] }) {
   if (sentences.length === 0) return null;
   return (
@@ -130,18 +206,7 @@ export function Home({
 }) {
   const word = words[language];
   const { base } = figures;
-  // A cell with no value is said so, never shown as 0.
-  const plain = (n: Amount) =>
-    n === null ? word.noValue : money(n, base, language);
-  const withSign = (n: Amount) =>
-    n === null ? word.noValue : signed(n, base, language);
-  // A figure that is zero, or rounds to zero as written, takes no colour (#468).
-  const tone = (n: Amount) =>
-    n === null || money(n, base, language) === money(0, base, language)
-      ? undefined
-      : n > 0
-        ? "up"
-        : "down";
+  const { plain, withSign, tone } = said(base, language);
 
   if (figures.empty) {
     return (
@@ -155,7 +220,7 @@ export function Home({
       </>
     );
   }
-  const { total, netIn, gain, track, dividends } = figures;
+  const { total, gain } = figures;
   const { returnRate, todayChange, todayRate } = figures;
   return (
     <>
@@ -196,46 +261,7 @@ export function Home({
       <Warnings
         sentences={figures.warnings.filter((s) => s !== figures.dataWarning)}
       />
-      {(netIn !== undefined || figures.parts.length > 0) && (
-        <section class="card">
-          {netIn !== undefined && (
-            <div class="figure">
-              <small class="quiet">{word.homeNetIn}</small>
-              <span>
-                {plain(netIn)}
-                {track && (
-                  <small class="quiet">
-                    {" "}
-                    {track === "yes" ? word.homeNetInCash : word.homeNetInStock}
-                  </small>
-                )}
-              </span>
-            </div>
-          )}
-          {figures.parts.length > 0 && (
-            <ul class="parts">
-              {figures.parts.map(({ label, amount }) => (
-                <li key={label}>
-                  {label} <span class={tone(amount)}>{withSign(amount)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-      {dividends && (
-        <section class="card">
-          <div class="figure">
-            <small class="quiet">{word.homeDividends}</small>
-            <span class="sentence">
-              {word.homeDividendLine(
-                plain(dividends.year),
-                plain(dividends.twelve),
-              )}
-            </span>
-          </div>
-        </section>
-      )}
+      <Gains language={language} figures={figures} />
       <Holdings
         language={language}
         base={base}
