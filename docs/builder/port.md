@@ -1017,3 +1017,8 @@ its pull request.
 - #497, realised gain by year and month on `환율과 목록` AM4:AY7 (the year in AM, the months in
   AN:AY), mirrored on `앱 계약` as `owl_realized_by_month` after the existing names; version
   still 8. The stored digests of `환율과 목록` and `앱 계약` change, no other.
+- #498, first part: the dashboard runs from column B to Y (B to O before), with its header row
+  on rows 1 and 2, frozen (the logo's place left empty, then the indexes and the rate), the
+  warning line on row 3 (B3, was B2) and today's date on row 4. P to Y take the draft's width;
+  B to O keep theirs until every block is rebuilt, so that no label is cut. No name on
+  `앱 계약` moves. The stored digests of `대시보드` change, no other.

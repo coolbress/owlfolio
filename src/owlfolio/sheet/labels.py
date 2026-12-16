@@ -561,7 +561,6 @@ INPUT_SETTINGS_HEADS = Heads("INPUT_SETTINGS_HEADS", ("항목", "값"))
 
 #: The dashboard's own words; sentence pieces are joined by its formulas.
 DASHBOARD = Words("DASHBOARD", {
-    "bar": "PORTFOLIO  내 포트폴리오",
     # "수량이 잘못돼 합계에서 뺀 매수·매도: 2줄 …" (#224)
     "wrong_qty": "수량이 잘못돼 합계에서 뺀 매수·매도: ",
     "wrong_qty_end": "줄 (그 줄의 현금 이동도 뺐습니다). 입력 시트에서 수량 필요 줄의 수량을 "

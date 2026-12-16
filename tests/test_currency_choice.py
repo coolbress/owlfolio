@@ -87,7 +87,7 @@ def test_the_market_strip_s_rate_stays_the_largest_currency(builds: Builds, lang
     with language(lang):
         top = layout.TOP_FOREIGN.ref()
         dash = wb[sheet_name(Sheet.DASHBOARD)]
-    assert top in str(dash["K3"].value)  # the strip's rate place (the won has three indexes)
+    assert top in str(dash["U1"].value)  # the header row's last place, the rate's
 
 
 @pytest.mark.parametrize("lang", LANGS)

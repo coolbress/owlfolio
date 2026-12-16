@@ -591,7 +591,7 @@ RB_LAST_ROW: Final = RB_VERDICT.last_row + 1  # the footnote; the finalize step 
 # ---- Dashboard and dividends cells the app reads
 #: The dashboard's warning line: the first warning that applies, then a count of the rest
 #: (#300). The line is one row high and does not wrap.
-WARNING: Final = Cell(Sheet.DASHBOARD, "B", 2)
+WARNING: Final = Cell(Sheet.DASHBOARD, "B", 3)  # under the header row (#498)
 #: Each kind of warning in a cell of its own, in the line's order (#224); "" when it does not
 #: apply. B25 above stays empty (#38).
 WARNING_KINDS: Final = Area(Sheet.LISTS, "B", 27, "B", 37)
@@ -609,7 +609,7 @@ DIV_TTM: Final = Cell(Sheet.DIVIDENDS, "C", 4)
 PARTS_TOTAL_ROW: Final = PARTS.last_row + 1
 #: The bottom of the dashboard: every warning that applies, one a row from the top, under a
 #: heading on the row above (#300). The warning line points here.
-WARNING_LIST: Final = Area(Sheet.DASHBOARD, "B", PARTS_TOTAL_ROW + 3, "O",
+WARNING_LIST: Final = Area(Sheet.DASHBOARD, "B", PARTS_TOTAL_ROW + 3, "Y",
                            PARTS_TOTAL_ROW + 2 + WARNING_KINDS.rows)  # fmt: skip
 DASH_LAST_ROW: Final = WARNING_LIST.last_row  # the finalize step trims below it
 DIV_PAYERS: Final = Area(Sheet.DIVIDENDS, "B", 15, "U", 29)  # 15 codes, largest income first
