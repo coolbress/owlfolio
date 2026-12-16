@@ -2481,7 +2481,7 @@ test.each([
 
 const PRICE = { code: "005930", text: "1,500" };
 
-test("Home's sign-in keeps a holding's typed price; the answer's opening gives it back on Home, once", async () => {
+test("a sign-in keeps a holding's typed price; the answer's opening opens Holdings with it, once", async () => {
   const { google, file } = expiring();
   named();
   const app = open(answer(), undefined, 1, undefined, file);
@@ -2493,13 +2493,15 @@ test("Home's sign-in keeps a holding's typed price; the answer's opening gives i
   const back = open(silently(), undefined, 1, undefined, file);
   await settle();
   await settle();
-  expect(back.now().screen).toBe("home");
+  expect(back.now().screen).toBe("holdings");
   expect(back.now().sheet?.restoredPrice).toEqual(PRICE);
   expect(kept.has("owlfolio.price")).toBe(false);
   // The trip itself writes nothing.
   expect(google.writes).toEqual([]);
-  back.now().go("trades");
+  // Over Home; once it is left, a later visit gets nothing back.
   back.stepBack();
+  expect(back.now().screen).toBe("home");
+  back.now().go("holdings");
   expect(back.now().sheet?.restoredPrice).toBeUndefined();
 });
 

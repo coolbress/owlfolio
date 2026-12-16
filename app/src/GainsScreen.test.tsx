@@ -33,6 +33,24 @@ test("the gain and the yearly return, each said for what it is", () => {
   expect(html).toContain("1년 미만이면 연환산하지 않은 값");
 });
 
+test("money in is the sheet's amount, with its rate and how it is counted", () => {
+  const put = (more: Record<string, unknown> = {}) =>
+    show(
+      values({
+        owl_net_deposits: [[10_000_000]],
+        owl_track_cash: [["yes"]],
+        ...more,
+      }),
+    );
+  expect(put()).toContain("넣은 돈 10,000,000 대비 +23.5%");
+  expect(put()).toContain("입금 - 출금");
+  expect(put({ owl_track_cash: [["no"]] })).toContain("매수 - 매도 - 배당");
+  // No rate, as on money in of 0 or less: the amount still shows.
+  const none = put({ owl_net_deposits: [[-500]], owl_return_rate: [[null]] });
+  expect(none).toContain(">넣은 돈 -500<");
+  expect(put({ owl_net_deposits: [[null]] })).toContain("넣은 돈 – 대비");
+});
+
 test("each part's amount and the sheet's share of it, then the total", () => {
   const html = show(values());
   expect(html).toContain("%는 번 돈에서의 몫");
