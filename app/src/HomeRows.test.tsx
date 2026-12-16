@@ -158,9 +158,12 @@ test("the pictures' place names both, says they are not ready, and is no control
   );
   expect(home).toMatch(/class="cells".*class="chart-place".*class="rows"/s);
   const css = readFileSync(new URL("./style.css", import.meta.url), "utf8");
-  expect(css).toMatch(/\.chart-place \{[^}]*grid-template-rows: 48px 14\.5rem/);
+  // 48px of names, more where large text wraps them, then the panel.
   expect(css).toMatch(
-    /@media \(max-height: 700px\) \{\s*\.chart-place \{\s*grid-template-rows: 48px 11\.3rem/,
+    /\.chart-place \{[^}]*grid-template-rows: minmax\(48px, auto\) 14\.5rem/,
+  );
+  expect(css).toMatch(
+    /@media \(max-height: 700px\) \{\s*\.chart-place \{\s*grid-template-rows: minmax\(48px, auto\) 11\.3rem/,
   );
 });
 

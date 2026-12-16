@@ -484,7 +484,7 @@ main.home > h1 {
 .chart-place {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  grid-template-rows: 48px 14.5rem;
+  grid-template-rows: minmax(48px, auto) 14.5rem;
   margin: 0 0 12px;
   border: 1px solid #27272f;
   background: #16161a;
@@ -509,7 +509,7 @@ main.home > h1 {
 
 @media (max-height: 700px) {
   .chart-place {
-    grid-template-rows: 48px 11.3rem;
+    grid-template-rows: minmax(48px, auto) 11.3rem;
   }
 }
 
