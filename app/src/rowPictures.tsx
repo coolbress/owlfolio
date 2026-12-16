@@ -29,6 +29,28 @@ function Picture({
   );
 }
 
+// The band's parts across the whole width; the holdings screen draws them too.
+export function bandParts(shares: number[]) {
+  const whole = shares.reduce((sum, share) => sum + share, 0);
+  // A very small part keeps a width that shows beside the gaps: 1/20th.
+  const drawn = shares.map((share) => Math.max(share / whole, 0.05));
+  const total = drawn.reduce((sum, share) => sum + share, 0);
+  let before = 0;
+  return drawn.map((share, i) => {
+    const x = before;
+    before += share;
+    return (
+      <rect
+        key={i}
+        class={`share-part share-${i % 4}`}
+        x={`${(x / total) * 100}%`}
+        width={`${(share / total) * 100}%`}
+        height="100%"
+      />
+    );
+  });
+}
+
 export function ClassBand({
   shares,
   label,
@@ -36,26 +58,9 @@ export function ClassBand({
   shares: number[];
   label: string;
 }) {
-  const whole = shares.reduce((sum, share) => sum + share, 0);
-  // A very small part keeps a width that shows beside the gaps: 1/20th.
-  const drawn = shares.map((share) => Math.max(share / whole, 0.05));
-  const total = drawn.reduce((sum, share) => sum + share, 0);
-  let before = 0;
   return (
     <Picture label={label} height={10}>
-      {drawn.map((share, i) => {
-        const x = before;
-        before += share;
-        return (
-          <rect
-            key={i}
-            class={`share-part share-${i % 4}`}
-            x={`${(x / total) * 100}%`}
-            width={`${(share / total) * 100}%`}
-            height="100%"
-          />
-        );
-      })}
+      {bandParts(shares)}
     </Picture>
   );
 }

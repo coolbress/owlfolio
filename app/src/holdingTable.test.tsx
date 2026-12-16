@@ -1,7 +1,7 @@
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
 import { Holdings } from "./HoldingList";
-import type { Holding } from "./holdings";
+import { type Holding, ordered } from "./holdings";
 
 const holding = (name: string, more: Partial<Holding> = {}): Holding => ({
   code: name,
@@ -62,6 +62,21 @@ test("the gain's amount is in the opened row", () => {
   expect(html).toContain('<dt>손익</dt><dd class="up">+₩120,000</dd>');
 });
 
+test("today's and the gain's orders put the largest first, no value last", () => {
+  const list = [
+    holding("A", { today: -0.02, rate: 0.5 }),
+    holding("B", { today: null, rate: 0.1 }),
+    holding("C", { today: 0.03, rate: null }),
+  ];
+  const names = (by: "weight" | "today" | "rate") =>
+    ordered(list, by).map((h) => h.name);
+  // By weight is the order the list came in: the sheet's own rank.
+  expect(names("weight")).toEqual(["A", "B", "C"]);
+  expect(names("today")).toEqual(["C", "A", "B"]);
+  expect(names("rate")).toEqual(["A", "B", "C"]);
+  expect(show(list)).toContain('aria-pressed="true">비중순</button>');
+});
+
 // What the sheet gives a code with no quote: value 0, weight 0, rate -1.
 const unquoted = holding("Q", {
   noQuote: true,
@@ -73,13 +88,43 @@ const unquoted = holding("Q", {
   today: null,
 });
 
-test("a row without a quote shows dashes heard as such, not 0 or -100%", () => {
-  const html = show([unquoted], "KRW", "Q");
-  for (const stand of ["0.0%", "-100.0%", "500,000", 'class="down"']) {
+test("a row without a quote shows dashes, and is heard as one once", () => {
+  const html = show([unquoted]);
+  for (const stand of ["0.0%", "-100.0%", 'class="down"']) {
     expect(html).not.toContain(stand);
   }
-  // Weight, value, today, the rate and the opened row's gain.
-  const heard =
-    '<span aria-hidden="true">–</span><span class="sr">시세 없음</span>';
-  expect(html.split(heard)).toHaveLength(6);
+  // Weight, value, today and the rate are passed over; the mark says it.
+  const row = /<button[^>]*class="holding".*?<\/button>/s.exec(html)?.[0] ?? "";
+  expect(row.match(/<span[^>]*aria-hidden/g)).toHaveLength(4);
+  expect(row.match(/시세 없음/g)).toHaveLength(1);
+  expect(show([unquoted], "KRW", "Q")).not.toContain("500,000");
+});
+
+test("a typed price of 0 is a price: its values show, unmarked", () => {
+  const zero = holding("Z", {
+    noQuote: true,
+    manual: {},
+    value: 0,
+    weight: 0,
+    rate: -1,
+    price: 0,
+    today: null,
+  });
+  const html = show([zero], "KRW", "Z");
+  expect(html).toContain("-100.0%");
+  expect(html).toContain("$0.00 USD");
+  expect(html).not.toContain("시세 없음");
+  // The list leads with it, as the sheet marks it; the table does not.
+  const list = [zero, unquoted, holding("A", { rate: -0.5 })];
+  const names = (by: "weight" | "rate") => ordered(list, by).map((h) => h.name);
+  expect(names("weight")).toEqual(["Q", "A", "Z"]);
+  expect(names("rate")).toEqual(["A", "Z", "Q"]);
+});
+
+test("a row without a quote goes last by today and by gain", () => {
+  const list = [unquoted, holding("A", { rate: -2, today: -0.5 })];
+  for (const by of ["today", "rate"] as const) {
+    expect(ordered(list, by).map((h) => h.name)).toEqual(["A", "Q"]);
+  }
+  expect(ordered(list, "weight")[0]?.name).toBe("Q");
 });
