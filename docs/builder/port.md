@@ -1009,3 +1009,8 @@ its pull request.
   asks Google for the index's daily closes and price and its currency's daily rates and rate
   (the dollar-style pair with the base; none when the index is in the base). As with #494, only
   the new sheet and `앱 계약` change in the stored digests.
+- #496, the statistics of the weekly series on `주별 벤치마크` J:M and a risk-free rate cell at
+  `설정` J13 (label I13, merged down like the switch's; 3%, -100% to 100%). `앱 계약` mirrors
+  `owl_stats_portfolio`, `owl_stats_benchmark`, `owl_stats_difference` and
+  `owl_return_difference`; version still 8. The stored digests of `설정`, `주별 벤치마크` and
+  `앱 계약` change, no other.

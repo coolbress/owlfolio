@@ -18,6 +18,7 @@ from collections.abc import Sequence
 
 from openpyxl.styles import Alignment, Border
 from openpyxl.utils import column_index_from_string
+from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.worksheet import Worksheet
 
 from .. import layout, style
@@ -174,6 +175,24 @@ def _settings(ws: Worksheet, ctx: Build) -> None:
     ws.merge_cells(f"{label}{save.row}:{label}{last}")
     put(ws, save.a1, True, kind="input", align="center")
     dropdown(ws, save.a1, written(("TRUE", "FALSE")), strict=True)
+    _risk_free(ws)
+
+
+def _risk_free(ws: Worksheet) -> None:
+    """The rate Sharpe counts above (#496): a number from -100% to 100%, 3% in a new build.
+    Its label is merged down like the switch's, so the rows of the ticker table keep
+    their height."""
+    cell, label = layout.RISK_FREE, layout.SETTINGS_LABEL_COL
+    text_cell = put(ws, f"{label}{cell.row}", INPUT["risk_free"])
+    text_cell.alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)
+    ws.merge_cells(f"{label}{cell.row}:{label}{cell.row + SAVE_RATES_LABEL_ROWS - 1}")
+    put(ws, cell.a1, layout.RISK_FREE_DEFAULT, "0.0%", kind="input", align="center")
+    rule = DataValidation(type="decimal", operator="between", formula1="-1", formula2="1",
+                          allow_blank=True)  # fmt: skip
+    rule.error, rule.errorTitle, rule.showErrorMessage = (
+        INPUT["risk_free_wrong"], INPUT["retry"], True)  # fmt: skip
+    rule.add(cell.a1)
+    ws.add_data_validation(rule)
 
 
 def build(ctx: Build) -> None:

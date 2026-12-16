@@ -88,7 +88,11 @@ CONTRIBUTION: Final = Cell(Sheet.SETTINGS, "J", 6)  # next amount to put in (in 
 #: Whether the app writes Google's last exchange rates into this sheet (#182): true or false,
 #: true in a blank build; a sheet without it counts as true. No formula reads it.
 SAVE_RATES: Final = Cell(Sheet.SETTINGS, "J", 7)
-SETTINGS_LABEL_COL: Final = "I"  # beside GOAL, CONTRIBUTION and SAVE_RATES
+#: The yearly rate Sharpe counts above (#496), a number a person writes; 3% in a new build.
+#: Row 13, under the rows the switch's label above is merged over.
+RISK_FREE: Final = Cell(Sheet.SETTINGS, "J", 13)
+RISK_FREE_DEFAULT: Final = 0.03
+SETTINGS_LABEL_COL: Final = "I"  # beside GOAL, CONTRIBUTION, SAVE_RATES and RISK_FREE
 #: The ticker settings table: code, name, asset class, target weight, manual price. The app
 #: writes it; every reader looks a setting up by the code in its first column.
 TICKER_ROWS: Final = 200  # one per holdings slot
@@ -402,6 +406,15 @@ BENCH_PRICE_NOW: Final = Cell(Sheet.WEEKLY_BENCH, "E", 3)
 #: Google's daily closes of the index (F, G) and rates of its currency (H, I) from that day:
 #: five years of days at most, and a little over.
 BENCH_HISTORY: Final = Area(Sheet.WEEKLY_BENCH, "F", 5, "I", 5 + HISTORY_YEARS * 366 + 20)
+#: The statistics of the weekly series (#496), seven rows each, the portfolio's, the
+#: benchmark's and the difference; under them, the plain return difference.
+STATS_PORTFOLIO: Final = Area(Sheet.WEEKLY_BENCH, "K", 5, "K", 11)
+STATS_BENCHMARK: Final = Area(Sheet.WEEKLY_BENCH, "L", 5, "L", 11)
+STATS_DIFFERENCE: Final = Area(Sheet.WEEKLY_BENCH, "M", 5, "M", 11)
+RETURN_DIFFERENCE: Final = Cell(Sheet.WEEKLY_BENCH, "M", 12)
+#: Less history than this and every statistic is empty; under a year, CAGR and Sharpe are.
+STATS_MIN_DAYS: Final = 35
+STATS_YEAR: Final = 365
 
 
 def daily_currency_cols(slot: int) -> tuple[str, str]:

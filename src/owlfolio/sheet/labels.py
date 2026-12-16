@@ -421,6 +421,18 @@ WEEKLY_BENCH = Words(
         "h_day": "날짜",
         "h_price": "지수 값",
         "h_rate": "환율",
+        "h_stat": "지표",
+        "h_portfolio": "내 것",
+        "h_benchmark": "벤치마크",
+        "h_difference": "차이",
+        "s_cagr": "연환산 수익률 (CAGR)",
+        "s_max_drawdown": "최대 낙폭",
+        "s_drawdown": "현재 낙폭",
+        "s_volatility": "변동성",
+        "s_sharpe": "샤프",
+        "s_worst_month": "가장 나쁜 달",
+        "s_up_months": "오른 달 비율",
+        "s_return": "누적 수익률",
         "end": "지수와 환율의 기록은 이 줄 위까지 채워집니다.",
     },
 )
@@ -524,6 +536,8 @@ INPUT = Words("INPUT", {
     "contribution": "이번에 넣을 금액 (¤)",
     "save_rates": "환율 저장: 앱이 구글의 마지막 환율을 이 시트에 저장해 둡니다. "
     "false 면 저장하지 않습니다",
+    "risk_free": "무위험 수익률 (연). 샤프 계산에 씁니다. 벤치마크에는 배당이 없습니다",
+    "risk_free_wrong": "-100% 에서 100% 사이의 수를 넣어 주세요 (예: 3%)",
     # The settings sheet's title and the line under it (#47).
     "settings_title": "설정",
     "settings_sub": "② 종목 설정과 ③ 목표 자산·넣을 금액을 적는 곳입니다. 원할 때만 적습니다. "
