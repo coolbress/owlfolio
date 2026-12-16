@@ -97,7 +97,9 @@ test("a row without a quote shows dashes, and is heard as one once", () => {
   const row = /<button[^>]*class="holding".*?<\/button>/s.exec(html)?.[0] ?? "";
   expect(row.match(/<span[^>]*aria-hidden/g)).toHaveLength(4);
   expect(row.match(/시세 없음/g)).toHaveLength(1);
-  expect(show([unquoted], "KRW", "Q")).toContain("<dt>손익</dt><dd>–</dd>");
+  const opened = show([unquoted], "KRW", "Q");
+  expect(opened).toContain("<dt>손익</dt><dd>–</dd>");
+  expect(opened).not.toContain("500,000");
 });
 
 test("a press on an order button asks for that order", () => {
@@ -115,7 +117,7 @@ test("a press on an order button asks for that order", () => {
   expect(asked).toEqual(["weight", "today", "rate"]);
 });
 
-test("another order moves the rows, and the open row stays open", () => {
+test("drawn in another order, the rows move and the open one is open", () => {
   const list = [holding("A", { rate: 0.1 }), holding("B", { rate: 0.5 })];
   for (const [sortedBy, names] of [
     ["weight", ["A", "B"]],

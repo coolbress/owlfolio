@@ -22,7 +22,8 @@ export function ClassBar({
       </svg>
       <ul>
         {classes.map((c) => (
-          <li class="entry" key={c.name}>
+          // A class may be named as cash is: two rows of one name.
+          <li class="entry" key={`${c.name} ${c.share}`}>
             <svg class="chart" width="8" height="8" aria-hidden="true">
               {c.share > 0 && (
                 <rect
