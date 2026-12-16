@@ -109,6 +109,8 @@ const en = {
   homeNetInCash: "Deposits - withdrawals",
   homeNetInStock: "Buys - sells - income",
   homeGain: "Gain",
+  // Home's second figure (#502): the sheet's holdings column W, "Today".
+  homeToday: "Today",
   homeDividends: "Dividends",
   homeDividendLine: (year: string, twelve: string) =>
     `Dividends and interest this year: ${year}; last 12 months: ${twelve}.`,
@@ -241,6 +243,7 @@ export const words = {
     homeNetInCash: "입금 - 출금",
     homeNetInStock: "매수 - 매도 - 배당",
     homeGain: "번 돈",
+    homeToday: "오늘 변동",
     homeDividends: "배당",
     // 를 after a last digit read with a vowel (2, 4, 5, 9), 을 otherwise.
     homeDividendLine: (year: string, twelve: string) =>

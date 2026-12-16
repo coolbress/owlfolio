@@ -17,6 +17,10 @@ export const HOME_NAMES = [
   "owl_signals",
   "owl_div_ytd",
   "owl_div_ttm",
+  // The sheet's own rates (#509): gain over net deposits, and today's change.
+  "owl_return_rate",
+  "owl_today_change",
+  "owl_today_change_rate",
   ...HOLDING_NAMES,
 ] as const;
 
@@ -37,6 +41,11 @@ export type Home = {
   // "yes" or "no", for the caption.
   track?: "yes" | "no";
   gain?: Amount;
+  // Fractions (0.235 is 23.5%). `null`: the cell is empty, as on a sheet with
+  // no net deposits or no quote; a name the sheet lacks leaves the key out.
+  returnRate?: Amount;
+  todayChange?: Amount;
+  todayRate?: Amount;
   parts: { label: string; amount: Amount }[];
   dividends?: { year: Amount; twelve: Amount };
   // The holdings now held, in the order to show them (#173).
@@ -96,6 +105,9 @@ export function readHome(values: Values): Home {
   const total = amount(cell(values, "owl_total_assets"));
   const netIn = amount(cell(values, "owl_net_deposits"));
   const gain = amount(cell(values, "owl_total_gain"));
+  const returnRate = amount(cell(values, "owl_return_rate"));
+  const todayChange = amount(cell(values, "owl_today_change"));
+  const todayRate = amount(cell(values, "owl_today_change_rate"));
   return {
     base,
     empty: noTrades(values),
@@ -104,6 +116,9 @@ export function readHome(values: Values): Home {
     ...(netIn !== undefined && { netIn }),
     ...((track === "yes" || track === "no") && { track }),
     ...(gain !== undefined && { gain }),
+    ...(returnRate !== undefined && { returnRate }),
+    ...(todayChange !== undefined && { todayChange }),
+    ...(todayRate !== undefined && { todayRate }),
     parts: (Array.isArray(parts) ? parts : []).flatMap((row) => {
       const label = text(row[0]);
       return label ? [{ label, amount: amount(row[2]) ?? null }] : [];

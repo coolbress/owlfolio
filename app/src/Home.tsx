@@ -2,7 +2,7 @@
 // top to bottom, the warnings, total assets (largest), money in, gain with its
 // four parts, then dividends, then the holdings now held (#173), then the foot.
 
-import { formatTime } from "./format";
+import { formatPercent, formatTime } from "./format";
 import { Holdings } from "./HoldingList";
 import {
   type Amount,
@@ -12,6 +12,29 @@ import {
 } from "./homeFigures";
 import type { SheetShown } from "./SheetLines";
 import { type Language, words } from "./words";
+
+// One of the two figures under the total (#502): its label, the sheet's rate
+// when there is one (it folds away where the cell is narrow, as on large text)
+// and the amount under it.
+function Cell({
+  label,
+  amount,
+  amountTone,
+  rate,
+}: {
+  label: string;
+  amount: string;
+  amountTone: string | undefined;
+  rate: { text: string; tone: string | undefined } | undefined;
+}) {
+  return (
+    <div class="cell" style={`--len:${amount.length}`}>
+      <small class="quiet">{label}</small>
+      {rate && <b class={`rate ${rate.tone ?? ""}`.trim()}>{rate.text}</b>}
+      <span class={amountTone}>{amount}</span>
+    </div>
+  );
+}
 
 // What is always under Home: when the sheet was last read, a button to read it
 // again, the notice, and a link that opens the spreadsheet.
@@ -71,8 +94,23 @@ export function Home({
     n === null ? word.noValue : money(n, base, language);
   const withSign = (n: Amount) =>
     n === null ? word.noValue : signed(n, base, language);
+  // A figure that is zero, or rounds to zero as written, takes no colour (#468).
   const tone = (n: Amount) =>
-    n === null || n === 0 ? undefined : n > 0 ? "up" : "down";
+    n === null || money(n, base, language) === money(0, base, language)
+      ? undefined
+      : n > 0
+        ? "up"
+        : "down";
+  // The sheet's rate as written, with its colour; none where the cell is empty
+  // (no net deposits, no quote) or the sheet lacks the name: never a 0%.
+  const rate = (n: Amount | undefined) => {
+    if (n === undefined || n === null) return undefined;
+    const text = formatPercent(n, language, true);
+    return {
+      text,
+      tone: /^[+\-−]/.test(text) ? (n > 0 ? "up" : "down") : undefined,
+    };
+  };
 
   if (figures.empty) {
     return (
@@ -87,6 +125,7 @@ export function Home({
     );
   }
   const { total, netIn, gain, track, dividends } = figures;
+  const { returnRate, todayChange, todayRate } = figures;
   return (
     <>
       {figures.warnings.length > 0 && (
@@ -102,9 +141,27 @@ export function Home({
           <b class="total">{plain(total)}</b>
         </section>
       )}
-      {(netIn !== undefined ||
-        gain !== undefined ||
-        figures.parts.length > 0) && (
+      {(gain !== undefined || todayChange !== undefined) && (
+        <section class="cells">
+          {gain !== undefined && (
+            <Cell
+              label={word.homeGain}
+              amount={withSign(gain)}
+              amountTone={tone(gain)}
+              rate={rate(returnRate)}
+            />
+          )}
+          {todayChange !== undefined && (
+            <Cell
+              label={word.homeToday}
+              amount={withSign(todayChange)}
+              amountTone={tone(todayChange)}
+              rate={rate(todayRate)}
+            />
+          )}
+        </section>
+      )}
+      {(netIn !== undefined || figures.parts.length > 0) && (
         <section class="card">
           {netIn !== undefined && (
             <div class="figure">
@@ -118,12 +175,6 @@ export function Home({
                   </small>
                 )}
               </span>
-            </div>
-          )}
-          {gain !== undefined && (
-            <div class="figure">
-              <small class="quiet">{word.homeGain}</small>
-              <span class={tone(gain)}>{withSign(gain)}</span>
             </div>
           )}
           {figures.parts.length > 0 && (
