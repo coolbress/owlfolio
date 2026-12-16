@@ -588,13 +588,20 @@ def _income(ui: Ui, base: str) -> None:
     ui.span("T45:Y45", value=f"={ttm}/12", fmt=F_KRW, size=22, bold=True, align="right")
     months, lists = layout.MONTHS, sheet(sheet_name(Sheet.LISTS))
     column = f"{lists}${Month.INCOME}${months.first_row}:${Month.INCOME}${months.last_row}"
-    ui.span("N46:Y49", value=ui.spark(column, "month"), border=UNDER)
+    # A chart to a month, in its name's own column: one chart over all twelve would give them
+    # equal widths, which the columns do not have. They share one top, so heights compare.
     for i in range(months.rows):
+        col, row = col_of(14 + i), months.first_row + i
         now = i == months.rows - 1
-        month = f"{lists}${Month.MONTH}${months.first_row + i}"
-        ui.cell(f"{col_of(14 + i)}50", f'=IFERROR(VALUE(RIGHT({month},2)),"")',
-                DIVIDENDS["month_fmt"], size=8, color=ACCENT if now else MUTED, bold=now,
-                align="center")  # fmt: skip
+        value = f"{lists}${Month.INCOME}${row}"
+        options = (f'{{"charttype","column";"ymin",0;"ymax",MAX({column});'
+                   f'"color","#{ACCENT if now else MUTED}"}}')  # fmt: skip
+        # The zeros leave a gap each side of the bar; a month with nothing draws nothing.
+        bar = f"SPARKLINE({{0,{value},0}},{options})"
+        ui.span(f"{col}46:{col}49", value=f'=IFERROR(IF(N({value})>0,{bar},""),"")', border=UNDER)
+        month = f"{lists}${Month.MONTH}${row}"
+        ui.cell(f"{col}50", f'=IFERROR(VALUE(RIGHT({month},2)),"")', DIVIDENDS["month_fmt"],
+                size=8, color=ACCENT if now else MUTED, bold=now, align="center")  # fmt: skip
 
 
 def _make_up(ui: Ui) -> None:

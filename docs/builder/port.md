@@ -1044,7 +1044,9 @@ its pull request.
   made. `owl_parts` keeps its order: it moves to `환율과 목록` BE5:BG8, which the dashboard
   sorts. The dividends block has the dividends sheet's twelve-month total (a year back from
   today), its twelfth, and a column for each of the last twelve calendar months, so the
-  columns need not add up to the total. The monthly columns of money put in and realised
+  columns need not add up to the total. Each month is its own chart in its name's column,
+  as the columns have two widths until the last piece; all have the largest month as their
+  top. The monthly columns of money put in and realised
   gain are gone. The asset-class block, the map and the warnings move down (rows 52, 59, 67).
   Version still 8. The stored digests of `대시보드`, `환율과 목록` and `앱 계약` change, no
   other.

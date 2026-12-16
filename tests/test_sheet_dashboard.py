@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -55,9 +56,18 @@ def test_the_income_block_reads_the_twelve_months_and_the_dividends_total() -> N
     ws, months = ctx[Sheet.DASHBOARD], layout.MONTHS
     assert ws["M45"].value == f"={layout.DIV_TTM.ref()}"
     assert ws["T45"].value == f"={layout.DIV_TTM.ref()}/12"
-    assert f"$V${months.first_row}:$V${months.last_row}" in str(ws["N46"].value)
-    assert f"$S${months.first_row}," in str(ws["N50"].value)
-    assert f"$S${months.last_row}," in str(ws["Y50"].value)
+    # Each month's column is drawn in its name's own column, all to one top (#498).
+    spans = {str(m) for m in ws.merged_cells.ranges}
+    top = f"$V${months.first_row}:$V${months.last_row}"
+    for i, col in enumerate("NOPQRSTUVWXY"):
+        row = months.first_row + i
+        assert f"{col}46:{col}49" in spans
+        bar = str(ws[f"{col}46"].value)
+        assert re.search(rf"SPARKLINE\(\{{0,[^,]*\$V\${row},0\}},", bar)
+        assert '"ymin",0;"ymax",MAX(' in bar
+        assert top in bar
+        assert ("#FFA028" in bar) == (col == "Y")
+        assert f"$S${row}," in str(ws[f"{col}50"].value)
 
 
 def test_the_rebalance_signal_counts_gaps_not_verdict_words() -> None:

@@ -522,11 +522,6 @@ SPARK_OPTIONS: Final[tuple[tuple[str, tuple[tuple[str, str | int | bool], ...]],
     ("col", (("charttype", "column"), ("color", "#FFA028"), ("negcolor", f"#{DOWN}"))),
     ("colpl", (("charttype", "column"), ("color", f"#{UP}"), ("negcolor", f"#{DOWN}"))),
     ("goal", (("charttype", "bar"), ("max", 1), ("color1", "#4AF6C3"))),
-    # Twelve months from a zero floor, the last one, this month, in amber (#498).
-    (
-        "month",
-        (("charttype", "column"), ("color", "#8C8C8C"), ("lastcolor", "#FFA028"), ("ymin", 0)),
-    ),
 )
 
 
