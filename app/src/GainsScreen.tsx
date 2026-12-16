@@ -23,8 +23,6 @@ export function barsFrom(amounts: Amount[]) {
   };
 }
 
-const tone = (n: number) => (n > 0 ? "up" : n < 0 ? "down" : undefined);
-
 export function GainsScreen({
   language,
   figures,
@@ -39,6 +37,13 @@ export function GainsScreen({
     base === "KRW" || base === "USD" ? currencySign(base, language) : base;
   const bare = (n: Amount) =>
     n === null ? word.none : signed(n, base, language).replace(sign, "").trim();
+  // Home's rule (#468): zero, or zero as written, takes no colour.
+  const tone = (n: number) =>
+    money(n, base, language) === money(0, base, language)
+      ? undefined
+      : n > 0
+        ? "up"
+        : "down";
   const percent = (n: Amount, plus = false) =>
     n === null ? word.none : formatPercent(n, language, plus);
   const shared = parts.some((p) => p.share !== undefined);
@@ -99,7 +104,7 @@ export function GainsScreen({
                 <span>{word.total}</span>
                 <span />
                 <span>{bare(gain)}</span>
-                <span>{shared && percent(1)}</span>
+                <span />
               </li>
             )}
           </ul>

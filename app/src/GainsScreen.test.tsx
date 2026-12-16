@@ -38,7 +38,13 @@ test("each part's amount and the sheet's share of it, then the total", () => {
   for (const said of ["+2,545,678", "108.5%", "-200,000", "-8.5%"]) {
     expect(html).toContain(said);
   }
-  expect(html).toContain("<span>100.0%</span>");
+  // The total's share is no figure of the sheet's, so its cell is empty.
+  expect(html).not.toContain("100.0%");
+});
+
+test("a part that rounds to 0 as written has no colour", () => {
+  const html = show(values({ owl_parts: [["환차손익", null, -0.3]] }));
+  expect(html).not.toContain('class="down"');
 });
 
 test("no share from the sheet, no share shown", () => {
