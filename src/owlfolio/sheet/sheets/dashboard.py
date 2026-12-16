@@ -691,15 +691,15 @@ def _realized_map(ui: Ui, base: str) -> None:
                 color=MUTED, bold=True)  # fmt: skip
         for j in range(area.cols):
             v = f"{lists}${col_of(left + j)}${source}"
-            unit = 10000 if whole else 1
-            part = f'TEXT({v}/{unit},"+0.0;-0.0")'
+            shown_unit = 10000 if whole else 1
+            part = f'TEXT({v}/{shown_unit},"+0.0;-0.0")'
             if whole:
                 more = f"TEXT(ROUND({v}/10000),{signed})"
             else:
                 thousands = f'TEXT({v}/1000,"+#,##0.0;-#,##0.0")&"K"'
                 # Under 1,000 there is no thousands separator to write.
                 more = f'IF(ABS({v})>=999.5,{thousands},TEXT(ROUND({v}),"+0;-0;0"))'
-            text = f"IF(ABS({v})<{unit},{part},{more})"
+            text = f"IF(ABS({v})<{shown_unit},{part},{more})"
             # Rounded to the cent: a sum's last digits are no gain.
             ui.cell(f"{col_of(14 + j)}{r}", f'=IF(ROUND(N({v}),2)=0,"",{text})', size=HEAT_SIZE,
                     bold=True, bg=style.PANEL, align="center")  # fmt: skip
