@@ -17,6 +17,7 @@ from .. import layout
 from ..context import Build
 from ..labels import WEEKLY_BENCH, Sheet
 from ..style import F_FX, column_format, heads, paint, put, put_arr, title
+from . import weekly_stats
 from .lists import chosen
 from .past_rates import history
 from .weekly_assets import week_ends
@@ -110,7 +111,8 @@ def _columns() -> list[tuple[str, str, str]]:
 
 def build(ctx: Build) -> None:
     ws, t = ctx[Sheet.WEEKLY_BENCH], WEEKLY_BENCH
-    paint(ws, FIRST, column_index_from_string(layout.BENCH_HISTORY.last_col))
+    paint(ws, FIRST, column_index_from_string(layout.STATS_DIFFERENCE.last_col))
+    weekly_stats.write(ws)
     title(ws, t["title"], t["sub"])
     heads(ws, {DAY: t["h_day"], CLOSE: t["h_close"], BENCH: t["h_bench"], MINE: t["h_mine"],
                PRICE_DAY: t["h_day"], PRICE: t["h_price"], RATE_DAY: t["h_day"],

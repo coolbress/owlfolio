@@ -197,6 +197,20 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "the chosen benchmark's change over the period of owl_twr (since the later of the "
           "first trade day and five years ago), as the last row of owl_weekly_benchmark has "
           "it; owl_benchmark_change stays since the first trade day"),
+    # The statistics of the weekly series (#496), added last too.
+    Entry("owl_stats_portfolio", layout.STATS_PORTFOLIO, "read",
+          "seven statistics of the portfolio's weekly series, top to bottom: CAGR, maximum "
+          "drawdown, current drawdown, volatility (weekly, times the square root of 52), "
+          "Sharpe (CAGR minus the settings sheet's risk-free rate, over volatility), the "
+          "worst calendar month, the share of months up; all empty under 35 days of history, "
+          "CAGR and Sharpe empty under 365, Sharpe empty without a rate or a volatility"),
+    Entry("owl_stats_benchmark", layout.STATS_BENCHMARK, "read",
+          "the same seven for the benchmark's weekly series; empty when it has none"),
+    Entry("owl_stats_difference", layout.STATS_DIFFERENCE, "read",
+          "owl_stats_portfolio minus owl_stats_benchmark, row by row; a row with either "
+          "side empty is empty"),
+    Entry("owl_return_difference", layout.RETURN_DIFFERENCE, "read",
+          "owl_twr minus owl_benchmark_change_5y; empty when either is"),
 )
 # fmt: on
 

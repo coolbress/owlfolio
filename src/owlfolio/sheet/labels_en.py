@@ -235,6 +235,18 @@ WEEKLY_BENCH: dict[str, str] = {
     "h_day": "Date",
     "h_price": "Index value",
     "h_rate": "Rate",
+    "h_stat": "Statistic",
+    "h_portfolio": "Mine",
+    "h_benchmark": "Benchmark",
+    "h_difference": "Difference",
+    "s_cagr": "CAGR",
+    "s_max_drawdown": "Max drawdown",
+    "s_drawdown": "Drawdown now",
+    "s_volatility": "Volatility",
+    "s_sharpe": "Sharpe",
+    "s_worst_month": "Worst month",
+    "s_up_months": "Months up",
+    "s_return": "Total return",
     "end": "The histories of the index and the rate fill the rows above this one.",
 }
 SHORT: dict[str, str] = {
@@ -381,6 +393,8 @@ INPUT: dict[str, str] = {
     "contribution": "New money (¤)",
     "save_rates": "Save rates: the app keeps the last exchange rates Google gave in this "
     "sheet. false stops it",
+    "risk_free": "Risk-free rate, yearly, for Sharpe. The benchmark has no dividends",
+    "risk_free_wrong": "Type a number from -100% to 100% (for example 3%)",
     "settings_title": "Settings",
     "settings_sub": "② Code settings and ③ target assets and new money, only if you want. "
     "Trades go on the Input sheet.",
