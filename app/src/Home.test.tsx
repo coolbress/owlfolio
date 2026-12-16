@@ -37,6 +37,7 @@ const trades = (): Values => ({
   owl_benchmark_name: "missing",
   owl_class_shares: "missing",
   owl_signal_short: "missing",
+  owl_months: "missing",
   owl_holdings: "missing",
   owl_holding_no_quote: "missing",
   owl_ticker_settings: "missing",

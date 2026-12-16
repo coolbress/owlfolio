@@ -115,6 +115,9 @@ const en = {
   homeTrend: "Asset trend",
   homeMap: "Today's map",
   homeSoon: "The charts are not ready yet.",
+  // The rows' tiny pictures in words (#503).
+  pictureClasses: (list: string) => `Shares by class: ${list}`,
+  pictureIncome: (list: string) => `Dividends and interest by month: ${list}`,
   // Today's map (#503).
   homeNoMap: "This sheet has no figures for the map.",
   mapCash: "Cash",
@@ -270,6 +273,8 @@ export const words = {
     homeTrend: "자산 추이",
     homeMap: "오늘의 지도",
     homeSoon: "그림은 준비 중입니다.",
+    pictureClasses: (list: string) => `자산군별 몫: ${list}`,
+    pictureIncome: (list: string) => `월별 배당·이자: ${list}`,
     homeNoMap: "이 시트에는 지도를 그릴 값이 없습니다.",
     mapCash: "현금",
     mapShare: (share: string) => `총자산의 ${share}`,
