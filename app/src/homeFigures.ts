@@ -26,6 +26,8 @@ export const HOME_NAMES = [
   "owl_benchmark_name",
   "owl_class_shares",
   "owl_signal_short",
+  // The gains row's tiny picture (#503).
+  "owl_months",
   ...HOLDING_NAMES,
 ] as const;
 
@@ -45,7 +47,33 @@ export type SectionFigures = {
   // How many signals warn (code 1), and the sheet's short line of the first.
   warns?: number;
   warnLine?: string;
+  // The tiny pictures (#503): every class (and cash) with a share above 0, and
+  // each month's income, oldest first. Absent with nothing to draw.
+  classes?: { name: string; share: number }[];
+  months?: { month: string; income: number }[];
 };
+
+function classShares(values: Values): SectionFigures["classes"] {
+  const got = values.owl_class_shares;
+  const rows = (Array.isArray(got) ? got : []).flatMap((row) => {
+    const name = text(row[0]);
+    const share = row[1];
+    return name && typeof share === "number" && share > 0
+      ? [{ name, share }]
+      : [];
+  });
+  return rows.length > 0 ? rows : undefined;
+}
+
+function monthIncome(values: Values): SectionFigures["months"] {
+  const got = values.owl_months;
+  if (!Array.isArray(got)) return;
+  const months = got.map((row) => ({
+    month: text(row[0]) ?? "",
+    income: typeof row[3] === "number" ? row[3] : 0,
+  }));
+  return months.some((m) => m.income > 0) ? months : undefined;
+}
 
 export type Home = {
   rows: SectionFigures;
@@ -138,6 +166,7 @@ function warning1(signals: Values[string] | undefined) {
 }
 
 function sections(values: Values): SectionFigures {
+  const [shares, income] = [classShares(values), monthIncome(values)];
   const twr = amount(cell(values, "owl_twr"));
   const benchmark = text(cell(values, "owl_benchmark_name"));
   const twelve = amount(cell(values, "owl_div_ttm"));
@@ -160,6 +189,8 @@ function sections(values: Values): SectionFigures {
         topClass: { name: String(name), share },
       }),
     ...(twelve !== undefined && { twelve }),
+    ...(shares && { classes: shares }),
+    ...(income && { months: income }),
     ...(Array.isArray(values.owl_signals) && { warns: warned.length }),
     ...(line !== undefined && { warnLine: line }),
   };

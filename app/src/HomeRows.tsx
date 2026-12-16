@@ -5,18 +5,21 @@
 
 import { formatPercent } from "./format";
 import { money, ratio, type SectionFigures } from "./homeFigures";
+import { ClassBand, MonthColumns } from "./rowPictures";
 import { type Language, words } from "./words";
 
 export function HomeRows({
   language,
   base,
-  figures: { twr, benchmark, held, topClass, twelve, warns, warnLine },
+  figures,
 }: {
   language: Language;
   base: string;
   figures: SectionFigures;
 }) {
   const word = words[language];
+  const { twr, benchmark, held, topClass, twelve, warns, warnLine } = figures;
+  const { classes, months } = figures;
   const rate = ratio(twr, language);
   return (
     <ul class="rows">
@@ -44,6 +47,16 @@ export function HomeRows({
             </small>
           )}
         </span>
+        {classes && (
+          <ClassBand
+            shares={classes.map((c) => c.share)}
+            label={word.pictureClasses(
+              classes
+                .map((c) => `${c.name} ${formatPercent(c.share, language)}`)
+                .join(", "),
+            )}
+          />
+        )}
         {held !== undefined && <span class="fig">{word.rowHeld(held)}</span>}
       </li>
       {/* On a small screen or large text this row goes under the others. */}
@@ -55,6 +68,16 @@ export function HomeRows({
             <small class="quiet">{word.rowTwelve}</small>
           )}
         </span>
+        {months && (
+          <MonthColumns
+            values={months.map((m) => m.income)}
+            label={word.pictureIncome(
+              months
+                .map((m) => `${m.month} ${money(m.income, base, language)}`)
+                .join(", "),
+            )}
+          />
+        )}
         {twelve !== undefined && (
           <span class="fig">
             {twelve === null ? word.noValue : money(twelve, base, language)}
