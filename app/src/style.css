@@ -477,6 +477,42 @@ main.home > h1 {
   }
 }
 
+/* The place of the trend and the map (#503, #504): their names, the first
+   underlined, over an empty panel. The heights are the drawings' (docs/design):
+   48px of names, then 232px, or 181px on a short screen. The rem height grows
+   with the text size; the px query does not. */
+.chart-place {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(48px, auto) 14.5rem;
+  margin: 0 0 12px;
+  border: 1px solid #27272f;
+  background: #16161a;
+}
+
+.chart-tab {
+  display: grid;
+  place-items: center;
+  border-bottom: 1px solid #27272f;
+}
+
+.chart-first {
+  border-bottom: 2px solid #ffe2b0;
+  color: #ffe2b0;
+}
+
+.chart-place :where(p) {
+  grid-column: 1 / -1;
+  place-self: center;
+  margin: 0;
+}
+
+@media (max-height: 700px) {
+  .chart-place {
+    grid-template-rows: minmax(48px, auto) 11.3rem;
+  }
+}
+
 /* The four sections: title and caption on the left, one figure on the right. */
 .rows {
   display: flex;
