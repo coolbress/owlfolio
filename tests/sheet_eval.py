@@ -17,6 +17,7 @@ from typing import Any
 
 TOKEN = re.compile(
     r"\s*((?:'[^']*'!)?\$[A-Z]+\$\d+(?::\$[A-Z]+\$\d+)?"  # a cell or a block
+    r"|[A-Z]+\d+:[A-Z]+\d+"
     r'|"[^"]*"|\d+(?:\.\d+)?|[A-Za-z_]+|<>|[-+*/^=<>(),])'
 )
 #: Binary operators by how tightly they bind.
@@ -88,6 +89,14 @@ def _each(function: Callable[..., Any], *values: Any) -> Any:
     return [function(*(v[n] if isinstance(v, list) else v for v in values)) for n in range(size)]
 
 
+def _cell(sign: Callable[[Any, Any], Any], a: Any, b: Any) -> Any:
+    """Text in arithmetic is an error in its cell alone: `IF` may still not choose it."""
+    try:
+        return sign(a, b)
+    except TypeError:
+        return "#VALUE!"
+
+
 def _flat(values: tuple[Any, ...]) -> list[Any]:
     return [x for v in values for x in (v if isinstance(v, list) else [v])]
 
@@ -103,7 +112,8 @@ def evaluate(node: Node, env: Env) -> Any:
     if kind == "name":
         return env[node[1]]
     if kind == "op":
-        return _each(OPERATORS[node[1]], evaluate(node[2], env), evaluate(node[3], env))
+        sign = OPERATORS[node[1]]
+        return _each(lambda a, b: _cell(sign, a, b), evaluate(node[2], env), evaluate(node[3], env))
     name, args = node[1], node[2]
     # The functions that do not work out every argument first.
     if name == "IF":

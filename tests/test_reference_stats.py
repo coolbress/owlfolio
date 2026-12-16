@@ -47,24 +47,38 @@ def sample_series(today: date) -> tuple[date, list[tuple[date, float]]]:
 
 
 def sheet_statistics(
-    builds: Builds, start: date, points: list[tuple[date, float]], risk_free: float | None
-) -> list[Any]:
-    """The sheet's seven for `points` as the portfolio's column: its own formula, worked out."""
+    builds: Builds,
+    start: date,
+    points: list[tuple[date, float]],
+    risk_free: float | None,
+    theirs: list[tuple[date, float]],
+    today: date | None,
+) -> list[list[Any]]:
+    """The sheet's three blocks, its own formulas worked out: the portfolio's seven for
+    `points`, the benchmark's for `theirs` and the differences. `today` is a last day that
+    has a date and no return, as when Google gives no price."""
     with language("ko"):
         name = sheet_name(Sheet.WEEKLY_BENCH)
         began, rate = layout.HISTORY_START.ref(), layout.RISK_FREE.ref()
-    value = builds.read("ko", sample=True)[name][f"K{FIRST}"].value
+    ws = builds.read("ko", sample=True)[name]
     last = layout.WEEKLY_BENCHMARK.last_row
-    blank = [""] * (ROWS - len(points))
-    env = {
-        f"$A${FIRST}:$A${last}": [d.toordinal() for d, _ in points] + blank,
-        f"$D${FIRST}:$D${last}": [r for _, r in points] + blank,
+    days = [d.toordinal() for d, _ in points] + ([today.toordinal()] if today else [])
+    env: dict[str, Any] = {
+        f"$A${FIRST}:$A${last}": days + [""] * (ROWS - len(days)),
         began: start.toordinal(),
         rate: "" if risk_free is None else risk_free,
     }
-    out = evaluate(parse(str(getattr(value, "text", value))), env)
-    seven = out if isinstance(out, list) else [out] * 7
-    return [None if x == "" else x for x in seven]
+    for col, series in (("D", points), ("C", theirs)):
+        env[f"${col}${FIRST}:${col}${last}"] = [r for _, r in series] + [""] * (ROWS - len(series))
+
+    def seven(col: str) -> list[Any]:
+        value = ws[f"{col}{FIRST}"].value
+        out = evaluate(parse(str(getattr(value, "text", value))), env)
+        return out if isinstance(out, list) else [out] * 7
+
+    mine, other = seven("K"), seven("L")
+    env |= {f"K{FIRST}:K{FIRST + 6}": mine, f"L{FIRST}:L{FIRST + 6}": other}
+    return [[None if x == "" else x for x in block] for block in (mine, other, seven("M"))]
 
 
 SERIES = {
@@ -75,14 +89,26 @@ SERIES = {
     "no volatility": (START, weeks([0.0] * 60), 0.03),
     "today without a price": (START, weeks([0.1, -0.2, 0.05, 0.3, -0.1, 0.2, 0.25]), 0.03),
 }
+#: The cases whose last day, today, has a date and no return.
+TODAY = {"today without a price": date(2025, 2, 19)}
+# Each side of the two boundaries: days from the start to the last row.
+for span in (34, 35, 364, 365):
+    before = [p for p in weeks([0.01 * (n % 5) for n in range(60)]) if (p[0] - START).days < span]
+    SERIES[f"{span} days"] = (START, [*before, (START + timedelta(days=span), 0.07)], 0.03)
 
 
 @pytest.mark.parametrize("case", SERIES)
-def test_the_sheets_formula_and_the_model_agree(case: str, builds: Builds) -> None:
+def test_the_sheets_formulas_and_the_model_agree(case: str, builds: Builds) -> None:
     start, points, risk_free = SERIES[case]
-    model = statistics_of(points, start, risk_free)
-    sheet = sheet_statistics(builds, start, points, risk_free)
-    assert sheet == [None if x is None else pytest.approx(x, abs=1e-9) for x in model]
+    theirs = [(day, -change / 2) for day, change in points]  # another series, for column C
+    mine = statistics_of(points, start, risk_free)
+    other = statistics_of(theirs, start, risk_free)
+    both = [None if a is None or b is None else a - b for a, b in zip(mine, other, strict=True)]
+    sheet = sheet_statistics(builds, start, points, risk_free, theirs, TODAY.get(case))
+    assert sheet == [
+        [None if x is None else pytest.approx(x, abs=1e-9) for x in block]
+        for block in (mine, other, both)
+    ]
 
 
 def test_the_series_the_cases_are_about() -> None:
@@ -96,6 +122,9 @@ def test_the_series_the_cases_are_about() -> None:
     assert filled["no risk-free rate"] == no_sharpe
     assert filled["under 35 days"] == [False] * 7
     assert filled["no volatility"] == no_sharpe
+    assert filled["34 days"] == [False] * 7
+    assert filled["35 days"] == filled["364 days"] == under
+    assert filled["365 days"] == a_year
 
 
 def test_the_model_on_a_series_worked_out_by_hand() -> None:
