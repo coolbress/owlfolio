@@ -111,6 +111,10 @@ const en = {
   homeGain: "Gain",
   // Home's second figure (#502): the sheet's holdings column W, "Today".
   homeToday: "Today",
+  // The place of Home's two pictures (#502), until #503 and #504 fill it.
+  homeTrend: "Asset trend",
+  homeMap: "Today's map",
+  homeSoon: "The charts are not ready yet.",
   // Home's section rows (#502).
   // The person's own return, never a difference; #506 brings "Against the
   // benchmark" back with the sheet's names for one (#495, #496).
@@ -257,6 +261,9 @@ export const words = {
     homeNetInStock: "매수 - 매도 - 배당",
     homeGain: "번 돈",
     homeToday: "오늘 변동",
+    homeTrend: "자산 추이",
+    homeMap: "오늘의 지도",
+    homeSoon: "그림은 준비 중입니다.",
     rowReturn: "내 수익률",
     rowReturnNote: (name?: string) =>
       name ? `최근 5년 · ${name} 비교는 준비 중` : "최근 5년",
