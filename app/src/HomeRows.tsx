@@ -19,6 +19,7 @@ function Title({ to, go, text }: { to: DetailScreen; go: Go; text: string }) {
       <a
         href={`#/${to}`}
         onClick={(event) => {
+          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();
           go(to);
         }}
