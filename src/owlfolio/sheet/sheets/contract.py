@@ -187,7 +187,8 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     # The weekly benchmark (#495), added last too.
     Entry("owl_weekly_benchmark", layout.WEEKLY_BENCHMARK, "read",
           "the chosen benchmark on the rows of owl_weekly, 262 rows: its close on the week's "
-          "last day or the last close before it, in the index's own currency; its return and "
+          "last day or the last close before it (the start's own when the week ends before the "
+          "first close), in the index's own currency; its return and "
           "the time-weighted return, both since the later of the first trade day and five years "
           "ago, the benchmark's in the base currency when the pair gives a past rate; the "
           "benchmark's two columns are empty when Google gives no closes; every cell is empty "

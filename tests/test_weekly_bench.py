@@ -86,7 +86,9 @@ def test_without_closes_the_benchmark_columns_are_empty(builds: Builds) -> None:
     # history itself is "" when Google gives none (`past_rates.history`).
     assert text(ws, f"B{FIRST}").startswith('=ARRAYFORMULA(IF($B$3="","",')
     assert text(ws, f"C{FIRST}").startswith('=ARRAYFORMULA(IF($B$3="","",')
-    assert 'IFERROR(VLOOKUP(x,h,2,TRUE),"")' in text(ws, f"B{FIRST}")
+    # A week before the first close (a start on a weekend) takes the start's, not an empty cell.
+    assert "IFERROR(VLOOKUP(x,h,2,TRUE),$B$3)" in text(ws, f"B{FIRST}")
+    assert "IFERROR(VLOOKUP(x,h,2,TRUE),$C$3)" in text(ws, f"C{FIRST}")
 
 
 def test_the_sheet_asks_google_for_two_histories_and_the_two_values_of_now(

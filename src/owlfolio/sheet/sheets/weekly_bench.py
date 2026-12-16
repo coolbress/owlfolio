@@ -88,11 +88,13 @@ def _columns() -> list[tuple[str, str, str]]:
     count, days = layout.DAILY_COUNT.ref(), layout.history(layout.DAILY_COLS[0])
     index = layout.history(layout.DAILY_RETURN_COLS[3])
     weekly = f'IF({count}=0,"",LET(d,{days},FILTER(d,{week_ends()})))'
+    # A week that ends before the history's first day (the start on a weekend or a holiday)
+    # takes the start's close and rate: 0 on the first day.
     closes = (f'IF({close}="","",LET(h,{_table(PRICE_DAY, PRICE)},MAP({_block(DAY)},'
-              f'LAMBDA(x,IF(x="","",IF(x=TODAY(),{price},IFERROR(VLOOKUP(x,h,2,TRUE),"")))))))'
+              f'LAMBDA(x,IF(x="","",IF(x=TODAY(),{price},IFERROR(VLOOKUP(x,h,2,TRUE),{close})))))))'
               )  # fmt: skip
     converted = f"ISNUMBER({rate_then})*ISNUMBER({rate_now})*({cur}<>{base})"
-    rate = f'IF(x=TODAY(),{rate_now},IFERROR(VLOOKUP(x,h,2,TRUE),""))'
+    rate = f"IF(x=TODAY(),{rate_now},IFERROR(VLOOKUP(x,h,2,TRUE),{rate_then}))"
     bench = (f'IF({close}="","",LET(h,{_table(RATE_DAY, RATE)},c,{converted},'
              f"MAP({_block(DAY)},{_block(CLOSE)},LAMBDA(x,b,"
              f'IF(OR(x="",NOT(ISNUMBER(b))),"",IF(c,LET(r,{rate},'
