@@ -27,8 +27,12 @@ EXPECTED = {
     "EUR": ["S&P 500", "NASDAQ", "Euro Stoxx 50", "DAX"],
     "USD": ["S&P 500", "NASDAQ", "Dow"],
 }
-#: The strip's slots start at column B, two columns each and a column between.
-SLOT_COLUMNS = ["B", "E", "H", "K", "N"]
+#: Each place's first column, where its name and price are, and its change's (#498), by how
+#: many places there are, the rate's included.
+PLACES = {
+    4: [("F", "H"), ("J", "L"), ("O", "R"), ("U", "X")],
+    5: [("E", "G"), ("H", "J"), ("K", "N"), ("P", "S"), ("U", "X")],
+}
 
 
 @pytest.mark.parametrize("base", EXPECTED)
@@ -62,9 +66,10 @@ def test_the_dashboard_strip_follows_the_base(builds: Builds, lang: str, base: s
     with language(lang):
         dash = ws[sheet_name(Sheet.DASHBOARD)]
     shown = EXPECTED[base]
-    assert [dash[f"{col}3"].value for col in SLOT_COLUMNS[: len(shown)]] == shown
-    for (name, tick), col in zip(markets.strip(base), SLOT_COLUMNS, strict=False):
-        price, change = dash[f"{col}4"].value, dash[f"{chr(ord(col) + 1)}4"].value
+    places = PLACES[len(shown) + 1]
+    assert [dash[f"{col}1"].value for col, _ in places[:-1]] == shown
+    for (name, tick), (col, at) in zip(markets.strip(base), places, strict=False):
+        price, change = dash[f"{col}2"].value, dash[f"{at}2"].value
         assert f'GOOGLEFINANCE("{tick}","price")' in str(price), name
         assert f'GOOGLEFINANCE("{tick}","changepct")' in str(change), name
 
@@ -79,9 +84,8 @@ def test_the_rate_follows_the_last_index_and_names_the_largest_foreign_currency(
         dash = ws[sheet_name(Sheet.DASHBOARD)]
         top = layout.TOP_FOREIGN.ref()
         base_cell = layout.BASE.ref()
-    col = SLOT_COLUMNS[len(EXPECTED[base])]
-    name, price, change = (str(dash[f"{c}{r}"].value) for c, r in
-                           ((col, 3), (col, 4), (chr(ord(col) + 1), 4)))  # fmt: skip
+    col, at = PLACES[len(EXPECTED[base]) + 1][-1]
+    name, price, change = (str(dash[cell].value) for cell in (f"{col}1", f"{col}2", f"{at}2"))
     for formula in (name, price, change):
         assert top in formula
     assert f'"CURRENCY:"&fx_code&{base_cell}' in change
@@ -93,5 +97,5 @@ def test_the_strip_has_no_chart_and_no_change_over_90_days(builds: Builds, lang:
     ws = builds.read(lang)
     with language(lang):
         dash = ws[sheet_name(Sheet.DASHBOARD)]
-    cells = [str(c.value) for row in dash.iter_rows(min_row=3, max_row=4) for c in row]
+    cells = [str(c.value) for row in dash.iter_rows(min_row=1, max_row=2) for c in row]
     assert not [c for c in cells if "SPARKLINE" in c or "TODAY()-90" in c]
