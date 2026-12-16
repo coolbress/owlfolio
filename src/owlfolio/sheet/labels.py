@@ -150,6 +150,7 @@ class Sheet(StrEnum):
     PAST_CLOSES = "past_closes"
     DAILY_ASSETS = "daily_assets"
     WEEKLY_ASSETS = "weekly_assets"
+    WEEKLY_BENCH = "weekly_bench"
     LISTS = "lists"
     CONTRACT = "contract"  # what the app reads and writes, by name (#37)
 
@@ -172,6 +173,7 @@ SHEET_NAMES: dict[Sheet, str] = {
     Sheet.PAST_CLOSES: "지난 시세",
     Sheet.DAILY_ASSETS: "날짜별 자산",
     Sheet.WEEKLY_ASSETS: "주별 자산",
+    Sheet.WEEKLY_BENCH: "주별 벤치마크",
     Sheet.LISTS: "환율과 목록",
     Sheet.CONTRACT: "앱 계약",
 }
@@ -404,6 +406,22 @@ WEEKLY_ASSETS = Words(
         "sub": "날짜별 자산에서 한 주에 한 줄만 뽑았습니다: 일요일 줄과 마지막 줄(오늘)입니다. "
         "앱과 그래프가 읽습니다. 여기는 고치지 않습니다.",
         "end": "주는 이 줄 위까지 채워집니다.",
+    },
+)
+#: The weekly benchmark sheet's own words (#495).
+WEEKLY_BENCH = Words(
+    "WEEKLY_BENCH",
+    {
+        "title": "주별 벤치마크",
+        "sub": "고른 벤치마크를 주별 자산과 같은 주에 놓고, 내 시간가중수익률과 나란히 둡니다. "
+        "두 수익률은 같은 날(첫 거래일과 5년 전 중 늦은 날)부터 셉니다. 여기는 고치지 않습니다.",
+        "h_close": "벤치마크 종가",
+        "h_bench": "벤치마크 누적",
+        "h_mine": "내 누적",
+        "h_day": "날짜",
+        "h_price": "지수 값",
+        "h_rate": "환율",
+        "end": "지수와 환율의 기록은 이 줄 위까지 채워집니다.",
     },
 )
 

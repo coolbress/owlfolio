@@ -16,7 +16,7 @@ from ..style import F_KRW, column_format, heads, paint, put, put_arr, title
 AREA = layout.WEEKLY_ASSETS
 
 
-def _week_ends() -> str:
+def week_ends() -> str:
     """The mask over the history's days `d`: a Sunday, or the last day, today."""
     return f"(WEEKDAY(d,2)={layout.WEEK_END_DAY})+(d=MAX(d))>0"
 
@@ -30,7 +30,7 @@ def build(ctx: Build) -> None:
     days, count = layout.history(day), layout.DAILY_COUNT.ref()
     for col, source, fmt in ((AREA.first_col, day, "yyyy-mm-dd"), ("B", total, F_KRW),
                              ("C", net_in, F_KRW)):  # fmt: skip
-        body = f'IF({count}=0,"",LET(d,{days},FILTER({layout.history(source)},{_week_ends()})))'
+        body = f'IF({count}=0,"",LET(d,{days},FILTER({layout.history(source)},{week_ends()})))'
         put_arr(ws, f"{col}{AREA.first_row}", body, fmt)
         column_format(ws, col, fmt)
     # Makes the rows a full history fills, as on the daily-assets sheet.
