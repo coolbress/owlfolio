@@ -275,12 +275,12 @@ test("the choice holds by the code, not the words", () => {
   expect(show(sentence(2, "Warning: 경고"))).not.toContain("Warning");
   // A code that is not 1: a code in text is not a code.
   expect(show(sentence("1", "글자"))).not.toContain("글자");
-  // The drawdown's row, the sixth, is left out whatever its code (until #50);
+  // The drawdown's row, the sixth, warns as the others do;
   // a sentence the warning line already says is not said twice.
   const six = ["a", "b", "c", "d", "e"].map((x) => [x, 3, x]);
   const rows = [...six, ["낙폭", 1, "고점보다 12% 아래입니다."]];
   const drawn = show({ ...trades(), owl_signals: rows });
-  expect(drawn).not.toContain("고점보다");
+  expect(drawn).toContain("고점보다");
   const twice = {
     owl_warning: [["같은 글"]],
     owl_signals: [["x", 1, "같은 글"]],

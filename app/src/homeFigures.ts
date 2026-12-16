@@ -111,6 +111,8 @@ export type Home = {
   // `share` is the sheet's, of the total gain; absent where it gives none.
   parts: { label: string; amount: Amount; share?: number }[];
   xirr?: Amount;
+  // The watch list's lines, in the order shown (#505).
+  signals?: Signal[];
   // Every month the sheet lists, for the gains screen's columns (#505).
   months?: SectionFigures["months"];
   dividends?: { year: Amount; twelve: Amount };
@@ -174,22 +176,51 @@ export function ratio(n: Amount | undefined, language: Language) {
   };
 }
 
-// The signals that warn are chosen by their code, never by their words. The
-// sixth row is the drawdown's, left out until #50 gives it a value.
-function warning1(signals: Values[string] | undefined) {
-  return (Array.isArray(signals) ? signals.slice(0, 5) : []).flatMap(
-    (row, at) => (row[1] === 1 ? [{ at, sentence: text(row[2]) }] : []),
-  );
+// One line of the watch list (#505). `at` is the sheet's row, and the code is
+// 1 warn, 2 note or 3 good: a signal is told by it, never by its words.
+export type Signal = {
+  at: number;
+  code?: 1 | 2 | 3;
+  label?: string;
+  sentence?: string;
+};
+
+// The one list Home's count and warnings and the watch screen all read: warn,
+// note, good, then lines without a code, each in the sheet's order. A row that
+// says nothing is no line.
+function readSignals(values: Values): Signal[] | undefined {
+  const got = values.owl_signals;
+  if (!Array.isArray(got)) return;
+  return got
+    .flatMap((row, at): Signal[] => {
+      const [label, code, sentence] = [text(row[0]), row[1], text(row[2])];
+      if (!label && !sentence) return [];
+      return [
+        {
+          at,
+          ...((code === 1 || code === 2 || code === 3) && { code }),
+          ...(label && { label }),
+          ...(sentence && { sentence }),
+        },
+      ];
+    })
+    .sort((a, b) => (a.code ?? 4) - (b.code ?? 4));
 }
 
-function sections(values: Values): SectionFigures {
+const warning1 = (signals: Signal[] | undefined) =>
+  (signals ?? []).filter((signal) => signal.code === 1);
+
+function sections(
+  values: Values,
+  signals: Signal[] | undefined,
+): SectionFigures {
   const [shares, income] = [classShares(values), monthIncome(values)];
   const twr = amount(cell(values, "owl_twr"));
   const benchmark = text(cell(values, "owl_benchmark_name"));
   const twelve = amount(cell(values, "owl_div_ttm"));
   const classes = values.owl_class_shares;
   const [name, share] = (Array.isArray(classes) ? classes[0] : undefined) ?? [];
-  const warned = warning1(values.owl_signals);
+  const warned = warning1(signals);
   const short = values.owl_signal_short;
   const line =
     Array.isArray(short) && warned[0]
@@ -208,14 +239,14 @@ function sections(values: Values): SectionFigures {
     ...(twelve !== undefined && { twelve }),
     ...(shares && { classes: shares }),
     ...(income && { months: income }),
-    ...(Array.isArray(values.owl_signals) && { warns: warned.length }),
+    ...(signals && { warns: warned.length }),
     ...(line !== undefined && { warnLine: line }),
   };
 }
 
 export function readHome(values: Values): Home {
   const base = text(cell(values, "owl_base_currency")) ?? "";
-  const signals = values.owl_signals;
+  const signals = readSignals(values);
   const warning = text(cell(values, "owl_warning"));
   // A sentence said twice is said once.
   const warnings = [
@@ -244,7 +275,8 @@ export function readHome(values: Values): Home {
   return {
     ...(map && { map }),
     ...(months && { months }),
-    rows: sections(values),
+    ...(signals && { signals }),
+    rows: sections(values, signals),
     base,
     empty: noTrades(values),
     warnings,
