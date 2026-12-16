@@ -33,12 +33,12 @@ def test_the_cell_holds_the_plain_return_under_a_year(builds: Builds, lang: str)
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
 def test_both_captions_say_the_record_is_too_short(builds: Builds, lang: str) -> None:
-    """The dashboard's card (L8) and the performance sheet's (G5) read the same cell, so
+    """The dashboard's card (S8) and the performance sheet's (G5) read the same cell, so
     both switch their caption on the same test."""
     wb = builds.read(lang)
     with language(lang):
         captions = {
-            Sheet.DASHBOARD: ("L8", DASHBOARD),
+            Sheet.DASHBOARD: ("S8", DASHBOARD),
             Sheet.PERFORMANCE: ("G5", PERFORMANCE),
         }
         for which, (a1, t) in captions.items():

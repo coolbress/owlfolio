@@ -40,6 +40,8 @@ INPUT_FG = "7CC4FF"
 UP = "22C55E"  # a rise is green
 DOWN = "EF4444"  # a fall is red
 ALERT = "FF6B6B"  # warning text: a red of its own, because it is not a fall
+BAND = "3B3B45"  # the dashboard's section band (#498)
+PICK = "FFE0B0"  # a drop-down on a section band (#498)
 WARN = "8E1B16"
 #: A rebalance buy or sell: both mark a row to act on. The word and the amount's sign
 #: tell them apart; red stays for falls and warnings.

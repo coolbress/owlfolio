@@ -319,10 +319,10 @@ def cut_labels(book: Workbook) -> dict[str, str]:
     fx = f"{words['fx_share']}100.0%{words['is']}{rate}+11.5%{words['fx_end']}"
     ws = book["Dashboard"]
     small = {
-        "N6": [words["bench"], *(f"{words['bench_short']} · {x}"
-                                 for x in (own, conv, notes["note_unknown"]))],
-        "D8": [words["view_off"] + " " * ARROW],
-        "F8": [words["net_in_cash"], words["net_in_stock"]],
+        "B10": [words["bench"], *(f"{words['bench_short']} · {x}"
+                                  for x in (own, conv, notes["note_unknown"]))],
+        "U4": [words["view_off"] + " " * ARROW],
+        "K8": [words["net_in_cash"], words["net_in_stock"]],
     }  # fmt: skip
     cut = {at: text for at, texts in small.items() for text in texts
            if len(text) * 0.9 + SMALL_SPARE > width_of(ws, ws[at])}  # fmt: skip
@@ -339,9 +339,9 @@ def test_the_labels_once_cut_off_show_whole(builds: Builds) -> None:
         book = builds.read("en", sample=sample_)
         ws = book["Dashboard"]
         assert labels_en.DASHBOARD["fx_end"] in ws["D18"].value
-        assert labels_en.DASHBOARD["net_in_stock"] in ws["F8"].value
-        assert labels_en.DASHBOARD["bench_short"] in ws["N6"].value
-        assert ws["D8"].value == labels_en.DASHBOARD["view_off"]
+        assert labels_en.DASHBOARD["net_in_stock"] in ws["K8"].value
+        assert labels_en.DASHBOARD["bench_short"] in ws["B10"].value
+        assert ws["U4"].value == labels_en.DASHBOARD["view_off"]
         assert book["Input"]["M3"].value == labels_en.INPUT["check"]
         assert cut_labels(book) == {}
 
@@ -351,9 +351,9 @@ def test_the_korean_cells_beside_them_keep_their_words(builds: Builds) -> None:
     book = builds.read("ko")
     ws = book["대시보드"]
     assert book["입력"]["M3"].value == "자동 확인 · 입력·붙여넣기 금지"
-    assert ws["D8"].value == "다른 통화로 보기"
-    assert '"매수 - 매도 - 배당"' in ws["F8"].value
-    assert '"같은 기간 · "' in ws["N6"].value
+    assert ws["U4"].value == "다른 통화로 보기"
+    assert '"매수 - 매도 - 배당"' in ws["K8"].value
+    assert '"같은 기간 · "' in ws["B10"].value
     assert ").  → 통화·환전 시트" in ws["D18"].value
 
 

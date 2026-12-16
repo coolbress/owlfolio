@@ -18,7 +18,7 @@ from ..context import Build
 from ..labels import DASHBOARD, SHORT, Sheet, currencies, english, sheet_name
 from ..layout import Cur, Hold, Month, Tx
 from ..refs import Later, down, joined, sheet
-from ..style import ACCENT, ALERT, AMOUNT, F_KRW, GOOD, MUTED, PANEL, UNDER, updown
+from ..style import ACCENT, ALERT, AMOUNT, F_KRW, GOOD, MUTED, UNDER, updown
 from ..ui import Ui
 from .currencies import nth, uncounted
 from .inputs import dropdown, written
@@ -77,8 +77,9 @@ def build(ctx: Build) -> None:
     style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
     ws.freeze_panes = "A3"  # the header row, rows 1 and 2, stays in view
     _top(ui, ctx.base)
-    _cards(ui, ctx.base)
-    _goal(ui)
+    _band(ui, ctx.base)
+    _bench_card(ui)
+    _trend(ui)
     _signals(ui, ctx.base)
     _make_up(ui)
     _today(ui)
@@ -178,8 +179,7 @@ def _top(ui: Ui, base: str) -> None:
     warning = f'=IFNA(LET(w,{_applying()},n,ROWS(w),{count}&TRIM(INDEX(w,1))),"")'
     w = layout.WARNING
     ui.span(f"{w.a1}:Y{w.row}", size=9, color=ALERT, bold=True, value=warning)
-    ui.span("V4:Y4", value='=TEXT(TODAY(),"yyyy-mm-dd")', size=9, color=MUTED, align="right")
-    for r, height in ((1, 22), (2, 32), (3, 18), (4, 20), (5, 8)):
+    for r, height in ((1, 22), (2, 32), (3, 18)):
         ws.row_dimensions[r].height = height
 
 
@@ -214,50 +214,67 @@ def _rate_item(ui: Ui, place: tuple[str, str]) -> None:
                 f'={head}IF({none},"",{change}))')  # fmt: skip
 
 
-def _cards(ui: Ui, base: str) -> None:
+def _band(ui: Ui, base: str) -> None:
+    """The "내 자산" number band (#498), rows 4 to 8: a heading with the day, the base and the
+    drop-down for the total in another currency, then the total on amber and five figures."""
+    for c in range(2, LAST_COL + 1):
+        ui.cell(f"{col_of(c)}4", bg=style.BAND)
+    ui.span("B4:E4", value=t["band"], bold=True, bg=style.BAND)
+    day = f'=TEXT(TODAY(),"yyyy-mm-dd")&"  {t["base_is"]}"&{layout.BASE.ref()}'
+    ui.span("F4:P4", value=day, size=9, bg=style.BAND)
+    _view_in(ui, base)
+    ui.span("B5:H5", value=_total_label(), size=9, color="000000", bold=True, bg=ACCENT)
+    ui.span("B6:H8", value=f"={TOTAL}", fmt=F_KRW, size=44, color="000000", bold=True, bg=ACCENT,
+            align="left")  # fmt: skip
     tracked = f'{layout.TRACK_CASH.ref()}="{layout.TRACKED}"'
+    goal = f"N({layout.GOAL.ref()})"
+    figures = (
+        ("I", "J", t["today"], f"=SUM({hc(Hold.TODAY_KRW)})", SIGNED,
+         f"=IF({STOCK}-I6=0,0,I6/({STOCK}-I6))", t["today_fmt"], True),
+        ("K", "N", t["net_in"], f"={layout.NET_IN.ref()}", F_KRW,
+         f'=IF({tracked},"{t["net_in_cash"]}","{t["net_in_stock"]}")', None, False),
+        ("O", "R", t["made"], "=B6-K6", SIGNED, '=IF(K6<=0,"",O6/K6)', t["made_fmt"], True),
+        ("S", "U", t["xirr"], f"={layout.XIRR.ref()}", SIGNED_PCT,
+         layout.xirr_caption(t["xirr_short"], t["xirr_sub"]), None, True),
+        ("V", "Y", t["goal"], f'=IF({goal}>0,{goal},"")', F_KRW,
+         f'=IF({goal}>0,"{t["reached"]}"&TEXT(B6/{goal},"0%"),"{t["goal_unset"]}")', None,
+         False),
+    )  # fmt: skip
+    side = Side(style="thin", color=style.LINE)
+    for c1, c2, label, formula, fmt, sub, subfmt, colored in figures:
+        ui.span(f"{c1}5:{c2}5", value=label, size=9, bold=True, border=Border(left=side),
+                wrap=True)  # fmt: skip
+        ui.span(f"{c1}6:{c2}6", value=formula, fmt=fmt, size=18, bold=True, align="left",
+                border=Border(left=side))  # fmt: skip
+        ui.span(f"{c1}8:{c2}8", value=sub, fmt=subfmt, size=9, color=MUTED, align="left",
+                border=Border(left=side, bottom=side), wrap=True)  # fmt: skip
+        if colored:
+            updown(ui.ws, f"{c1}6")
+            if subfmt:
+                updown(ui.ws, f"{c1}8")
+    bar = ui.spark(f"MIN(MAX(B6/{goal},0),1)", "goal")[1:]  # an empty row without a goal
+    ui.span("V7:Y7", value=f'=IF({goal}>0,{bar},"")', border=Border(left=side))
+    for r, height in ((4, 22), (5, 28), (6, 30), (7, 10), (8, 34), (9, 8)):
+        ui.ws.row_dimensions[r].height = height
+
+
+def _bench_card(ui: Ui) -> None:
+    """The index's change over the same period, in rows 10 to 12 beside the trend: the chart
+    places of the draft, where it stays until the benchmark block is built (#498)."""
     # "Same period", then how the number is shown: in the base, or the index's own currency.
     # With no number, why there is none (#408).
     note, change = layout.BENCH_NOTE.ref(), layout.BENCH_CHANGE.ref()
-    bench_label = (f'=IF({note}="","{t["bench"]}",IF({change}="","{t["bench_none"]} · ",'
-                   f'"{t["bench_short"]} · ")&{note})')  # fmt: skip
-    cards = [
-        ("B", "E", _total_label(), f"={TOTAL}", F_KRW, None, None, False, 24, ACCENT),
-        ("F", "G", t["net_in"], f"={layout.NET_IN.ref()}", F_KRW,
-         f'=IF({tracked},"{t["net_in_cash"]}","{t["net_in_stock"]}")', None, False, 15,
-         style.TEXT),
-        ("H", "I", t["made"], "=B7-F7", SIGNED, '=IF(F7<=0,"",H7/F7)', t["made_fmt"], True, 15,
-         style.TEXT),
-        ("J", "K", t["today"], f"=SUM({hc(Hold.TODAY_KRW)})", SIGNED,
-         f"=IF({STOCK}-J7=0,0,J7/({STOCK}-J7))", t["today_fmt"], True, 15, style.TEXT),
-        ("L", "M", t["xirr"], f"={layout.XIRR.ref()}", SIGNED_PCT,
-         layout.xirr_caption(t["xirr_short"], t["xirr_sub"]), None, True, 15, style.TEXT),
-        ("N", "O", bench_label, f"={layout.BENCH_CHANGE.ref()}", SIGNED_PCT, None, None, True,
-         15, style.TEXT),
-    ]  # fmt: skip
-    top_line = Border(top=Side(style="thin", color=ACCENT))
-    for c1, c2, label, formula, fmt, sub, subfmt, colored, size, color in cards:
-        ui.span(f"{c1}6:{c2}6", value=label, size=9, color=MUTED, bold=True, bg=PANEL,
-                border=top_line)  # fmt: skip
-        ui.span(f"{c1}7:{c2}7", value=formula, fmt=fmt, size=size, color=color, bold=True,
-                bg=PANEL, align="left")  # fmt: skip
-        if c1 != "B":  # the total's line under it is two cells (`_view_in`)
-            ui.span(f"{c1}8:{c2}8", value=sub, fmt=subfmt, size=9, color=MUTED, bg=PANEL,
-                    align="left")  # fmt: skip
-        if colored:
-            updown(ui.ws, f"{c1}7")
-            if subfmt:
-                updown(ui.ws, f"{c1}8")
-    # The card's line under the number is the choice of index (#48): a name from the list, or
-    # a ticker typed by hand, kept as typed. The list is written into the rule so that it is
+    label = (f'=IF({note}="","{t["bench"]}",IF({change}="","{t["bench_none"]} · ",'
+             f'"{t["bench_short"]} · ")&{note})')  # fmt: skip
+    ui.span("B10:G10", value=label, size=9, color=MUTED, bold=True)
+    ui.span("B11:G11", value=f"={change}", fmt=SIGNED_PCT, size=15, bold=True, align="left")
+    updown(ui.ws, "B11")
+    # The line under the number is the choice of index (#48): a name from the list, or a
+    # ticker typed by hand, kept as typed. The list is written into the rule so that it is
     # still there after an import into Google Sheets; an empty cell counts as the default.
     pick = layout.BENCH_CHOICE
-    ui.cell(pick.a1, markets.DEFAULT_BENCHMARK, size=9, color=ACCENT, bold=True, bg=PANEL,
-            align="left")  # fmt: skip
+    ui.cell(pick.a1, markets.DEFAULT_BENCHMARK, size=9, color=ACCENT, bold=True, align="left")
     dropdown(ui.ws, pick.a1, written(name for name, _, _ in markets.BENCHMARKS), strict=False)
-    _view_in(ui, base)
-    for r, height in ((6, 22), (7, 40), (8, 20), (9, 8)):
-        ui.ws.row_dimensions[r].height = height
 
 
 def _total_label() -> str:
@@ -274,32 +291,19 @@ def _total_label() -> str:
 
 
 def _view_in(ui: Ui, base: str) -> None:
-    """The total's line under it: the base's name, and beside it the drop-down for the
-    total in another currency. Its list is written into the rule, as a list taken from a range
-    on another sheet is dropped when Google Sheets imports the file (#48)."""
+    """The drop-down on the band's right for the total in another currency. Its list is
+    written into the rule, as a list taken from a range on another sheet is dropped when
+    Google Sheets imports the file (#48)."""
     pick = layout.VIEW_CURRENCY
-    ui.span("B8:C8", value=f'="{t["base_is"]}"&{layout.BASE.ref()}', size=9, color=MUTED,
-            bg=PANEL, align="left")  # fmt: skip
-    ui.span(f"{pick.a1}:E{pick.row}", value=t["view_off"], size=9, color=ACCENT, bold=True,
-            bg=PANEL, align="left")  # fmt: skip
+    ui.span(f"{pick.a1}:Y{pick.row}", value=t["view_off"], size=9, color="000000", bold=True,
+            bg=style.PICK, align="center")  # fmt: skip
     dropdown(ui.ws, pick.a1, written((t["view_off"], *currencies(base)[1:])))
 
 
-def _goal(ui: Ui) -> None:
-    """What went in, what there is, and the goal, on one scale; and the history's trend."""
-    goal = f"N({layout.GOAL.ref()})"
-    scale = f"MAX($F$7,$B$7,{goal})"
-    bars = ((10, t["net_in"], "$F$7", "muted"), (11, t["now"], "$B$7", "acc"),
-            (12, t["goal"], goal, "goal"))  # fmt: skip
-    for r, label, value, option in bars:
-        ui.span(f"B{r}:C{r}", value=label, size=9, color=MUTED, bold=True)
-        ui.span(f"D{r}:H{r}", value=ui.spark(f"IF({scale}<=0,0,MAX({value},0)/{scale})", option))
-        ui.cell(f"I{r}", f"={value}", F_KRW, bold=True, align="right")
-        ui.ws.row_dimensions[r].height = 20
-    ui.cell("B12", f'=IF({goal}>0,"{t["goal"]}","{t["goal_unset"]}")', size=9, color=MUTED,
-            bold=True)  # fmt: skip
-    ui.cell("J12", f'=IF({goal}>0,"{t["reached"]}"&TEXT($B$7/{goal},"0%"),"")', size=9,
-            color=GOOD, bold=True, align="right")  # fmt: skip
+def _trend(ui: Ui) -> None:
+    """The history's trend line."""
+    for r, height in ((10, 20), (11, 28), (12, 20)):
+        ui.ws.row_dimensions[r].height = height
     days, total = layout.DAILY_COUNT.ref(), layout.history(layout.DAILY_COLS[1])
     ui.span("L10:O10", value=f'=IF({days}<2,"{t["trend_wait"]}","{t["trend"]}")', size=9,
             color=MUTED, bold=True)  # fmt: skip

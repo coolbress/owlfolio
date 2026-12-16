@@ -86,7 +86,7 @@ def test_no_formula_names_a_currency_but_the_guess_table(built: Built) -> None:
         typed = (sheet_name(Sheet.LISTS), layout.BENCH_CUR.a1)
     assert found.pop(typed) == guesses
     with language(built.lang):  # the total in another currency (#48): its whole-amount places
-        label = (sheet_name(Sheet.DASHBOARD), "B6")
+        label = (sheet_name(Sheet.DASHBOARD), "B5")
     assert found.pop(label) == sorted(
         c for c, places in DECIMALS.items() if places == 0 and c != built.base
     )
