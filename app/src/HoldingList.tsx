@@ -439,6 +439,35 @@ function Row({
   );
 }
 
+// The table's order buttons, named as one group; no state of its own, so a
+// test can press them.
+export function OrderButtons({
+  language,
+  by,
+  choose,
+}: {
+  language: Language;
+  by: Order;
+  choose: (order: Order) => void;
+}) {
+  const word = holdingWords[language];
+  return (
+    // A fieldset is a group by itself.
+    <fieldset class="sorting" aria-label={word.sortBy}>
+      {ORDERS.map((order) => (
+        <button
+          key={order}
+          type="button"
+          aria-pressed={order === by}
+          onClick={() => choose(order)}
+        >
+          {word.orders[order]}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
 export function Holdings({
   language,
   base,
@@ -449,6 +478,7 @@ export function Holdings({
   typed,
   restored,
   table,
+  sortedBy = "weight",
 }: {
   language: Language;
   base: string;
@@ -458,6 +488,8 @@ export function Holdings({
   table?: boolean;
   // The row open to begin with (for a test; a person opens one by tapping).
   opened?: string;
+  // The order to begin with (for a test; a person picks one by a button).
+  sortedBy?: Order;
   // Absent while the sheet cannot be written: no price field shows.
   save?: PriceSave | undefined;
   // The open row's price field to begin with (for a test).
@@ -483,7 +515,7 @@ export function Holdings({
   useEffect(() => {
     if (save && reopen) setOpen(reopen);
   }, [save, reopen]);
-  const [by, setBy] = useState<Order>("weight");
+  const [by, setBy] = useState<Order>(sortedBy);
   if (holdings.length === 0) return null;
   const word = holdingWords[language];
   const { columns } = word;
@@ -491,18 +523,7 @@ export function Holdings({
     <section class={table ? "holding-table" : undefined}>
       {table ? (
         <>
-          <div class="sorting">
-            {ORDERS.map((order) => (
-              <button
-                key={order}
-                type="button"
-                aria-pressed={order === by}
-                onClick={() => setBy(order)}
-              >
-                {word.orders[order]}
-              </button>
-            ))}
-          </div>
+          <OrderButtons language={language} by={by} choose={setBy} />
           {/* Each cell says its own column to a screen reader. */}
           <div class="titles quiet" aria-hidden="true">
             <span>{columns.name}</span>

@@ -1,6 +1,6 @@
 import { renderToString } from "preact-render-to-string";
 import { expect, test } from "vitest";
-import { Holdings } from "./HoldingList";
+import { Holdings, OrderButtons } from "./HoldingList";
 import { type Holding, ordered } from "./holdings";
 
 const holding = (name: string, more: Partial<Holding> = {}): Holding => ({
@@ -97,7 +97,43 @@ test("a row without a quote shows dashes, and is heard as one once", () => {
   const row = /<button[^>]*class="holding".*?<\/button>/s.exec(html)?.[0] ?? "";
   expect(row.match(/<span[^>]*aria-hidden/g)).toHaveLength(4);
   expect(row.match(/시세 없음/g)).toHaveLength(1);
-  expect(show([unquoted], "KRW", "Q")).not.toContain("500,000");
+  expect(show([unquoted], "KRW", "Q")).toContain("<dt>손익</dt><dd>–</dd>");
+});
+
+test("a press on an order button asks for that order", () => {
+  const asked: string[] = [];
+  const group = OrderButtons({
+    language: "ko",
+    by: "weight",
+    choose: (order) => asked.push(order),
+  });
+  // A fieldset is a group, named by its label.
+  expect(group.type).toBe("fieldset");
+  expect(group.props).toMatchObject({ "aria-label": "정렬 순서" });
+  const buttons = group.props.children as { props: { onClick: () => void } }[];
+  for (const button of buttons) button.props.onClick();
+  expect(asked).toEqual(["weight", "today", "rate"]);
+});
+
+test("another order moves the rows, and the open row stays open", () => {
+  const list = [holding("A", { rate: 0.1 }), holding("B", { rate: 0.5 })];
+  for (const [sortedBy, names] of [
+    ["weight", ["A", "B"]],
+    ["rate", ["B", "A"]],
+  ] as const) {
+    const html = renderToString(
+      <Holdings
+        table
+        language="ko"
+        base="KRW"
+        holdings={list}
+        opened="A"
+        sortedBy={sortedBy}
+      />,
+    );
+    expect([...html.matchAll(/<b>(\w)<\/b>/g)].map((m) => m[1])).toEqual(names);
+    expect(html).toMatch(/aria-expanded="true"[^>]*><span class="name"><b>A</);
+  }
 });
 
 test("a typed price of 0 is a price: its values show, unmarked", () => {
