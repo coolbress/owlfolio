@@ -107,7 +107,8 @@ main {
   margin-bottom: 16px;
 }
 
-svg {
+/* The icons; the app's charts (#503) size and colour their own parts. */
+svg:where(:not(.chart, .chart *)) {
   width: 24px;
   height: 24px;
   fill: none;
@@ -746,6 +747,45 @@ footer p {
 
 .down {
   color: #ef4444;
+}
+
+/* Home's two figures (#503, decided 2026-12-16): where the rate shows, it
+   alone is green or red and the amount is in the text colour. Where there is
+   no rate, or it has folded away, the amount keeps its colour. */
+@container (min-width: 8.01rem) {
+  .cell .rate ~ span {
+    color: inherit;
+  }
+}
+
+/* The app's own charts (#503): ember fills, the text colour for lines, green
+   and red for values only. */
+.chart-box {
+  position: relative;
+}
+
+.chart {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.chart text {
+  fill: currentColor;
+}
+
+.chart-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.chart-area {
+  fill: #c9650c;
+  fill-opacity: 0.3;
+}
+
+.chart-grid {
+  stroke: #27272f;
 }
 
 /* The base: each choice is led by its sign, the thing a person knows it by.
