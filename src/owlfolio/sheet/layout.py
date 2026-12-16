@@ -609,14 +609,16 @@ SIGNAL_TEXT_COL: Final = "E"  # then its sentence, to the right edge
 #: the tag first (#498), so the lists sheet copies the three into this order.
 SIGNALS: Final = Area(Sheet.LISTS, "BA", 5, "BC", 10)
 SIGNAL_KEYS: Final = ("focus", "targets", "cash", "fx", "dividends", "drawdown")
-PARTS: Final = Area(Sheet.DASHBOARD, "B", 59, "D", 62)
+#: Where the gain came from, in the order the app reads it: the label, then the amount in the
+#: third column. The dashboard shows these rows sorted by size (`GAIN_BARS`).
+PARTS: Final = Area(Sheet.LISTS, "BE", 5, "BG", 8)
+#: The dashboard's four bars (#498): name, loss, gain, amount and share; the total is under it.
+GAIN_BARS: Final = Area(Sheet.DASHBOARD, "B", 46, "K", 49)
 DIV_YTD: Final = Cell(Sheet.DIVIDENDS, "B", 4)
 DIV_TTM: Final = Cell(Sheet.DIVIDENDS, "C", 4)
-PARTS_TOTAL_ROW: Final = PARTS.last_row + 1
 #: The bottom of the dashboard: every warning that applies, one a row from the top, under a
 #: heading on the row above (#300). The warning line points here.
-WARNING_LIST: Final = Area(Sheet.DASHBOARD, "B", PARTS_TOTAL_ROW + 3, "Y",
-                           PARTS_TOTAL_ROW + 2 + WARNING_KINDS.rows)  # fmt: skip
+WARNING_LIST: Final = Area(Sheet.DASHBOARD, "B", 68, "Y", 67 + WARNING_KINDS.rows)
 DASH_LAST_ROW: Final = WARNING_LIST.last_row  # the finalize step trims below it
 DIV_PAYERS: Final = Area(Sheet.DIVIDENDS, "B", 15, "U", 29)  # 15 codes, largest income first
 DIV_LAST_ROW: Final = DIV_PAYERS.last_row + 2  # interest row, then the footnote

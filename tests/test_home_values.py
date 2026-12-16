@@ -78,8 +78,7 @@ def test_each_part_of_the_gain_is_read_over_the_total_gain_and_empty_when_it_is_
     assert (parts.rows, parts.cols) == (layout.PARTS.rows, 1)
     with language(lang):
         gain = layout.MADE.ref()
-        amounts = [Cell(Sheet.DASHBOARD, "D", layout.PARTS.first_row + i).ref()
-                   for i in range(parts.rows)]  # fmt: skip
+    amounts = [f"{layout.PARTS.last_col}{layout.PARTS.first_row + i}" for i in range(parts.rows)]
     for i, amount in enumerate(amounts):
         formula = ws[f"{parts.first_col}{parts.first_row + i}"].value
         assert formula == f'=IF(N({gain})<=0,"",N({amount})/{gain})'

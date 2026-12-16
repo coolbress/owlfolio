@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,59 @@ from owlfolio.sheet.sheets import currency_view, dashboard
 def test_dashboard_equals_the_old_build(kind: str, tmp_path: Path) -> None:
     built = built_digest(dashboard.build, Sheet.DASHBOARD, kind, tmp_path)
     assert built == stored_digest(Sheet.DASHBOARD, kind)
+
+
+def test_the_gain_bars_are_sorted_and_a_loss_and_a_gain_run_from_one_zero_line() -> None:
+    """#498: a bar's length is its amount over the largest absolute amount. Both sides are
+    two columns of one width, so equal amounts are equal lengths; what was made decides
+    whether a share shows."""
+    ctx = new_build()
+    dashboard.build(ctx)
+    ws = ctx[Sheet.DASHBOARD]
+    spans = {str(m) for m in ws.merged_cells.ranges}
+    widths = {ws.column_dimensions[c].width for c in "DEFG"}
+    assert len(widths) == 1
+    ranked = f"SORT({layout.PARTS.ref()},3,FALSE)"
+    biggest = "MAX(MAX($H$46:$H$49),-MIN($H$46:$H$49),1)"
+    made = f"N({layout.MADE.a1})"
+    for k, r in enumerate(range(46, 50), 1):
+        assert {f"D{r}:E{r}", f"F{r}:G{r}"} <= spans
+        assert ws[f"B{r}"].value == f"=INDEX({ranked},{k},1)"
+        assert ws[f"H{r}"].value == f"=INDEX({ranked},{k},3)"
+        assert f"SPARKLINE(-H{r}/{biggest}," in str(ws[f"D{r}"].value)
+        assert f"SPARKLINE(H{r}/{biggest}," in str(ws[f"F{r}"].value)
+        assert ws[f"J{r}"].value == f'=IF({made}<=0,"",H{r}/{made})'
+    assert ws["H50"].value == "=SUM(H46:H49)"
+    assert ws["J50"].value == f'=IF({made}<=0,"",SUM(J46:J49))'
+
+
+def test_the_income_block_reads_the_twelve_months_and_the_dividends_total() -> None:
+    """The total is the dividends sheet's, the average its twelfth, and the columns the
+    month table's twelve calendar months, this month last (#498)."""
+    ctx = new_build()
+    dashboard.build(ctx)
+    ws, months = ctx[Sheet.DASHBOARD], layout.MONTHS
+    assert ws["M45"].value == f"={layout.DIV_TTM.ref()}"
+    assert ws["T45"].value == f"={layout.DIV_TTM.ref()}/12"
+    # Each month's column is drawn in its name's own column, all to one top (#498).
+    spans = {str(m) for m in ws.merged_cells.ranges}
+    top = f"$V${months.first_row}:$V${months.last_row}"
+    for i, col in enumerate("NOPQRSTUVWXY"):
+        row = months.first_row + i
+        assert f"{col}46:{col}49" in spans
+        bar = str(ws[f"{col}46"].value)
+        drawn = re.search(rf"SPARKLINE\(\{{((?:0,)+)[^,]*\$V\${row}((?:,0)+)\}},", bar)
+        assert drawn
+        before, after = (side.count("0") for side in drawn.groups())
+        assert before == after
+        # A column's width over its chart's values is the bar's thickness, the same for
+        # all twelve within a tenth.
+        thickness = ws.column_dimensions[col].width / (2 * before + 1)
+        assert thickness == pytest.approx(ws.column_dimensions["P"].width / 3, rel=0.1)
+        assert '"ymin",0;"ymax",MAX(' in bar
+        assert top in bar
+        assert ("#FFA028" in bar) == (col == "Y")
+        assert f"$S${row}," in str(ws[f"{col}50"].value)
 
 
 def test_the_rebalance_signal_counts_gaps_not_verdict_words() -> None:
