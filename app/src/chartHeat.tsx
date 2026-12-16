@@ -61,7 +61,8 @@ export function Heat({
 }) {
   const percent = (n: number) => `${n * 100}%`;
   return (
-    <div class="heat" aria-hidden="true">
+    // Not a tab stop, though it scrolls: it says nothing to a screen reader.
+    <div class="heat" aria-hidden="true" tabIndex={-1}>
       {rows(cells, last).map((row, r) => (
         <svg
           class="chart"

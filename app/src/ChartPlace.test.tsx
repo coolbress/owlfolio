@@ -13,8 +13,8 @@ const holding = (name: string, today: number | null, weight: number) => {
 const sheet = (more: Record<string, unknown> = {}) =>
   ({
     owl_holdings: [
-      holding("Apple", 0.012, 0.5),
-      holding("삼성전자", -0.06, 0.2),
+      holding("Apple", 0.012, 0.6),
+      holding("삼성전자", -0.06, 0.3),
       holding("금", null, 0.1),
     ],
     owl_holding_no_quote: [],
@@ -54,8 +54,28 @@ test("the map has a cell a holding, cash last, and says every figure", () => {
   ]);
   // The same figures in words, for those who do not see the picture.
   expect(html).toContain(
-    '<ul class="sr"><li>Apple: 비중 50.0%, 오늘 +1.2%</li><li>삼성전자: 비중 20.0%, 오늘 -6.0%</li><li>금: 비중 10.0%, 오늘 값 없음</li><li>현금: 비중 16.2%</li></ul>',
+    '<ul class="sr"><li>Apple: 보유 종목 중 60.0%, 오늘 +1.2%</li><li>삼성전자: 보유 종목 중 30.0%, 오늘 -6.0%</li><li>금: 보유 종목 중 10.0%, 오늘 값 없음</li><li>현금: 총자산의 16.2%</li></ul>',
   );
+});
+
+// Decided 2026-12-16: a holding's weight is of the holdings, cash's of total
+// assets, so one holding beside much cash is the smaller cell.
+test("a cell's size sets cash against the holdings on one base", () => {
+  const html = map(
+    sheet({
+      owl_holdings: [holding("Apple", 0.01, 1)],
+      owl_class_shares: [["현금", 0.9]],
+    }),
+  );
+  const [apple, cash] = [...html.matchAll(/<svg[^>]*width="([\d.]+)%"/g)]
+    .slice(1)
+    .map((m) => Number(m[1]));
+  expect(cash).toBeGreaterThan(apple as number);
+});
+
+test("with no holding and no cash the map says it has no figures", () => {
+  const html = map(sheet({ owl_holdings: [], owl_class_shares: [] }));
+  expect(html).toContain("이 시트에는 지도를 그릴 값이 없습니다.");
 });
 
 test("a sheet with no cash row has no cash cell; an English one is found", () => {

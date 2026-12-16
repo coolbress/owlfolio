@@ -118,9 +118,9 @@ const en = {
   // Today's map (#503).
   homeNoMap: "This sheet has no figures for the map.",
   mapCash: "Cash",
-  mapShare: (share: string) => `weight ${share}`,
+  mapShare: (share: string) => `${share} of total assets`,
   mapHeld: (share: string, move: string | undefined) =>
-    `weight ${share}, today ${move ?? "no value"}`,
+    `${share} of the holdings, today ${move ?? "no value"}`,
   // Home's section rows (#502).
   // The person's own return, never a difference; #506 brings "Against the
   // benchmark" back with the sheet's names for one (#495, #496).
@@ -272,9 +272,9 @@ export const words = {
     homeSoon: "그림은 준비 중입니다.",
     homeNoMap: "이 시트에는 지도를 그릴 값이 없습니다.",
     mapCash: "현금",
-    mapShare: (share: string) => `비중 ${share}`,
+    mapShare: (share: string) => `총자산의 ${share}`,
     mapHeld: (share: string, move: string | undefined) =>
-      `비중 ${share}, 오늘 ${move ?? "값 없음"}`,
+      `보유 종목 중 ${share}, 오늘 ${move ?? "값 없음"}`,
     rowReturn: "내 수익률",
     rowReturnNote: (name?: string) =>
       name ? `최근 5년 · ${name} 비교는 준비 중` : "최근 5년",

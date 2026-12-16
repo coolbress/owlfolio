@@ -39,7 +39,7 @@ export function ChartPlace({
       {button("map", word.homeMap)}
       {tab === "trend" ? (
         <p class="quiet">{word.homeSoon}</p>
-      ) : map ? (
+      ) : map && (map.holdings.length > 0 || map.cash !== undefined) ? (
         <TodayMap language={language} map={map} />
       ) : (
         <p class="quiet">{word.homeNoMap}</p>
@@ -58,17 +58,22 @@ function TodayMap({
   const word = words[language];
   const share = (n: number | null) =>
     n === null ? word.noValue : formatPercent(n, language);
+  // The sheet's weight of a holding is its share of the holdings, cash's is its
+  // share of total assets. Decided 2026-12-16: for the cells' sizes alone, a
+  // holding's weight takes what cash leaves; the words say the sheet's values.
+  const held100 = 1 - Math.max(0, map.cash ?? 0);
   // No move (a typed price, no quote), or one that rounds to 0: a grey cell.
   const cells = map.holdings.map((held) => {
     const move = ratio(held.today, language);
     const cell: HeatCell = {
       name: held.name,
       figure: move?.text ?? "",
-      weight: held.weight ?? 0,
+      weight: (held.weight ?? 0) * held100,
       tone: move?.tone as HeatCell["tone"],
       strength: Math.min(1, Math.abs(held.today ?? 0) / STRONGEST),
     };
-    return { cell, said: word.mapHeld(share(held.weight), move?.text) };
+    const said = word.mapHeld(share(held.weight), move?.text);
+    return { code: held.code, cell, said };
   });
   const cash = map.cash === undefined ? undefined : share(map.cash);
   return (
@@ -83,8 +88,8 @@ function TodayMap({
       />
       {/* The picture's figures in words. */}
       <ul class="sr">
-        {cells.map(({ cell, said }) => (
-          <li key={cell.name}>
+        {cells.map(({ code, cell, said }) => (
+          <li key={code}>
             {cell.name}: {said}
           </li>
         ))}
