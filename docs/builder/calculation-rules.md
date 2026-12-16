@@ -509,7 +509,7 @@ the model on the same series; it is not Google Sheets, where the values are look
 
 `owl_realized_by_month` is three years, this one first, by twelve months: the trades' realised
 gain in the base, the column and the month key `owl_months` uses, so a trade counts in the
-month of its own day at that day's rate. Sales and returns of capital beyond cost count;
+month of its own day, valued as its row is (Exchange rates for foreign trades, above). Sales and returns of capital beyond cost count;
 dividends, interest and exchange gains do not. A month with no sale is 0; a month before the
 first trade's, a month to come and every month without a trade are empty.
 
