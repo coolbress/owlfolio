@@ -59,6 +59,7 @@ export function Detail({
       <Warnings sentences={data} />
       {screen === "holdings" && (
         <Holdings
+          table
           language={language}
           base={figures.base}
           holdings={figures.holdings}

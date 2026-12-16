@@ -1143,3 +1143,91 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
   flex: 1;
   width: auto;
 }
+
+/* The holdings screen (#505): one grid whose columns the titles and every row
+   share. */
+.holding-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+  column-gap: 8px;
+  margin: -12px calc(-1 * var(--edge)) 0;
+  font-size: 0.875rem;
+}
+
+.holding-table > *,
+.holding-table .holdings > li,
+.holding-table li > .holding,
+.holding-table .opened {
+  grid-column: 1 / -1;
+}
+
+.holding-table .holdings,
+.holding-table .holdings > li,
+.holding-table li > .holding,
+.holding-table .titles {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+.holding-table .titles,
+.holding-table li > .holding,
+.holding-table .note,
+.holding-table .opened {
+  padding-inline: var(--edge);
+}
+
+.holding-table .titles {
+  padding-block: 8px 0;
+  background: #16161a;
+}
+
+.holding-table .note {
+  margin: 0;
+  padding-block: 2px 6px;
+  border-bottom: 1px solid #27272f;
+  background: #16161a;
+  font-size: 0.75rem;
+  text-align: end;
+}
+
+.holding-table .opened {
+  border-bottom: 1px solid #27272f;
+}
+
+.holding-table :is(.titles, .holding) > :not(:first-child) {
+  text-align: end;
+}
+
+.holding-table li > .holding {
+  align-items: center;
+  column-gap: 8px;
+  min-height: 48px;
+}
+
+.holding-table .holding > :not(.name) {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.holding-table .name {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Under 16px a phone browser zooms in on a focused field. */
+.holding-table .price-field input {
+  font-size: 1rem;
+}
+
+/* A narrow phone or large text: the name takes its own line over the figures. */
+@media (max-width: 21em) {
+  .holding-table .name {
+    grid-column: 1 / -1;
+  }
+
+  /* The figures stay under their titles. */
+  .holding-table .name + span {
+    grid-column-start: 2;
+  }
+}
