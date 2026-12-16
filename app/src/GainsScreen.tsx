@@ -6,7 +6,7 @@ import { currencySign, formatPercent } from "./format";
 import { gainWords } from "./gainWords";
 import { type Amount, type Home, money, signed } from "./homeFigures";
 import { MonthsChart } from "./MonthsChart";
-import type { Language } from "./words";
+import { type Language, words } from "./words";
 
 // Where each bar begins and ends, in percent of the track: all share one zero,
 // and a part below it runs left.
@@ -33,6 +33,7 @@ export function GainsScreen({
 }) {
   const word = gainWords[language];
   const { base, gain, returnRate, xirr, parts, months } = figures;
+  const { netIn, track } = figures;
   // The titles name the sign, so the amounts carry none.
   const sign =
     base === "KRW" || base === "USD" ? currencySign(base, language) : base;
@@ -47,6 +48,21 @@ export function GainsScreen({
         : "down";
   const percent = (n: Amount, plus = false) =>
     n === null ? word.none : formatPercent(n, language, plus);
+  // An amount that is no gain or fall: no plus, and no sign as the titles name it.
+  const unsigned = (n: Amount) =>
+    n === null ? word.none : money(n, base, language).replace(sign, "").trim();
+  // Money in, with the rate over it where the sheet gives one (#505).
+  const rate =
+    typeof returnRate === "number" ? percent(returnRate, true) : undefined;
+  const putIn =
+    netIn !== undefined
+      ? word.putIn(unsigned(netIn), rate)
+      : rate && word.ofDeposits(rate);
+  // The sheet's own two ways of counting money in.
+  const counted =
+    netIn !== undefined &&
+    track &&
+    words[language][track === "yes" ? "homeNetInCash" : "homeNetInStock"];
   const shared = parts.some((p) => p.share !== undefined);
   const { zero, bars } = barsFrom(parts.map((p) => p.amount));
   const { twelve } = figures.rows;
@@ -58,11 +74,8 @@ export function GainsScreen({
             <div>
               <small class="quiet">{word.made(sign)}</small>
               <b class="gain-figure">{bare(gain)}</b>
-              {typeof returnRate === "number" && (
-                <small class="quiet">
-                  {word.ofDeposits(percent(returnRate, true))}
-                </small>
-              )}
+              {putIn && <small class="quiet">{putIn}</small>}
+              {counted && <small class="quiet">{counted}</small>}
             </div>
           )}
           {xirr !== undefined && (
@@ -116,13 +129,7 @@ export function GainsScreen({
           <h2 class="band">
             {word.months(sign)}
             {twelve !== undefined && (
-              <span class="gain-note">
-                {word.twelve(
-                  twelve === null
-                    ? word.none
-                    : money(twelve, base, language).replace(sign, "").trim(),
-                )}
-              </span>
+              <span class="gain-note">{word.twelve(unsigned(twelve))}</span>
             )}
           </h2>
           {months && (

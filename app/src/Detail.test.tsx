@@ -37,10 +37,10 @@ test("each screen says what Home says of its section", () => {
     owl_warning: [["시세를 못 가져왔습니다."]],
   });
   expect(show("gains", sheet)).toContain("+2,345,678");
-  // Decided 2026-12-16: the gains screen does not show the money put in.
-  expect(show("gains", sheet)).not.toContain("10,000,000");
+  // Decided 2026-12-17: the money put in is said on the gains screen.
+  expect(show("gains", sheet)).toContain("10,000,000");
   expect(show("watch", sheet)).toContain("주의 1");
-  expect(show("watch", sheet)).toContain("<li>경고 하나.</li>");
+  expect(show("watch", sheet)).toContain("<b>a</b> 경고 하나.");
   expect(show("watch", sheet)).not.toContain("2,345,678");
   // The data warning is over every screen's figures.
   expect(show("holdings", sheet)).toContain("시세를 못 가져왔습니다.");
