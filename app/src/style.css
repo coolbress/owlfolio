@@ -1338,7 +1338,8 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
 }
 
 .gain-tops > div {
-  flex: 1 1 10em;
+  /* The padding comes on top: two of these fit 360 px. */
+  flex: 1 1 8em;
   display: grid;
   align-content: start;
   padding: 10px var(--edge);
