@@ -1,10 +1,11 @@
 """The dashboard's four embedded charts (#499), at the places #498 left empty.
 
 Each chart reads cells of the sheet and nothing else: the weekly assets (#494) for the asset
-trend, the weekly benchmark (#495) for the two cumulative returns, the dashboard's own class
-list (#493) and the currency sheet's shares for the doughnuts. The two time charts take their
-axis labels from a column of cells beside the weeks, empty but for a few of them. A build with
-no trade has the charts, with the same references to cells that are empty.
+trend, the weekly benchmark (#495) for the two cumulative returns, the dashboard's class list
+(#493) with its numbers on the lists sheet, and the currency sheet's shares for the doughnuts.
+The two time charts take their axis labels from a column of cells beside the weeks, empty but
+for a few of them. A build with no trade has the charts, with the same references to cells
+that are empty.
 
 What the conversion to Google Sheets did to the workbook (decided in #499): it kept the
 area-and-line chart, the grey 8 pt axis text, the 0.5 pt lines and the per-slice colours; it
@@ -48,8 +49,6 @@ TREND = ("B", 10, "Z", 19)  # B10 to Y18
 BENCH = ("B", 29, "L", 40)  # B29 to K39
 CLASS_AT = ("M", 55, "O", 60)  # M55 to N59, left of the class list on O
 CURRENCY_AT = ("T", 55, "W", 60)  # T55 to V59, left of the currency list on W
-#: The class list the dashboard writes (`dashboard._mix`): name and share, rows 55 to 59.
-CLASS_NAME, CLASS_SHARE, CLASS_ROWS = "O", "R", (55, 59)
 
 
 def _place(chart: ChartBase, ws: Worksheet, at: tuple[str, int, str, int]) -> None:
@@ -174,14 +173,19 @@ def _doughnut(
 
 
 def _mix(ctx: Build, ws: Worksheet) -> None:
-    """Asset classes and currencies, in their places left of the two lists. The classes are
-    the list beside the doughnut, a cell each: Google Sheets drew nothing for the class shares
-    on the lists sheet, which one formula there spills into (#499)."""
-    first, last = CLASS_ROWS
+    """Asset classes and currencies, in their places left of the two lists. The class names are
+    the list's beside the doughnut and the shares are the numbers on the lists sheet that
+    follow that list, a cell each, 0 where the list has none: Google Sheets drew nothing for
+    the lists sheet's own block, which one formula spills into, and its text for a chart with
+    no data over a list of "" (a blank sheet); the currency doughnut reads numbers, and draws
+    an empty box there (#499)."""
+    names, numbers = layout.CLASS_LIST_NAMES, layout.CLASS_CHART
+    first, last = names.first_row, names.last_row
     _doughnut(
-        ws, Reference(ws, min_col=_col(CLASS_NAME), min_row=first, max_row=last),
-        Reference(ws, min_col=_col(CLASS_SHARE), min_row=first, max_row=last),
-        last - first + 1, CLASS_AT,
+        ws, Reference(ws, min_col=_col(names.first_col), min_row=first, max_row=last),
+        Reference(ctx[Sheet.LISTS], min_col=_col(numbers.first_col), min_row=numbers.first_row,
+                  max_row=numbers.last_row),
+        numbers.rows, CLASS_AT,
     )  # fmt: skip
     cur, a, b = ctx[Sheet.CURRENCIES], layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW
     _doughnut(

@@ -503,6 +503,13 @@ RETURN_RATE: Final = Cell(Sheet.LISTS, "B", 43)
 TODAY_CHANGE: Final = Cell(Sheet.LISTS, "B", 44)
 TODAY_CHANGE_RATE: Final = Cell(Sheet.LISTS, "B", 45)
 CLASS_SHARES: Final = Area(Sheet.LISTS, "AF", 5, "AG", 12)
+#: The class list the dashboard shows (names on O, shares on R, five rows; a share is "" where
+#: there is no class), and the doughnut's own numbers beside the lists sheet's blocks: each
+#: share as a number, 0 where there is none. Google Sheets draws its text for a chart with no
+#: data over a range with nothing but "", and an empty box over one that holds numbers (#499).
+CLASS_LIST_NAMES: Final = Area(Sheet.DASHBOARD, "O", 55, "O", 59)
+CLASS_LIST_SHARES: Final = Area(Sheet.DASHBOARD, "R", 55, "R", 59)
+CLASS_CHART: Final = Area(Sheet.LISTS, "AL", 5, "AL", 9)
 SIGNAL_SHORT: Final = Area(Sheet.LISTS, "AI", 5, "AI", 10)
 PARTS_SHARE: Final = Area(Sheet.LISTS, "AK", 5, "AK", 8)
 
