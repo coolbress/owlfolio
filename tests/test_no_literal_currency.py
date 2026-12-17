@@ -25,9 +25,7 @@ from dataclasses import dataclass
 
 import pytest
 from openpyxl import Workbook
-from openpyxl.utils import get_column_letter
 
-from owlfolio import markets
 from owlfolio.money import BRIDGE, DECIMALS, GUESSES, PER_100
 from owlfolio.sheet import layout
 from owlfolio.sheet.digest import cells
@@ -87,11 +85,11 @@ def test_no_formula_names_a_currency_but_the_guess_table(built: Built) -> None:
     with language(built.lang):  # a typed ticker's currency (#48): the same table, once more
         typed = (sheet_name(Sheet.LISTS), layout.BENCH_CUR.a1)
     assert found.pop(typed) == guesses
-    with language(built.lang):  # the total in another currency (#48): its whole-amount places
-        label = (sheet_name(Sheet.DASHBOARD), "B6")
-    assert found.pop(label) == sorted(
-        c for c, places in DECIMALS.items() if places == 0 and c != built.base
-    )
+    with language(built.lang):  # the band in another currency (#48, #501): whole-amount places
+        board = sheet_name(Sheet.DASHBOARD)
+    whole = sorted(c for c, places in DECIMALS.items() if places == 0 and c != built.base)
+    for at in ("B6", "I6", "K6", "O6", "V6"):
+        assert found.pop((board, at)) == whole
     with language(built.lang):  # today's rate through the dollar (#47), in its own cells
         rates = sheet_name(Sheet.CURRENCIES)
     bridge = [] if built.base == BRIDGE else [BRIDGE]
@@ -119,10 +117,8 @@ def _shown_rates(built: Built) -> list[tuple[str, str]]:
     cells += [f"{c}{19 + i}" for i in range(listed - 1) for c in "EHI"]
     cells += [f"C{r}" for r in range(layout.CV_TREND_FIRST, layout.CV_LAST_ROW + 1)]
     # The market strip's rate (#48): its name, its price and its change.
-    first = 2 + 3 * len(markets.strip(built.base))
-    strip = [f"{get_column_letter(first)}3", f"{get_column_letter(first)}4",
-             f"{get_column_letter(first + 1)}4"]  # fmt: skip
-    return [(view, at) for at in cells] + [(board, "D18")] + [(board, at) for at in strip]
+    strip = ["U1", "U2", "X2"]  # the header row's last place (#498)
+    return [(view, at) for at in cells] + [(board, "E24")] + [(board, at) for at in strip]
 
 
 def test_no_list_rule_or_format_names_a_currency_but_the_currency_list(built: Built) -> None:

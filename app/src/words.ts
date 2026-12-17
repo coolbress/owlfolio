@@ -17,6 +17,10 @@ const en = {
   trades: "Trades",
   edit: "Edit trade",
   settings: "Settings",
+  holdings: "Holdings",
+  gains: "Gains and dividends",
+  watch: "Watch and map",
+  back: "Back",
   version: "Different sheet version",
   languageName: "English",
   signIn: "Sign in with Google",
@@ -105,15 +109,39 @@ const en = {
   homeNone: "No trades yet.",
   homeFirst: "Add the first trade",
   homeTotal: "Total assets",
-  homeNetIn: "Money in",
   homeNetInCash: "Deposits - withdrawals",
   homeNetInStock: "Buys - sells - income",
   homeGain: "Gain",
-  homeDividends: "Dividends",
-  homeDividendLine: (year: string, twelve: string) =>
-    `Dividends and interest this year: ${year}; last 12 months: ${twelve}.`,
+  // Home's second figure (#502): the sheet's holdings column W, "Today".
+  homeToday: "Today",
+  // The place of Home's two pictures (#502), until #503 and #504 fill it.
+  homeTrend: "Asset trend",
+  homeMap: "Today's map",
+  homeSoon: "The charts are not ready yet.",
+  // The rows' tiny pictures in words (#503).
+  pictureClasses: (list: string) => `Shares by class: ${list}`,
+  pictureIncome: (list: string) => `Dividends and interest by month: ${list}`,
+  // Today's map (#503).
+  homeNoMap: "This sheet has no figures for the map.",
+  mapCash: "Cash",
+  mapShare: (share: string) => `${share} of total assets`,
+  mapHeld: (share: string, move: string | undefined) =>
+    `${share} of the holdings, today ${move ?? "no value"}`,
+  // Home's section rows (#502).
+  // The person's own return, never a difference; #506 brings "Against the
+  // benchmark" back with the sheet's names for one (#495, #496).
+  rowReturn: "My return",
+  rowReturnNote: (name?: string) =>
+    name ? `Last 5 years · ${name} comparison not ready` : "Last 5 years",
+  rowHoldings: "Holdings",
+  rowHeld: (n: number) => (n === 1 ? "1 holding" : `${n} holdings`),
+  rowGains: "Gains and dividends",
+  rowTwelve: "Dividends and interest, 12 months",
+  rowWatch: "Watch",
+  rowWarns: (n: number) => `${n} to watch`,
   noValue: "no value",
-  // Home's foot (#172). Decided 2026-12-10: one button to read again, and the
+  // Home's read time and button (top row, #502) and foot (#172). Decided
+  // 2026-12-10: one button to read again, and the
   // notice that the values are Google Sheets' own.
   homeReadAt: (time: string) => `Read at ${time}`,
   homeRefresh: "Refresh",
@@ -164,6 +192,10 @@ export const words = {
     trades: "거래",
     edit: "거래 고치기",
     settings: "설정",
+    holdings: "보유 종목",
+    gains: "번 돈·배당",
+    watch: "눈여겨볼 것·지도",
+    back: "뒤로",
     version: "시트 버전이 다릅니다",
     languageName: "한국어",
     signIn: "Google로 로그인",
@@ -237,14 +269,29 @@ export const words = {
     homeNone: "아직 거래가 없습니다.",
     homeFirst: "첫 거래 추가",
     homeTotal: "총자산",
-    homeNetIn: "넣은 돈",
     homeNetInCash: "입금 - 출금",
     homeNetInStock: "매수 - 매도 - 배당",
     homeGain: "번 돈",
-    homeDividends: "배당",
-    // 를 after a last digit read with a vowel (2, 4, 5, 9), 을 otherwise.
-    homeDividendLine: (year: string, twelve: string) =>
-      `올해 배당·이자로 ${year}, 최근 12개월 ${twelve}${/[2459]$/.test(twelve) ? "를" : "을"} 받았습니다.`,
+    homeToday: "오늘 변동",
+    homeTrend: "자산 추이",
+    homeMap: "오늘의 지도",
+    homeSoon: "그림은 준비 중입니다.",
+    pictureClasses: (list: string) => `자산군별 몫: ${list}`,
+    pictureIncome: (list: string) => `월별 배당·이자: ${list}`,
+    homeNoMap: "이 시트에는 지도를 그릴 값이 없습니다.",
+    mapCash: "현금",
+    mapShare: (share: string) => `총자산의 ${share}`,
+    mapHeld: (share: string, move: string | undefined) =>
+      `보유 종목 중 ${share}, 오늘 ${move ?? "값 없음"}`,
+    rowReturn: "내 수익률",
+    rowReturnNote: (name?: string) =>
+      name ? `최근 5년 · ${name} 비교는 준비 중` : "최근 5년",
+    rowHoldings: "보유 종목",
+    rowHeld: (n: number) => `${n}종목`,
+    rowGains: "번 돈·배당",
+    rowTwelve: "최근 12개월 배당·이자",
+    rowWatch: "눈여겨볼 것",
+    rowWarns: (n: number) => `주의 ${n}`,
     noValue: "값 없음",
     homeReadAt: (time: string) => `읽은 시각 ${time}`,
     homeRefresh: "새로 읽기",

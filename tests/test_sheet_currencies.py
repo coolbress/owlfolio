@@ -95,10 +95,10 @@ def test_no_rate_is_typed_on_the_input_sheet() -> None:
     for col in (Cur.RATE, Cur.TRADE_DAY):
         assert entry not in _cell(col)
     ws, label = ctx[Sheet.SETTINGS], layout.SETTINGS_LABEL_COL
-    below = range(layout.SAVE_RATES.row + 1, layout.SAVE_RATES.row + 9)  # #182: the switch last
+    below = range(layout.SAVE_RATES.row + 1, layout.RISK_FREE.row)  # #182, #496: nothing between
     assert [ws[f"{c}{r}"].value for r in below for c in (label, layout.CONTRIBUTION.col)] == [
         None
-    ] * 16
+    ] * (2 * len(below))
     for table, rows in ((DASHBOARD.korean, GUIDE_STUCK_ROWS.korean),
                         (labels_en.DASHBOARD, labels_en.GUIDE_STUCK_ROWS)):  # fmt: skip
         assert "③" not in table["no_rate"]

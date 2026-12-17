@@ -39,6 +39,31 @@ by #47. Every sheet the two share
 reports `same` except those changed on purpose since the port (the last
 section) and `사용법`, which also leaves out sections (the exception below).
 
+## Where a new word goes
+
+Every word a sheet shows is a key in a table of `src/owlfolio/sheet/labels.py`, read as
+`labels.TABLE["key"]`, with the English one under the same table name and key in
+`labels_en.py` (or `labels_guide_en.py` for the guide). The Korean words of the larger
+sheets live in their own modules of plain `dict` and `tuple` values, and `labels.py` wraps
+each table in one line (`DASHBOARD = Words("DASHBOARD", labels_dashboard.DASHBOARD)`), so
+a caller never imports the module. A new word goes in the Korean module of its sheet, with
+its English twin, and nowhere else:
+
+| The word belongs to | Korean words in |
+|---|---|
+| the dashboard | `labels_dashboard.py` |
+| the input sheet (its headings too) and the lists sheet | `labels_input.py` |
+| a calculation sheet: holdings, trades, currency, past rates, past closes, daily or weekly assets, weekly benchmark | `labels_calc.py` |
+| the guide | `labels_guide.py` (English: `labels_guide_en.py`) |
+| the dividends, performance, short, holdings, currency, check or rebalance sheet; the names of sheets, trade types, fields and asset classes | `labels.py` itself |
+
+A table that is new starts in the module of its sheet; when a module nears the 1000 lines of
+the convention (`ci / code-growth` warns), its sheets get a module of their own, wrapped the
+same way, and this table says so. A sheet's words move between modules only with the digest
+of every built workbook unchanged (the section above), and an app test that reads a word
+file by its text (`app/src/Home.test.tsx`, `app/src/tradeTemplate.test.ts`) is changed with
+the move (#561).
+
 ## The one deliberate difference: the guide's Apps Script sections
 
 The prototype's guide sheet ("사용법") ended with three sections that only
@@ -1001,3 +1026,103 @@ its pull request.
   contract version stays 8. The new sheet is added to every stored build's sheet list and
   digests (in English and in other bases' builds too), and `앱 계약` changes in them; no other
   sheet's digest moves.
+- #495, a new hidden sheet `주별 벤치마크` / `Weekly benchmark`, after `주별 자산`: on the same
+  weeks, the chosen index's close, its return and the time-weighted return, both since the later
+  of the first trade day and five years ago; `앱 계약` mirrors `owl_weekly_benchmark` (262 x 3)
+  and `owl_benchmark_change_5y` after the existing names, version still 8.
+  `owl_benchmark_change` and the dashboard card are as before, since the first trade day. It
+  asks Google for the index's daily closes and price and its currency's daily rates and rate
+  (the dollar-style pair with the base; none when the index is in the base). As with #494, only
+  the new sheet and `앱 계약` change in the stored digests.
+- #496, the statistics of the weekly series on `주별 벤치마크` J:M and a risk-free rate cell at
+  `설정` J13 (label I13, merged down like the switch's; 3%, -100% to 100%). `앱 계약` mirrors
+  `owl_stats_portfolio`, `owl_stats_benchmark`, `owl_stats_difference` and
+  `owl_return_difference`; version still 8. The stored digests of `설정`, `주별 벤치마크` and
+  `앱 계약` change, no other.
+- #497, realised gain by year and month on `환율과 목록` AM4:AY7 (the year in AM, the months in
+  AN:AY), mirrored on `앱 계약` as `owl_realized_by_month` after the existing names; version
+  still 8. The stored digests of `환율과 목록` and `앱 계약` change, no other.
+- #498, first part: the dashboard runs from column B to Y (B to O before), with its header row
+  on rows 1 and 2, frozen (the logo's place left empty, then the indexes and the rate), the
+  warning line on row 3 (B3, was B2) and today's date on row 4. P to Y take the draft's width;
+  B to O keep theirs until every block is rebuilt, so that no label is cut. No name on
+  `앱 계약` moves. The stored digests of `대시보드` change, no other.
+- #498, second part: the "내 자산" number band on rows 4 to 8 (the total on amber; today's
+  change, money in, gain, annualised return and the goal with its bar). Until their pieces,
+  the index card and the trend line stand on rows 10 to 12, in the draft's chart places.
+  `owl_total_gain` mirrors O6 (was H7); the drop-down for another currency is at U4 (was D8),
+  the index at B12 (was N8). Version still 8. The stored digests of `대시보드`, `통화 계산`,
+  `주별 벤치마크`, `환율과 목록` and `앱 계약` change, no other.
+- #498, third part: the watch list on rows 20 to 26, a tag (B), a name (C:D) and a sentence
+  (E to Y) each; the currency drop-down is at S20 (was M14). The blocks below move down six
+  rows. `owl_signals` keeps its order (name, code, sentence): `환율과 목록` BA5:BC10 copies
+  the three, and the contract sheet mirrors that block. Version still 8. The stored digests of
+  `대시보드`, `통화 계산`, `환율과 목록` and `앱 계약` change, no other.
+- #498, fourth part: the benchmark block on rows 28 to 40: the portfolio's return, the
+  chosen index's and their difference, then the seven statistics of #496. Its subtitle names
+  the period's first day (`HISTORY_START`). It takes the place of the "same period" card;
+  the card's note on how the number is shown is on the footnote (row 40). The index's
+  drop-down is at V28 (was B12). The blocks below move down fifteen rows. The stored digests
+  of `대시보드`, `주별 벤치마크`, `환율과 목록` and `앱 계약` change, no other.
+- #498, fifth part: "번 돈의 구성" (B to K) and dividends and interest (M to Y) on rows 43 to
+  50. The four parts show largest first, each on one zero line, with its share of what was
+  made. `owl_parts` keeps its order: it moves to `환율과 목록` BE5:BG8, which the dashboard
+  sorts. The dividends block has the dividends sheet's twelve-month total (a year back from
+  today), its twelfth, and a column for each of the last twelve calendar months, so the
+  columns need not add up to the total. Each month is its own chart in its name's column,
+  as the columns have two widths until the last piece; all have the largest month as their
+  top, and zeros each side of the value, more in a wider column, for bars of one thickness. The monthly columns of money put in and realised
+  gain are gone. The asset-class block, the map and the warnings move down (rows 52, 59, 67).
+  Version still 8. The stored digests of `대시보드`, `환율과 목록` and `앱 계약` change, no
+  other.
+- #498, a fix before the last piece: the first trade day (`owl_first_day`, `환율과 목록` B22)
+  is "" with no counted trade. It was 0, as `COUNT` of the empty value a failed `FILTER` left
+  was 1, so a sheet without trades read as starting on a day. Version still 8. The stored
+  digest of `환율과 목록` changes, no other.
+- #498, sixth part: the largest holdings (B to K) and asset classes and currencies (M to Y)
+  on rows 52 to 59, then today's map (B to K) and realised gain by month (M to Y) on rows 61
+  to 65. Classes and currencies list largest first, five rows, the fifth the rest together
+  when there are more; the columns left of each list are the doughnuts' places (#499). The
+  monthly map's unit follows the base: 10,000 without decimals, `1.2K` from 1,000 with them,
+  and one decimal under one shown unit, with no thousands separator and no decimal from
+  10K so that five characters do. Its cells hold text, so the colours read the lists sheet's
+  amounts. A class's share takes two columns (R to S). The list of today's movers and the
+  tiles' weight line are gone. No name on `앱 계약` moves. The stored digests of `대시보드`
+  change, no other. B to O keep their widths until the next part.
+- #498, last part: the columns take the draft's widths (B to K about 64 px, L 32 px, M to Y
+  42 px). The total is 36 pt and the band's other figures 14 pt, smaller than the draft, so
+  large amounts fit; some labels are a size smaller. The trend line, until the charts (#499),
+  runs B to Y, and a heading's name takes six narrow columns from M. The class doughnut's
+  place, M and N, is now about 84 px wide.
+- #499, first part: a column of axis labels beside the weeks, `주별 자산` D and `주별 벤치마크`
+  E, for the two time charts the next part puts on the dashboard: the year and month on the
+  first row and on the first row of each January and July, empty on the rest (a month's first
+  row only, as the last row is today and can share a first week with a Sunday), because Google
+  Sheets prints a label on every week of a date axis and on a text axis only the labels that
+  are not empty.
+  Nothing reads them yet. Also on `환율과 목록` AL5:AL9: the five shares of the dashboard's
+  class list (R55 to R59) as numbers, `=N(...)`, 0 where the list has none, for the class
+  doughnut: Google Sheets writes its text for a chart with no data over a range of nothing but
+  `""`, and draws an empty box over numbers, as it does for the currency doughnut. The stored
+  digests of `주별 자산`, `주별 벤치마크` and `환율과 목록` change, no other. No name on
+  `앱 계약` moves.
+- #499, second part: the four charts: the asset trend over B10 to Y18, the benchmark over B29
+  to K39, the class doughnut over M55 to N59 and the currency doughnut over T55 to V59, each
+  anchored from cell to cell so that it follows the columns (Google Sheets' are narrower than
+  the widths set). The two time charts take their axis labels from the label columns of the
+  first part; the class doughnut reads its names from the dashboard's class list (O, rows 55
+  to 59) and its numbers from the first part's cells. Charts are not cells: no stored digest
+  changes in this part. No name on `앱 계약` moves.
+- #501 (decided 2026-12-15, the confirmed draft): the band's drop-down on `대시보드` `U4`
+  (`VIEW_CURRENCY`) converts all five amounts of "내 자산", not only the total: the total,
+  today's change, money put in, what was made and the goal, each its base figure divided by
+  `VIEW_RATE`, with the decimals of the picked currency (`money.DECIMALS`). A converted
+  amount is text (`FIXED`), as a number format cannot follow the pick; it is a number in the
+  base's own format while nothing is picked, for the base, and when the pick has no rate, in
+  which case the total's label says so after it. The labels name the pick: `총자산 (USD)`,
+  `오늘 변동 (USD)`. Percentages, the annualised return and the goal's share do not change.
+  The total's old `≈ 70,000 USD (오늘 환율)` addition is gone, and with it the two words
+  `view_mid` and `view_end`. What was made is now worked out once on `환율과 목록` `B46`
+  (`MADE`, in the base), and that is what `owl_total_gain` mirrors, so the card can show it
+  in the pick's currency; the "번 돈의 구성" block reads it too. The stored digests of
+  `대시보드`, `환율과 목록` and `앱 계약` change, no other. No name on `앱 계약` moves.

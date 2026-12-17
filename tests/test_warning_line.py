@@ -123,7 +123,7 @@ def _longest(lang: str, currencies: int) -> list[str]:
 
 
 def _width(ws: Worksheet) -> float:
-    return float(sum(ws.column_dimensions[c].width for c in "BCDEFGHIJKLMNO"))
+    return float(sum(ws.column_dimensions[c].width for c in "BCDEFGHIJKLMNOPQRSTUVWXY"))
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
@@ -138,11 +138,11 @@ def test_the_count_shows_and_a_bounded_first_warning_fits_after_it(
         ws = builds.read(lang)[sheet_name(Sheet.DASHBOARD)]
     room = _width(ws) * WIDTH_PX - PAD_PX
     nine = PREFIX[lang].replace("2", str(layout.WARNING_KINDS.rows))
-    assert _pixels(nine, 9) <= room
+    assert _pixels(nine, ws["B3"].font.sz) <= room
     firsts = _longest(lang, 1)[:-1]
     assert len(firsts) == layout.WARNING_KINDS.rows - 1
     for first in firsts:
-        assert _pixels(nine + first, 9) <= room, first
+        assert _pixels(nine + first, ws["B3"].font.sz) <= room, first
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
@@ -155,7 +155,7 @@ def test_each_kind_alone_fits_whole_on_the_line(builds: Builds, lang: str) -> No
         ws = builds.read(lang)[sheet_name(Sheet.DASHBOARD)]
     room = _width(ws) * WIDTH_PX - PAD_PX
     for alone in _longest(lang, 1):
-        assert _pixels(alone, 9) <= room, alone
+        assert _pixels(alone, ws["B3"].font.sz) <= room, alone
 
 
 #: Lines a bottom row of a given height shows at 9 points (26 held two in #300).
@@ -182,5 +182,6 @@ def test_no_bottom_row_is_cut(builds: Builds, lang: str) -> None:
         assert height <= 68  # no taller than the longest needs
 
 
-def test_the_parts_total_stays_where_it_was() -> None:
-    assert layout.PARTS_TOTAL_ROW == layout.PARTS.last_row + 1 == 42
+def test_the_gain_bars_stand_where_the_draft_has_them() -> None:
+    """Four rows under the block's heading and figure, the total on row 50 (#498)."""
+    assert layout.GAIN_BARS.a1 == "B46:K49"

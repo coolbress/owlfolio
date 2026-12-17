@@ -79,7 +79,7 @@ ENTRIES: Final[tuple[Entry, ...]] = (
     Entry("owl_kospi", layout.KOSPI, "read", "the KOSPI's change since the first trade day"),
     Entry("owl_benchmark_change", layout.BENCH_CHANGE, "read",
           "the change since the first trade day of the index the person chose for the same "
-          "period, the number the dashboard card shows: in the base currency, or in the "
+          "period, the number the performance sheet shows: in the base currency, or in the "
           "index's own currency when the pair gives no past rate; empty without trades"),
     Entry("owl_benchmark_name", layout.BENCH_NAME, "read",
           "the name of the index chosen for the same period, or the ticker typed"),
@@ -184,6 +184,39 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "Sunday; the last row is today, whatever its day), total assets and net deposits on "
           "that day, in the base currency; rows past the history are empty, and every row is "
           "empty without trades"),
+    # The weekly benchmark (#495), added last too.
+    Entry("owl_weekly_benchmark", layout.WEEKLY_BENCHMARK, "read",
+          "the chosen benchmark on the rows of owl_weekly, 262 rows: its close on the week's "
+          "last day or the last close before it (the start's own when the week ends before the "
+          "first close), in the index's own currency; its return and "
+          "the time-weighted return, both since the later of the first trade day and five years "
+          "ago, the benchmark's in the base currency when the pair gives a past rate; the "
+          "benchmark's two columns are empty when Google gives no closes; every cell is empty "
+          "without trades"),
+    Entry("owl_benchmark_change_5y", layout.BENCH_CHANGE_5Y, "read",
+          "the chosen benchmark's change over the period of owl_twr (since the later of the "
+          "first trade day and five years ago), as the last row of owl_weekly_benchmark has "
+          "it; owl_benchmark_change stays since the first trade day"),
+    # The statistics of the weekly series (#496), added last too.
+    Entry("owl_stats_portfolio", layout.STATS_PORTFOLIO, "read",
+          "seven statistics of the portfolio's weekly series, top to bottom: CAGR, maximum "
+          "drawdown, current drawdown, volatility (weekly, times the square root of 52), "
+          "Sharpe (CAGR minus the settings sheet's risk-free rate, over volatility), the "
+          "worst calendar month, the share of months up; all empty under 35 days of history, "
+          "CAGR and Sharpe empty under 365, Sharpe empty without a rate or a volatility"),
+    Entry("owl_stats_benchmark", layout.STATS_BENCHMARK, "read",
+          "the same seven for the benchmark's weekly series; empty when it has none"),
+    Entry("owl_stats_difference", layout.STATS_DIFFERENCE, "read",
+          "owl_stats_portfolio minus owl_stats_benchmark, row by row; a row with either "
+          "side empty is empty"),
+    Entry("owl_return_difference", layout.RETURN_DIFFERENCE, "read",
+          "owl_twr minus owl_benchmark_change_5y; empty when either is"),
+    # Realised gain by month (#497), added last too.
+    Entry("owl_realized_by_month", layout.REALIZED_BY_MONTH, "read",
+          "three rows, this year first, January to December: the realised gain (sales and "
+          "returns of capital beyond cost, not dividends, interest or exchange gains) of the "
+          "trades dated in that month, in the base currency; 0 in a month with no sale; empty "
+          "before the first trade's month, after this month and without trades"),
 )
 # fmt: on
 

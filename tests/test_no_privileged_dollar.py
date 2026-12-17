@@ -64,8 +64,8 @@ def test_the_largest_foreign_currency_is_found_by_its_value_in_the_base(built: B
 
 def test_the_rate_line_and_cards_follow_the_chosen_foreign_currency(built: Built) -> None:
     fx = built.ref(layout.CHOSEN_FOREIGN)  # the largest, unless one is picked (#48)
-    line = str(built[Sheet.DASHBOARD][f"D{layout.SIGNALS.first_row + 3}"].value)
-    verdict = str(built[Sheet.DASHBOARD][f"C{layout.SIGNALS.first_row + 3}"].value)
+    line = str(built[Sheet.DASHBOARD][f"E{layout.SIGNAL_CODES.first_row + 3}"].value)
+    verdict = str(built[Sheet.DASHBOARD][f"B{layout.SIGNAL_CODES.first_row + 3}"].value)
     cards = built[Sheet.CURRENCY_VIEW]
     for formula in (line, verdict, cards["I3"].value, cards["I4"].value, cards["K3"].value,
                     cards["K4"].value):  # fmt: skip
@@ -77,7 +77,7 @@ def test_the_rate_line_and_cards_follow_the_chosen_foreign_currency(built: Built
 def test_the_cards_name_the_base_where_they_named_dollars(built: Built) -> None:
     """The holdings view's cards went in #347; its headings name the base (`¤`)."""
     base = built.ref(layout.BASE)
-    for which, cell in ((Sheet.DASHBOARD, "B8"), (Sheet.PERFORMANCE, "C5")):
+    for which, cell in ((Sheet.DASHBOARD, "F4"), (Sheet.PERFORMANCE, "C5")):
         assert str(built[which][cell].value).endswith(f"&{base}")
 
 

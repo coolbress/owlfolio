@@ -93,10 +93,11 @@ def test_the_card_and_the_performance_sheet_read_the_chosen_change(
     with language(lang):
         dash, perf = wb[sheet_name(Sheet.DASHBOARD)], wb[sheet_name(Sheet.PERFORMANCE)]
         change, name = layout.BENCH_CHANGE.ref(), layout.BENCH_NAME.ref()
-    assert str(dash["N7"].value) == f"={change}"
+        period = layout.BENCH_CHANGE_5Y.ref()  # the benchmark block's, over its period (#498)
+    assert str(dash["Q30"].value) == f'=IF({period}="","",{period})'
     assert str(perf["K4"].value) == f"={change}"
     assert name in str(perf["K5"].value)
-    assert layout.SP500.a1 not in str(dash["N7"].value) + str(perf["K4"].value)
+    assert layout.SP500.a1 not in str(dash["Q30"].value) + str(perf["K4"].value)
 
 
 def test_the_old_names_stay_and_two_neutral_ones_are_added_at_version_8() -> None:

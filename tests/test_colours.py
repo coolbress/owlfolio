@@ -62,6 +62,14 @@ def font_rules(wb: Workbook, sheet: Sheet, sqref: str) -> list[tuple[str, str]]:
     ]
 
 
+def fill_rules(wb: Workbook) -> dict[str, list[tuple[str, str]]]:
+    """Each dashboard range's conditional formats as (first formula, fill colour)."""
+    return {
+        str(cf.sqref): [(r.formula[0], r.dxf.fill.fgColor.rgb[-6:]) for r in cf.rules if r.dxf.fill]
+        for cf in wb[sheet_name(Sheet.DASHBOARD)].conditional_formatting
+    }
+
+
 def test_the_ground_and_the_panel_are_the_brands_night_and_panel(wb: Workbook) -> None:
     """#466: a panel is told from the ground; both are the values in brand/BRAND.md."""
     brand = Path(__file__).parent.parent.joinpath("brand", "BRAND.md").read_text()
@@ -83,8 +91,21 @@ def test_nothing_uses_the_old_up_or_down_colours(wb: Workbook) -> None:
     assert [(at, colour) for at, colour in used_colours(wb) if colour in OLD] == []
 
 
-def test_todays_change_is_green_above_zero_and_red_below(wb: Workbook) -> None:
-    assert font_rules(wb, Sheet.DASHBOARD, "O30:O35") == [("0", GREEN), ("0", RED)]
+def test_todays_map_tiles_are_green_above_zero_and_red_below(wb: Workbook) -> None:
+    """Each tile's fill follows its change: the brand's green or red, brighter from 2%."""
+    shades = [style.TILE_UP_BIG, style.TILE_UP, style.TILE_DOWN_BIG, style.TILE_DOWN]
+    rules = fill_rules(wb)
+    for row in (62, 64):
+        for col, end in zip("BDFHJ", "CEGIK", strict=True):
+            at = f"N(${col}${row + 1})"
+            assert rules[f"{col}{row}:{end}{row + 1}"] == list(
+                zip((f"{at}>=0.02", f"{at}>0", f"{at}<=-0.02", f"{at}<0"), shades, strict=True)
+            )
+    # The monthly map (#498): the same shades, on the sign of the amount on the lists sheet.
+    months = rules["N63:Y65"]
+    assert [shade for _, shade in months] == shades
+    assert [">0" in f for f, _ in months] == [True, True, False, False]
+    assert ["<0" in f for f, _ in months] == [False, False, True, True]
 
 
 def test_a_trades_realised_gain_is_green_or_red(wb: Workbook) -> None:
@@ -151,7 +172,12 @@ def test_a_warning_has_its_own_red_not_a_data_colour(wb: Workbook) -> None:
     inputs = wb[sheet_name(Sheet.INPUT)]
     check = inputs[f"{Check.MESSAGE}{layout.TRADE_FIRST_ROW}"]
     assert check.font.color.rgb[-6:] == ALERT
-    signals = f"C{layout.SIGNALS.first_row}:C{layout.SIGNALS.last_row}"
-    assert font_rules(wb, Sheet.DASHBOARD, signals)[0] == ("1", ALERT)  # 1: caution (#36)
+    # The watch list's tags (#498) are no data colour: 1, caution, is a filled white tag.
+    signals = layout.SIGNAL_CODES.a1
+    tags = [("1", "000000"), ("2", style.TEXT), ("3", style.MUTED)]
+    assert font_rules(wb, Sheet.DASHBOARD, signals) == tags
+    ws = wb[sheet_name(Sheet.DASHBOARD)]
+    rules = [r for cf in ws.conditional_formatting if str(cf.sqref) == signals for r in cf.rules]
+    assert [r.dxf.fill.fgColor.rgb[-6:] for r in rules if r.dxf.fill] == [style.TEXT]
     assert font_rules(wb, Sheet.REBALANCE, layout.RB_TARGET_SUM.a1) == [("1.0005", ALERT)]
     assert wb[sheet_name(Sheet.DASHBOARD)][layout.WARNING.a1].font.color.rgb[-6:] == ALERT

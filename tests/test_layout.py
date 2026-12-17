@@ -28,9 +28,9 @@ SCRIPT_POSITIONS = [
     (Sheet.SETTINGS, "J5", layout.GOAL),  # input AD5, settings L5 then I5 (#47), J5 (#154)
     (Sheet.DIVIDENDS, "B4", layout.DIV_YTD),
     (Sheet.DIVIDENDS, "C4", layout.DIV_TTM),
-    (Sheet.DASHBOARD, "B2", layout.WARNING),
-    (Sheet.DASHBOARD, "B15:D20", layout.SIGNALS),
-    (Sheet.DASHBOARD, "B38:D41", layout.PARTS),
+    (Sheet.DASHBOARD, "B3", layout.WARNING),
+    (Sheet.LISTS, "BA5:BC10", layout.SIGNALS),
+    (Sheet.LISTS, "BE5:BG8", layout.PARTS),
 ]
 
 

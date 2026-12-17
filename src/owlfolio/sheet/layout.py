@@ -88,7 +88,11 @@ CONTRIBUTION: Final = Cell(Sheet.SETTINGS, "J", 6)  # next amount to put in (in 
 #: Whether the app writes Google's last exchange rates into this sheet (#182): true or false,
 #: true in a blank build; a sheet without it counts as true. No formula reads it.
 SAVE_RATES: Final = Cell(Sheet.SETTINGS, "J", 7)
-SETTINGS_LABEL_COL: Final = "I"  # beside GOAL, CONTRIBUTION and SAVE_RATES
+#: The yearly rate Sharpe counts above (#496), a number a person writes; 3% in a new build.
+#: Row 13, under the rows the switch's label above is merged over.
+RISK_FREE: Final = Cell(Sheet.SETTINGS, "J", 13)
+RISK_FREE_DEFAULT: Final = 0.03
+SETTINGS_LABEL_COL: Final = "I"  # beside GOAL, CONTRIBUTION, SAVE_RATES and RISK_FREE
 #: The ticker settings table: code, name, asset class, target weight, manual price. The app
 #: writes it; every reader looks a setting up by the code in its first column.
 TICKER_ROWS: Final = 200  # one per holdings slot
@@ -287,10 +291,11 @@ CHOSEN_FOREIGN: Final = Cell(Sheet.CURRENCIES, "L", 2)  # row 4 is the table's h
 VIEW_RATE: Final = Cell(Sheet.CURRENCIES, "O", 2)
 #: The drop-down on the right of the dashboard's "worth a look" rule: `Auto (largest
 #: foreign currency)` or a currency the build lists. A pick that is no longer held is Auto.
-CURRENCY_CHOICE: Final = Cell(Sheet.DASHBOARD, "M", 14)
-#: The drop-down under the total, beside the base's name: the placeholder (nothing shown) or a
-#: currency the build lists but the base; the total's label then adds the total in it (#48).
-VIEW_CURRENCY: Final = Cell(Sheet.DASHBOARD, "D", 8)
+CURRENCY_CHOICE: Final = Cell(Sheet.DASHBOARD, "S", 20)
+#: The drop-down at the right of the number band's heading (#498): the placeholder (nothing
+#: shown) or a currency the build lists but the base; the band's five amounts, the total,
+#: today's change, money put in, what was made and the goal, are then shown in it (#48, #501).
+VIEW_CURRENCY: Final = Cell(Sheet.DASHBOARD, "U", 4)
 KRW_ASSETS: Final = Cell(Sheet.CURRENCIES, "L", 5)
 FOREIGN_ASSETS: Final = Cell(Sheet.CURRENCIES, "M", 5)
 
@@ -389,6 +394,34 @@ WEEKS: Final = 5 * 52 + 2
 #: The week's last day, total assets and net deposits on that day, as the daily sheet has them.
 WEEKLY_ASSETS: Final = Area(Sheet.WEEKLY_ASSETS, "A", 5, "C", 5 + WEEKS - 1)
 
+#: The chosen benchmark on the same weeks (#495): its close, its return since the history's
+#: first day and the portfolio's time-weighted return since that day, beside the dates in A.
+WEEKLY_BENCHMARK: Final = Area(Sheet.WEEKLY_BENCH, "B", 5, "D", 5 + WEEKS - 1)
+#: The dashboard's two time charts print a label on every week unless the labels are cells:
+#: the week's year and month on the first week and on each January and July, "" on the rest
+#: (#499). Beside each sheet's weeks, not read by the app.
+WEEKLY_LABELS: Final = Area(Sheet.WEEKLY_ASSETS, "D", 5, "D", 5 + WEEKS - 1)
+BENCH_LABELS: Final = Area(Sheet.WEEKLY_BENCH, "E", 5, "E", 5 + WEEKS - 1)
+#: The benchmark's change over `owl_twr`'s period, today; the history's first day is the
+#: later of the first trade day and five years ago (`HISTORY_START`).
+BENCH_CHANGE_5Y: Final = Cell(Sheet.WEEKLY_BENCH, "A", 3)
+BENCH_START_CLOSE: Final = Cell(Sheet.WEEKLY_BENCH, "B", 3)
+BENCH_START_RATE: Final = Cell(Sheet.WEEKLY_BENCH, "C", 3)
+BENCH_RATE_NOW: Final = Cell(Sheet.WEEKLY_BENCH, "D", 3)
+BENCH_PRICE_NOW: Final = Cell(Sheet.WEEKLY_BENCH, "E", 3)
+#: Google's daily closes of the index (F, G) and rates of its currency (H, I) from that day:
+#: five years of days at most, and a little over.
+BENCH_HISTORY: Final = Area(Sheet.WEEKLY_BENCH, "F", 5, "I", 5 + HISTORY_YEARS * 366 + 20)
+#: The statistics of the weekly series (#496), seven rows each, the portfolio's, the
+#: benchmark's and the difference; under them, the plain return difference.
+STATS_PORTFOLIO: Final = Area(Sheet.WEEKLY_BENCH, "K", 5, "K", 11)
+STATS_BENCHMARK: Final = Area(Sheet.WEEKLY_BENCH, "L", 5, "L", 11)
+STATS_DIFFERENCE: Final = Area(Sheet.WEEKLY_BENCH, "M", 5, "M", 11)
+RETURN_DIFFERENCE: Final = Cell(Sheet.WEEKLY_BENCH, "M", 12)
+#: Less history than this and every statistic is empty; under a year, CAGR and Sharpe are.
+STATS_MIN_DAYS: Final = 35
+STATS_YEAR: Final = 365
+
 
 def daily_currency_cols(slot: int) -> tuple[str, str]:
     """The rate's column of currency slot `slot`, from 0, the base, and its cash's: the rates
@@ -437,14 +470,14 @@ NET_IN: Final = Cell(Sheet.LISTS, "B", 17)  # net deposits (base); the record sc
 XIRR: Final = Cell(Sheet.LISTS, "B", 18)
 SP500: Final = Cell(Sheet.LISTS, "B", 19)
 KOSPI: Final = Cell(Sheet.LISTS, "B", 20)
-#: The index the "same period" card compares with (#48): the drop-down on the dashboard,
+#: The index the person compares with (#48): the drop-down on the dashboard's benchmark block,
 #: the table of names and tickers it is read through, and the chosen index's change since the
 #: first trade day and its name, which the app reads under names that name no index. Rows
 #: B25 and B26 above are taken, so these sit below the warning kinds. The change is in the
 #: base (piece 3), through the pair of the index's currency (`BENCH_CUR`) and the base: the
 #: pair's rate today over its rate on the first day (`BENCH_FX`, empty when the pair gives
 #: none), and a few words saying how the number is shown, or why there is none (`BENCH_NOTE`).
-BENCH_CHOICE: Final = Cell(Sheet.DASHBOARD, "N", 8)
+BENCH_CHOICE: Final = Cell(Sheet.DASHBOARD, "V", 28)  # the benchmark block's drop-down
 BENCHMARKS: Final = Area(Sheet.LISTS, "X", 5, "Z", 14)  # name, ticker, currency
 BENCH_CHANGE: Final = Cell(Sheet.LISTS, "B", 38)
 BENCH_NAME: Final = Cell(Sheet.LISTS, "B", 39)
@@ -458,14 +491,26 @@ FIRST_DAY: Final = Cell(Sheet.LISTS, "B", 22)
 TWR: Final = Cell(Sheet.LISTS, "B", 23)
 MAX_DRAWDOWN: Final = Cell(Sheet.LISTS, "B", 24)  # B25 held the dollar's rate in won (#38)
 MONTHS: Final = Area(Sheet.LISTS, "S", 5, "V", 16)  # last 12 months: month, in, realised, income
+#: Realised gain by year and month (#497): three years, newest first, January to December.
+#: The year itself is in the column left of the block, so the block is the twelve months.
+REALIZED_BY_MONTH: Final = Area(Sheet.LISTS, "AN", 5, "AY", 7)
+REALIZED_YEAR_COL: Final = "AM"
 #: Small values Home reads by name (#493), worked out here: the return rate (gain over net
 #: deposits), today's change of the holdings in the base and its rate, then the asset
 #: classes held with their shares, largest first, cash a row too; one short line per watch
-#: signal in `SIGNAL_KEYS`' order; and each part of the gain over the total gain.
+#: signal in `SIGNAL_KEYS`' order; and each part of the gain over the total gain. B46 holds
+#: `MADE` below.
 RETURN_RATE: Final = Cell(Sheet.LISTS, "B", 43)
 TODAY_CHANGE: Final = Cell(Sheet.LISTS, "B", 44)
 TODAY_CHANGE_RATE: Final = Cell(Sheet.LISTS, "B", 45)
 CLASS_SHARES: Final = Area(Sheet.LISTS, "AF", 5, "AG", 12)
+#: The class list the dashboard shows (names on O, shares on R, five rows; a share is "" where
+#: there is no class), and the doughnut's own numbers beside the lists sheet's blocks: each
+#: share as a number, 0 where there is none. Google Sheets draws its text for a chart with no
+#: data over a range with nothing but "", and an empty box over one that holds numbers (#499).
+CLASS_LIST_NAMES: Final = Area(Sheet.DASHBOARD, "O", 55, "O", 59)
+CLASS_LIST_SHARES: Final = Area(Sheet.DASHBOARD, "R", 55, "R", 59)
+CLASS_CHART: Final = Area(Sheet.LISTS, "AL", 5, "AL", 9)
 SIGNAL_SHORT: Final = Area(Sheet.LISTS, "AI", 5, "AI", 10)
 PARTS_SHARE: Final = Area(Sheet.LISTS, "AK", 5, "AK", 8)
 
@@ -560,26 +605,35 @@ RB_LAST_ROW: Final = RB_VERDICT.last_row + 1  # the footnote; the finalize step 
 # ---- Dashboard and dividends cells the app reads
 #: The dashboard's warning line: the first warning that applies, then a count of the rest
 #: (#300). The line is one row high and does not wrap.
-WARNING: Final = Cell(Sheet.DASHBOARD, "B", 2)
+WARNING: Final = Cell(Sheet.DASHBOARD, "B", 3)  # under the header row (#498)
 #: Each kind of warning in a cell of its own, in the line's order (#224); "" when it does not
 #: apply. B25 above stays empty (#38).
 WARNING_KINDS: Final = Area(Sheet.LISTS, "B", 27, "B", 37)
 #: Every warning in full, the kinds joined in order: what the app reads as `owl_warning`.
 WARNING_FULL: Final = Cell(Sheet.LISTS, "B", 26)
-MADE: Final = Cell(Sheet.DASHBOARD, "H", 7)  # "what was made": total assets less money put in
-SIGNALS: Final = Area(Sheet.DASHBOARD, "B", 15, "D", 20)
-#: Each signal's verdict code (1 warn, 2 note, 3 good), one row per key below, in this order:
-#: the app reads each by its key's name, so a row moved or added changes the contract.
-SIGNAL_CODES: Final = Area(Sheet.DASHBOARD, "C", 15, "C", 20)
+#: "What was made": total assets less money put in, in the base always. The dashboard's card
+#: shows it in the picked currency (#501), so the app reads this cell, not the card.
+MADE: Final = Cell(Sheet.LISTS, "B", 46)
+#: Each signal's verdict code (1 warn, 2 note, 3 good), the watch list's tag, one row per key
+#: below, in this order: the app reads each by its key's name, so a row moved or added
+#: changes the contract.
+SIGNAL_CODES: Final = Area(Sheet.DASHBOARD, "B", 21, "B", 26)
+SIGNAL_NAME_COL: Final = "C"  # beside its tag, the signal's name
+SIGNAL_TEXT_COL: Final = "E"  # then its sentence, to the right edge
+#: The watch list in the order the app reads it (name, code, sentence): the dashboard draws
+#: the tag first (#498), so the lists sheet copies the three into this order.
+SIGNALS: Final = Area(Sheet.LISTS, "BA", 5, "BC", 10)
 SIGNAL_KEYS: Final = ("focus", "targets", "cash", "fx", "dividends", "drawdown")
-PARTS: Final = Area(Sheet.DASHBOARD, "B", 38, "D", 41)
+#: Where the gain came from, in the order the app reads it: the label, then the amount in the
+#: third column. The dashboard shows these rows sorted by size (`GAIN_BARS`).
+PARTS: Final = Area(Sheet.LISTS, "BE", 5, "BG", 8)
+#: The dashboard's four bars (#498): name, loss, gain, amount and share; the total is under it.
+GAIN_BARS: Final = Area(Sheet.DASHBOARD, "B", 46, "K", 49)
 DIV_YTD: Final = Cell(Sheet.DIVIDENDS, "B", 4)
 DIV_TTM: Final = Cell(Sheet.DIVIDENDS, "C", 4)
-PARTS_TOTAL_ROW: Final = PARTS.last_row + 1
 #: The bottom of the dashboard: every warning that applies, one a row from the top, under a
 #: heading on the row above (#300). The warning line points here.
-WARNING_LIST: Final = Area(Sheet.DASHBOARD, "B", PARTS_TOTAL_ROW + 3, "O",
-                           PARTS_TOTAL_ROW + 2 + WARNING_KINDS.rows)  # fmt: skip
+WARNING_LIST: Final = Area(Sheet.DASHBOARD, "B", 68, "Y", 67 + WARNING_KINDS.rows)
 DASH_LAST_ROW: Final = WARNING_LIST.last_row  # the finalize step trims below it
 DIV_PAYERS: Final = Area(Sheet.DIVIDENDS, "B", 15, "U", 29)  # 15 codes, largest income first
 DIV_LAST_ROW: Final = DIV_PAYERS.last_row + 2  # interest row, then the footnote

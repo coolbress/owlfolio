@@ -481,6 +481,38 @@ Decided 2026-12-13, one formula for every day:
 - `성과` / `Performance` shows the share valued by hand: the part at a typed price or at cost
   over the total, empty on a day whose total is 0 or less.
 
+### Statistics of the weekly series
+
+Seven figures, for the portfolio and for the benchmark, from the weekly series (each week's
+Sunday and today): a level of 1 at the history's first day, then 1 plus the return since then,
+one level per row. A weekly return is a level over the one before it, the first and last weeks
+included though they are shorter.
+
+- Under 35 days of history every figure is empty; under 365, CAGR and Sharpe are.
+- CAGR: the last level to the power of 365 over the days since the first day, less 1.
+- Drawdown: a level over the highest so far (the starting 1 included), less 1; the deepest and
+  the last one. It reads weeks, so it can differ from the daily drawdown of the cards.
+- Volatility: the sample standard deviation of the weekly returns, times the square root of 52.
+- Sharpe: CAGR less the settings sheet's risk-free rate, over volatility; empty without a rate
+  or with a volatility of 0.
+- A month's level is its last row's; its return is that over the month before (the first over
+  1). The worst month and the share of months above 0 count the current, unfinished month.
+- A difference is the portfolio's figure less the benchmark's, empty when either is.
+  `owl_return_difference` is `owl_twr` less `owl_benchmark_change_5y`.
+- The benchmark's figures exclude dividends.
+
+The reference model is `owlfolio.reference_stats`. `tests/test_reference_stats.py` works out the
+sheet's own formula text with a small calculator (`tests/sheet_eval.py`) and compares it with
+the model on the same series; it is not Google Sheets, where the values are looked at.
+
+### Realised gain by year and month
+
+`owl_realized_by_month` is three years, this one first, by twelve months: the trades' realised
+gain in the base, the column and the month key `owl_months` uses, so a trade counts in the
+month of its own day, valued as its row is (Exchange rates for foreign trades, above). Sales and returns of capital beyond cost count;
+dividends, interest and exchange gains do not. A month with no sale is 0; a month before the
+first trade's, a month to come and every month without a trade are empty.
+
 ## How the calculation sheets compute
 
 - One formula per column, an array formula in its first data row, which grows

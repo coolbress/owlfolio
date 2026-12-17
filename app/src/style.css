@@ -107,7 +107,8 @@ main {
   margin-bottom: 16px;
 }
 
-svg {
+/* The icons; the app's charts (#503) size and colour their own parts. */
+svg:where(:not(.chart, .chart *)) {
   width: 24px;
   height: 24px;
   fill: none;
@@ -138,8 +139,8 @@ nav button {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-height: 64px;
-  padding: 8px 0;
+  min-height: 59px; /* with the line over the bar, the drawing's 60px */
+  padding: 6px 0;
   border: 0;
   background: none;
   color: inherit;
@@ -172,11 +173,54 @@ nav .bar-add {
   color: #0b0b0c;
 }
 
-/* The row over a screen: the gear that opens the settings, at the end. */
+/* The row over a screen: the logo, then on Home the last read's time and the
+   read-again button, then the gear that opens the settings, at the end. */
+.logo {
+  margin-inline-end: auto;
+  padding-inline-start: 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.logo b {
+  color: #ffa028;
+}
+
+/* A read from another day carries its date: where the row is narrow it wraps
+   inside the time, and the two buttons stay together. */
+.top time {
+  flex: 0 1 5.5rem;
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  text-align: end;
+}
+
+/* "Just refreshed" has its own line under the row, for its few seconds. */
+.top .just {
+  order: 1;
+  flex-basis: 100%;
+  font-size: 0.875rem;
+  text-align: end;
+}
+
+/* For a screen reader alone. The logo says where one is, so Home's heading is
+   one of these. */
+.sr,
+main.home > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .top {
   box-sizing: border-box;
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 4px;
   max-width: var(--page);
   margin-inline: auto;
   padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0
@@ -200,6 +244,12 @@ nav .bar-add {
 
 .gear[aria-current="page"] {
   color: #ffe2b0;
+}
+
+/* A read is under way: the button cannot be pressed, and looks it. */
+.gear:disabled {
+  color: #a1a1aa;
+  opacity: 0.5;
 }
 
 /* Why the sheet's last read gave nothing new (#164): in the plain text colour,
@@ -333,42 +383,366 @@ nav .bar-add {
   font-variant-numeric: tabular-nums;
 }
 
-.hero {
-  gap: 4px;
-  padding: 24px 16px;
+/* Home's top takes the drawing's height (#520, docs/design): the total, the
+   two figures, the pictures' place and the rows reach the screen's edges, with
+   lines between them, not gaps. --edge is the page's side padding. */
+main.home {
+  --edge: 16px;
 }
 
-.figure {
+.hero,
+.cells,
+.chart-place,
+.rows {
+  margin-inline: calc(-1 * var(--edge, 16px));
+}
+
+/* The total is a low band with a thin amber rule on its left. */
+.hero {
+  gap: 0;
+  margin-block: 0;
+  padding: 17px 16px 17px 13px;
+  border-width: 1px 0;
+  border-left: 3px solid #ffa028;
+}
+
+@media (max-height: 700px) {
+  .hero {
+    padding-block: 13px;
+  }
+}
+
+/* The two figures under the total, side by side (#502): the label and the rate
+   on one line, the amount under them, one line between the cells. Where a cell
+   is narrow (large text: the threshold is in rem, so it grows with the text)
+   the rate folds away and the amount stays. */
+/* An amount is never broken across lines: sign, currency sign and digits stay
+   together. Each cell knows its amount's length (--len, the characters written)
+   and takes the size that fits its own width, 1rem at most and 0.75rem at
+   least. Where even 0.75rem does not fit beside the other cell, the cell's
+   basis is wider than half the row, so the two cells stack, each full width. */
+.cells {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+  gap: 1px; /* the line between the cells, stacked or side by side */
+  margin-block: 0 8px;
+  border-bottom: 1px solid #27272f;
+  background: #27272f;
+}
+
+.cell {
+  /* Two equal cells, none narrower than the room 0.75rem of monospace takes for
+     --len characters, with the padding and the line: where two such do not
+     fit in a row, the second goes under the first. */
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: calc(var(--len, 0) * 0.65 * 0.75rem + 34px);
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: start;
   align-items: baseline;
-  gap: 2px 16px;
-  min-height: 48px;
-  padding: 8px 0;
+  justify-content: space-between;
+  column-gap: 8px;
+  padding: 11px 16px;
+  background: #0b0b0c;
+  font-variant-numeric: tabular-nums;
 }
 
-.figure + .figure {
-  border-top: 1px solid #27272f;
+@media (max-height: 700px) {
+  .cell {
+    padding-block: 8px;
+  }
 }
 
-.figure > :where(span:not(.sentence)) {
+.cell small {
+  font-size: 0.875rem;
+}
+
+.cell .rate {
   margin-inline-start: auto;
   font-family: var(--mono);
-  font-size: 1.125rem;
-  font-weight: 700;
-  text-align: end;
+  font-size: 0.875rem;
 }
 
-.figure small {
-  font-family: system-ui, sans-serif;
-  font-size: 0.875rem;
+.cell > span {
+  flex-basis: 100%;
+  font-family: var(--mono);
+  font-size: clamp(0.75rem, calc(100cqw / (var(--len, 1) * 0.65)), 1rem);
+  font-weight: 700;
+  text-align: end;
+  white-space: nowrap;
+}
+
+@container (max-width: 8rem) {
+  .cell .rate {
+    display: none;
+  }
+}
+
+/* The place of the trend and the map (#503, #504): their names, the first
+   underlined, over an empty panel. The heights are the drawings' (docs/design):
+   48px of names, then 232px, or 181px on a short screen. The rem height grows
+   with the text size; the px query does not. */
+.chart-place {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(48px, auto) 14.5rem;
+  margin-block: 0 8px;
+  border-block: 1px solid #27272f;
+  background: #16161a;
+}
+
+.chart-tab {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-bottom: 1px solid #27272f;
+  background: none;
   font-weight: 400;
 }
 
-/* A sentence, not a figure: it takes the card's width under its label. */
-.figure .sentence {
-  flex-basis: 100%;
+.chart-tab[aria-pressed="true"] {
+  border-bottom: 2px solid #ffe2b0;
+  color: #ffe2b0;
+}
+
+/* The map fills the panel (#503); more rows than fit scroll inside it. */
+.chart-map {
+  grid-column: 1 / -1;
+  min-height: 0;
+  padding: 8px 16px;
+}
+
+.heat {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.heat > svg {
+  flex-basis: 0;
+  flex-shrink: 0;
+  min-height: 3.2em;
+}
+
+.chart-place :where(p) {
+  grid-column: 1 / -1;
+  place-self: center;
+  margin: 0;
+}
+
+@media (max-height: 700px) {
+  .chart-place {
+    grid-template-rows: minmax(48px, auto) 11.3rem;
+  }
+}
+
+/* The rows' tiny pictures (#503). The box takes what the words and the figure
+   leave, and no more: where the picture does not fit beside the box's empty
+   first item, it wraps under it and is cut off. The margin takes back the gap
+   the box would add, so words and figure wrap as they would without it. */
+.row-picture {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+  height: 22px;
+  margin-inline-start: -12px;
+  overflow: hidden;
+}
+
+.row-picture::before {
+  content: "";
+  height: 22px;
+}
+
+.row-picture svg {
+  align-self: center;
+  margin-inline-start: 12px;
+}
+
+.share-part {
+  stroke: #0b0b0c; /* the gap between parts */
+}
+
+.share-0 {
+  fill: #c9650c;
+}
+
+.share-1 {
+  fill: #a1a1aa;
+}
+
+.share-2 {
+  fill: #71717a;
+}
+
+.share-3 {
+  fill: #7ea6cf; /* blue, violet and sky tell parts apart, nothing more */
+}
+
+/* Seven parts before a colour repeats: six asset classes and cash (#505). */
+.share-4 {
+  fill: #d4d4d8;
+}
+
+.share-5 {
+  fill: #8a6fb0;
+}
+
+.share-6 {
+  fill: #8ecae6;
+}
+
+.month-column {
+  fill: #8b8b95;
+}
+
+.month-column.month-now {
+  fill: #ffa028;
+}
+
+/* The four sections: title and caption on the left, one figure on the right. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin-block: 0 12px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #27272f;
+}
+
+.rows li {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 0 16px;
+  border-bottom: 1px solid #27272f;
+  line-height: 1.3;
+}
+
+.rows li > :where(span:first-child) {
+  display: grid;
+  min-width: 0;
+}
+
+.rows small {
+  font-size: 0.875rem;
+}
+
+.rows .fig {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rows .warn {
+  padding: 2px 8px;
+  border: 1px solid #ffa028;
+  color: #ffe2b0;
+}
+
+/* A row that opens a screen: its title is the link, touched anywhere on it. */
+.rows li {
+  position: relative;
+}
+
+.rows a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.rows a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.rows a:active::after {
+  background: rgb(255 226 176 / 8%);
+}
+
+/* The row's arrow; the return row keeps its room only out of what is left. */
+.rows .go {
+  flex: none;
+  width: 12px;
+  height: 18px;
+  margin-inline-start: -4px;
+  color: #ffe2b0;
+}
+
+.rows span.go {
+  flex: 1 1 0;
+  max-width: 20px;
+  min-width: 0;
+  margin-inline-start: -12px;
+}
+
+/* One width for the pictured rows' figures, so the pictures line up. Where room
+   runs short it gives way first, down to the figure itself. */
+.rows .row-picture ~ .fig {
+  flex: 0 999 var(--figures);
+  min-width: max-content;
+  text-align: end;
+}
+
+/* A figure with no picture before it keeps to the end of the row. */
+.rows span:first-child + .fig {
+  margin-inline-start: auto;
+}
+
+/* A small phone or large text (em follows the text size): the captions that
+   only add fold away, and gains and dividends goes under the other rows. */
+@media (max-height: 44em) {
+  .rows .fold {
+    display: none;
+  }
+
+  .rows .row-gains {
+    order: 1;
+  }
+
+  .rows li {
+    min-height: 48px;
+  }
+}
+
+/* A detail screen's top row (#505): back, then the title, over the screen. */
+main.detail {
+  --edge: 16px;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.detail-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 calc(-1 * var(--edge)) 12px;
+  border-bottom: 1px solid #27272f;
+}
+
+main.detail h1 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.detail-head .back {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  min-height: 48px;
+  padding: 0;
+  border-width: 0 1px 0 0;
+  border-color: #27272f;
+  background: none;
+  color: #ffe2b0;
 }
 
 /* The total is the one amber figure, the largest, to the right. */
@@ -377,31 +751,6 @@ nav .bar-add {
   font-family: var(--mono);
   font-size: 2rem;
   font-weight: 700;
-  text-align: end;
-}
-
-.parts {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.figure ~ .parts {
-  margin-top: 8px;
-  padding-top: 16px;
-  border-top: 1px solid #27272f;
-}
-
-.parts li {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.parts :where(li > span) {
-  font-family: var(--mono);
   text-align: end;
 }
 
@@ -509,6 +858,95 @@ footer p {
 
 .down {
   color: #ef4444;
+}
+
+/* Home's two figures (#503, decided 2026-12-16): where the rate shows, it
+   alone is green or red and the amount is in the text colour. Where there is
+   no rate, or it has folded away, or it rounds to 0.0% and has no colour, the
+   amount keeps its colour. */
+@container (min-width: 8.01rem) {
+  .cell .rate:is(.up, .down) ~ span {
+    color: inherit;
+  }
+}
+
+/* The app's own charts (#503): ember fills, the text colour for lines, green
+   and red for values only. */
+.chart-box {
+  position: relative;
+}
+
+.chart {
+  display: block;
+  font-size: 0.75rem;
+}
+
+.chart text {
+  fill: currentColor;
+}
+
+.chart-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.chart-area {
+  fill: #c9650c;
+  fill-opacity: 0.3;
+}
+
+.chart-grid {
+  stroke: #27272f;
+}
+
+.heat-cell {
+  fill: #3b3b45;
+  stroke: #16161a; /* the gap between cells */
+  stroke-width: 2;
+}
+
+.chart-bar,
+.heat-cell.up,
+.heat-cell.down {
+  fill: currentColor;
+}
+
+.heat-text {
+  box-sizing: border-box;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  padding: 0.3em 0.5em;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.heat-text span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  flex-shrink: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* A second line of the name where the cell is tall enough for it. */
+@container (min-height: 4.4em) {
+  .heat-text span {
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* A figure is never cut: in a narrow cell on large text it takes the size
+   that fits, as Home's amounts do (#513). */
+.heat-text b {
+  font-size: min(1em, 22cqw);
+  white-space: nowrap;
+  font-family: var(--mono);
+  text-align: end;
 }
 
 /* The base: each choice is led by its sign, the thing a person knows it by.
@@ -659,4 +1097,426 @@ button[role="switch"][aria-checked="true"]:not(:disabled) {
 .save .button-primary {
   flex: 1;
   width: auto;
+}
+
+/* The holdings screen (#505): three orders, then one grid whose columns the
+   titles and every row share. */
+.holding-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(4, auto);
+  column-gap: 8px;
+  margin: -12px calc(-1 * var(--edge)) 0;
+  font-size: 0.875rem;
+}
+
+.holding-table > *,
+.holding-table .holdings > li,
+.holding-table li > .holding,
+.holding-table .opened {
+  grid-column: 1 / -1;
+}
+
+.holding-table .holdings,
+.holding-table .holdings > li,
+.holding-table li > .holding,
+.holding-table .titles {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+.holding-table .sorting {
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+  background: #27272f;
+}
+
+.holding-table .sorting button {
+  flex: 1;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: #0b0b0c;
+  color: #a1a1aa;
+}
+
+.holding-table .sorting button[aria-pressed="true"] {
+  border-bottom-color: #ffe2b0;
+  background: #16161a;
+  color: #ffe2b0;
+  font-weight: 700;
+}
+
+.holding-table .titles,
+.holding-table li > .holding,
+.holding-table .note,
+.holding-table .opened {
+  padding-inline: var(--edge);
+}
+
+.holding-table .titles {
+  padding-block: 8px 0;
+  background: #16161a;
+}
+
+.holding-table .note {
+  margin: 0;
+  padding-block: 2px 6px;
+  border-bottom: 1px solid #27272f;
+  background: #16161a;
+  font-size: 0.75rem;
+  text-align: end;
+}
+
+.holding-table .opened {
+  border-bottom: 1px solid #27272f;
+}
+
+.holding-table :is(.titles, .holding) > :not(:first-child) {
+  text-align: end;
+}
+
+.holding-table li > .holding {
+  align-items: center;
+  column-gap: 8px;
+  min-height: 48px;
+}
+
+.holding-table .holding > :not(.name) {
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.holding-table .name {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Under 16px a phone browser zooms in on a focused field. */
+.holding-table .price-field input {
+  font-size: 1rem;
+}
+
+/* A narrow phone or large text: the name takes its own line over the figures. */
+@media (max-width: 21em) {
+  .holding-table .name {
+    grid-column: 1 / -1;
+  }
+
+  /* The figures stay under their titles. */
+  .holding-table .name + span {
+    grid-column-start: 2;
+  }
+}
+
+/* The holdings screen's count and class-share bar (#505). */
+.detail-head .count {
+  color: #a1a1aa;
+  font-weight: 400;
+  margin-inline-start: 8px;
+}
+
+.class-bar {
+  margin: -12px calc(-1 * var(--edge)) 0;
+  padding: 16px var(--edge) 8px;
+  border-bottom: 1px solid #27272f;
+  background: #16161a;
+  font-size: 0.875rem;
+}
+
+.class-bar > svg {
+  display: block;
+}
+
+.class-bar ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9em, 1fr));
+  gap: 8px 24px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.class-bar .entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.class-bar .entry > :last-child {
+  margin-inline-start: auto;
+  font-family: var(--mono);
+  font-weight: 400;
+}
+
+.class-bar p {
+  margin: 6px 0 0;
+  font-size: 0.75rem;
+  text-align: end;
+}
+
+.class-bar + .holding-table {
+  margin-top: 0;
+}
+
+/* The gains screen (#505): two figures side by side, then the parts' bars. */
+.gain-tops,
+.gain-parts {
+  margin: 0 calc(-1 * var(--edge));
+}
+
+/* A figure too long for half the width puts the two one above the other. */
+.gain-tops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin-top: -12px;
+  background: #27272f;
+  border-bottom: 1px solid #27272f;
+}
+
+.gain-tops > div {
+  /* The padding comes on top: two of these fit 360 px. */
+  flex: 1 1 8em;
+  display: grid;
+  align-content: start;
+  padding: 10px var(--edge);
+  background: #16161a;
+}
+
+.gain-tops > div > * {
+  text-align: end;
+}
+
+.gain-tops > div > :first-child {
+  text-align: start;
+}
+
+.gain-figure {
+  font-family: var(--mono);
+}
+
+.gain-tops .gain-figure {
+  font-size: 1.3rem;
+}
+
+.gain-parts h2 {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.gain-parts .gain-note {
+  font-weight: 400;
+}
+
+.gain-parts ul {
+  display: grid;
+  grid-template-columns: auto minmax(48px, 1fr) auto auto;
+  column-gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.gain-parts ul > * {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--edge);
+  border-bottom: 1px solid #27272f;
+}
+
+.gain-parts ul > * > :nth-child(n + 3) {
+  font-family: var(--mono);
+  text-align: end;
+}
+
+.gain-parts ul > .gain-total {
+  font-weight: 700;
+}
+
+.gain-parts svg {
+  display: block;
+  align-self: stretch;
+  height: 100%;
+  /* A zero line at an edge keeps its whole width. */
+  overflow: visible;
+}
+
+.gain-parts rect {
+  fill: none;
+}
+
+.gain-parts rect.up {
+  fill: #22c55e;
+}
+
+.gain-parts rect.down {
+  fill: #ef4444;
+}
+
+.gain-parts line {
+  stroke: #a1a1aa;
+}
+
+/* The watch screen (#505): a tag and a sentence a line, then today's map. */
+.watch-list,
+.watch-map {
+  margin: 0 calc(-1 * var(--edge));
+}
+
+.watch-list h2,
+.watch-map h2 {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+/* The first band sits against the screen's head. */
+.watch-list h2 {
+  margin-top: -12px;
+}
+
+.watch-counts,
+.watch-today {
+  display: flex;
+  gap: 10px;
+  font-family: var(--mono);
+  font-weight: 400;
+}
+
+.watch-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.watch-line {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  align-items: start;
+  gap: 12px;
+  padding: 12px var(--edge);
+  border-bottom: 1px solid #27272f;
+}
+
+.watch-said {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Green is the drawing's mark for good alone; the words say the grade too. */
+.watch-tag {
+  padding-block: 2px;
+  border: 1px solid #3b3b45;
+  color: #a1a1aa;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.watch-tag.warn {
+  border-color: #b45309;
+  color: #ffe2b0;
+}
+
+.watch-tag.good {
+  border-color: #1f4d36;
+  color: #a7f3d0;
+}
+
+.watch-map {
+  background: #16161a;
+}
+
+/* A set height, as Home's panel has, so a cell's height is its row's weight. */
+.watch-map .chart-map {
+  height: 18rem;
+}
+
+/* The months: the band names the 12-month total, then the columns. */
+.gain-months {
+  margin: 0 calc(-1 * var(--edge));
+  padding-bottom: 8px;
+  background: #16161a;
+}
+
+.gain-months h2 {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.gain-months .gain-note {
+  font-family: var(--mono);
+  font-weight: 400;
+}
+
+.gain-months svg {
+  display: block;
+  width: calc(100% - 2 * var(--edge));
+  margin: 0 var(--edge);
+}
+
+.gain-months rect {
+  fill: #52525b;
+}
+
+.gain-months rect.month-now {
+  fill: #ffa028;
+}
+
+.gain-months line {
+  stroke: #52525b;
+}
+
+.gain-months text {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+}
+
+.gain-months .month-name {
+  fill: #a1a1aa;
+}
+
+/* A rim in the panel's colour keeps an amount clear over a taller column. */
+.gain-months .month-amount {
+  fill: #f4f4f6;
+  stroke: #16161a;
+  stroke-width: 4px;
+  paint-order: stroke;
+}
+
+.gain-legend {
+  display: flex;
+  gap: 16px;
+  margin: 12px var(--edge) 0;
+  font-size: 0.75rem;
+  color: #a1a1aa;
+}
+
+.gain-legend span::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  background: #52525b;
+}
+
+.gain-legend .now::before {
+  background: #ffa028;
+}
+
+.gain-months-none {
+  margin: 16px var(--edge);
+  color: #a1a1aa;
 }

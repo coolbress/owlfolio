@@ -92,4 +92,5 @@ def test_the_sheet_is_hidden_and_the_only_one_with_a_rate_history(builds: Builds
         for c in cells(ws)
         if daily.search(str(getattr(c.value, "text", c.value)))
     }
-    assert having == {sheet_name(Sheet.PAST_RATES)}
+    # The weekly benchmark (#495) asks for the index's currency, which need not be one held.
+    assert having == {sheet_name(Sheet.PAST_RATES), sheet_name(Sheet.WEEKLY_BENCH)}

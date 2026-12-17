@@ -8,14 +8,26 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
 from ... import markets, money
 from ...trades import SHEET_KINDS, Kind
 from .. import layout
 from ..context import Build
-from ..labels import DAILY_ASSETS, DASHBOARD, LISTS, Sheet, currencies, kind_name, kind_words
+from ..labels import (
+    DAILY_ASSETS,
+    DASHBOARD,
+    DIVIDENDS,
+    LISTS,
+    Sheet,
+    currencies,
+    kind_name,
+    kind_words,
+    sheet_name,
+)
 from ..layout import Hold, Month, Tx
+from ..refs import sheet
 from ..style import F_KRW, heads, paint, put, title
 from . import dashboard
 
@@ -60,7 +72,7 @@ def _bench(tick: str, rate: str | None = None) -> str:
     )
 
 
-def _chosen() -> tuple[str, str]:
+def chosen() -> tuple[str, str]:
     """The name chosen on the dashboard and its ticker, as formula text (#48): an empty cell
     is the default; a name on the list gives its ticker; anything else typed is the ticker."""
     pick = f"TRIM({layout.BENCH_CHOICE.ref()})"
@@ -76,7 +88,7 @@ def _chosen_cells(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str
     gives either rate or the currency is unknown: the change then stays the index's own, and
     the note names its currency. With a trade and no change, the note says what Google does not
     give: the past close, or else the price now (#408)."""
-    name, tick = _chosen()
+    name, tick = chosen()
     base, day = layout.BASE.ref(), _here(layout.FIRST_DAY)
     cur, fx = _here(layout.BENCH_CUR), _here(layout.BENCH_FX)
     pair = f'"CURRENCY:"&{cur}&{base}'
@@ -130,7 +142,7 @@ def _core(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]]:
             # its unknown currency has no type in the calculation.
             layout.FIRST_DAY,
             t["first_day"],
-            f'=LET(d,IFERROR(FILTER({tc(Tx.DAY)},{tc(Tx.KIND)}<>""),),IF(COUNT(d)=0,"",MIN(d)))',
+            f'=LET(m,IFERROR(MIN(FILTER({tc(Tx.DAY)},{tc(Tx.KIND)}<>"")),0),IF(m=0,"",m))',
             "yyyy-mm-dd",
         ),
         (
@@ -154,10 +166,12 @@ def _home_values(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]
     deposits, the dashboard's "수익률" line, and is empty while net deposits are 0 or less.
     Today's change is the sum of the holdings' change (the dashboard's card), and its rate
     uses the card's denominator, the stocks' value a day ago (cash is left out); it is empty
-    when that is 0, as with no quote."""
+    when that is 0, as with no quote. What was made is total assets less net deposits, the
+    base's figure that the dashboard's card shows in the picked currency (#501)."""
     net, total, change = _here(layout.NET_IN), _here(layout.TOTAL), _here(layout.TODAY_CHANGE)
     stock = f"SUM({hc(Hold.VALUE_KRW)})"
     return [
+        (layout.MADE, t["made"], f"={total}-{net}", F_KRW),
         (layout.RETURN_RATE, t["return_rate"],
          f'=IF(N({net})<=0,"",({total}-{net})/{net})', SIGNED_PCT),
         (layout.TODAY_CHANGE, t["today_change"], f"=SUM({hc(Hold.TODAY_KRW)})", F_KRW),
@@ -193,11 +207,24 @@ def _app_blocks(ws: Worksheet) -> None:
         f"ARRAY_CONSTRAIN(SORT({rows},2,FALSE),{classes.rows},{classes.cols})),)",
         kind="help",
     )
+    # The class doughnut's numbers: the dashboard list's five shares, 0 where it has none.
+    chart, shares = layout.CLASS_CHART, layout.CLASS_LIST_SHARES
+    heads(ws, {chart.first_col: t["h_class_chart"]})
+    board = sheet(sheet_name(Sheet.DASHBOARD))
+    for i in range(chart.rows):
+        source = f"{board}${shares.first_col}${shares.first_row + i}"
+        put(ws, f"{chart.first_col}{chart.first_row + i}", f"=N({source})", "0.0%", kind="help")
     for i, formula in enumerate(dashboard.short_signals()):
         put(ws, f"{short_lines.first_col}{short_lines.first_row + i}", formula, kind="help")
+    made = layout.PARTS
+    heads(ws, {made.first_col: t["h_parts"]}, made.first_row - 1)
+    for i, (label, formula) in enumerate(dashboard.gain_parts()):
+        row = made.first_row + i
+        put(ws, f"{made.first_col}{row}", label, kind="help")
+        put(ws, f"{made.last_col}{row}", formula, F_KRW, kind="help")
     gain = layout.MADE.ref()
     for i in range(parts.rows):
-        amount = layout.Cell(Sheet.DASHBOARD, "D", layout.PARTS.first_row + i).ref()
+        amount = f"{made.last_col}{made.first_row + i}"
         put(
             ws,
             f"{parts.first_col}{parts.first_row + i}",
@@ -205,6 +232,21 @@ def _app_blocks(ws: Worksheet) -> None:
             "0.0%",
             kind="help",
         )
+
+
+def _signals(ws: Worksheet) -> None:
+    """The dashboard's watch list in the order the app reads it (name, code, sentence), as
+    the dashboard draws the code first (#498)."""
+    area, codes = layout.SIGNALS, layout.SIGNAL_CODES
+    head = area.first_row - 1
+    cols = (area.first_col, "BB", area.last_col)
+    heads(ws, {area.first_col: LISTS["h_signals"]}, head)
+    dash = sheet(sheet_name(Sheet.DASHBOARD))
+    sources = (layout.SIGNAL_NAME_COL, codes.first_col, layout.SIGNAL_TEXT_COL)
+    for i in range(area.rows):
+        for col, source in zip(cols, sources, strict=True):
+            put(ws, f"{col}{area.first_row + i}", f"={dash}{source}{codes.first_row + i}",
+                kind="help")  # fmt: skip
 
 
 def _headings(ws: Worksheet) -> None:
@@ -296,6 +338,31 @@ def _months(ws: Worksheet) -> None:
         put(ws, f"{m.INCOME}{row}", f"=SUMIFS({income},{month},{key})", F_KRW, kind="help")
 
 
+def _realized_by_month(ws: Worksheet) -> None:
+    """Realised gain by year and month (#497): the same column and the same month key as
+    `_months`, the trade's own day. Empty before the first trade's month, after this month
+    and without a trade; 0 in a month with no sale."""
+    area, year_col = layout.REALIZED_BY_MONTH, layout.REALIZED_YEAR_COL
+    head = area.first_row - 1
+    left = column_index_from_string(area.first_col)
+    columns = [get_column_letter(left + n) for n in range(area.cols)]
+    heads(ws, {year_col: LISTS["h_year"], **{col: str(n) for n, col in enumerate(columns, 1)}},
+          head)  # fmt: skip
+    first = _here(layout.FIRST_DAY)
+    for n, col in enumerate(columns, 1):
+        ws[f"{col}{head}"].value = n  # a number shown as "1월"
+        ws[f"{col}{head}"].number_format = DIVIDENDS["month_fmt"]
+    for back, row in enumerate(range(area.first_row, area.last_row + 1)):
+        year = f"${year_col}{row}"
+        put(ws, f"{year_col}{row}", f"=YEAR(TODAY())-{back}", "0", kind="help")
+        for n, col in enumerate(columns, 1):
+            outside = f"DATE({year},{n},1)>TODAY(),DATE({year},{n + 1},1)<={first}"
+            total = f'SUMIFS({tc(Tx.REALIZED_KRW)},{tc(Tx.MONTH)},{year}&"-{n:02d}")'
+            put(ws, f"{col}{row}",
+                f'=IF(N({first})=0,"",IF(OR({outside}),"",{total}))', F_KRW,
+                kind="help")  # fmt: skip
+
+
 def build(ctx: Build) -> None:
     ws = ctx[Sheet.LISTS]
     paint(ws, 60, 20)
@@ -308,3 +375,5 @@ def build(ctx: Build) -> None:
     _options_and_ranks(ws)
     _months(ws)
     _app_blocks(ws)
+    _realized_by_month(ws)
+    _signals(ws)

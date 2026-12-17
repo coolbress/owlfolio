@@ -17,7 +17,7 @@ import { fromKept, startEdit } from "./editForm";
 import { openTrade } from "./editTrade";
 import { type Found, findSheet } from "./find";
 import { type Browser, type Facts, openFrame, type Screen } from "./frame";
-import { HOME_NAMES } from "./homeFigures";
+import { GAINS_NAMES, HOME_NAMES } from "./homeFigures";
 import { chooseLanguage, chosenLanguage, showLanguage } from "./language";
 import { openMissing } from "./missing";
 import { dropPrice, keepPrice, type PriceKept, takePrice } from "./priceKept";
@@ -201,8 +201,8 @@ export function openSession(
   let restored: FormKept | undefined;
   let backPending = false;
   let fresh = false;
-  // A holding's price typed on Home and not saved, as its field tells it, and
-  // one kept over a sign-in, given back to Home (#375).
+  // A holding's price typed and not saved, as its field tells it, and one kept
+  // over a sign-in, given back on the holdings screen (#375, #505).
   let priceNow: PriceKept | undefined;
   let restoredPrice: PriceKept | undefined;
   // Saved trades watched until a read holds them (#177), and when the read
@@ -355,6 +355,7 @@ export function openSession(
       // nothing, and each read replaces the values and "back" ends at Home.
       names: () => [
         ...HOME_NAMES,
+        ...GAINS_NAMES,
         ...FORM_NAMES,
         ...TRADE_NAMES,
         ...CHECK_NAMES,
@@ -450,7 +451,8 @@ export function openSession(
       }
       restored = draft;
       if (restored) frame.go("add");
-      else if (restoredPrice) redraw();
+      // Over Home, as the form is: its row opens with the text.
+      else if (restoredPrice) frame.go("holdings");
     });
   }
 
@@ -581,7 +583,7 @@ export function openSession(
           typed: (kept: PriceKept | undefined) => {
             priceNow = kept;
           },
-          ...(screen === "home" && restoredPrice && { restoredPrice }),
+          ...(screen === "holdings" && restoredPrice && { restoredPrice }),
           ...(asking && {
             asking: {
               leave: () => {
@@ -663,7 +665,7 @@ export function openSession(
       if (formNow && !unsaved) dropDraft();
       if (next !== "add") restored = undefined;
       if (next !== "edit") editing = undefined;
-      if (next !== "home") restoredPrice = undefined;
+      if (next !== "holdings") restoredPrice = undefined;
       missing?.seen();
       saidLeft = left;
       left = undefined;

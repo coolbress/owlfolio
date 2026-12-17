@@ -18,14 +18,14 @@ from .labels import Sheet
 from .style import BG, fill, font
 
 HIDDEN = (Sheet.TRADES, Sheet.HOLDINGS, Sheet.CURRENCIES, Sheet.PAST_RATES,
-          Sheet.PAST_CLOSES, Sheet.DAILY_ASSETS, Sheet.WEEKLY_ASSETS, Sheet.LISTS,
-          Sheet.CONTRACT)  # fmt: skip
+          Sheet.PAST_CLOSES, Sheet.DAILY_ASSETS, Sheet.WEEKLY_ASSETS, Sheet.WEEKLY_BENCH,
+          Sheet.LISTS, Sheet.CONTRACT)  # fmt: skip
 MARGIN_COLS, MARGIN_ROWS = 2, 3  # columns 255 characters wide, rows 409 points high
 GOOGLE_ROWS = 1000  # Google Sheets makes this many rows; the rest are hidden too
 
 #: Each visible sheet's last row and column in use.
 IN_USE: dict[Sheet, tuple[int, int]] = {
-    Sheet.DASHBOARD: (layout.DASH_LAST_ROW, 16),
+    Sheet.DASHBOARD: (layout.DASH_LAST_ROW, 26),
     Sheet.HOLDINGS_VIEW: (layout.HV_LAST_ROW, 19),
     Sheet.CURRENCY_VIEW: (layout.CV_LAST_ROW, 14),
     Sheet.DIVIDENDS: (layout.DIV_LAST_ROW, 24),

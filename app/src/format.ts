@@ -50,16 +50,18 @@ export function formatNumber(value: number, language: Language): string {
 }
 
 // A fraction as a percentage with one decimal: 0.125 is 12.5%. `plus` gives a
-// rise its plus sign, as a gain or a day's move is written.
+// rise its plus sign, as a gain or a day's move is written. The holdings
+// table's day's move has two, as its drawing does (#505).
 export function formatPercent(
   fraction: number,
   language: Language,
   plus = false,
+  digits = 1,
 ): string {
   return new Intl.NumberFormat(LOCALE[language], {
     style: "percent",
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
     signDisplay: plus ? "exceptZero" : "negative",
   }).format(fraction);
 }

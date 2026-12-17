@@ -42,7 +42,7 @@ WRITTEN: list[Cell | Area] = [
     Area(Sheet.CURRENCIES, layout.CURRENCY_LIVE, 5, layout.CURRENCY_LIVE, 16),
 ]  # fmt: skip
 #: The dashboard's six verdicts: 1 warn, 2 note, 3 good.
-VERDICTS = [Cell(Sheet.DASHBOARD, "C", row) for row in range(15, 21)]
+VERDICTS = [Cell(Sheet.DASHBOARD, "B", row) for row in range(21, 27)]
 #: The warning line's cell (B2) the old scripts read now shows the first warning and a count;
 #: every warning in full, which the name has always carried, has a cell of its own (#300).
 REQUIRED: list[Cell | Area] = [
@@ -56,6 +56,10 @@ REQUIRED += [layout.BENCH_CHANGE, layout.BENCH_NAME]  # the chosen index, added 
 REQUIRED += [layout.RETURN_RATE, layout.TODAY_CHANGE, layout.TODAY_CHANGE_RATE,
              layout.CLASS_SHARES, layout.SIGNAL_SHORT, layout.PARTS_SHARE]  # fmt: skip
 REQUIRED += [layout.WEEKLY_ASSETS]  # the weekly series, added in #494
+REQUIRED += [layout.WEEKLY_BENCHMARK, layout.BENCH_CHANGE_5Y]  # added in #495
+REQUIRED += [layout.STATS_PORTFOLIO, layout.STATS_BENCHMARK, layout.STATS_DIFFERENCE,
+             layout.RETURN_DIFFERENCE]  # added in #496  # fmt: skip
+REQUIRED += [layout.REALIZED_BY_MONTH]  # added in #497
 
 ONE_REF = r"'[^']+'!\$[A-Z]+\$\d+(?::\$[A-Z]+\$\d+)?"
 
@@ -151,7 +155,7 @@ def test_the_contract_sheet_is_hidden_and_holds_only_references(
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
-def test_owl_total_gain_mirrors_the_dashboards_made_card_and_adds_no_formula(
+def test_owl_total_gain_mirrors_the_made_figure_in_the_base_and_adds_no_formula(
     books: dict[str, Workbook], lang: str
 ) -> None:
     wb = books[lang]
@@ -159,11 +163,13 @@ def test_owl_total_gain_mirrors_the_dashboards_made_card_and_adds_no_formula(
     source = _source(wb, "owl_total_gain")
     assert wb[on][a1].value == f"={source}"  # a reference, not a second subtraction
     sheet, cell = source.rsplit("!", 1)
+    # The lists sheet's figure, in the base always: the dashboard's card shows it in the
+    # currency picked on the band (#501) and is not what the app reads.
     assert (sheet.strip("'"), cell) == (
-        SHEET_NAMES[Sheet.DASHBOARD] if lang == "ko" else labels_en.SHEET_NAMES[Sheet.DASHBOARD],
-        "$H$7",
+        SHEET_NAMES[Sheet.LISTS] if lang == "ko" else labels_en.SHEET_NAMES[Sheet.LISTS],
+        "$B$46",
     )
-    assert wb[sheet.strip("'")]["H7"].value == "=B7-F7"  # the card's own figure, worked out once
+    assert wb[sheet.strip("'")]["B46"].value == "=$B$16-$B$17"  # worked out once
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])

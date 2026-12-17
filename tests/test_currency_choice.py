@@ -73,8 +73,8 @@ def test_the_rate_line_and_the_cards_follow_the_chosen_currency(builds: Builds, 
         chosen = layout.CHOSEN_FOREIGN.ref()
         top = layout.TOP_FOREIGN.ref()
         dash, view = wb[sheet_name(Sheet.DASHBOARD)], wb[sheet_name(Sheet.CURRENCY_VIEW)]
-        row = layout.SIGNALS.first_row + 3
-    formulas = [dash[f"D{row}"].value, dash[f"C{row}"].value]
+        row = layout.SIGNAL_CODES.first_row + 3
+    formulas = [dash[f"E{row}"].value, dash[f"B{row}"].value]
     formulas += [view[at].value for at in ("I3", "I4", "K3", "K4")]
     for formula in formulas:
         assert chosen in str(formula)
@@ -87,7 +87,7 @@ def test_the_market_strip_s_rate_stays_the_largest_currency(builds: Builds, lang
     with language(lang):
         top = layout.TOP_FOREIGN.ref()
         dash = wb[sheet_name(Sheet.DASHBOARD)]
-    assert top in str(dash["K3"].value)  # the strip's rate place (the won has three indexes)
+    assert top in str(dash["U1"].value)  # the header row's last place, the rate's
 
 
 @pytest.mark.parametrize("lang", LANGS)
