@@ -128,6 +128,18 @@ def test_the_maps_and_the_class_shares_texts_fit() -> None:
     assert pixels("100.0%", "R55") <= 2 * narrow
 
 
+def test_the_longest_gain_parts_name_has_two_lines() -> None:
+    """The names come from the lists sheet by formula, so no fit check of the cells' own
+    text sees them: `Dividends and interest` is 22 characters for two columns."""
+    with language("en"):
+        ctx = new_build()
+        dashboard.build(ctx)
+    ws = ctx[Sheet.DASHBOARD]
+    for r in range(46, 50):
+        assert ws[f"B{r}"].alignment.wrap_text
+        assert ws.row_dimensions[r].height >= 30
+
+
 def test_the_largest_holdings_are_bars_against_the_largest() -> None:
     ctx = new_build()
     dashboard.build(ctx)

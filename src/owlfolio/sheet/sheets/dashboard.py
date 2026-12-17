@@ -543,7 +543,8 @@ def _gain(ui: Ui, base: str) -> None:
     for k, r in enumerate(range(first, total), 1):
         # Sorted by the amount itself, so a loss comes last.
         ranked = f"SORT({parts.ref()},{parts.cols},FALSE)"
-        ui.span(f"B{r}:C{r}", value=f"=INDEX({ranked},{k},1)", border=UNDER)
+        # Wrapped: `Dividends and interest` takes two lines of the two columns.
+        ui.span(f"B{r}:C{r}", value=f"=INDEX({ranked},{k},1)", border=UNDER, wrap=True)
         # Two columns a side, so a loss and a gain of one size are one length.
         loss = f"SPARKLINE(-H{r}/{biggest},{down_rtl})"
         won = f"SPARKLINE(H{r}/{biggest},{up})"
@@ -560,7 +561,7 @@ def _gain(ui: Ui, base: str) -> None:
     ui.span(f"J{total}:K{total}", value=f'=IF({made}<=0,"",SUM(J{first}:J{last}))', fmt=share,
             bold=True, align="right", border=UNDER)  # fmt: skip
     updown(ui.ws, f"H{first}:H{total}")
-    heights = {43: 22, 44: 16, 45: 34, **dict.fromkeys(range(first, total + 1), 20), 51: 10}
+    heights = {43: 22, 44: 16, 45: 34, **dict.fromkeys(range(first, total), 30), total: 20, 51: 10}
     for r, height in heights.items():
         ui.ws.row_dimensions[r].height = height
 
