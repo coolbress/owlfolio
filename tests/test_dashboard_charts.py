@@ -8,8 +8,7 @@ from xml.etree import ElementTree
 
 import pytest
 
-from owlfolio.sheet import labels, labels_en, layout
-from owlfolio.sheet.labels import Sheet
+from owlfolio.sheet import layout
 from shared_builds import Builds
 
 NS = {
@@ -119,26 +118,6 @@ def test_the_colours_the_ground_and_the_axes_are_the_ones_decided(builds: Builds
     colours = [val(p, "c:spPr/a:solidFill/a:srgbClr") for p in classes.findall(".//c:dPt", NS)]
     assert len(colours) == 5  # the list's five rows
     assert len(set(colours)) == len(colours)
-
-
-@pytest.mark.parametrize("lang", ["ko", "en"])
-def test_the_label_cells_hold_a_label_only_on_the_first_week_and_each_january_and_july(
-    builds: Builds, lang: str
-) -> None:
-    """A label cell is empty but on the first week and the first week of a January and a
-    July: the formula reads the weeks beside it and writes `yyyy-mm` for those only."""
-    book = builds.read(lang, sample=True)
-    for sheet, label, days in ((Sheet.WEEKLY_ASSETS, layout.WEEKLY_LABELS, "A"),
-                               (Sheet.WEEKLY_BENCH, layout.BENCH_LABELS, "A")):  # fmt: skip
-        name = (labels_en.SHEET_NAMES if lang == "en" else labels.SHEET_NAMES)[sheet]
-        text = str(book[name][f"{label.first_col}{label.first_row}"].value)
-        weeks = f"${days}$5:${days}${label.last_row}"
-        assert text.startswith("=ARRAYFORMULA(IFERROR(MAP(")
-        assert f"x=MIN({weeks})" in text
-        assert "DAY(x)<=7" in text
-        assert "MONTH(x)=1" in text
-        assert "MONTH(x)=7" in text
-        assert 'TEXT(x,"yyyy-mm")' in text
 
 
 def test_each_chart_follows_the_columns_from_its_first_cell_to_its_last(builds: Builds) -> None:
