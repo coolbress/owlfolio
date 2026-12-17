@@ -69,8 +69,8 @@ version 8, while changing a column's meaning, order or number raises it.
   price (AF), else the saved price, else 0. A held code of known currency
   valued at 0 for want of a price has `owl_holding_no_quote` 1, a cell for each
   row in this order, outside the block; a code valued at a typed price is told
-  by E, not by it. (A typed or saved price of 0 is a price of 0, and is marked
-  too.)
+  by E, not by it, a typed price of 0 included (#536): it is a price, and the
+  row is not marked. (A saved price of 0 is a price of 0, and is marked.)
 - **Saved price.** AG (price), AH (the day) and AI (the code) are written by the
   app (`owl_saved_prices`). The price is used, in H, only when E is empty, AF
   is not a number, AI is the code in A and AG is a number; AJ is then 1.
@@ -97,7 +97,7 @@ version 8, while changing a column's meaning, order or number raises it.
 | E | code's currency | yes | the manual price typed in the settings; empty without one |
 | F | count | no | the quantity held now; 0 for a code sold out |
 | G | code's currency | no | the average cost of a unit held; 0 when none is held |
-| H | code's currency | no | the price used: the manual price, else Google's, else the saved price, else 0; 0 for a held code of known currency is what `owl_holding_no_quote` marks |
+| H | code's currency | no | the price used: the manual price, else Google's, else the saved price, else 0; 0 for a held code of known currency is what `owl_holding_no_quote` marks, a typed price of 0 not |
 | I | fraction | yes | today's change from Google; empty while a manual price is typed and without a quote |
 | J | fraction | yes | where the price lies between the 52-week low and high, 0 to 1 inside the range; empty while a manual price is typed, without a quote, a low and a high, and when they are equal |
 | K | code's currency | no | the cost of what is held now |
@@ -243,6 +243,10 @@ version, or reads it knowing what changed.
     whose price column is 0, and empty on every other row, a sold-out one and
     an unused one included. It is the condition of the settings sheet's note
     `시세 없음: 수동 현재가 적기` / `No price: type a manual price`, on held codes.
+    A typed price, 0 included, is not "no quote" (#536): the cell is empty on
+    such a row, so a sheet made before that change marks a typed 0 and the app
+    still tells it by column E. The version stays 8: the cell's text already
+    said "no typed price", and the app reads it as before.
   - Still version 8, `owl_save_rates` is added (#182), the switch for the app's
     saving of rates: one cell on the settings sheet (설정 / `Settings`), J7,
     under `owl_contribution`, with its label in I7. It holds a boolean: `true`

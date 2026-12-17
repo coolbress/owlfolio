@@ -51,7 +51,7 @@ COLUMNS: Final[tuple[Column, ...]] = (
     Column("G", "code's currency", False, "the average cost of a unit held; 0 when none is held"),
     Column("H", "code's currency", False, "the price used: the manual price, else Google's, else "
            "the saved price, else 0; 0 for a held code of known currency is what "
-           "`owl_holding_no_quote` marks"),
+           "`owl_holding_no_quote` marks, a typed price of 0 not"),
     Column("I", "fraction", True, "today's change from Google; empty while a manual price is "
            "typed and without a quote"),
     Column("J", "fraction", True, "where the price lies between the 52-week low and high, 0 to 1 "

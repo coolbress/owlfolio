@@ -123,7 +123,8 @@ def warning_kinds() -> list[str]:
     """Each kind of warning, a formula with no "=", "" when it does not apply, in the line's
     order. The lists sheet holds each in a cell of its own (`layout.WARNING_KINDS`), so the
     line can show the first and count the rest (#300)."""
-    no_px = f'COUNTIFS({hc(Hold.QTY)},">0",{hc(Hold.PRICE)},0)'
+    # A typed price, 0 too, is a price: that code is not counted as having no quote (#536).
+    no_px = f'COUNTIFS({hc(Hold.QTY)},">0",{hc(Hold.PRICE)},0,{hc(Hold.MANUAL)},"")'
     last = layout.CURRENCY_LAST_ROW
     cur = sheet(sheet_name(Sheet.CURRENCIES))
     sums, rates = (

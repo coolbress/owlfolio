@@ -205,7 +205,7 @@
           "empty": false
         },
         "H": {
-          "about": "the price used: the manual price, else Google's, else the saved price, else 0; 0 for a held code of known currency is what `owl_holding_no_quote` marks",
+          "about": "the price used: the manual price, else Google's, else the saved price, else 0; 0 for a held code of known currency is what `owl_holding_no_quote` marks, a typed price of 0 not",
           "unit": "code's currency",
           "empty": false
         },

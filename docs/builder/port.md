@@ -1126,3 +1126,12 @@ its pull request.
   (`MADE`, in the base), and that is what `owl_total_gain` mirrors, so the card can show it
   in the pick's currency; the "번 돈의 구성" block reads it too. The stored digests of
   `대시보드`, `환율과 목록` and `앱 계약` change, no other. No name on `앱 계약` moves.
+- #536 (decided 2026-12-16): a held code whose manual price cell holds a number, 0 too, is
+  not a code with no quote. `owl_holding_no_quote` (`보유 계산` AY) is empty on it, the
+  dashboard's "no price" count leaves it out, and the settings sheet's check cell no longer
+  says `시세 없음: 수동 현재가 적기` / `No price: type a manual price` on it; a typed 0 values
+  the code at 0. The guide's row on a price of 0 says to type 0 as the manual price of a
+  delisted code. The stored digests of `보유 계산`, `설정`, `환율과 목록` (where the warning
+  kinds live) and the guide's first 102 rows change, in both languages and every base, no
+  other. No name on `앱 계약` moves and the version stays 8: the flag's text already said "no
+  typed price". Only the column `H` line of `owl_holdings`' `columns` has more words.

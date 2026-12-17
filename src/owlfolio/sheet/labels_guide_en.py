@@ -218,7 +218,9 @@ GUIDE_STUCK_ROWS: tuple[tuple[str, str], ...] = (
      "(right-click the A to C headings) and number all of that day's rows 1, 2, 3 …"),
     ("A code shows a price of 0", "First check the exchange (KRX:, KOSDAQ: for KOSDAQ). Google "
      "gives no quote for Tokyo (TYO:), Shanghai (SHA:) or Singapore (SGX:) stocks. For those, or "
-     "a code Google Finance does not know, give it a manual price in ② on the Settings sheet."),
+     "a code Google Finance does not know, give it a manual price in ② on the Settings sheet. "
+     "For a delisted code, type 0 as the manual price: the no-price note goes away and its "
+     "value is worked out as 0."),
     # The mark beside a price that is not a live quote (#301, decided 2026-12-10).
     ("Holdings: Manual price, Saved price", "The row's price is not a live quote, and its value "
      "is worked out from it. Manual price is the one typed in ② on the Settings sheet, followed "
