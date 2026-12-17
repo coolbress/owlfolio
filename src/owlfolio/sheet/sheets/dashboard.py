@@ -21,6 +21,7 @@ from ..layout import Cur, Hold, Month, Tx
 from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_KRW, MUTED, UNDER, updown
 from ..ui import Ui
+from . import dashboard_charts
 from .currencies import uncounted
 from .inputs import dropdown, written
 from .past_closes import at_cost_line
@@ -94,6 +95,7 @@ def build(ctx: Build) -> None:
     _today(ui)
     _realized_map(ui, ctx.base)
     _all_warnings(ui)
+    dashboard_charts.build(ctx, ws)
 
 
 def _all_warnings(ui: Ui) -> None:
@@ -378,7 +380,8 @@ def _view_in(ui: Ui, base: str) -> None:
 
 def _trend(ui: Ui) -> None:
     """The history's trend line."""
-    for r, height in ((10, 20), (11, 28), (12, 20)):
+    # Rows 10 to 18 are the asset chart's place (#499); it stands over the trend line.
+    for r, height in ((10, 20), (11, 28), (12, 20), *((r, 24) for r in range(14, 19))):
         ui.ws.row_dimensions[r].height = height
     days, total = layout.DAILY_COUNT.ref(), layout.history(layout.DAILY_COLS[1])
     ui.span("B10:Y10", value=f'=IF({days}<2,"{t["trend_wait"]}","{t["trend"]}")', size=9,
