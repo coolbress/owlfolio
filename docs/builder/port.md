@@ -1069,3 +1069,15 @@ its pull request.
   large amounts fit; some labels are a size smaller. The trend line, until the charts (#499),
   runs B to Y, and a heading's name takes six narrow columns from M. The class doughnut's
   place, M and N, is now about 84 px wide.
+- #499, first part: a column of axis labels beside the weeks, `주별 자산` D and `주별 벤치마크`
+  E, for the two time charts the next part puts on the dashboard: the year and month on the
+  first row and on the first row of each January and July, empty on the rest (a month's first
+  row only, as the last row is today and can share a first week with a Sunday), because Google
+  Sheets prints a label on every week of a date axis and on a text axis only the labels that
+  are not empty.
+  Nothing reads them yet. Also on `환율과 목록` AL5:AL9: the five shares of the dashboard's
+  class list (R55 to R59) as numbers, `=N(...)`, 0 where the list has none, for the class
+  doughnut: Google Sheets writes its text for a chart with no data over a range of nothing but
+  `""`, and draws an empty box over numbers, as it does for the currency doughnut. The stored
+  digests of `주별 자산`, `주별 벤치마크` and `환율과 목록` change, no other. No name on
+  `앱 계약` moves.

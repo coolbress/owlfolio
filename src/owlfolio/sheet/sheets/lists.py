@@ -205,6 +205,13 @@ def _app_blocks(ws: Worksheet) -> None:
         f"ARRAY_CONSTRAIN(SORT({rows},2,FALSE),{classes.rows},{classes.cols})),)",
         kind="help",
     )
+    # The class doughnut's numbers: the dashboard list's five shares, 0 where it has none.
+    chart, shares = layout.CLASS_CHART, layout.CLASS_LIST_SHARES
+    heads(ws, {chart.first_col: t["h_class_chart"]})
+    board = sheet(sheet_name(Sheet.DASHBOARD))
+    for i in range(chart.rows):
+        source = f"{board}${shares.first_col}${shares.first_row + i}"
+        put(ws, f"{chart.first_col}{chart.first_row + i}", f"=N({source})", "0.0%", kind="help")
     for i, formula in enumerate(dashboard.short_signals()):
         put(ws, f"{short_lines.first_col}{short_lines.first_row + i}", formula, kind="help")
     made = layout.PARTS
