@@ -1075,3 +1075,10 @@ its pull request.
   label on every week of a date axis and on a text axis only the labels that are not empty.
   Nothing reads them yet. The stored digests of `주별 자산` and `주별 벤치마크` change, no
   other. No name on `앱 계약` moves.
+- #499, second part: the four charts: the asset trend over B10 to Y18, the benchmark over B29
+  to K39, the class doughnut over M55 to N59 and the currency doughnut over T55 to V59, each
+  anchored from cell to cell so that it follows the columns (Google Sheets' are narrower than
+  the widths set). The two time charts take their axis labels from the label columns of the
+  first part; the class doughnut reads the dashboard's own class list (O and R, rows 55 to
+  59), as it drew nothing from the lists sheet's spilled block. Charts are not cells: no
+  stored digest changes in this part. No name on `앱 계약` moves.
