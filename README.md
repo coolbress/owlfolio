@@ -2,7 +2,7 @@
 
 > Free, open-source portfolio tracker that lives in your own Google Sheet. Log trades on a phone app (PWA) or in the sheet; the sheet does the math and prices. No server, your data stays in your Google account.
 
-What exists today is the tool that builds the sheet template; the phone app is still being built.
+What exists today is the tool that builds the sheet template and the phone app, served from GitHub Pages at <https://coolbress.github.io/owlfolio/>. The app's Google sign-in is still in testing: only accounts on its test list can sign in.
 
 ## Getting started
 
