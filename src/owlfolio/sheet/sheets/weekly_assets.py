@@ -23,12 +23,14 @@ def week_ends() -> str:
 
 def week_labels(days: layout.Area) -> str:
     """One label a week for a chart's axis, from the weeks in `days`' first column: the year
-    and month on the first week and on each January and July, "" on the rest. Google Sheets
-    prints a label on every week of a date axis, and on a text axis only the ones that are
-    not empty."""
+    and month on the first row and on the first row of each January and July, "" on the rest.
+    The last row is today, not a Sunday, so a month can hold two rows in its first week: only
+    the first row of a month is labelled, so no label stands twice. Google Sheets prints a
+    label on every week of a date axis, and on a text axis only the ones that are not empty."""
     col = days.first_col
     rng = f"${col}${days.first_row}:${col}${days.last_row}"
-    mark = f"OR(x=MIN({rng}),AND(DAY(x)<=7,OR(MONTH(x)=1,MONTH(x)=7)))"
+    earlier = f'COUNTIFS({rng},">="&DATE(YEAR(x),MONTH(x),1),{rng},"<"&x)=0'
+    mark = f"OR(x=MIN({rng}),AND(OR(MONTH(x)=1,MONTH(x)=7),{earlier}))"
     return f'IFERROR(MAP({rng},LAMBDA(x,IF(ISNUMBER(x),IF({mark},TEXT(x,"yyyy-mm"),""),""))),"")'
 
 
