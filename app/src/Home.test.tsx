@@ -376,7 +376,7 @@ test("values read for another screen do not draw Home", () => {
 test.each(["ko", "en"] as const)(
   "the %s words are the dashboard's in the sheet's own files",
   (language) => {
-    const file = language === "ko" ? "labels.py" : "labels_en.py";
+    const file = language === "ko" ? "labels_dashboard.py" : "labels_en.py";
     const source = readFileSync(
       new URL(`../../src/owlfolio/sheet/${file}`, import.meta.url),
       "utf8",
