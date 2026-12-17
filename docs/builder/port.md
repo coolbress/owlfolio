@@ -1069,3 +1069,9 @@ its pull request.
   large amounts fit; some labels are a size smaller. The trend line, until the charts (#499),
   runs B to Y, and a heading's name takes six narrow columns from M. The class doughnut's
   place, M and N, is now about 84 px wide.
+- #499, first part: a column of axis labels beside the weeks, `주별 자산` D and `주별 벤치마크`
+  E, for the two time charts the next part puts on the dashboard: the year and month on the
+  first week and on each January and July, empty on the rest, because Google Sheets prints a
+  label on every week of a date axis and on a text axis only the labels that are not empty.
+  Nothing reads them yet. The stored digests of `주별 자산` and `주별 벤치마크` change, no
+  other. No name on `앱 계약` moves.

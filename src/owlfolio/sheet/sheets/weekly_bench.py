@@ -20,7 +20,7 @@ from ..style import F_FX, column_format, heads, paint, put, put_arr, title
 from . import weekly_stats
 from .lists import chosen
 from .past_rates import history
-from .weekly_assets import week_ends
+from .weekly_assets import week_ends, week_labels
 
 AREA = layout.WEEKLY_BENCHMARK
 FIRST, HIST_LAST = layout.BENCH_HISTORY.first_row, layout.BENCH_HISTORY.last_row
@@ -116,7 +116,10 @@ def build(ctx: Build) -> None:
     title(ws, t["title"], t["sub"])
     heads(ws, {DAY: t["h_day"], CLOSE: t["h_close"], BENCH: t["h_bench"], MINE: t["h_mine"],
                PRICE_DAY: t["h_day"], PRICE: t["h_price"], RATE_DAY: t["h_day"],
-               RATE: t["h_rate"]})  # fmt: skip
+               RATE: t["h_rate"], layout.BENCH_LABELS.first_col: t["h_label"]})  # fmt: skip
+    labels = layout.BENCH_LABELS
+    days = layout.Area(Sheet.WEEKLY_BENCH, DAY, FIRST, DAY, AREA.last_row)
+    put_arr(ws, f"{labels.first_col}{labels.first_row}", week_labels(days))
     for cell, formula, fmt in _cells():
         put(ws, cell.a1, "=" + formula, fmt, kind="help")
     for col, formula in _histories():
