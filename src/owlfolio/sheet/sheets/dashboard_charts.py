@@ -40,7 +40,9 @@ from ..style import BAND, BG, MUTED, TEXT
 EMBER, CREAM = "C9650C", "FFE2B0"
 GRID = "1F1F24"
 #: The doughnuts' slices, largest first: white, ember, then greys; amber is the total's alone.
-SLICES = (TEXT, EMBER, MUTED, CREAM, "5A5A66", BAND, "A8A8B0", "D8D8DC")
+#: Twelve, as many as the currency sheet has slots, so that no two slices share a colour.
+SLICES = (TEXT, EMBER, MUTED, CREAM, "5A5A66", "8E6A3C", "A8A8B0", "6E380C", "7C7C8A",
+          "B89A6A", "484852", "D8D8DC")  # fmt: skip
 EMU_PX = 9525
 DEFAULT_ROW_PT = 15.0
 #: Each chart's place: the first column and row, the last row, and a doughnut's size.
@@ -126,6 +128,13 @@ def _axes(chart: AreaChart | LineChart, *, zero_line: bool = False) -> None:
         )
 
 
+def _dates(chart: AreaChart | LineChart) -> None:
+    """A date axis in place of the text one, and the value axis crossing it."""
+    chart.x_axis = DateAxis(crossAx=chart.y_axis.axId)
+    chart.x_axis.number_format = "yyyy-mm"
+    chart.y_axis.crossAx = chart.x_axis.axId
+
+
 def _line(series: Series, color: str) -> None:
     series.graphicalProperties = GraphicalProperties(ln=LineProperties(solidFill=color, w=19050))
     series.smooth = False
@@ -156,8 +165,7 @@ def _trend(ctx: Build, ws: Worksheet) -> None:
     _line(line.series[0], CREAM)
     line.set_categories(Reference(src, min_col=day, min_row=first, max_row=last))
     # One date axis for both, so that empty weeks after the history add no width.
-    chart.x_axis = DateAxis(crossAx=100)
-    chart.x_axis.number_format = "yyyy-mm"
+    _dates(chart)
     chart.y_axis.number_format = "#,##0"
     line.x_axis, line.y_axis = chart.x_axis, chart.y_axis
     _axes(chart)
@@ -177,8 +185,7 @@ def _benchmark(ctx: Build, ws: Worksheet) -> None:
         )
         _line(chart.series[-1], color)
     chart.set_categories(Reference(src, min_col=_col("A"), min_row=first, max_row=last))
-    chart.x_axis = DateAxis(crossAx=100)
-    chart.x_axis.number_format = "yyyy-mm"
+    _dates(chart)
     chart.x_axis.tickLblPos = "low"
     chart.y_axis.number_format = "0%"
     _axes(chart, zero_line=True)

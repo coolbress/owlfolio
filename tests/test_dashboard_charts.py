@@ -79,6 +79,17 @@ def test_the_series_are_the_weekly_columns_the_shares_and_the_currencies(builds:
     assert refs(currencies)[0].endswith(f"${layout.Cur.SHARE}${first}:${layout.Cur.SHARE}${end}")
 
 
+def test_every_axis_crosses_an_axis_that_is_there(builds: Builds) -> None:
+    for part in charts(builds, "ko", "KRW", False):
+        axes = part.findall(".//c:valAx", NS) + part.findall(".//c:dateAx", NS)
+        ids = {val(a, "c:axId") for a in axes}
+        for axis in axes:
+            assert val(axis, "c:crossAx") in ids
+        for series_chart in part.findall(".//c:plotArea/*", NS):
+            for ax in series_chart.findall("c:axId", NS):
+                assert ax.get("val") in ids or series_chart.tag.endswith("doughnutChart")
+
+
 def test_the_colours_the_ground_and_the_axes_are_the_ones_decided(builds: Builds) -> None:
     trend, bench, classes, currencies = charts(builds, "ko", "KRW", False)
     area, line = trend.findall(".//c:ser", NS)
