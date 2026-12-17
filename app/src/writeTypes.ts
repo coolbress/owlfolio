@@ -8,9 +8,7 @@ export type Trouble = "signedOut" | "busy" | "unreachable" | "failed";
 export type Other = { state: "other"; sheet?: number; app: number };
 
 export type Checked =
-  | { state: "checked"; missing: string[] }
-  | Other
-  | { state: Trouble };
+  { state: "checked"; missing: string[] } | Other | { state: Trouble };
 
 export type Saved =
   // On the block's row `index`, after `retries` rows another write took.
@@ -38,9 +36,7 @@ export type Row = { index: number; cells: Value[] };
 // Every row holding the ID: none when the trade is gone, two when a copied row
 // shares it.
 export type Found =
-  | { state: "found"; rows: Row[] }
-  | Other
-  | { state: Trouble };
+  { state: "found"; rows: Row[] } | Other | { state: Trouble };
 
 export type Edited =
   // Written, and read back: `differs` names each cell that read back
