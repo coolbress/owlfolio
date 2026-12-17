@@ -54,6 +54,8 @@ export type Holding = {
   today: Figure;
   realised: Figure;
   income: Figure;
+  // No quote and no typed price (the one rule, set in readHoldings): the
+  // sheet's 0 stands for a price it could not have.
   noQuote: boolean;
   // A typed price: marked, and dated when the sheet has the date's name and
   // a day for that code.
@@ -113,7 +115,9 @@ export function readHoldings(values: Values): Holding[] {
       today: figure(row[COL.today]),
       realised: figure(row[COL.realised]),
       income: figure(row[COL.income]),
-      noQuote: noQuote[i]?.[0] === 1,
+      // A typed 0 is a price: a sheet made since #567 does not flag it, one
+      // made before does, so the typed price is checked here (#505, #568).
+      noQuote: noQuote[i]?.[0] === 1 && !manual,
       ...(manual && { manual: typedDay(values, code) }),
     };
     return [{ holding, row: i, rank: figure(row[COL.rank]) ?? 0 }];
@@ -129,23 +133,14 @@ export function readHoldings(values: Values): Holding[] {
     .map(({ holding }) => holding);
 }
 
-// No quote and no typed price: the sheet's 0 stands for a price it could not
-// have. A typed 0 is a price: a sheet made since #536 does not mark it "no quote",
-// one made before does, so the typed price is still checked here (#505).
-export const unpriced = (h: Holding) => h.noQuote && !h.manual;
-
 // The holdings table's three orders (#505), each largest first by the column it
-// names. "weight" is the list's own order, save that a typed 0, which the list
-// leads with on a sheet made before #536 (a newer sheet does not mark it), goes
-// last by its weight of 0. In the other two, a row without a
+// names. "weight" is the list's own order. In the other two, a row without a
 // value or a price (whose -100% is no gain) goes last.
 export const ORDERS = ["weight", "today", "rate"] as const;
 export type Order = (typeof ORDERS)[number];
 
 export function ordered(holdings: Holding[], by: Order): Holding[] {
-  const of =
-    by === "weight"
-      ? (h: Holding) => (h.noQuote && h.manual ? 0 : 1)
-      : (h: Holding) => (unpriced(h) ? null : h[by]) ?? -Number.MAX_VALUE;
+  if (by === "weight") return [...holdings];
+  const of = (h: Holding) => (h.noQuote ? null : h[by]) ?? -Number.MAX_VALUE;
   return [...holdings].sort((a, b) => of(b) - of(a));
 }

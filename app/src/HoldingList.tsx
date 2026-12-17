@@ -15,7 +15,6 @@ import {
   ORDERS,
   type Order,
   ordered,
-  unpriced,
 } from "./holdings";
 import { holdingWords } from "./holdingWords";
 import { money, signed } from "./homeFigures";
@@ -322,9 +321,8 @@ function Row({
   const said = (title: string) => <span class="sr">{title} </span>;
   // With no price the sheet's value 0, weight 0 and rate -100% are stand-ins:
   // the table shows dashes, which a screen reader passes over, hearing "No
-  // quote" once beside the name. Home's list keeps the sheet's own mark.
-  const noPrice = table ? unpriced(h) : h.noQuote;
-  const blank = table && noPrice;
+  // quote" once beside the name.
+  const blank = table && h.noQuote;
   const noToday = blank && h.today === null;
   return (
     <li>
@@ -338,7 +336,7 @@ function Row({
           <>
             <span class="name">
               <b>{h.name}</b>
-              {noPrice && <span class="mark">{word.noQuote}</span>}
+              {h.noQuote && <span class="mark">{word.noQuote}</span>}
             </span>
             <span aria-hidden={blank || undefined}>
               {said(word.columns.weight)}
@@ -401,7 +399,7 @@ function Row({
           <dt>{word.price}</dt>
           <dd>
             {/* No quote: the 0 is the sheet's stand-in for an unknown price. */}
-            {noPrice ? dash : own(h.price)}
+            {h.noQuote ? dash : own(h.price)}
             {h.manual && (
               <small class="quiet">
                 {" "}
