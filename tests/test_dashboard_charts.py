@@ -126,7 +126,9 @@ def test_each_chart_follows_the_columns_from_its_first_cell_to_its_last(builds: 
     with zipfile.ZipFile(builds.path("ko", base="KRW", sample=False)) as z:
         name = next(n for n in z.namelist() if re.fullmatch(r"xl/drawings/drawing\d+\.xml", n))
         drawing = parse(z.read(name))
-    assert not drawing.findall("xdr:oneCellAnchor", NS)
+    # The header's logo shares the drawing, anchored at one cell on purpose (#500).
+    assert not [a for a in drawing.findall("xdr:oneCellAnchor", NS)
+                if a.find("xdr:graphicFrame", NS) is not None]  # fmt: skip
     places = []
     for anchor in drawing.findall("xdr:twoCellAnchor", NS):
         corner = [int(one(anchor, f"xdr:{end}/xdr:{axis}").text or "")
