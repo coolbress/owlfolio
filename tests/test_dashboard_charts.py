@@ -93,24 +93,23 @@ def test_every_axis_crosses_an_axis_that_is_there(builds: Builds) -> None:
 def test_the_colours_the_ground_and_the_axes_are_the_ones_decided(builds: Builds) -> None:
     trend, bench, classes, currencies = charts(builds, "ko", "KRW", False)
     area, line = trend.findall(".//c:ser", NS)
-    assert val(area, "c:spPr/a:solidFill/a:srgbClr") == "C9650C"
-    # The opacity is said: Sheets drew an area with none said at half (#499).
-    assert val(area, "c:spPr/a:solidFill/a:srgbClr/a:alpha") == "100000"
+    # Sheets draws an area at half its opacity: a brighter orange than the ember comes out right.
+    assert val(area, "c:spPr/a:solidFill/a:srgbClr") == "FF8A00"
     assert val(line, "c:spPr/a:ln/a:solidFill/a:srgbClr") == "FFE2B0"
     for part in (trend, bench, classes, currencies):
         ground = one(part, "c:spPr")  # the chart's own
         assert val(ground, "a:solidFill/a:srgbClr") == "0B0B0C"
         assert not ground.findall(".//a:gradFill", NS)
-        border = one(ground, "a:ln")  # a solid line in the ground's colour, not none
-        assert border.find("a:noFill", NS) is None
-        assert val(border, "a:solidFill/a:srgbClr") == "0B0B0C"
         assert val(part, "c:roundedCorners") == "0"
     for part in (trend, bench):
         for axis in part.findall(".//c:valAx", NS) + part.findall(".//c:dateAx", NS):
             assert val(axis, "c:txPr//a:defRPr", "sz") == "800"
             assert val(axis, "c:txPr//a:defRPr/a:solidFill/a:srgbClr") == "8C8C8C"
         assert val(part, ".//c:dateAx/c:majorTickMark") == "none"
-        assert not part.findall(".//c:catAx", NS)  # a date axis: no week is printed
+        assert not part.findall(".//c:catAx", NS)  # a date axis, not a label to every week
+        assert val(part, ".//c:dateAx/c:majorUnit") == "6"  # a label every six months
+        assert val(part, ".//c:dateAx/c:majorTimeUnit") == "months"
+        assert val(part, ".//c:dateAx/c:baseTimeUnit") == "days"
     # The category axis crosses at 0: its line is the 0% line, brighter than the gridlines.
     assert val(bench, ".//c:dateAx/c:spPr/a:ln/a:solidFill/a:srgbClr") == "EDEDED"
     assert val(bench, ".//c:valAx/c:majorGridlines/c:spPr/a:ln/a:solidFill/a:srgbClr") == "1F1F24"
@@ -119,22 +118,21 @@ def test_the_colours_the_ground_and_the_axes_are_the_ones_decided(builds: Builds
     assert len(set(colours)) == len(colours)
 
 
-def test_each_chart_stands_at_its_place_and_keeps_its_size(builds: Builds) -> None:
+def test_each_chart_follows_the_columns_from_its_first_cell_to_its_last(builds: Builds) -> None:
+    """Google Sheets' columns are narrower than the widths set, so a chart in pixels ran past
+    its place: each is anchored from cell to cell and keeps to the columns, whatever they are."""
     with zipfile.ZipFile(builds.path("ko", base="KRW", sample=False)) as z:
         name = next(n for n in z.namelist() if re.fullmatch(r"xl/drawings/drawing\d+\.xml", n))
         drawing = parse(z.read(name))
+    assert not drawing.findall("xdr:oneCellAnchor", NS)
     places = []
-    for anchor in drawing.findall("xdr:oneCellAnchor", NS):
-        at, size = one(anchor, "xdr:from"), one(anchor, "xdr:ext")
-        col, row = int(one(at, "xdr:col").text or ""), int(one(at, "xdr:row").text or "")
-        places.append(
-            (col, row + 1, int(size.get("cx") or "") // 9525, int(size.get("cy") or "") // 9525)
-        )
-    # Columns count from 0: B 1, M 12, T 19. The width of B to Y is 1218 px, of B to K 640 px.
-    assert [p[:2] for p in places] == [(1, 10), (1, 29), (12, 55), (19, 55)]
-    assert places[0][2] == 1218
-    assert places[1][2] == 640
-    assert places[2][2:] == (84, 84)  # M and N, 84 px: the class doughnut keeps that size
-    assert places[3][2:] == (126, 126)
-    assert places[0][3] > 200
-    assert places[1][3] > 300
+    for anchor in drawing.findall("xdr:twoCellAnchor", NS):
+        corner = [int(one(anchor, f"xdr:{end}/xdr:{axis}").text or "")
+                  for end in ("from", "to") for axis in ("col", "row")]  # fmt: skip
+        assert all(one(anchor, f"xdr:{e}/xdr:{o}").text == "0"
+                   for e in ("from", "to") for o in ("colOff", "rowOff"))  # fmt: skip
+        places.append(corner)
+    # Counted from 0 and the `to` cell is the first one past the chart: columns B 1, K 10,
+    # L 11, M 12, O 14, T 19, W 22, Z 25. The two lists start at O and W, so no doughnut
+    # reaches a name; the benchmark chart stops at K, before the statistics.
+    assert places == [[1, 9, 25, 18], [1, 28, 11, 39], [12, 54, 14, 59], [19, 54, 22, 59]]

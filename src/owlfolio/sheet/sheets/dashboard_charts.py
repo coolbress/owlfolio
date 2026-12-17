@@ -5,17 +5,14 @@ trend, the weekly benchmark (#495) for the two cumulative returns, the class sha
 the currency sheet's shares for the doughnuts. A build with no trade has the charts, with the
 same references to cells that are empty.
 
-What the conversion to Google Sheets did to the throwaway workbook (decided in #499): it kept
-the area-and-line chart, the grey 8 pt axis text, the 0.5 pt lines and the per-slice colours;
-it drew a light grey border round a chart whose line was set to none, drew the x axis' tick
-marks bright white, printed every week on a category axis, and drew an area at half its
-opacity. So the border is a solid line in the ground's colour, the x axis has no tick marks,
-the asset chart's x axis is a date axis, and the area's fill says its opacity is full.
+What the conversion to Google Sheets did to the workbook (decided in #499): it kept the
+area-and-line chart, the grey 8 pt axis text, the 0.5 pt lines and the per-slice colours; it
+drew the x axis' tick marks bright white, and drew the area at half its opacity. Its columns
+are narrower than the widths the dashboard sets, so a chart sized in pixels ran past its
+place: each chart is anchored from one cell to another, and follows the columns.
 """
 
 from __future__ import annotations
-
-from xml.etree.ElementTree import Element, SubElement
 
 from openpyxl.chart import AreaChart, DoughnutChart, LineChart, Reference
 from openpyxl.chart._chart import ChartBase
@@ -24,12 +21,10 @@ from openpyxl.chart.marker import DataPoint
 from openpyxl.chart.series import Series
 from openpyxl.chart.shapes import GraphicalProperties
 from openpyxl.chart.text import RichText
-from openpyxl.drawing.colors import ColorChoice
 from openpyxl.drawing.line import LineProperties
-from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
+from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, TwoCellAnchor
 from openpyxl.drawing.text import CharacterProperties, Paragraph, ParagraphProperties
-from openpyxl.drawing.xdr import XDRPositiveSize2D
-from openpyxl.utils import column_index_from_string, get_column_letter
+from openpyxl.utils import column_index_from_string
 from openpyxl.worksheet.worksheet import Worksheet
 
 from .. import layout
@@ -38,58 +33,30 @@ from ..labels import Sheet
 from ..style import BAND, BG, MUTED, TEXT
 
 EMBER, CREAM = "C9650C", "FFE2B0"
+#: The area's fill. Google Sheets draws an area at half its opacity whatever the file says, so
+#: `EMBER` came out as a dark brown; this is the brighter colour that comes out as an orange.
+AREA = "FF8A00"
 GRID = "1F1F24"
 #: The doughnuts' slices, largest first: white, ember, then greys; amber is the total's alone.
 #: Twelve, as many as the currency sheet has slots, so that no two slices share a colour.
 SLICES = (TEXT, EMBER, MUTED, CREAM, "5A5A66", "8E6A3C", "A8A8B0", "6E380C", "7C7C8A",
           "B89A6A", "484852", "D8D8DC")  # fmt: skip
-EMU_PX = 9525
-DEFAULT_ROW_PT = 15.0
-#: Each chart's place: the first column and row, the last row, and a doughnut's size.
-TREND = ("B", 10, 18)  # to Y
-BENCH = ("B", 29, 39)  # to K
-CLASS_AT, CURRENCY_AT = ("M", 55), ("T", 55)  # the doughnuts' places, M:N and T:V
-CLASS_SIZE, CURRENCY_SIZE = 84, 126
+#: Each chart's place as its first cell and the cell just past its last one: the chart runs
+#: from the first cell's top left to the other's top left, so it stops at the column and row
+#: before. A doughnut stops at the list's first column, so it cannot cover a name.
+TREND = ("B", 10, "Z", 19)  # B10 to Y18
+BENCH = ("B", 29, "L", 40)  # B29 to K39
+CLASS_AT = ("M", 55, "O", 60)  # M55 to N59, left of the class list on O
+CURRENCY_AT = ("T", 55, "W", 60)  # T55 to V59, left of the currency list on W
 
 
-class _Opaque(ColorChoice):
-    """A colour written with its opacity said: `srgbClr` with `alpha` at 100%."""
-
-    def __init__(self, rgb: str) -> None:
-        super().__init__()
-        self.rgb = rgb
-
-    def to_tree(self, tagname=None, idx=None, namespace=None):  # type: ignore[no-untyped-def]
-        ns = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
-        node = Element(f"{ns}{tagname or 'solidFill'}")
-        color = SubElement(node, f"{ns}srgbClr", val=self.rgb)
-        SubElement(color, f"{ns}alpha", val="100000")
-        return node
-
-
-def _px_wide(width: float | None) -> int:
-    return int((width or 8.43) * 7 + 5)
-
-
-def _span(ws: Worksheet, first: str, last: str) -> int:
-    """The pixels of columns `first` to `last`, from the widths the dashboard sets."""
-    a, b = column_index_from_string(first), column_index_from_string(last)
-    return sum(_px_wide(ws.column_dimensions[get_column_letter(c)].width) for c in range(a, b + 1))
-
-
-def _tall(ws: Worksheet, first: int, last: int) -> int:
-    pts = (ws.row_dimensions[r].height or DEFAULT_ROW_PT for r in range(first, last + 1))
-    return round(sum(pts) * 4 / 3)
-
-
-def _place(
-    chart: ChartBase, ws: Worksheet, at: tuple[str, int], width: int, height: int, down: int = 0
-) -> None:
-    """Anchor `chart` at a cell, `down` pixels below its top, `width` by `height` pixels."""
-    col, row = column_index_from_string(at[0]) - 1, at[1] - 1
-    marker = AnchorMarker(col=col, row=row, rowOff=down * EMU_PX)
-    chart.anchor = OneCellAnchor(  # type: ignore[assignment]  # the stub says a cell's name
-        _from=marker, ext=XDRPositiveSize2D(width * EMU_PX, height * EMU_PX)
+def _place(chart: ChartBase, ws: Worksheet, at: tuple[str, int, str, int]) -> None:
+    """Anchor `chart` from one cell to another, so that it follows the columns' widths."""
+    first, last = column_index_from_string(at[0]) - 1, column_index_from_string(at[2]) - 1
+    chart.anchor = TwoCellAnchor(  # type: ignore[assignment]  # the stub says a cell's name
+        editAs="twoCell",
+        _from=AnchorMarker(col=first, row=at[1] - 1),
+        to=AnchorMarker(col=last, row=at[3] - 1),
     )
     ws.add_chart(chart)
 
@@ -100,11 +67,10 @@ def _text() -> RichText:
 
 
 def _ground(chart: ChartBase) -> None:
-    """The dark ground, no gradient, and a border in the ground's own colour."""
-    chart.graphical_properties = GraphicalProperties(solidFill=BG, ln=LineProperties(solidFill=BG))
-    chart.plot_area.graphicalProperties = GraphicalProperties(
-        solidFill=BG, ln=LineProperties(solidFill=BG)
-    )
+    """The dark ground, no gradient. No border is said: Google Sheets drew its own light grey
+    one whether the line was none or the ground's colour (#499)."""
+    chart.graphical_properties = GraphicalProperties(solidFill=BG)
+    chart.plot_area.graphicalProperties = GraphicalProperties(solidFill=BG)
     chart.roundedCorners = False
     chart.visible_cells_only = False  # the data is on hidden sheets
     chart.legend = None
@@ -130,9 +96,16 @@ def _axes(chart: AreaChart | LineChart, *, zero_line: bool = False) -> None:
 
 def _dates(chart: AreaChart | LineChart) -> None:
     """A date axis in place of the text one, and the value axis crossing it."""
-    chart.x_axis = DateAxis(crossAx=chart.y_axis.axId)
-    chart.x_axis.number_format = "yyyy-mm"
-    chart.y_axis.crossAx = chart.x_axis.axId
+    axis = DateAxis(crossAx=chart.y_axis.axId)
+    axis.number_format = "yyyy-mm"
+    # A label every six months, said as the axis' own units: a week is the base, not the step.
+    axis.axPos = "b"
+    axis.auto = False
+    axis.baseTimeUnit = "days"
+    axis.majorUnit = 6
+    axis.majorTimeUnit = "months"
+    chart.x_axis = axis
+    chart.y_axis.crossAx = axis.axId
 
 
 def _line(series: Series, color: str) -> None:
@@ -156,8 +129,7 @@ def _trend(ctx: Build, ws: Worksheet) -> None:
     )
     chart.set_categories(Reference(src, min_col=day, min_row=first, max_row=last))
     fill = chart.series[0]
-    fill.graphicalProperties = GraphicalProperties(ln=LineProperties(noFill=True))
-    fill.graphicalProperties.solidFill = _Opaque(EMBER)
+    fill.graphicalProperties = GraphicalProperties(solidFill=AREA, ln=LineProperties(noFill=True))
     line = LineChart()
     line.add_data(
         Reference(src, min_col=deposits, min_row=first - 1, max_row=last), titles_from_data=True
@@ -171,7 +143,7 @@ def _trend(ctx: Build, ws: Worksheet) -> None:
     _axes(chart)
     _ground(chart)
     chart += line
-    _place(chart, ws, (TREND[0], TREND[1]), _span(ws, "B", "Y"), _tall(ws, TREND[1], TREND[2]))
+    _place(chart, ws, TREND)
 
 
 def _benchmark(ctx: Build, ws: Worksheet) -> None:
@@ -190,15 +162,13 @@ def _benchmark(ctx: Build, ws: Worksheet) -> None:
     chart.y_axis.number_format = "0%"
     _axes(chart, zero_line=True)
     _ground(chart)
-    _place(chart, ws, (BENCH[0], BENCH[1]), _span(ws, "B", "K"), _tall(ws, BENCH[1], BENCH[2]))
+    _place(chart, ws, BENCH)
 
 
 def _doughnut(
-    ws: Worksheet, names: Reference, shares: Reference, slots: int, at: tuple[str, int],
-    size: int, rows: int
-) -> None:  # fmt: skip
-    """A doughnut of `slots` slices in their own colours, `size` pixels square, centred
-    down the `rows` rows of its place."""
+    ws: Worksheet, names: Reference, shares: Reference, slots: int, at: tuple[str, int, str, int]
+) -> None:
+    """A doughnut of `slots` slices in their own colours, in its place."""
     chart = DoughnutChart()
     chart.holeSize = 60
     chart.add_data(shares)
@@ -210,8 +180,7 @@ def _doughnut(
         )
         chart.series[0].dPt.append(point)
     _ground(chart)
-    room = _tall(ws, at[1], at[1] + rows - 1)
-    _place(chart, ws, at, size, size, max(room - size, 0) // 2)
+    _place(chart, ws, at)
 
 
 def _mix(ctx: Build, ws: Worksheet) -> None:
@@ -222,13 +191,13 @@ def _mix(ctx: Build, ws: Worksheet) -> None:
     _doughnut(
         ws, Reference(lists, min_col=name, min_row=rows[0], max_row=rows[1]),
         Reference(lists, min_col=share, min_row=rows[0], max_row=rows[1]),
-        classes.rows, CLASS_AT, CLASS_SIZE, 5,
+        classes.rows, CLASS_AT,
     )  # fmt: skip
     cur, a, b = ctx[Sheet.CURRENCIES], layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW
     _doughnut(
         ws, Reference(cur, min_col=_col(layout.Cur.CODE), min_row=a, max_row=b),
         Reference(cur, min_col=_col(layout.Cur.SHARE), min_row=a, max_row=b),
-        b - a + 1, CURRENCY_AT, CURRENCY_SIZE, 5,
+        b - a + 1, CURRENCY_AT,
     )  # fmt: skip
 
 
