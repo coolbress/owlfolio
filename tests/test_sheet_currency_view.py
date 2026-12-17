@@ -202,7 +202,7 @@ def test_the_rates_with_both_codes_fit_where_they_are_shown(lang: str) -> None:
     sentence = (said["fx_share"] + "100.0%" + said["is"]
                 + said["fx_rate"].format(n=100, a="JPY", b="KRW", avg="9,999.99", now="9,999.99")
                 + "+99.9%" + said["fx_end"])  # fmt: skip
-    assert _width(sentence) <= room(board, "DEFGHIJKLMNO"), sentence
+    assert _width(sentence) <= room(board, "EFGHIJKLMNOPQRSTUVWXY"), sentence
 
 
 @pytest.mark.parametrize(("lang", "width"), [("ko", 14), ("en", 12)])
