@@ -16,6 +16,7 @@ from owlfolio.sheet.context import new_build
 from owlfolio.sheet.labels import DASHBOARD, REBALANCE, Sheet, language
 from owlfolio.sheet.layout import Cur, Hold
 from owlfolio.sheet.sheets import currency_view, dashboard
+from shared_builds import Builds
 
 
 @pytest.mark.parametrize("kind", KINDS)
@@ -75,6 +76,66 @@ def test_the_income_block_reads_the_twelve_months_and_the_dividends_total() -> N
         assert top in bar
         assert ("#FFA028" in bar) == (col == "Y")
         assert f"$S${row}," in str(ws[f"{col}50"].value)
+
+
+@pytest.mark.parametrize(
+    ("base", "shown"),
+    [("KRW", "/10000"), ("JPY", "/10000"), ("USD", '/1000,"+0.0;-0.0"))&"K"'),
+     ("EUR", '/1000,"+0.0;-0.0"))&"K"')],
+)  # fmt: skip
+def test_the_realized_maps_unit_follows_the_base_and_nothing_reads_its_text(
+    base: str, shown: str, builds: Builds
+) -> None:
+    """#498, decided 2026-12-17: units of 10,000 in a base without decimals, else `1.2K`
+    from 1,000, by the base and not the language. A cell then holds text, so no other
+    formula may read it: the colours read the lists sheet's amount."""
+    wb = builds.read("en", base=base)
+    ws = wb[labels_en.SHEET_NAMES[Sheet.DASHBOARD]]
+    assert shown in ws["N63"].value
+    assert ("/10000" in ws["N63"].value) == (base in ("KRW", "JPY"))
+    assert base in ws["S61"].value
+    cell = re.compile(r"(?<![A-Z$])\$?[N-Y]\$?6[345](?![0-9])")
+    own = [str(c.value) for row in ws.iter_rows() for c in row if str(c.value).startswith("=")]
+    assert [f for f in own if cell.search(re.sub(r"'[^']*'![$A-Z0-9:]+", "", f))] == []
+
+
+@pytest.mark.parametrize(("base", "unit"), [("KRW", 10000), ("USD", 1)])
+def test_an_amount_under_one_unit_keeps_a_decimal_and_a_month_of_zero_is_blank(
+    base: str, unit: int, builds: Builds
+) -> None:
+    """#498, decided 2026-12-17: under 10,000 in a base without decimals (under 1 with them)
+    one decimal, so a gain is never a bare 0; a month of 0 shows as an empty one."""
+    ws = builds.read("en", base=base)[labels_en.SHEET_NAMES[Sheet.DASHBOARD]]
+    cell = ws["N63"].value
+    assert cell.startswith("=IF(ROUND(N(")
+    assert re.search(rf'IF\(ABS\([^)]*\)<{unit},TEXT\([^,]*/{unit},"\+0\.0;-0\.0"\),', cell)
+
+
+def test_the_maps_and_the_class_shares_texts_fit() -> None:
+    """A monospaced character is 0.6 of the size in points, 4/3 pixels to a point; a unit of
+    column width is about 7 pixels and the cell's padding about 6."""
+    ctx = new_build()
+    dashboard.build(ctx)
+    ws = ctx[Sheet.DASHBOARD]
+
+    def pixels(text: str, ref: str) -> float:
+        return float(len(text) * 0.6 * ws[ref].font.sz * 4 / 3 + 6)
+
+    narrow = ws.column_dimensions["P"].width * 7
+    for text in ("-0.5", "+123", "+1.2K", "-9.9K", "+1234", "-9999", "+999K"):
+        assert pixels(text, "N63") <= narrow, text
+    assert "R55:S55" in {str(m) for m in ws.merged_cells.ranges}
+    assert pixels("100.0%", "R55") <= 2 * narrow
+
+
+def test_the_largest_holdings_are_bars_against_the_largest() -> None:
+    ctx = new_build()
+    dashboard.build(ctx)
+    ws = ctx[Sheet.DASHBOARD]
+    for r in range(55, 60):
+        assert f"SPARKLINE(MAX(N(I{r})/N($I$55),0)," in str(ws[f"D{r}"].value)
+    assert ws["B54"].value == "=I55"
+    assert "SUM(I55:I57)" in str(ws["H54"].value)
 
 
 def test_the_rebalance_signal_counts_gaps_not_verdict_words() -> None:

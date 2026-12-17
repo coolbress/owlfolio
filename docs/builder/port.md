@@ -1054,3 +1054,13 @@ its pull request.
   is "" with no counted trade. It was 0, as `COUNT` of the empty value a failed `FILTER` left
   was 1, so a sheet without trades read as starting on a day. Version still 8. The stored
   digest of `환율과 목록` changes, no other.
+- #498, sixth part: the largest holdings (B to K) and asset classes and currencies (M to Y)
+  on rows 52 to 59, then today's map (B to K) and realised gain by month (M to Y) on rows 61
+  to 65. Classes and currencies list largest first, five rows, the fifth the rest together
+  when there are more; the columns left of each list are the doughnuts' places (#499). The
+  monthly map's unit follows the base: 10,000 without decimals, `1.2K` from 1,000 with them,
+  and one decimal under one shown unit, with no thousands separator and no decimal from
+  10K so that five characters do. Its cells hold text, so the colours read the lists sheet's
+  amounts. A class's share takes two columns (R to S). The list of today's movers and the
+  tiles' weight line are gone. No name on `앱 계약` moves. The stored digests of `대시보드`
+  change, no other. B to O keep their widths until the next part.
