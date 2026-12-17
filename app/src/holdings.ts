@@ -130,7 +130,8 @@ export function readHoldings(values: Values): Holding[] {
 }
 
 // No quote and no typed price: the sheet's 0 stands for a price it could not
-// have. A typed 0 is a price, though the sheet marks it "no quote" too (#505).
+// have. A typed 0 is a price: a sheet made since #536 does not mark it "no quote",
+// one made before does, so the typed price is still checked here (#505).
 export const unpriced = (h: Holding) => h.noQuote && !h.manual;
 
 // The holdings table's three orders (#505), each largest first by the column it

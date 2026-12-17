@@ -146,15 +146,15 @@ def _found(ws: Worksheet) -> None:
         put(ws, f"{Found.CHECK}{r}", None, color=ALERT, bold=True)
     codes = rows_on(Sheet.HOLDINGS, Hold.CODE, FIRST, SLOT_LAST)
     headed(ws, Found.CODE, arr(f'IF({codes}="",,{codes})'))
-    price, cur, written, google = (
+    price, cur, written, google, typed = (
         rows_on(Sheet.HOLDINGS, col, FIRST, SLOT_LAST)
-        for col in (Hold.PRICE, Hold.CUR, Hold.CUR_SET, Hold.GF_CUR)
+        for col in (Hold.PRICE, Hold.CUR, Hold.CUR_SET, Hold.GF_CUR, Hold.MANUAL)
     )
-    # The currency unknown or guessed first (#38), then a missing price.
+    # The currency unknown or guessed first (#38), then a missing price; a typed price, 0
+    # too, is not missing (#536).
     guessed = f'IF(({written}="")*({google}="")>0,"{INPUT["guessed"]}"&{cur}&"  ","")'
-    note = (
-        f'IF({cur}="","{INPUT["need_currency"]}",{guessed}&IF({price}=0,"{INPUT["no_quote"]}",""))'
-    )
+    missing = f'IF(({price}=0)*({typed}="")>0,"{INPUT["no_quote"]}","")'
+    note = f'IF({cur}="","{INPUT["need_currency"]}",{guessed}&{missing})'
     headed(ws, Found.CHECK, arr(f'IF({codes}="",,{note})'))
 
 

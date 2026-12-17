@@ -264,10 +264,13 @@ def test_only_the_yen_build_says_under_its_examples_that_tokyo_takes_a_manual_pr
 
 #: Every build names the markets Google gives no quote for in the stuck table's row on a
 #: price of 0 (decided 2026-12-05, #136), and points to the manual price.
+#: and says what to do with a delisted code: type 0 as the manual price (#536).
 NO_QUOTE = {
-    "ko": ("도쿄(TYO:)", "상하이(SHA:)", "싱가포르(SGX:)", "수동 현재가"),
-    "en": ("Tokyo (TYO:)", "Shanghai (SHA:)", "Singapore (SGX:)", "manual price"),
-}
+    "ko": ("도쿄(TYO:)", "상하이(SHA:)", "싱가포르(SGX:)", "수동 현재가",
+           "상장폐지", "0 을 적으면"),
+    "en": ("Tokyo (TYO:)", "Shanghai (SHA:)", "Singapore (SGX:)", "manual price",
+           "delisted", "type 0 as the manual price"),
+}  # fmt: skip
 
 
 @pytest.mark.parametrize("lang", labels.LANGS)
