@@ -4,7 +4,8 @@ The Korean words; `labels_en` holds the English ones with the same keys, and a
 build reads the language it was asked for (`language`). The sheet modules look
 words up here instead of writing them inline, so a language changes these
 tables, not the sheets. The guide sheet's Korean words are in `labels_guide`
-(#135), the English ones in `labels_guide_en`; they are read from here all the same.
+(#135), the English ones in `labels_guide_en`, and the dashboard's Korean words are in
+`labels_dashboard` (#561); they are read from here all the same.
 
 `BASE_MARK` in a word stands for the base currency's name (#38): 원, 달러, 엔 or 유로
 in Korean, with 으로/로 and 을/를 after it chosen by its last sound, and the code in
