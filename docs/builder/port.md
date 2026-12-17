@@ -39,6 +39,31 @@ by #47. Every sheet the two share
 reports `same` except those changed on purpose since the port (the last
 section) and `사용법`, which also leaves out sections (the exception below).
 
+## Where a new word goes
+
+Every word a sheet shows is a key in a table of `src/owlfolio/sheet/labels.py`, read as
+`labels.TABLE["key"]`, with the English one under the same table name and key in
+`labels_en.py` (or `labels_guide_en.py` for the guide). The Korean words of the larger
+sheets live in their own modules of plain `dict` and `tuple` values, and `labels.py` wraps
+each table in one line (`DASHBOARD = Words("DASHBOARD", labels_dashboard.DASHBOARD)`), so
+a caller never imports the module. A new word goes in the Korean module of its sheet, with
+its English twin, and nowhere else:
+
+| The word belongs to | Korean words in |
+|---|---|
+| the dashboard | `labels_dashboard.py` |
+| the input sheet (its headings too) and the lists sheet | `labels_input.py` |
+| a calculation sheet: holdings, trades, currency, past rates, past closes, daily or weekly assets, weekly benchmark | `labels_calc.py` |
+| the guide | `labels_guide.py` (English: `labels_guide_en.py`) |
+| the dividends, performance, short, holdings, currency, check or rebalance sheet; the names of sheets, trade types, fields and asset classes | `labels.py` itself |
+
+A table that is new starts in the module of its sheet; when a module nears the 1000 lines of
+the convention (`ci / code-growth` warns), its sheets get a module of their own, wrapped the
+same way, and this table says so. A sheet's words move between modules only with the digest
+of every built workbook unchanged (the section above), and an app test that reads a word
+file by its text (`app/src/Home.test.tsx`, `app/src/tradeTemplate.test.ts`) is changed with
+the move (#561).
+
 ## The one deliberate difference: the guide's Apps Script sections
 
 The prototype's guide sheet ("사용법") ended with three sections that only
