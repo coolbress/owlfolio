@@ -1081,3 +1081,10 @@ its pull request.
   `""`, and draws an empty box over numbers, as it does for the currency doughnut. The stored
   digests of `주별 자산`, `주별 벤치마크` and `환율과 목록` change, no other. No name on
   `앱 계약` moves.
+- #499, second part: the four charts: the asset trend over B10 to Y18, the benchmark over B29
+  to K39, the class doughnut over M55 to N59 and the currency doughnut over T55 to V59, each
+  anchored from cell to cell so that it follows the columns (Google Sheets' are narrower than
+  the widths set). The two time charts take their axis labels from the label columns of the
+  first part; the class doughnut reads its names from the dashboard's class list (O, rows 55
+  to 59) and its numbers from the first part's cells. Charts are not cells: no stored digest
+  changes in this part. No name on `앱 계약` moves.
