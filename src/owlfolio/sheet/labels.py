@@ -1025,6 +1025,7 @@ LISTS = Words("LISTS", {
     "h_income": "배당·이자",
     "h_year": "연도",
     "h_class_share": "자산군별 몫\n(큰 순서, 현금 포함)",
+    "h_class_chart": "자산군 도넛\n(숫자로 옮김)",
     "h_signal_short": "눈여겨볼 것\n(짧은 문장)",
     "h_signals": "눈여겨볼 것",
     "h_parts": "번 돈의 구성",

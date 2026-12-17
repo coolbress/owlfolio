@@ -282,6 +282,7 @@ LISTS: dict[str, str] = {
     "h_income": "Dividends and interest",
     "h_year": "Year",
     "h_class_share": "Share by class\n(largest first, cash too)",
+    "h_class_chart": "Class doughnut\n(as numbers)",
     "h_signal_short": "Watch signals\n(short lines)",
     "h_signals": "Watch signals",
     "h_parts": "Where the gain came from",

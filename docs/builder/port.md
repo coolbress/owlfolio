@@ -1075,5 +1075,9 @@ its pull request.
   row only, as the last row is today and can share a first week with a Sunday), because Google
   Sheets prints a label on every week of a date axis and on a text axis only the labels that
   are not empty.
-  Nothing reads them yet. The stored digests of `주별 자산` and `주별 벤치마크` change, no
-  other. No name on `앱 계약` moves.
+  Nothing reads them yet. Also on `환율과 목록` AL5:AL9: the five shares of the dashboard's
+  class list (R55 to R59) as numbers, `=N(...)`, 0 where the list has none, for the class
+  doughnut: Google Sheets writes its text for a chart with no data over a range of nothing but
+  `""`, and draws an empty box over numbers, as it does for the currency doughnut. The stored
+  digests of `주별 자산`, `주별 벤치마크` and `환율과 목록` change, no other. No name on
+  `앱 계약` moves.

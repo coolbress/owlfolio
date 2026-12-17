@@ -17,7 +17,7 @@
     "날짜별 자산": "630155fb89da0c636a96c0b706595a8be309eea18081541a5112a249f920d3f1",
     "주별 자산": "5f80566092ea19c07ade483be22fa0c5177213b35810ebc2a0c6916ad028977e",
     "주별 벤치마크": "9b4fe07a3c06c84874f93a080246d1d978c71cb3df926c17f2b726d43095c24b",
-    "환율과 목록": "6ead66b3f68f2f331828f4ab29111ab9d369ca4cd6fdfcb64dae5ba1e113acd7",
+    "환율과 목록": "b3ebd246728279aad9108b9109e7e5ff687334c6de0afd3be332d8437cab26b6",
     "앱 계약": "227fb8f81a8d9404966f522666bc0cdd0f8239a3b8d8fb2d87ddc65086795779"
   },
   "USD-en": {
@@ -38,7 +38,7 @@
     "Daily assets": "3ef7be1102a19a1d410ff701aa8100f652a6fba39290912612b304aaec37676a",
     "Weekly assets": "176574e086c1da2ae65c7090ab2147f8f40c0661c091bcc8cc631969e0e04efc",
     "Weekly benchmark": "6fcb71f2454e4ae4bae69d4259b30998dbe4f8c9237e9a0e4ebf6eb572c1258c",
-    "Rates and lists": "abd3e7890c4c1e4c77861fbb95e53437d8783c1d01612c645c01161bb6d61599",
+    "Rates and lists": "affe8cabdb55130e7d31a984c175b0b0479e90c76478e642b9dc33a78f50c3eb",
     "App contract": "696563d3ec738f17fda93e0909c48323efdeada682c4369fc1954dbd84d48a8c"
   },
   "JPY-ko": {
@@ -59,7 +59,7 @@
     "날짜별 자산": "c9323f9ddd711552206b59c5b68b9658c79c3a6a3ede2d9e86060faf5343f205",
     "주별 자산": "5b904a9a4e4c59b603e2d983547bdb6833f1d69a2bedd98b6e4c546cef4af988",
     "주별 벤치마크": "9b4fe07a3c06c84874f93a080246d1d978c71cb3df926c17f2b726d43095c24b",
-    "환율과 목록": "91dbb2cae90d3dbce3dbcfbe3bef15fc2cf52199d977a909ff40e07ca72fbab5",
+    "환율과 목록": "91b18a96fbf155aa8255762c1cd830ac2bc31eb09ae432fcab9707b40faf2c36",
     "앱 계약": "3e632884575c67abd40b1440ff6d4c5777c786784b05a8fb7f7a6598f00b24b9"
   },
   "JPY-en": {
@@ -80,7 +80,7 @@
     "Daily assets": "a44f37f061d76f405ec0e10d6fe7013c5855d5f697f0dfa90b83e1b4fd2b1b6a",
     "Weekly assets": "84397753ffbb56b79714cad9a63b49072771db3ce16c1cfb5f2ffecfe1f426ee",
     "Weekly benchmark": "6fcb71f2454e4ae4bae69d4259b30998dbe4f8c9237e9a0e4ebf6eb572c1258c",
-    "Rates and lists": "73febaf44e831e34f19a6e1b1ea87930e9442d61934d8b090746de5e86ae8061",
+    "Rates and lists": "6c09a16730af213a34b57ee00b5f39a6fc0995ae2e428299f1b53d53220704ac",
     "App contract": "9bbe2a2fb3d00c48b6517f80ae28716d359524792fdeff2432063b35e95df212"
   },
   "USD-ko-sample": {
@@ -102,7 +102,7 @@
     "날짜별 자산": "630155fb89da0c636a96c0b706595a8be309eea18081541a5112a249f920d3f1",
     "주별 자산": "5f80566092ea19c07ade483be22fa0c5177213b35810ebc2a0c6916ad028977e",
     "주별 벤치마크": "9b4fe07a3c06c84874f93a080246d1d978c71cb3df926c17f2b726d43095c24b",
-    "환율과 목록": "6ead66b3f68f2f331828f4ab29111ab9d369ca4cd6fdfcb64dae5ba1e113acd7",
+    "환율과 목록": "b3ebd246728279aad9108b9109e7e5ff687334c6de0afd3be332d8437cab26b6",
     "앱 계약": "227fb8f81a8d9404966f522666bc0cdd0f8239a3b8d8fb2d87ddc65086795779"
   },
   "USD-en-sample": {
@@ -124,7 +124,7 @@
     "Daily assets": "3ef7be1102a19a1d410ff701aa8100f652a6fba39290912612b304aaec37676a",
     "Weekly assets": "176574e086c1da2ae65c7090ab2147f8f40c0661c091bcc8cc631969e0e04efc",
     "Weekly benchmark": "6fcb71f2454e4ae4bae69d4259b30998dbe4f8c9237e9a0e4ebf6eb572c1258c",
-    "Rates and lists": "abd3e7890c4c1e4c77861fbb95e53437d8783c1d01612c645c01161bb6d61599",
+    "Rates and lists": "affe8cabdb55130e7d31a984c175b0b0479e90c76478e642b9dc33a78f50c3eb",
     "App contract": "696563d3ec738f17fda93e0909c48323efdeada682c4369fc1954dbd84d48a8c"
   }
 }
