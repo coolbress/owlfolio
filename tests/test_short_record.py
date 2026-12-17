@@ -10,6 +10,7 @@ import pytest
 from owlfolio.sheet import layout
 from owlfolio.sheet.labels import DASHBOARD, PERFORMANCE, Sheet, language, sheet_name
 from owlfolio.sheet.layout import Tx
+from owlfolio.sheet.sheets import contract
 from shared_builds import Builds
 
 
@@ -44,3 +45,13 @@ def test_both_captions_say_the_record_is_too_short(builds: Builds, lang: str) ->
         for which, (a1, t) in captions.items():
             cell = wb[sheet_name(which)][a1]
             assert cell.value == f'=IF({short()},"{t["xirr_short"]}","{t["xirr_sub"]}")'
+
+
+def test_the_app_reads_the_dashboards_caption_by_name() -> None:
+    """`owl_xirr_note` is the dashboard's caption cell itself (#541), so the app shows the
+    same words the card does, and the two texts differ in each language."""
+    entry = {e.name: e for e in contract.ENTRIES}["owl_xirr_note"]
+    assert (entry.source, entry.app) == (layout.Cell(Sheet.DASHBOARD, "S", 8), "read")
+    for lang in ("ko", "en"):
+        with language(lang):
+            assert DASHBOARD["xirr_short"] != DASHBOARD["xirr_sub"]

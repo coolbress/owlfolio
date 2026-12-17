@@ -1135,3 +1135,9 @@ its pull request.
   kinds live) and the guide's first 102 rows change, in both languages and every base, no
   other. No name on `앱 계약` moves and the version stays 8: the flag's text already said "no
   typed price". Only the column `H` line of `owl_holdings`' `columns` has more words.
+- #541: the dashboard's caption under the annualized return (`대시보드` `S8`, which says
+  `1년 미만: 연환산하지 않음` or `입출금 시점 반영`; English `<1 year: not annualized` or
+  `Weighs deposit timing`) is named `owl_xirr_note`, a read, so the app shows the sheet's
+  words under the figure. The cell itself does not change; the name is added last, so no
+  earlier name moves and the version stays 8. Only the stored digest of `앱 계약` changes,
+  in both languages and every base.

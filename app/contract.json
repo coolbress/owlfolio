@@ -558,6 +558,12 @@
       "app": "read",
       "rows": 3,
       "cols": 12
+    },
+    "owl_xirr_note": {
+      "about": "the dashboard's caption under the annualized return, in the build's language: one line saying that owl_xirr is not annualized (the first cash flow is under 365 days old), else that it weighs the deposits' timing",
+      "app": "read",
+      "rows": 1,
+      "cols": 1
     }
   }
 }

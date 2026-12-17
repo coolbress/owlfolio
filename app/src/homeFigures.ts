@@ -31,7 +31,11 @@ export const HOME_NAMES = [
 ] as const;
 
 // Read with Home's, for the gains screen alone (#505): Home draws without them.
-export const GAINS_NAMES = ["owl_xirr", "owl_parts_share"] as const;
+export const GAINS_NAMES = [
+  "owl_xirr",
+  "owl_xirr_note",
+  "owl_parts_share",
+] as const;
 
 export type Values = Extract<Read, { state: "read" }>["values"];
 
@@ -108,6 +112,9 @@ export type Home = {
   // `share` is the sheet's, of the total gain; absent where it gives none.
   parts: { label: string; amount: Amount; share?: number }[];
   xirr?: Amount;
+  // The sheet's own caption under it, saying whether it is annualized (#541);
+  // absent on a sheet made before the name, where the app writes its own line.
+  xirrNote?: string;
   // The watch list's lines, in the order shown (#505).
   signals?: Signal[];
   // Every month the sheet lists, for the gains screen's columns (#505).
@@ -245,6 +252,7 @@ export function readHome(values: Values): Home {
   const parts = values.owl_parts;
   const shares = values.owl_parts_share;
   const xirr = amount(cell(values, "owl_xirr"));
+  const xirrNote = text(cell(values, "owl_xirr_note"));
   const total = amount(cell(values, "owl_total_assets"));
   const netIn = amount(cell(values, "owl_net_deposits"));
   const gain = amount(cell(values, "owl_total_gain"));
@@ -283,6 +291,7 @@ export function readHome(values: Values): Home {
         : [];
     }),
     ...(xirr !== undefined && { xirr }),
+    ...(xirrNote !== undefined && { xirrNote }),
     holdings,
   };
 }

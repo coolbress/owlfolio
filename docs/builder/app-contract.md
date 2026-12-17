@@ -163,6 +163,13 @@ version, or reads it knowing what changed.
 ## What each version changed
 
 - **8** (#47, ② and ③ on their own sheet):
+  - `owl_xirr_note` is added (#541), so the version stays 8: one read cell, the
+    dashboard's caption under the annualized return, in the build's language.
+    While the first cash flow is less than 365 days before today it says the
+    return is not annualized; after that it says it weighs the deposits'
+    timing. It is text on a built sheet, never empty. The app's gains screen
+    shows it under the figure; a sheet without the name (an older one) keeps
+    the app's fixed line.
   - `owl_total_gain` is added (#156), so the version stays 8: one read cell, the
     dashboard's "what was made" card (total assets less money put in, in the
     base currency; 0 without trades). The contract sheet mirrors that card's
@@ -270,7 +277,8 @@ version, or reads it knowing what changed.
     the dashboard hides. It is still one fraction, or empty, so the version
     stays 8 while the template is not yet released; only the name's
     description changed. The app's gains screen shows it (#505), with a fixed
-    line saying that under a year it is not annualized: no name says which it is.
+    line saying that under a year it is not annualized, until `owl_xirr_note`
+    (#541) says which it is.
   - Still version 8, `owl_trade_checks` has one more message (#293), level 1
     in `owl_trade_check_levels`: on a row of a code whose written currency
     differs (trimmed, any case) from the one on the code's bottom row that
