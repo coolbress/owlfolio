@@ -33,6 +33,21 @@ test("the gain and the yearly return, each said for what it is", () => {
   expect(html).toContain("1년 미만이면 연환산하지 않은 값");
 });
 
+test("the caption under the yearly return is the sheet's own, else the fixed line (#541)", () => {
+  const given = show(
+    values({ owl_xirr_note: [["1년 미만: 연환산하지 않음"]] }),
+  );
+  expect(given).toContain("1년 미만: 연환산하지 않음");
+  expect(given).not.toContain("1년 미만이면 연환산하지 않은 값");
+  const later = show(values({ owl_xirr_note: [["입출금 시점 반영"]] }));
+  expect(later).toContain("입출금 시점 반영");
+  expect(later).not.toContain("1년 미만이면 연환산하지 않은 값");
+  // The sheet gives no value there (empty): the fixed line stays.
+  expect(show(values({ owl_xirr_note: [[null]] }))).toContain(
+    "1년 미만이면 연환산하지 않은 값",
+  );
+});
+
 test("money in is the sheet's amount, with its rate and how it is counted", () => {
   const put = (more: Record<string, unknown> = {}) =>
     show(

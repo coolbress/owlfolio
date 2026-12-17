@@ -217,6 +217,11 @@ ENTRIES: Final[tuple[Entry, ...]] = (
           "returns of capital beyond cost, not dividends, interest or exchange gains) of the "
           "trades dated in that month, in the base currency; 0 in a month with no sale; empty "
           "before the first trade's month, after this month and without trades"),
+    # The annualized return's caption (#541), added last too.
+    Entry("owl_xirr_note", layout.XIRR_NOTE, "read",
+          "the dashboard's caption under the annualized return, in the build's language: one "
+          "line saying that owl_xirr is not annualized (the first cash flow is under 365 days "
+          "old), else that it weighs the deposits' timing"),
 )
 # fmt: on
 

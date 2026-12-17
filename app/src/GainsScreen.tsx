@@ -82,7 +82,7 @@ export function GainsScreen({
             <div>
               <small class="quiet">{word.xirr}</small>
               <b class="gain-figure">{percent(xirr, true)}</b>
-              <small class="quiet">{word.xirrNote}</small>
+              <small class="quiet">{figures.xirrNote ?? word.xirrNote}</small>
             </div>
           )}
         </div>

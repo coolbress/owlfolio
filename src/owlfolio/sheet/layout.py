@@ -614,6 +614,10 @@ WARNING_FULL: Final = Cell(Sheet.LISTS, "B", 26)
 #: "What was made": total assets less money put in, in the base always. The dashboard's card
 #: shows it in the picked currency (#501), so the app reads this cell, not the card.
 MADE: Final = Cell(Sheet.LISTS, "B", 46)
+#: The caption under the annualized return's card (`xirr_caption`): the dashboard's own words
+#: in the sheet's language, saying whether `XIRR` is annualized. The app reads this cell, so
+#: it need not guess from the figure (#541).
+XIRR_NOTE: Final = Cell(Sheet.DASHBOARD, "S", 8)
 #: Each signal's verdict code (1 warn, 2 note, 3 good), the watch list's tag, one row per key
 #: below, in this order: the app reads each by its key's name, so a row moved or added
 #: changes the contract.
