@@ -167,14 +167,38 @@ def _scan(start: Any, block: list[Any], step: Callable[..., Any]) -> list[Any]:
     return out
 
 
+def _countifs(*pairs: Any) -> int:
+    """`COUNTIFS` over blocks of numbers with criteria like ">=46023" and "<46030": text
+    cells never match, as in Google Sheets."""
+    tests = {">=": operator.ge, "<=": operator.le, ">": operator.gt, "<": operator.lt}
+    blocks, criteria = pairs[0::2], pairs[1::2]
+    count = 0
+    for cells in zip(*blocks, strict=True):
+        ok = True
+        for cell, criterion in zip(cells, criteria, strict=True):
+            sign = next(s for s in (">=", "<=", ">", "<") if str(criterion).startswith(s))
+            ok = ok and _number(cell) and tests[sign](cell, float(str(criterion)[len(sign) :]))
+        count += ok
+    return count
+
+
+def _format_month(day: Any, shape: str) -> str:
+    """`TEXT` for the one shape the labels use."""
+    assert shape == "yyyy-mm"
+    shown = date.fromordinal(int(day))
+    return f"{shown.year:04d}-{shown.month:02d}"
+
+
 FUNCTIONS: dict[str, Callable[..., Any]] = {
+    "COUNTIFS": _countifs,
+    "TEXT": _format_month,
     "ARRAYFORMULA": lambda x: x,
     "N": lambda x: x if _number(x) else 0,
     "ISNUMBER": lambda x: _each(_number, x),
     "FILTER": _filter,
     "ROWS": len,
     "MAX": lambda *v: max(_flat(v)),
-    "MIN": lambda *v: min(_flat(v)),
+    "MIN": lambda *v: min(x for x in _flat(v) if _number(x)),  # text cells are left out
     "AND": lambda *v: all(_flat(v)),
     "INDEX": lambda block, n: block[int(n) - 1],
     "ARRAY_CONSTRAIN": lambda block, rows, cols: block[: int(rows)],
