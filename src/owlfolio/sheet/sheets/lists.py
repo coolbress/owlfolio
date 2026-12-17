@@ -166,10 +166,12 @@ def _home_values(t: Mapping[str, str]) -> list[tuple[layout.Cell, str, str, str]
     deposits, the dashboard's "수익률" line, and is empty while net deposits are 0 or less.
     Today's change is the sum of the holdings' change (the dashboard's card), and its rate
     uses the card's denominator, the stocks' value a day ago (cash is left out); it is empty
-    when that is 0, as with no quote."""
+    when that is 0, as with no quote. What was made is total assets less net deposits, the
+    base's figure that the dashboard's card shows in the picked currency (#501)."""
     net, total, change = _here(layout.NET_IN), _here(layout.TOTAL), _here(layout.TODAY_CHANGE)
     stock = f"SUM({hc(Hold.VALUE_KRW)})"
     return [
+        (layout.MADE, t["made"], f"={total}-{net}", F_KRW),
         (layout.RETURN_RATE, t["return_rate"],
          f'=IF(N({net})<=0,"",({total}-{net})/{net})', SIGNED_PCT),
         (layout.TODAY_CHANGE, t["today_change"], f"=SUM({hc(Hold.TODAY_KRW)})", F_KRW),

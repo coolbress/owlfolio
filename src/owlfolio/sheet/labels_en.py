@@ -288,6 +288,7 @@ LISTS: dict[str, str] = {
     "h_parts": "Where the gain came from",
     "h_part_share": "Where the gain came from\n(share)",
     "return_rate": "Return rate (gain / money in)",
+    "made": "Made (total assets - money in, ¤)",
     "today_change": "Change today (¤)",
     "today_change_rate": "Change today, rate (stocks only)",
     "track_cash": "Track cash",
@@ -521,8 +522,12 @@ DASHBOARD: dict[str, str] = {
     "trend_wait": "Assets over time (day after the first trade)",
     "watch": "Worth a look now",
     "view_off": "Another currency",
-    "view_mid": "  ·  ≈ ",
-    "view_end": " (at the rate today)",
+    # "Total assets (USD)": the band's labels name the picked currency (#501); with no rate for
+    # it, "Total assets (KRW)  ·  no USD rate, shown in KRW".
+    "total_name": "Total assets",
+    "view_none_pre": "  ·  no ",
+    "view_none_mid": " rate, shown in ",
+    "view_none_end": "",
     "fx_choice": "Rate currency",
     "fx_auto": "Auto (largest foreign currency)",
     "warn": "Caution",

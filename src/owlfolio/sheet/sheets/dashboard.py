@@ -11,6 +11,7 @@ from openpyxl.formatting.rule import Rule
 from openpyxl.styles import Border, Font, Side
 from openpyxl.utils import column_index_from_string
 from openpyxl.utils import get_column_letter as col_of
+from openpyxl.worksheet.worksheet import Worksheet
 
 from ... import markets
 from ...money import DECIMALS, rate_text, rate_way
@@ -249,35 +250,41 @@ def _band(ui: Ui, base: str) -> None:
     ui.span("F4:P4", value=day, size=9, bg=style.BAND)
     _view_in(ui, base)
     ui.span("B5:H5", value=_total_label(), size=9, color="000000", bold=True, bg=ACCENT)
-    ui.span("B6:H8", value=f"={TOTAL}", fmt=F_KRW, size=TOTAL_SIZE, color="000000", bold=True,
-            bg=ACCENT, align="left")  # fmt: skip
+    # The five amounts are the base's figures, or in the picked currency (#501); the sub lines
+    # and the bar work from the base's, as a share is the same in either.
+    ui.span("B6:H8", value="=" + _in_view(str(TOTAL), zero="-"), fmt=F_KRW, size=TOTAL_SIZE,
+            color="000000", bold=True, bg=ACCENT, align="left")  # fmt: skip
     tracked = f'{layout.TRACK_CASH.ref()}="{layout.TRACKED}"'
-    goal = f"N({layout.GOAL.ref()})"
+    goal = str(GOAL)
     figures = (
-        ("I", "J", t["today"], f"=SUM({hc(Hold.TODAY_KRW)})", SIGNED,
-         f"=IF({STOCK}-I6=0,0,I6/({STOCK}-I6))", t["today_fmt"], True),
-        ("K", "N", t["net_in"], f"={layout.NET_IN.ref()}", F_KRW,
+        ("I", "J", t["today"], "=" + _in_view(str(TODAY), signed=True), SIGNED,
+         f"=IF({STOCK}-{TODAY}=0,0,{TODAY}/({STOCK}-{TODAY}))", t["today_fmt"], True),
+        ("K", "N", t["net_in"], "=" + _in_view(str(NET_IN), zero="-"), F_KRW,
          f'=IF({tracked},"{t["net_in_cash"]}","{t["net_in_stock"]}")', None, False),
-        ("O", "R", t["made"], "=B6-K6", SIGNED, '=IF(K6<=0,"",O6/K6)', t["made_fmt"], True),
+        ("O", "R", t["made"], "=" + _in_view(str(MADE), signed=True), SIGNED,
+         f'=IF({NET_IN}<=0,"",{MADE}/{NET_IN})', t["made_fmt"], True),
         ("S", "U", t["xirr"], f"={layout.XIRR.ref()}", SIGNED_PCT,
          layout.xirr_caption(t["xirr_short"], t["xirr_sub"]), None, True),
-        ("V", "Y", t["goal"], f'=IF({goal}>0,{goal},"")', F_KRW,
-         f'=IF({goal}>0,"{t["reached"]}"&TEXT(B6/{goal},"0%"),"{t["goal_unset"]}")', None,
+        ("V", "Y", t["goal"], "=" + _in_view(f'IF({goal}>0,{goal},"")', zero="-"), F_KRW,
+         f'=IF({goal}>0,"{t["reached"]}"&TEXT({TOTAL}/{goal},"0%"),"{t["goal_unset"]}")', None,
          False),
     )  # fmt: skip
     side = Side(style="thin", color=style.LINE)
     for c1, c2, label, formula, fmt, sub, subfmt, colored in figures:
-        ui.span(f"{c1}5:{c2}5", value=label, size=9, bold=True, border=Border(left=side),
-                wrap=True)  # fmt: skip
+        ui.span(f"{c1}5:{c2}5", value=_view_label(label) if c1 in "IKOV" else label, size=9,
+                bold=True, border=Border(left=side), wrap=True)  # fmt: skip
         ui.span(f"{c1}6:{c2}6", value=formula, fmt=fmt, size=FIGURE_SIZE, bold=True,
                 align="left", border=Border(left=side))  # fmt: skip
         ui.span(f"{c1}8:{c2}8", value=sub, fmt=subfmt, size=9, color=MUTED, align="left",
                 border=Border(left=side, bottom=side), wrap=True)  # fmt: skip
         if colored:
-            updown(ui.ws, f"{c1}6")
+            if c1 in "IO":
+                _signed_color(ui.ws, f"{c1}6")  # a number in the base, text once converted
+            else:
+                updown(ui.ws, f"{c1}6")
             if subfmt:
                 updown(ui.ws, f"{c1}8")
-    bar = ui.spark(f"MIN(MAX(B6/{goal},0),1)", "goal")[1:]  # an empty row without a goal
+    bar = ui.spark(f"MIN(MAX({TOTAL}/{goal},0),1)", "goal")[1:]  # empty row without a goal
     ui.span("V7:Y7", value=f'=IF({goal}>0,{bar},"")', border=Border(left=side))
     for r, height in ((4, 22), (5, 28), (6, 30), (7, 10), (8, 34), (9, 8)):
         ui.ws.row_dimensions[r].height = height
@@ -356,17 +363,61 @@ def _benchmark(ui: Ui) -> None:
         ui.ws.row_dimensions[r].height = height
 
 
-def _total_label() -> str:
-    """The total's label, with the total in the picked currency after it (#48): today's total
-    divided by that currency's rate into the base, held or not (`VIEW_RATE`). Nothing is added
-    for the placeholder, the base, or a rate that could not be had."""
-    rate = f"N({layout.VIEW_RATE.ref()})"
-    # Whole amounts for the currencies that have no decimals (the money module's table), two
-    # decimals for the rest: the picked currency's own, not the base's.
+#: The band's amounts as they are in the base, whatever the drop-down says (#501).
+TODAY = Later(lambda: f"SUM({hc(Hold.TODAY_KRW)})")
+MADE = Later(lambda: layout.MADE.ref())
+NET_IN = Later(lambda: layout.NET_IN.ref())
+GOAL = Later(lambda: f"N({layout.GOAL.ref()})")
+
+
+def _picked() -> str:
+    """The picked currency's rate into the base, `N(VIEW_RATE)`: 0 for the placeholder, the
+    base and a rate that could not be had, the cases that stay in the base (#501)."""
+    return f"N({layout.VIEW_RATE.ref()})"
+
+
+def _in_view(raw: str, *, signed: bool = False, zero: str = "0") -> str:
+    """The band's amount `raw` (formula text, in the base) in the picked currency (#501): the
+    amount divided by that currency's rate (`VIEW_RATE`), held or not, with the decimals of
+    that currency, `money.DECIMALS`. Left as it is, a number in the base's own format, for
+    the placeholder, the base and a rate that could not be had. Text once converted, as a
+    sheet's number format cannot follow the picked currency (a conditional format sets no
+    number format in Google Sheets); a missing amount ("") stays missing."""
     whole = ",".join(f'c="{code}"' for code, places in DECIMALS.items() if places == 0)
-    shown = f"FIXED({TOTAL}/r,IF(OR({whole}),0,2))"
-    return (f'=LET(c,TRIM({layout.VIEW_CURRENCY.ref()}),r,{rate},IF(N(r)<=0,"{t["total"]}",'
-            f'"{t["total"]}{t["view_mid"]}"&{shown}&" "&c&"{t["view_end"]}"))')  # fmt: skip
+    # FIXED, not TEXT: a number format written here would be a whole amount in the base's
+    # build (`money.shown`).
+    text = f"FIXED(x/r,IF(OR({whole}),0,2))"
+    text = f'IF(x/r>0,"+","")&{text}' if signed else f'IF(x=0,"{zero}",{text})'
+    return (f'LET(c,TRIM({layout.VIEW_CURRENCY.ref()}),r,{_picked()},x,{raw},'
+            f'IF(OR(r<=0,x=""),x,{text}))')  # fmt: skip
+
+
+def _view_label(word: str) -> str:
+    """The band's label `word` with the picked currency in brackets once the amounts are in
+    it: "오늘 변동 (USD)"; the word alone while they are in the base."""
+    pick = f"TRIM({layout.VIEW_CURRENCY.ref()})"
+    return f'=IF({_picked()}>0,"{word} ("&{pick}&")","{word}")'
+
+
+def _total_label() -> str:
+    """The total's label: "총자산 (USD)" once the total is in the picked currency (#501),
+    "총자산 (KRW)" in the base. A currency picked that has no rate leaves the total in the
+    base and says so after the label; the placeholder and the base say nothing more."""
+    pick, base = f"TRIM({layout.VIEW_CURRENCY.ref()})", layout.BASE.ref()
+    none = (
+        f'IF(OR({pick}="",{pick}="{t["view_off"]}",{pick}={base}),"",'
+        f'"{t["view_none_pre"]}"&{pick}&"{t["view_none_mid"]}"&{base}&"{t["view_none_end"]}")'
+    )
+    return f'=IF({_picked()}>0,"{t["total_name"]} ("&{pick}&")","{t["total"]}"&{none})'
+
+
+def _signed_color(ws: Worksheet, a1: str) -> None:
+    """`UP` for a gain and `DOWN` for a loss, on a cell that is a number in the base and text
+    ("+1,234", "-1,234") once converted: the text's sign says which."""
+    for sign, color, op in (("+", style.UP, ">"), ("-", style.DOWN, "<")):
+        number = f"ISNUMBER({a1})"
+        rule = f'IF({number},{a1}{op}0,LEFT({a1},1)="{sign}")'
+        ws.conditional_formatting.add(a1, style.when(rule, Font(color=color)))
 
 
 def _view_in(ui: Ui, base: str) -> None:
@@ -534,7 +585,7 @@ def _gain(ui: Ui, base: str) -> None:
     _heading(ui, 43, t["parts"], "B:K")
     ui.span("B44:E44", value=f"{t['made']} ({base})", size=9, color=MUTED)
     ui.span("F44:K44", value=t["share_of_made"], size=9, color=MUTED, align="right")
-    ui.span("B45:F45", value=f"={layout.MADE.a1}", fmt=SIGNED, size=22, bold=True, align="left")
+    ui.span("B45:F45", value=f"={layout.MADE.ref()}", fmt=SIGNED, size=22, bold=True, align="left")
     updown(ui.ws, "B45")
     bars, parts = layout.GAIN_BARS, layout.PARTS
     first, last = bars.first_row, bars.last_row
@@ -542,7 +593,7 @@ def _gain(ui: Ui, base: str) -> None:
     biggest = f"MAX(MAX($H${first}:$H${last}),-MIN($H${first}:$H${last}),1)"
     down_rtl, up = layout.SPARK["down_rtl"].ref(), layout.SPARK["up"].ref()
     money, share = '+#,##0;-#,##0;"-"', "0.0%"
-    made = f"N({layout.MADE.a1})"
+    made = f"N({layout.MADE.ref()})"
     zero = Border(left=Side(style="thin", color=style.TEXT), bottom=UNDER.bottom)
     for k, r in enumerate(range(first, total), 1):
         # Sorted by the amount itself, so a loss comes last.

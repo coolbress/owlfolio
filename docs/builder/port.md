@@ -1088,3 +1088,16 @@ its pull request.
   first part; the class doughnut reads its names from the dashboard's class list (O, rows 55
   to 59) and its numbers from the first part's cells. Charts are not cells: no stored digest
   changes in this part. No name on `앱 계약` moves.
+- #501 (decided 2026-12-15, the confirmed draft): the band's drop-down on `대시보드` `U4`
+  (`VIEW_CURRENCY`) converts all five amounts of "내 자산", not only the total: the total,
+  today's change, money put in, what was made and the goal, each its base figure divided by
+  `VIEW_RATE`, with the decimals of the picked currency (`money.DECIMALS`). A converted
+  amount is text (`FIXED`), as a number format cannot follow the pick; it is a number in the
+  base's own format while nothing is picked, for the base, and when the pick has no rate, in
+  which case the total's label says so after it. The labels name the pick: `총자산 (USD)`,
+  `오늘 변동 (USD)`. Percentages, the annualised return and the goal's share do not change.
+  The total's old `≈ 70,000 USD (오늘 환율)` addition is gone, and with it the two words
+  `view_mid` and `view_end`. What was made is now worked out once on `환율과 목록` `B46`
+  (`MADE`, in the base), and that is what `owl_total_gain` mirrors, so the card can show it
+  in the pick's currency; the "번 돈의 구성" block reads it too. The stored digests of
+  `대시보드`, `환율과 목록` and `앱 계약` change, no other. No name on `앱 계약` moves.

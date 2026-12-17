@@ -293,8 +293,8 @@ VIEW_RATE: Final = Cell(Sheet.CURRENCIES, "O", 2)
 #: foreign currency)` or a currency the build lists. A pick that is no longer held is Auto.
 CURRENCY_CHOICE: Final = Cell(Sheet.DASHBOARD, "S", 20)
 #: The drop-down at the right of the number band's heading (#498): the placeholder (nothing
-#: shown) or a currency the build lists but the base; the total's label then adds the total in
-#: it (#48).
+#: shown) or a currency the build lists but the base; the band's five amounts, the total,
+#: today's change, money put in, what was made and the goal, are then shown in it (#48, #501).
 VIEW_CURRENCY: Final = Cell(Sheet.DASHBOARD, "U", 4)
 KRW_ASSETS: Final = Cell(Sheet.CURRENCIES, "L", 5)
 FOREIGN_ASSETS: Final = Cell(Sheet.CURRENCIES, "M", 5)
@@ -498,7 +498,8 @@ REALIZED_YEAR_COL: Final = "AM"
 #: Small values Home reads by name (#493), worked out here: the return rate (gain over net
 #: deposits), today's change of the holdings in the base and its rate, then the asset
 #: classes held with their shares, largest first, cash a row too; one short line per watch
-#: signal in `SIGNAL_KEYS`' order; and each part of the gain over the total gain.
+#: signal in `SIGNAL_KEYS`' order; and each part of the gain over the total gain. B46 holds
+#: `MADE` below.
 RETURN_RATE: Final = Cell(Sheet.LISTS, "B", 43)
 TODAY_CHANGE: Final = Cell(Sheet.LISTS, "B", 44)
 TODAY_CHANGE_RATE: Final = Cell(Sheet.LISTS, "B", 45)
@@ -610,7 +611,9 @@ WARNING: Final = Cell(Sheet.DASHBOARD, "B", 3)  # under the header row (#498)
 WARNING_KINDS: Final = Area(Sheet.LISTS, "B", 27, "B", 37)
 #: Every warning in full, the kinds joined in order: what the app reads as `owl_warning`.
 WARNING_FULL: Final = Cell(Sheet.LISTS, "B", 26)
-MADE: Final = Cell(Sheet.DASHBOARD, "O", 6)  # "what was made": total assets less money put in
+#: "What was made": total assets less money put in, in the base always. The dashboard's card
+#: shows it in the picked currency (#501), so the app reads this cell, not the card.
+MADE: Final = Cell(Sheet.LISTS, "B", 46)
 #: Each signal's verdict code (1 warn, 2 note, 3 good), the watch list's tag, one row per key
 #: below, in this order: the app reads each by its key's name, so a row moved or added
 #: changes the contract.

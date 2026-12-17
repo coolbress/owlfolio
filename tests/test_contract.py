@@ -155,7 +155,7 @@ def test_the_contract_sheet_is_hidden_and_holds_only_references(
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
-def test_owl_total_gain_mirrors_the_dashboards_made_card_and_adds_no_formula(
+def test_owl_total_gain_mirrors_the_made_figure_in_the_base_and_adds_no_formula(
     books: dict[str, Workbook], lang: str
 ) -> None:
     wb = books[lang]
@@ -163,11 +163,13 @@ def test_owl_total_gain_mirrors_the_dashboards_made_card_and_adds_no_formula(
     source = _source(wb, "owl_total_gain")
     assert wb[on][a1].value == f"={source}"  # a reference, not a second subtraction
     sheet, cell = source.rsplit("!", 1)
+    # The lists sheet's figure, in the base always: the dashboard's card shows it in the
+    # currency picked on the band (#501) and is not what the app reads.
     assert (sheet.strip("'"), cell) == (
-        SHEET_NAMES[Sheet.DASHBOARD] if lang == "ko" else labels_en.SHEET_NAMES[Sheet.DASHBOARD],
-        "$O$6",
+        SHEET_NAMES[Sheet.LISTS] if lang == "ko" else labels_en.SHEET_NAMES[Sheet.LISTS],
+        "$B$46",
     )
-    assert wb[sheet.strip("'")]["O6"].value == "=B6-K6"  # the card's own figure, worked out once
+    assert wb[sheet.strip("'")]["B46"].value == "=$B$16-$B$17"  # worked out once
 
 
 @pytest.mark.parametrize("lang", ["ko", "en"])
