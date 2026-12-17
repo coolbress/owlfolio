@@ -23,8 +23,7 @@ const BACK = "owlfolio.signin.back";
 // Why there is no token, for the start screen's sentence.
 export type Failure = "cancelled" | "failed" | "again";
 export type Answer =
-  | { token: string; expiresAt: number; silent?: true }
-  | { failed: Failure };
+  { token: string; expiresAt: number; silent?: true } | { failed: Failure };
 // `replace` leaves no history entry behind.
 export type Leave = (url: string, by: "assign" | "replace") => void;
 
