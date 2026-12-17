@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { HOLDING_NAMES, readHoldings, unpriced } from "./holdings";
+import { HOLDING_NAMES, readHoldings } from "./holdings";
 import { HOME_NAMES, readHome } from "./homeFigures";
 import type { Value } from "./sheets";
 
@@ -121,19 +121,26 @@ test("a typed price is told by column E and dated from the settings row of its c
   expect(plain?.manual).toBeUndefined();
 });
 
-// #536: a sheet made after the change leaves the flag empty on a typed 0; one made
-// before marks it. Either way the row is a priced holding, not "no quote".
+// #567, #568: a sheet made after the change leaves the flag empty on a typed 0;
+// one made before marks it. Either way the row is a priced holding, not "no
+// quote", and is not ordered first.
 test.each([
-  ["a new sheet", [[null]], false],
-  ["a sheet made before", [[1]], true],
-])("a typed price of 0 is a priced holding on %s", (_name, flag, marked) => {
-  const values = sheet([held("DEAD", 1, { 4: 0, 7: 0 })], {
-    owl_holding_no_quote: flag,
-  });
-  const [dead] = readHoldings(values);
-  expect(dead?.noQuote).toBe(marked);
+  ["a new sheet", [[null], [null], [null]]],
+  ["a sheet made before", [[null], [1], [1]]],
+])("a typed price of 0 is a priced holding on %s", (_name, flags) => {
+  const values = sheet(
+    [held("A", 1), held("DEAD", 2, { 4: 0, 7: 0 }), held("N", 0, { 7: 0 })],
+    { owl_holding_no_quote: flags },
+  );
+  const list = readHoldings(values);
+  const dead = list.find((h) => h.code === "DEAD");
+  expect(dead?.noQuote).toBe(false);
   expect(dead?.manual).toBeDefined();
-  expect(dead && unpriced(dead)).toBe(false);
+  // Only N, flagged and with no typed price, has no quote.
+  expect(list.filter((h) => h.noQuote).map((h) => h.code)).toEqual(
+    flags[2]?.[0] === 1 ? ["N"] : [],
+  );
+  expect(list[0]?.code).toBe(flags[2]?.[0] === 1 ? "N" : "A");
 });
 
 test("a typed price shows no date where the sheet has no date name or no day", () => {

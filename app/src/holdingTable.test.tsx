@@ -140,7 +140,6 @@ test("drawn in another order, the rows move and the open one is open", () => {
 
 test("a typed price of 0 is a price: its values show, unmarked", () => {
   const zero = holding("Z", {
-    noQuote: true,
     manual: {},
     value: 0,
     weight: 0,
@@ -152,8 +151,8 @@ test("a typed price of 0 is a price: its values show, unmarked", () => {
   expect(html).toContain("-100.0%");
   expect(html).toContain("$0.00 USD");
   expect(html).not.toContain("시세 없음");
-  // The list leads with it, as the sheet marks it; the table does not.
-  const list = [zero, unquoted, holding("A", { rate: -0.5 })];
+  // In the list's order (no quote first, then the rest); by rate it is a row.
+  const list = [unquoted, holding("A", { rate: -0.5 }), zero];
   const names = (by: "weight" | "rate") => ordered(list, by).map((h) => h.name);
   expect(names("weight")).toEqual(["Q", "A", "Z"]);
   expect(names("rate")).toEqual(["A", "Z", "Q"]);
