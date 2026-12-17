@@ -136,7 +136,8 @@ export const unpriced = (h: Holding) => h.noQuote && !h.manual;
 
 // The holdings table's three orders (#505), each largest first by the column it
 // names. "weight" is the list's own order, save that a typed 0, which the list
-// leads with, goes last by its weight of 0. In the other two, a row without a
+// leads with on a sheet made before #536 (a newer sheet does not mark it), goes
+// last by its weight of 0. In the other two, a row without a
 // value or a price (whose -100% is no gain) goes last.
 export const ORDERS = ["weight", "today", "rate"] as const;
 export type Order = (typeof ORDERS)[number];
