@@ -8,7 +8,8 @@ from xml.etree import ElementTree
 
 import pytest
 
-from owlfolio.sheet import layout
+from owlfolio.sheet import labels, labels_en, layout
+from owlfolio.sheet.labels import Sheet
 from shared_builds import Builds
 
 NS = {
@@ -44,8 +45,19 @@ def charts(builds: Builds, lang: str, base: str, sample: bool) -> list[Node]:
         return [parse(z.read(n)) for n in names]
 
 
-def refs(chart: Node) -> list[str]:
-    return [f.text or "" for f in chart.iterfind(".//c:ser/c:val//c:f", NS)]
+def where(lang: str, sheet: Sheet, cells: str) -> str:
+    """A reference as the file spells it: the sheet's name in that build's language, quoted."""
+    name = labels_en.SHEET_NAMES[sheet] if lang == "en" else labels.SHEET_NAMES[sheet]
+    return f"'{name}'!{cells}"
+
+
+def series(chart: Node) -> list[dict[str, str]]:
+    """Each series' title, axis-label and value references, whole, the sheet's name included."""
+    found = []
+    for ser in chart.iterfind(".//c:ser", NS):
+        refs = {part: ser.find(f"c:{part}//c:f", NS) for part in ("tx", "cat", "val")}
+        found.append({part: f.text or "" for part, f in refs.items() if f is not None})
+    return found
 
 
 @pytest.mark.parametrize(("lang", "base", "sample"), KINDS)
@@ -62,26 +74,46 @@ def test_a_build_has_four_charts_over_cells_only(
         assert val(part, ".//c:plotVisOnly") == "0"  # the data is on hidden sheets
 
 
-def test_the_series_are_the_weekly_columns_the_shares_and_the_currencies(builds: Builds) -> None:
-    trend, bench, classes, currencies = charts(builds, "ko", "KRW", True)
-    last = layout.WEEKLY_ASSETS.last_row
-    assert [r.split("!")[1] for r in refs(trend)] == [f"$B$5:$B${last}", f"$C$5:$C${last}"]
-    # The axis labels are the label cells beside the weeks, not the dates (#499).
-    cats = [f.text or "" for f in trend.iterfind(".//c:ser/c:cat//c:f", NS)]
-    assert len(cats) == 2
-    assert all(c.endswith(f"$D$5:$D${last}") for c in cats)
+@pytest.mark.parametrize("lang", ["ko", "en"])
+def test_the_series_are_the_weekly_columns_the_shares_and_the_currencies(
+    builds: Builds, lang: str
+) -> None:
+    """Every reference is compared whole: a chart on the right columns of another sheet fails."""
+    trend, bench, classes, currencies = charts(builds, lang, "KRW", True)
+    assets, last = Sheet.WEEKLY_ASSETS, layout.WEEKLY_ASSETS.last_row
+    # The axis labels are the label cells beside the weeks, not the dates (#499); each series
+    # is titled by the cell above its column.
+    days = where(lang, assets, f"$D$5:$D${last}")
+    cols = [("B", "B4"), ("C", "C4")]
+    assert series(trend) == [
+        {"tx": where(lang, assets, title), "cat": days,
+         "val": where(lang, assets, f"${c}$5:${c}${last}")}
+        for c, title in cols
+    ]  # fmt: skip
     # The portfolio first, then the benchmark: the weekly benchmark sheet's D and C.
-    last = layout.WEEKLY_BENCHMARK.last_row
-    assert [r.split("!")[1] for r in refs(bench)] == [f"$D$5:$D${last}", f"$C$5:$C${last}"]
-    cats = [f.text or "" for f in bench.iterfind(".//c:ser/c:cat//c:f", NS)]
-    assert all(c.endswith(f"$E$5:$E${last}") for c in cats)
-    # The class doughnut's names are the list beside it (O); its numbers are a cell each on the
-    # lists sheet, 0 where the list has none, not the spilled block and not text (#499).
+    weekly, last = Sheet.WEEKLY_BENCH, layout.WEEKLY_BENCHMARK.last_row
+    days = where(lang, weekly, f"$E$5:$E${last}")
+    cols = [("D", "D4"), ("C", "C4")]
+    assert series(bench) == [
+        {"tx": where(lang, weekly, title), "cat": days,
+         "val": where(lang, weekly, f"${c}$5:${c}${last}")}
+        for c, title in cols
+    ]  # fmt: skip
+    # The class doughnut's names are the list beside it (O) on the dashboard; its numbers are a
+    # cell each on the lists sheet, 0 where the list has none, not the spilled block and not
+    # text (#499). A doughnut's slices have no title cells.
     numbers = layout.CLASS_CHART
-    assert refs(classes)[0].endswith(f"!${numbers.first_col}$5:${numbers.first_col}$9")
-    assert (one(classes, ".//c:ser/c:cat//c:f").text or "").endswith("!$O$55:$O$59")
-    first, end = layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW
-    assert refs(currencies)[0].endswith(f"${layout.Cur.SHARE}${first}:${layout.Cur.SHARE}${end}")
+    assert series(classes) == [{
+        "cat": where(lang, Sheet.DASHBOARD, "$O$55:$O$59"),
+        "val": where(lang, Sheet.LISTS, f"${numbers.first_col}$5:${numbers.first_col}$9"),
+    }]  # fmt: skip
+    # The currency doughnut's names are the codes, its numbers the shares, both on the currency
+    # calculation sheet.
+    first, end, cur = layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW, layout.Cur
+    assert series(currencies) == [{
+        "cat": where(lang, Sheet.CURRENCIES, f"${cur.CODE}${first}:${cur.CODE}${end}"),
+        "val": where(lang, Sheet.CURRENCIES, f"${cur.SHARE}${first}:${cur.SHARE}${end}"),
+    }]  # fmt: skip
 
 
 def test_every_axis_crosses_an_axis_that_is_there(builds: Builds) -> None:
