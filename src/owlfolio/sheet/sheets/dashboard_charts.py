@@ -1,9 +1,10 @@
 """The dashboard's four embedded charts (#499), at the places #498 left empty.
 
 Each chart reads cells of the sheet and nothing else: the weekly assets (#494) for the asset
-trend, the weekly benchmark (#495) for the two cumulative returns, the class shares (#493) and
-the currency sheet's shares for the doughnuts. A build with no trade has the charts, with the
-same references to cells that are empty.
+trend, the weekly benchmark (#495) for the two cumulative returns, the dashboard's own class
+list (#493) and the currency sheet's shares for the doughnuts. The two time charts take their
+axis labels from a column of cells beside the weeks, empty but for a few of them. A build with
+no trade has the charts, with the same references to cells that are empty.
 
 What the conversion to Google Sheets did to the workbook (decided in #499): it kept the
 area-and-line chart, the grey 8 pt axis text, the 0.5 pt lines and the per-slice colours; it
@@ -16,7 +17,6 @@ from __future__ import annotations
 
 from openpyxl.chart import AreaChart, DoughnutChart, LineChart, Reference
 from openpyxl.chart._chart import ChartBase
-from openpyxl.chart.axis import DateAxis
 from openpyxl.chart.marker import DataPoint
 from openpyxl.chart.series import Series
 from openpyxl.chart.shapes import GraphicalProperties
@@ -48,6 +48,8 @@ TREND = ("B", 10, "Z", 19)  # B10 to Y18
 BENCH = ("B", 29, "L", 40)  # B29 to K39
 CLASS_AT = ("M", 55, "O", 60)  # M55 to N59, left of the class list on O
 CURRENCY_AT = ("T", 55, "W", 60)  # T55 to V59, left of the currency list on W
+#: The class list the dashboard writes (`dashboard._mix`): name and share, rows 55 to 59.
+CLASS_NAME, CLASS_SHARE, CLASS_ROWS = "O", "R", (55, 59)
 
 
 def _place(chart: ChartBase, ws: Worksheet, at: tuple[str, int, str, int]) -> None:
@@ -81,6 +83,7 @@ def _axes(chart: AreaChart | LineChart, *, zero_line: bool = False) -> None:
     for axis in (chart.x_axis, chart.y_axis):
         axis.delete = False
         axis.txPr = _text()
+        axis.axPos = "l" if axis is chart.y_axis else "b"
         axis.graphicalProperties = GraphicalProperties(ln=LineProperties(solidFill=BAND, w=6350))
         axis.majorTickMark = "none"
     chart.y_axis.majorTickMark = "out"
@@ -92,20 +95,6 @@ def _axes(chart: AreaChart | LineChart, *, zero_line: bool = False) -> None:
         chart.x_axis.graphicalProperties = GraphicalProperties(
             ln=LineProperties(solidFill=TEXT, w=12700)
         )
-
-
-def _dates(chart: AreaChart | LineChart) -> None:
-    """A date axis in place of the text one, and the value axis crossing it."""
-    axis = DateAxis(crossAx=chart.y_axis.axId)
-    axis.number_format = "yyyy-mm"
-    # A label every six months, said as the axis' own units: a week is the base, not the step.
-    axis.axPos = "b"
-    axis.auto = False
-    axis.baseTimeUnit = "days"
-    axis.majorUnit = 6
-    axis.majorTimeUnit = "months"
-    chart.x_axis = axis
-    chart.y_axis.crossAx = axis.axId
 
 
 def _line(series: Series, color: str) -> None:
@@ -121,7 +110,8 @@ def _trend(ctx: Build, ws: Worksheet) -> None:
     """Total assets as a filled area, net deposits as a line, by week (#494)."""
     src, area_cells = ctx[Sheet.WEEKLY_ASSETS], layout.WEEKLY_ASSETS
     first, last = area_cells.first_row, area_cells.last_row
-    day, total, deposits = (_col(c) for c in ("A", "B", "C"))
+    total, deposits = _col("B"), _col("C")
+    day = _col(layout.WEEKLY_LABELS.first_col)  # the label cells: empty but for a few weeks
     chart = AreaChart()
     chart.grouping = "standard"
     chart.add_data(
@@ -136,8 +126,6 @@ def _trend(ctx: Build, ws: Worksheet) -> None:
     )
     _line(line.series[0], CREAM)
     line.set_categories(Reference(src, min_col=day, min_row=first, max_row=last))
-    # One date axis for both, so that empty weeks after the history add no width.
-    _dates(chart)
     chart.y_axis.number_format = "#,##0"
     line.x_axis, line.y_axis = chart.x_axis, chart.y_axis
     _axes(chart)
@@ -156,8 +144,10 @@ def _benchmark(ctx: Build, ws: Worksheet) -> None:
             Reference(src, min_col=col, min_row=first - 1, max_row=last), titles_from_data=True
         )
         _line(chart.series[-1], color)
-    chart.set_categories(Reference(src, min_col=_col("A"), min_row=first, max_row=last))
-    _dates(chart)
+    labels = layout.BENCH_LABELS
+    chart.set_categories(
+        Reference(src, min_col=_col(labels.first_col), min_row=first, max_row=last)
+    )
     chart.x_axis.tickLblPos = "low"
     chart.y_axis.number_format = "0%"
     _axes(chart, zero_line=True)
@@ -184,14 +174,14 @@ def _doughnut(
 
 
 def _mix(ctx: Build, ws: Worksheet) -> None:
-    """Asset classes (#493) and currencies, in their places left of the two lists."""
-    lists, classes = ctx[Sheet.LISTS], layout.CLASS_SHARES
-    name, share = _col(classes.first_col), _col(classes.last_col)
-    rows = (classes.first_row, classes.last_row)
+    """Asset classes and currencies, in their places left of the two lists. The classes are
+    the list beside the doughnut, a cell each: Google Sheets drew nothing for the class shares
+    on the lists sheet, which one formula there spills into (#499)."""
+    first, last = CLASS_ROWS
     _doughnut(
-        ws, Reference(lists, min_col=name, min_row=rows[0], max_row=rows[1]),
-        Reference(lists, min_col=share, min_row=rows[0], max_row=rows[1]),
-        classes.rows, CLASS_AT,
+        ws, Reference(ws, min_col=_col(CLASS_NAME), min_row=first, max_row=last),
+        Reference(ws, min_col=_col(CLASS_SHARE), min_row=first, max_row=last),
+        last - first + 1, CLASS_AT,
     )  # fmt: skip
     cur, a, b = ctx[Sheet.CURRENCIES], layout.CURRENCY_FIRST_ROW, layout.CURRENCY_LAST_ROW
     _doughnut(

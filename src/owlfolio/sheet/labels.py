@@ -406,6 +406,7 @@ WEEKLY_ASSETS = Words(
         "sub": "날짜별 자산에서 한 주에 한 줄만 뽑았습니다: 일요일 줄과 마지막 줄(오늘)입니다. "
         "앱과 그래프가 읽습니다. 여기는 고치지 않습니다.",
         "end": "주는 이 줄 위까지 채워집니다.",
+        "h_label": "그래프 날짜 글자",
     },
 )
 #: The weekly benchmark sheet's own words (#495).
@@ -418,6 +419,7 @@ WEEKLY_BENCH = Words(
         "h_close": "벤치마크 종가",
         "h_bench": "벤치마크 누적",
         "h_mine": "내 누적",
+        "h_label": "그래프 날짜 글자",
         "h_day": "날짜",
         "h_price": "지수 값",
         "h_rate": "환율",

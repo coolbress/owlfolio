@@ -1069,3 +1069,12 @@ its pull request.
   large amounts fit; some labels are a size smaller. The trend line, until the charts (#499),
   runs B to Y, and a heading's name takes six narrow columns from M. The class doughnut's
   place, M and N, is now about 84 px wide.
+- #499, the four charts: the asset trend over B10 to Y18, the benchmark over B29 to K39, the
+  class doughnut over M55 to N59 and the currency doughnut over T55 to V59, each anchored
+  from cell to cell so that it follows the columns (Google Sheets' are narrower than the
+  widths set). The class doughnut reads the dashboard's own list (O and R, rows 55 to 59). The
+  two time charts take their axis labels from a column of cells beside the weeks, `주별 자산`
+  D and `주별 벤치마크` E: the year and month on the first week and on each January and July,
+  empty on the rest, because Google Sheets printed a label on every week of a date axis. The
+  stored digests of `주별 자산` and `주별 벤치마크` change, no other; charts are not cells.
+  No name on `앱 계약` moves.

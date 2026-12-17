@@ -397,6 +397,11 @@ WEEKLY_ASSETS: Final = Area(Sheet.WEEKLY_ASSETS, "A", 5, "C", 5 + WEEKS - 1)
 #: The chosen benchmark on the same weeks (#495): its close, its return since the history's
 #: first day and the portfolio's time-weighted return since that day, beside the dates in A.
 WEEKLY_BENCHMARK: Final = Area(Sheet.WEEKLY_BENCH, "B", 5, "D", 5 + WEEKS - 1)
+#: The dashboard's two time charts print a label on every week unless the labels are cells:
+#: the week's year and month on the first week and on each January and July, "" on the rest
+#: (#499). Beside each sheet's weeks, not read by the app.
+WEEKLY_LABELS: Final = Area(Sheet.WEEKLY_ASSETS, "D", 5, "D", 5 + WEEKS - 1)
+BENCH_LABELS: Final = Area(Sheet.WEEKLY_BENCH, "E", 5, "E", 5 + WEEKS - 1)
 #: The benchmark's change over `owl_twr`'s period, today; the history's first day is the
 #: later of the first trade day and five years ago (`HISTORY_START`).
 BENCH_CHANGE_5Y: Final = Cell(Sheet.WEEKLY_BENCH, "A", 3)

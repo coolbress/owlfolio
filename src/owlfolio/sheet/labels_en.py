@@ -223,6 +223,7 @@ WEEKLY_ASSETS: dict[str, str] = {
     "sub": "One row a week of the daily assets: each Sunday, and the last row, today. The app "
     "and the charts read it. Nothing here is edited.",
     "end": "The weeks fill the rows above this one.",
+    "h_label": "Chart date label",
 }
 WEEKLY_BENCH: dict[str, str] = {
     "title": "Weekly benchmark",
@@ -232,6 +233,7 @@ WEEKLY_BENCH: dict[str, str] = {
     "h_close": "Benchmark close",
     "h_bench": "Benchmark since start",
     "h_mine": "Mine since start",
+    "h_label": "Chart date label",
     "h_day": "Date",
     "h_price": "Index value",
     "h_rate": "Rate",
