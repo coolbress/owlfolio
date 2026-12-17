@@ -11,6 +11,8 @@ authors = [{ name = "coolbress" }]
 classifiers = ["Typing :: Typed"]
 dependencies = [
     "openpyxl>=3.1.5",
+    # openpyxl reads an embedded image through Pillow (the dashboard's logo).
+    "pillow>=11",
 ]
 
 # The command `pip install` or `uv tool install` puts on PATH. It runs what
@@ -34,6 +36,11 @@ build-backend = "hatchling.build"
 # node_modules after a local `npm ci`.
 [tool.hatch.build.targets.sdist]
 exclude = ["/app"]
+
+# The dashboard's logo is the brand's own file, which lives outside the package; the wheel
+# carries it next to the code, where `dashboard_logo.path()` looks when there is no checkout.
+[tool.hatch.build.targets.wheel.force-include]
+"brand/assets/owlfolio-logo-dark.png" = "owlfolio/assets/owlfolio-logo-dark.png"
 
 [dependency-groups]
 dev = [

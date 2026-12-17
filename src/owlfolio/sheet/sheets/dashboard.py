@@ -21,7 +21,7 @@ from ..layout import Cur, Hold, Month, Tx
 from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_KRW, MUTED, UNDER, updown
 from ..ui import Ui
-from . import dashboard_charts
+from . import dashboard_charts, dashboard_logo
 from .currencies import uncounted
 from .inputs import dropdown, written
 from .past_closes import at_cost_line
@@ -96,6 +96,7 @@ def build(ctx: Build) -> None:
     _realized_map(ui, ctx.base)
     _all_warnings(ui)
     dashboard_charts.build(ctx, ws)
+    dashboard_logo.build(ws)
 
 
 def _all_warnings(ui: Ui) -> None:
@@ -171,8 +172,8 @@ def _applying(k: int | None = None) -> str:
 
 def _top(ui: Ui, base: str) -> None:
     ws = ui.ws
-    # The header row (#48, #498), rows 1 and 2: the logo's place on the left, left empty
-    # (#500), then places, each a name over a price and its change since the previous close;
+    # The header row (#48, #498), rows 1 and 2: the logo on the left, B to E (`dashboard_logo`,
+    # #500), then places, each a name over a price and its change since the previous close;
     # the indexes first, then the rate of the largest foreign currency held, which a sheet
     # with none leaves blank. A line runs under it.
     for c in range(2, LAST_COL + 1):
