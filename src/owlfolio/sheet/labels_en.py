@@ -502,7 +502,7 @@ DASHBOARD: dict[str, str] = {
     "st_vol": "Volatility",
     "st_vol_sub": "Swing over a year",
     "st_sharpe": "Sharpe",
-    "st_sharpe_sub": "Excess return per swing",
+    "st_sharpe_sub": "Extra return per swing",
     "st_worst": "Worst month",
     "st_worst_sub": "Biggest monthly loss",
     "st_up": "Up months",

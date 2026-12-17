@@ -16,7 +16,7 @@ from ... import markets
 from ...money import DECIMALS, rate_text, rate_way
 from .. import cash, layout, short, style
 from ..context import Build
-from ..labels import DASHBOARD, DIVIDENDS, SHORT, Sheet, currencies, english, sheet_name
+from ..labels import DASHBOARD, DIVIDENDS, SHORT, Sheet, currencies, sheet_name
 from ..layout import Cur, Hold, Month, Tx
 from ..refs import Later, down, joined, sheet
 from ..style import ACCENT, ALERT, AMOUNT, F_KRW, MUTED, UNDER, updown
@@ -28,14 +28,9 @@ from .past_closes import at_cost_line
 SIGNED = "+#,##0;-#,##0;0"
 SIGNED_PCT = "+0.0%;-0.0%;0.0%"
 
-#: Columns A to Z, in Excel's character widths: the margin, B to O, P to Y, the margin. The
-#: confirmed draft (#498) has B to K about 64 px, L 32 px and M to Y 42 px. P to Y have
-#: that already; B to O keep their width until every block is rebuilt, as narrower cells
-#: would cut the labels of the blocks not yet rebuilt.
-WIDTHS = [2] + [12] * 14 + [5.29] * 10 + [2]
-#: In English, column B is wider, as `Foreign stocks` once stood in it (#36); the piece that
-#: narrows B to O takes this with it.
-WIDTHS_EN = {"B": 18}
+#: Columns A to Z, in Excel's character widths: the margin, B to K, L, M to Y, the margin.
+#: As the confirmed draft (#498): about 64 px, 32 px and 42 px.
+WIDTHS = [2] + [8.43] * 10 + [3.86] + [5.29] * 13 + [2]
 LAST_COL = 25  # Y, the last column in use
 #: The header row's places, each the columns of its value and of its change, by how many
 #: there are: four as the draft places them; five for a base with two indexes of its own.
@@ -85,7 +80,7 @@ def build(ctx: Build) -> None:
     ws = ctx[Sheet.DASHBOARD]
     ui = Ui(ws, wrap=None)
     style.paint(ws, layout.DASH_LAST_ROW, LAST_COL + 1)
-    style.widths(ws, style.changed(WIDTHS, WIDTHS_EN) if english() else WIDTHS)
+    style.widths(ws, WIDTHS)
     ws.freeze_panes = "A3"  # the header row, rows 1 and 2, stays in view
     _top(ui, ctx.base)
     _band(ui, ctx.base)
@@ -192,7 +187,7 @@ def _top(ui: Ui, base: str) -> None:
     count = f'IF(n>1,"{t["more_warnings"]}"&n&"{t["more_warnings_end"]}","")'
     warning = f'=IFNA(LET(w,{_applying()},n,ROWS(w),{count}&TRIM(INDEX(w,1))),"")'
     w = layout.WARNING
-    ui.span(f"{w.a1}:Y{w.row}", size=9, color=ALERT, bold=True, value=warning)
+    ui.span(f"{w.a1}:Y{w.row}", size=8, color=ALERT, bold=True, value=warning)
     for r, height in ((1, 22), (2, 32), (3, 18)):
         ws.row_dimensions[r].height = height
 
@@ -229,12 +224,18 @@ def _rate_item(ui: Ui, place: tuple[str, str]) -> None:
 
 
 def _heading(ui: Ui, row: int, text: str, cols: str = "B:Y") -> None:
-    """A block's heading band (#498) across `cols`, the name in its first four columns."""
+    """A block's heading band (#498) across `cols`, the name in its first columns: four of the
+    wide ones from B, six of the narrow ones from M."""
     first, last = (column_index_from_string(c) for c in cols.split(":"))
     for c in range(first, last + 1):
         ui.cell(f"{col_of(c)}{row}", bg=style.BAND)
-    name = f"{col_of(first)}{row}:{col_of(first + 3)}{row}"
+    name = f"{col_of(first)}{row}:{col_of(first + (3 if first == 2 else 5))}{row}"
     ui.span(name, value=text, bold=True, bg=style.BAND)
+
+
+#: The band's text sizes, smaller than the draft's so that large amounts fit its columns.
+TOTAL_SIZE = 36
+FIGURE_SIZE = 14
 
 
 def _band(ui: Ui, base: str) -> None:
@@ -245,8 +246,8 @@ def _band(ui: Ui, base: str) -> None:
     ui.span("F4:P4", value=day, size=9, bg=style.BAND)
     _view_in(ui, base)
     ui.span("B5:H5", value=_total_label(), size=9, color="000000", bold=True, bg=ACCENT)
-    ui.span("B6:H8", value=f"={TOTAL}", fmt=F_KRW, size=44, color="000000", bold=True, bg=ACCENT,
-            align="left")  # fmt: skip
+    ui.span("B6:H8", value=f"={TOTAL}", fmt=F_KRW, size=TOTAL_SIZE, color="000000", bold=True,
+            bg=ACCENT, align="left")  # fmt: skip
     tracked = f'{layout.TRACK_CASH.ref()}="{layout.TRACKED}"'
     goal = f"N({layout.GOAL.ref()})"
     figures = (
@@ -265,10 +266,8 @@ def _band(ui: Ui, base: str) -> None:
     for c1, c2, label, formula, fmt, sub, subfmt, colored in figures:
         ui.span(f"{c1}5:{c2}5", value=label, size=9, bold=True, border=Border(left=side),
                 wrap=True)  # fmt: skip
-        # The goal's four narrow columns would show "####" for a billion at 18 pt.
-        size = 14 if c1 == "V" else 18
-        ui.span(f"{c1}6:{c2}6", value=formula, fmt=fmt, size=size, bold=True, align="left",
-                border=Border(left=side))  # fmt: skip
+        ui.span(f"{c1}6:{c2}6", value=formula, fmt=fmt, size=FIGURE_SIZE, bold=True,
+                align="left", border=Border(left=side))  # fmt: skip
         ui.span(f"{c1}8:{c2}8", value=sub, fmt=subfmt, size=9, color=MUTED, align="left",
                 border=Border(left=side, bottom=side), wrap=True)  # fmt: skip
         if colored:
@@ -319,14 +318,14 @@ def _benchmark(ui: Ui) -> None:
     heads_ = (("M31:S31", t["metric"], "left"), ("T31:U31", t["mine"], "right"),
               ("V31:W31", t["bench"], "right"), ("X31:Y31", t["diff"], "right"))  # fmt: skip
     for rng, label, align in heads_:
-        ui.span(rng, value=label, size=8, color=MUTED, bold=True, border=UNDER, align=align)
+        ui.span(rng, value=label, size=7, color=MUTED, bold=True, border=UNDER, align=align)
     for i, (key, fmt, diff_fmt, more_is_worse) in enumerate(STAT_ROWS):
         r = 32 + i
         mine, theirs, gap = (
             _or_blank(layout.Cell(a.on, a.first_col, a.first_row + i).ref())
             for a in (layout.STATS_PORTFOLIO, layout.STATS_BENCHMARK, layout.STATS_DIFFERENCE)
         )
-        ui.span(f"M{r}:O{r}", value=t[f"st_{key}"], size=9, bold=True, border=UNDER)
+        ui.span(f"M{r}:O{r}", value=t[f"st_{key}"], size=8, bold=True, border=UNDER)
         ui.span(f"P{r}:S{r}", value=t[f"st_{key}_sub"], size=8, color=MUTED, border=UNDER)
         ui.span(f"T{r}:U{r}", value=mine, fmt=fmt, bold=True, align="right", border=UNDER)
         ui.span(f"V{r}:W{r}", value=theirs, fmt=fmt, align="right", border=UNDER)
@@ -382,10 +381,10 @@ def _trend(ui: Ui) -> None:
     for r, height in ((10, 20), (11, 28), (12, 20)):
         ui.ws.row_dimensions[r].height = height
     days, total = layout.DAILY_COUNT.ref(), layout.history(layout.DAILY_COLS[1])
-    ui.span("L10:O10", value=f'=IF({days}<2,"{t["trend_wait"]}","{t["trend"]}")', size=9,
+    ui.span("B10:Y10", value=f'=IF({days}<2,"{t["trend_wait"]}","{t["trend"]}")', size=9,
             color=MUTED, bold=True)  # fmt: skip
     chart = f'IFERROR(SPARKLINE({total},{layout.SPARK["line"].ref()}),"")'
-    ui.span("L11:O12", border=UNDER, value=f'=IF({days}<2,"",{chart})')
+    ui.span("B11:Y12", border=UNDER, value=f'=IF({days}<2,"",{chart})')
     ui.ws.row_dimensions[13].height = 10
 
 
@@ -495,9 +494,9 @@ def _signals(ui: Ui, base: str) -> None:
     ui.ws.row_dimensions[choice.row].height = 22
     for i, (label, status, text) in enumerate(signals):
         r = codes.first_row + i
-        ui.td(f"{codes.first_col}{r}", status, shown, size=9, align="center")
+        ui.td(f"{codes.first_col}{r}", status, shown, size=8, align="center")
         ui.span(f"{name_col}{r}:D{r}", value=label, bold=True, border=UNDER)
-        ui.span(f"{text_col}{r}:Y{r}", value=text, border=UNDER)
+        ui.span(f"{text_col}{r}:Y{r}", value=text, size=9, border=UNDER)
         ui.ws.row_dimensions[r].height = 22
     # The draft's tags: warn a filled white tag, note bold, good muted. A tag holds no
     # colour of its own: green and red are kept for values.
@@ -544,7 +543,8 @@ def _gain(ui: Ui, base: str) -> None:
     for k, r in enumerate(range(first, total), 1):
         # Sorted by the amount itself, so a loss comes last.
         ranked = f"SORT({parts.ref()},{parts.cols},FALSE)"
-        ui.span(f"B{r}:C{r}", value=f"=INDEX({ranked},{k},1)", border=UNDER)
+        # Wrapped: `Dividends and interest` takes two lines of the two columns.
+        ui.span(f"B{r}:C{r}", value=f"=INDEX({ranked},{k},1)", border=UNDER, wrap=True)
         # Two columns a side, so a loss and a gain of one size are one length.
         loss = f"SPARKLINE(-H{r}/{biggest},{down_rtl})"
         won = f"SPARKLINE(H{r}/{biggest},{up})"
@@ -561,7 +561,7 @@ def _gain(ui: Ui, base: str) -> None:
     ui.span(f"J{total}:K{total}", value=f'=IF({made}<=0,"",SUM(J{first}:J{last}))', fmt=share,
             bold=True, align="right", border=UNDER)  # fmt: skip
     updown(ui.ws, f"H{first}:H{total}")
-    heights = {43: 22, 44: 16, 45: 34, **dict.fromkeys(range(first, total + 1), 20), 51: 10}
+    heights = {43: 22, 44: 16, 45: 34, **dict.fromkeys(range(first, total), 30), total: 20, 51: 10}
     for r, height in heights.items():
         ui.ws.row_dimensions[r].height = height
 
@@ -659,7 +659,7 @@ def _mix(ui: Ui) -> None:
             name = f'IF({many},"{t["others"]}",{name})'
             amount = f"IF({many},SUM({shares})-{top4},{amount})"
         # The share takes two columns, as `100.0%` does not fit one.
-        ui.span(f"O{r}:Q{r}", value=f'={own}&""', size=9, border=UNDER)
+        ui.span(f"O{r}:Q{r}", value=f'={own}&""', size=8, border=UNDER)
         ui.span(f"R{r}:S{r}", value=f'=IF(O{r}="","",{share})', fmt=SHARE, size=9, bold=True,
                 align="right", border=UNDER)  # fmt: skip
         ui.cell(f"W{r}", f"={name}", size=9, border=UNDER)

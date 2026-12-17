@@ -59,7 +59,7 @@ def test_the_charts_run_from_the_oldest_day(book: Workbook) -> None:
     """From the hidden sheet: the table runs the other way, and so would its chart."""
     ws, dash = book[sheet_name(Sheet.PERFORMANCE)], book[sheet_name(Sheet.DASHBOARD)]
     total, drawdown = _days("B"), _days(layout.DAILY_RETURN_COLS[-1])
-    for chart, shown in ((ws["J9"], total), (ws["J12"], drawdown), (dash["L11"], total)):
+    for chart, shown in ((ws["J9"], total), (ws["J12"], drawdown), (dash["B11"], total)):
         assert f"SPARKLINE({shown}," in str(chart.value)
 
 

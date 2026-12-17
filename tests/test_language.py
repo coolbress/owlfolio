@@ -326,7 +326,8 @@ def cut_labels(book: Workbook) -> dict[str, str]:
     cut = {at: text for at, texts in small.items() for text in texts
            if len(text) * 0.9 + SMALL_SPARE > width_of(ws, ws[at])}  # fmt: skip
     for sheet_, at, text in ((ws, "E24", fx), (book["Input"], "M3", labels_en.INPUT["check"])):
-        if not latin_fits(text, width_of(sheet_, sheet_[at])):
+        size = (sheet_[at].font.sz or 10) / 10
+        if not latin_fits(text, width_of(sheet_, sheet_[at]) / size):
             cut[at] = text
     return cut
 

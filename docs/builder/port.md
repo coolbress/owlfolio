@@ -1064,3 +1064,8 @@ its pull request.
   amounts. A class's share takes two columns (R to S). The list of today's movers and the
   tiles' weight line are gone. No name on `앱 계약` moves. The stored digests of `대시보드`
   change, no other. B to O keep their widths until the next part.
+- #498, last part: the columns take the draft's widths (B to K about 64 px, L 32 px, M to Y
+  42 px). The total is 36 pt and the band's other figures 14 pt, smaller than the draft, so
+  large amounts fit; some labels are a size smaller. The trend line, until the charts (#499),
+  runs B to Y, and a heading's name takes six narrow columns from M. The class doughnut's
+  place, M and N, is now about 84 px wide.
