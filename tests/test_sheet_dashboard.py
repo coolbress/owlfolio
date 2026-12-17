@@ -37,7 +37,7 @@ def test_the_gain_bars_are_sorted_and_a_loss_and_a_gain_run_from_one_zero_line()
     assert len(widths) == 1
     ranked = f"SORT({layout.PARTS.ref()},3,FALSE)"
     biggest = "MAX(MAX($H$46:$H$49),-MIN($H$46:$H$49),1)"
-    made = f"N({layout.MADE.a1})"
+    made = f"N({layout.MADE.ref()})"  # the base's, on the lists sheet (#501)
     for k, r in enumerate(range(46, 50), 1):
         assert {f"D{r}:E{r}", f"F{r}:G{r}"} <= spans
         assert ws[f"B{r}"].value == f"=INDEX({ranked},{k},1)"

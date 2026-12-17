@@ -4,7 +4,10 @@ The Korean words; `labels_en` holds the English ones with the same keys, and a
 build reads the language it was asked for (`language`). The sheet modules look
 words up here instead of writing them inline, so a language changes these
 tables, not the sheets. The guide sheet's Korean words are in `labels_guide`
-(#135), the English ones in `labels_guide_en`; they are read from here all the same.
+(#135), the English ones in `labels_guide_en`, and the dashboard's Korean words are in
+`labels_dashboard`, the input and lists sheets' in `labels_input` and the calculation
+sheets' in `labels_calc` (#561); they are read from here all the same. A new word goes
+where `docs/builder/port.md` ("Where a new word goes") says.
 
 `BASE_MARK` in a word stands for the base currency's name (#38): 원, 달러, 엔 or 유로
 in Korean, with 으로/로 and 을/를 after it chosen by its last sound, and the code in
@@ -21,6 +24,7 @@ from typing import overload
 
 from ..money import base
 from ..trades import Kind
+from . import labels_calc, labels_dashboard, labels_input
 from . import labels_en as en
 from . import labels_guide as guide
 
@@ -269,453 +273,28 @@ ASSET_CLASSES: dict[AssetClass, str] = {
     AssetClass.OTHER: "기타",
 }
 
-#: The holdings calculation sheet's own words.
-HOLDINGS_CALC = Words("HOLDINGS_CALC", {
-    "title": "보유 계산",
-    "sub": "종목마다 수량, 원가, 평가금액을 계산하는 곳입니다. 여기는 고치지 않습니다.",
-})  # fmt: skip
-#: The trades calculation sheet's own words.
-TRADES_CALC = Words("TRADES_CALC", {
-    "title": "거래 계산",
-    "sub": "입력 시트의 거래를 받아 와 계산하는 곳입니다. 여기는 고치지 않습니다. "
-    "5행의 수식 하나가 열 전체를 채웁니다.",
-    "unknown_code": "미등록 종목",
-})  # fmt: skip
-TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", {
-    "A": "날짜", "B": "계좌", "C": "구분", "D": "종목코드", "E": "통화\n(입력)", "F": "수량",
-    "G": "금액", "H": "수수료·세금", "I": "받는 계좌\n(입력)", "J": "메모", "K": "종목명",
-    "L": "통화", "M": "적용 환율", "N": "거래금액", "O": "정산금액", "P": "정산금액\n(¤)",
-    "Q": "현금 변동", "R": "¤화 현금 변동\n(환전)", "S": "실현손익", "T": "실현손익\n(¤)",
-    "U": "배당·이자\n(¤)", "V": "실현 환차손익\n(¤)", "W": "밖에서 오간 돈\n(¤)",
-    "X": "보유수량\n(거래 뒤)", "Y": "원가\n(거래 뒤)", "Z": "원가\n(¤, 거래 뒤)", "AA": "월",
-    "AB": "현금 순서\n(날짜, 번호, 구분, 줄)",
-    "AC": "외화 잔고\n(거래 전)", "AD": "외화 잔고\n(거래 뒤)",
-    "AE": "외화 원가\n(¤, 거래 뒤)", "AF": "오늘 환율로\n계산",
-    "AG": "외화 잔고\n부호 바뀜", "AH": "외화 원가\n부호", "AI": "가진 것보다\n더 나감",
-    "AJ": "외화 잔고 누적\n(환전 전)", "AK": "앞 매수가\n환전한 양", "AL": "모자라서\n환전한 양",
-    "AM": "뗀 세금\n(¤)",
-    "AN": "월 (숫자)",
-    "AO": "수익률용\n날짜", "AP": "종목 순서\n(날짜, 번호, 구분, 줄)", "AQ": "연도",
-    "AR": "얹는 외화 원가", "AS": "외화 비율 로그", "AT": "외화 다 씀", "AU": "외화 로그 누적",
-    "AV": "외화 회차", "AW": "외화 가중 원가", "AX": "외화 원가\n(¤, 거래 전)", "AY": "수량 변화",
-    "AZ": "보유수량\n(거래 전)", "BA": "남는 비율", "BB": "비율 로그", "BC": "전부 팖",
-    "BD": "로그 누적", "BE": "회차", "BF": "가중 원가", "BG": "가중 원가\n(¤)",
-    "BH": "원가\n(거래 전)", "BI": "원가\n(¤, 거래 전)", "BJ": "원가 변화",
-    "BK": "원가 변화\n(¤)", "BL": "외화 원가 변화\n(¤)",
-    "BM": "같은 날\n사고팖 안내",
-    # An exchange between two foreign currencies (#49): the currency received.
-    "BN": "받은 외화", "BO": "받은 금액", "BP": "받은 외화\n로그 누적", "BQ": "받은 외화\n회차",
-    "BR": "받은 외화\n부호", "BS": "준 외화 원가\n(받은 것 빼고)", "BT": "넘어간 원가\n(¤)",
-    "BU": "넘어간 원가\n가중",
-    # A return of capital lowers the cost (#75).
-    "BV": "원가 누적\n(비율 반영 전)", "BW": "0 밑으로\n못 가게 채움",
-    "BX": "0 밑으로\n못 가게 채움\n(거래 전)",
-    "BY": "원가 남는 비율\n(¤)", "BZ": "원가 비율 로그\n(¤)", "CA": "원가 다 씀\n(¤)",
-    "CB": "원가 로그 누적\n(¤)", "CC": "원가 회차\n(¤)",
-    # A transfer between two accounts (#75).
-    "CD": "옮긴 수량", "CE": "옮긴 금액\n(¤)", "CF": "옮겨 받은\n계좌",
-    "CG": "계좌\n수량 부족",
-    # A corporate action (#75).
-    "CH": "옛 종목", "CI": "거래의\n수량 변화", "CJ": "내준 수량", "CK": "옛 종목\n수량 변화",
-    "CL": "옛 종목에\n남는 비율", "CM": "남는 비율\n로그", "CN": "원가 모두\n옮김",
-    "CO": "거래의\n가중 원가", "CP": "거래의\n가중 원가 (¤)",
-    "CQ": "옛 종목\n원가 변화", "CR": "옛 종목\n원가 변화 (¤)", "CS": "수량 잘못돼\n뺀 줄",
-    "CT": "금액 없는\n앞선 줄", "CU": "그날 환율",
-    "CV": "밖에서 오간 돈\n(그 통화)",
-})  # fmt: skip
-HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", {
-    "A": "종목코드", "B": "종목명", "C": "통화", "D": "자산군", "E": "수동 현재가",
-    "F": "보유수량", "G": "평균단가", "H": "현재가", "I": "오늘 등락", "J": "52주 위치",
-    "K": "매입원가", "L": "평가금액", "M": "평가손익", "N": "수익률", "O": "환율",
-    "P": "매입원가\n(¤)", "Q": "평가금액\n(¤)", "R": "평가손익\n(¤)", "S": "수익률\n(¤)",
-    "U": "비중", "W": "오늘 변동\n(¤)", "X": "실현손익\n(¤)",
-    "Y": "배당\n(¤)", "Z": "총손익\n(¤)", "AB": "평가금액\n순위", "AC": "52주 저가",
-    "AD": "52주 고가", "AE": "시세 코드", "AF": "실시간 시세", "AG": "저장된 시세\n(스크립트)",
-    "AH": "저장한 날\n(스크립트)", "AI": "저장 종목코드\n(스크립트)", "AJ": "저장 시세\n사용 중",
-    "AL": "최근 12개월\n배당", "AM": "배당 순위", "AN": "총손익 순위", "AO": "보유 순번",
-    "AP": "다 판 순번", "AQ": "구글 금융\n이름", "AR": "구글 금융\n통화", "AS": "적은 이름",
-    "AT": "적은 자산군", "AU": "적은 통화", "AV": "종목 설정\n줄", "AW": "목표 비중",
-    "AX": "통화\n(옛 종목 전)", "AY": "시세 없음\n(앱이 읽음)", "BA": "줄 번호",
-})  # fmt: skip
+HOLDINGS_CALC = Words("HOLDINGS_CALC", labels_calc.HOLDINGS_CALC)
+TRADES_CALC = Words("TRADES_CALC", labels_calc.TRADES_CALC)
+TRADES_CALC_HEADS = Words("TRADES_CALC_HEADS", labels_calc.TRADES_CALC_HEADS)
+HOLDINGS_CALC_HEADS = Words("HOLDINGS_CALC_HEADS", labels_calc.HOLDINGS_CALC_HEADS)
 
-#: The currency calculation sheet's own words; `heads` maps its column headings.
-CURRENCY_CALC = Words("CURRENCY_CALC", {
-    "title": "통화 계산",
-    "sub": "통화마다 주식과 현금을 모으고 기준 통화로 평가하는 곳입니다. 여기는 고치지 않습니다.",
-    "total": "합계",
-    "top_foreign": "가장 큰 외화",
-    "chosen_foreign": "고른 외화 (없으면 가장 큰 외화)",
-    "view_rate": "다른 통화로 보기의 환율",
-})  # fmt: skip
-CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", {
-    "A": "통화", "B": "주식", "C": "현금", "D": "합계", "E": "환율 (¤)", "F": "¤화 평가",
-    "H": "비중", "J": "현금\n환평가손익", "L": "¤화 자산", "M": "외화 자산",
-    "N": "산 외화", "O": "쓴 ¤화", "P": "평균 산 환율", "Q": "판 외화", "R": "받은 ¤화",
-    "S": "평균 판 환율", "T": "실현 환차손익", "U": "지금 환율", "V": "지금이\n산 환율보다",
-    "W": "실시간 환율", "X": "저장된 환율\n(스크립트)", "Y": "저장 통화\n(스크립트)",
-    "Z": "달러 거친\n환율", "AA": "마지막 환전의\n환율", "AB": "쓴 환전의\n날짜",
-    "AC": "저장된 환율의\n날짜 (스크립트)", "AD": "쓴 저장 환율의\n날짜",
-    "AE": "날짜 모르는\n저장 환율", "AF": "보이는 순서\n(기준 다음 큰 순)",
-})  # fmt: skip
-PAST_RATES = Words("PAST_RATES", {
-    "title": "지난 환율",
-    "sub": "첫 거래 무렵부터 오늘까지 통화마다 하루 한 줄씩, 기준 통화로 친 환율입니다. 여기는 "
-    "고치지 않습니다.",
-    "h_day": "날짜",
-    "h_rate": "환율 (¤)",
-    "end": "환율은 이 줄 위까지 채워집니다.",
-})  # fmt: skip
-PAST_CLOSES = Words("PAST_CLOSES", {
-    "title": "지난 시세",
-    "sub": "A3 의 날짜부터 오늘까지 종목마다 하루 한 줄씩, 그날의 종가입니다. A열의 위에서부터 "
-    "100개까지 받습니다. 여기는 고치지 않습니다.",
-    "h_code": "종목코드\n(가진 것 먼저)",
-    "h_start": "종가를 받는\n첫 날짜",
-    "h_day": "날짜",
-    "h_close": "종가\n(종목 통화)",
-    "end": "종가는 이 줄 위까지 채워집니다.",
-})  # fmt: skip
-DAILY_ASSETS = Words("DAILY_ASSETS", {
-    "title": "날짜별 자산",
-    "sub": "하루 한 줄씩, 그날까지의 거래를 그날의 종가와 환율로 친 총자산입니다. 마지막 줄은 "
-    "오늘이고 지금 시세와 환율로 칩니다. 대시보드의 총자산과 다를 수 있습니다: 지난 시세가 없는 "
-    "종목은 원가로 치고(직접 매긴 값 열), 가격 날짜가 없는 수동 현재가는 쓰지 않습니다. A3 은 날 "
-    "수입니다. 여기는 고치지 않습니다.",
-    "h_day": "날짜",
-    "h_total": "총자산 (¤)",
-    "h_net_in": "넣은 돈 (¤)",
-    "h_by_hand": "직접 매긴 값 (¤)",
-    "h_beyond": "100개 밖의\n종목 (¤)",
-    "h_rate": "환율 (¤)",
-    "h_cash": "현금 (¤)",
-    "h_quoted": "종가로 친 값 (¤)",
-    "h_hand": "직접 적은 가격\n또는 원가 (¤)",
-    "h_put_in": "그날 넣은 돈 (¤)",
-    "h_taken_out": "그날 뺀 돈 (¤)",
-    "h_return": "하루 수익률",
-    "h_index": "누적 지수",
-    "h_peak": "지수 고점",
-    "h_drawdown": "낙폭",
-    "end": "날짜는 이 줄 위까지 채워집니다.",
-})  # fmt: skip
-#: The weekly assets sheet's own words; its headings are the daily sheet's (#494).
-WEEKLY_ASSETS = Words(
-    "WEEKLY_ASSETS",
-    {
-        "title": "주별 자산",
-        "sub": "날짜별 자산에서 한 주에 한 줄만 뽑았습니다: 일요일 줄과 마지막 줄(오늘)입니다. "
-        "앱과 그래프가 읽습니다. 여기는 고치지 않습니다.",
-        "end": "주는 이 줄 위까지 채워집니다.",
-        "h_label": "그래프 날짜 글자",
-    },
-)
-#: The weekly benchmark sheet's own words (#495).
-WEEKLY_BENCH = Words(
-    "WEEKLY_BENCH",
-    {
-        "title": "주별 벤치마크",
-        "sub": "고른 벤치마크를 주별 자산과 같은 주에 놓고, 내 시간가중수익률과 나란히 둡니다. "
-        "두 수익률은 같은 날(첫 거래일과 5년 전 중 늦은 날)부터 셉니다. 여기는 고치지 않습니다.",
-        "h_close": "벤치마크 종가",
-        "h_bench": "벤치마크 누적",
-        "h_mine": "내 누적",
-        "h_label": "그래프 날짜 글자",
-        "h_day": "날짜",
-        "h_price": "지수 값",
-        "h_rate": "환율",
-        "h_stat": "지표",
-        "h_portfolio": "내 것",
-        "h_benchmark": "벤치마크",
-        "h_difference": "차이",
-        "s_cagr": "연환산 수익률 (CAGR)",
-        "s_max_drawdown": "최대 낙폭",
-        "s_drawdown": "현재 낙폭",
-        "s_volatility": "변동성",
-        "s_sharpe": "샤프",
-        "s_worst_month": "가장 나쁜 달",
-        "s_up_months": "오른 달 비율",
-        "s_return": "누적 수익률",
-        "end": "지수와 환율의 기록은 이 줄 위까지 채워집니다.",
-    },
-)
+CURRENCY_CALC = Words("CURRENCY_CALC", labels_calc.CURRENCY_CALC)
+CURRENCY_CALC_HEADS = Words("CURRENCY_CALC_HEADS", labels_calc.CURRENCY_CALC_HEADS)
+PAST_RATES = Words("PAST_RATES", labels_calc.PAST_RATES)
+PAST_CLOSES = Words("PAST_CLOSES", labels_calc.PAST_CLOSES)
+DAILY_ASSETS = Words("DAILY_ASSETS", labels_calc.DAILY_ASSETS)
+WEEKLY_ASSETS = Words("WEEKLY_ASSETS", labels_calc.WEEKLY_ASSETS)
+WEEKLY_BENCH = Words("WEEKLY_BENCH", labels_calc.WEEKLY_BENCH)
 
 
-#: The input sheet's own words.
-INPUT = Words("INPUT", {
-    "title": "입력",
-    "sub": "거래는 이 시트에 적습니다. 구분을 고르면 적을 칸에만 색이 칠해집니다. 제목의 "
-    "단추로 정렬하거나 값으로 거를 수 있습니다. ② 종목 설정과 ③ 목표 자산·넣을 금액은 설정 "
-    "시트에 있습니다.",
-    "trades": "① 거래 (한 줄씩, 순서는 상관없습니다)",
-    "check": "자동 확인 · 입력·붙여넣기 금지",
-    "blocked": "막힌 자동 열: ",
-    "blocked_end": ". 그 열의 4행 아래 칸에 든 값을 지우세요.",
-    "hidden_col": "(숨김)",
-    "rows_note": "줄이 더 필요하면 {last}행을 오른쪽 클릭 → '위에 행 1개 삽입' "
-    "(꾸밈·검사 따라옴)",
-    "unknown_kind": "모르는 구분: 목록에서 고르기",
-    "kind_warning": "목록에 없는 구분입니다. 목록에서 고르세요. 모르는 낱말이면 확인 칸에 안내가 "
-    "나옵니다.",
-    "unrated": "환율 없는 통화: 통화 칸 확인",
-    # A minor unit in the Currency cell (#93), around the unit and its major currency:
-    # `GBX: 통화 GBP, 금액도 GBP 로 적기`.
-    "minor_a": ": 통화 ",
-    "minor_b": ", 금액도 ",
-    "minor_c": " 로 적기",
-    "need_date": "날짜 필요",
-    # Around "KRX:" and the six digits typed.
-    "bare_code_start": "",
-    "bare_code_end": " 처럼 (코스닥 KOSDAQ:)",
-    "need_code": "종목코드 필요",
-    # What to do, and that the row is left out of the totals until then, is a row of the
-    # guide's "막힐 때" table (#110, decided 2026-12-05), here and for the exchange rows.
-    "need_currency": "통화 모름: 통화 칸에 적기",
-    "fx_currency": "외화 코드: 종목 칸에 적기",
-    "fx_base": "는 외화 아님: 산·판 외화 적기",  # after the base's code
-    "same_code": "종목과 통화가 같음: 하나 고치기",
-    # A row whose currency another row of its code overrides (#293), around the one counted:
-    # `통화 다름: 다른 줄의 GBP 로 계산`.
-    "mixed_start": "통화 다름: 다른 줄의 ",
-    "mixed_end": " 로 계산",
-    "guessed": "통화 추정: ",
-    "need_qty": "수량 필요",
-    # A value in a cell the row's type does not use (#47), one per column.
-    "no_code": "종목·외화 칸은 비웁니다",
-    "no_cur": "통화 칸은 비웁니다",
-    "no_qty": "수량 칸은 비웁니다",
-    "no_amount": "금액 칸은 비웁니다",
-    "no_fee": "수수료·세금 칸은 비웁니다",
-    "no_to": "받는 계좌 칸은 비웁니다",
-    "need_amount": "금액 필요",
-    "short": "보유수량 부족",
-    # A transfer (#75, decided 2026-12-07): its red messages, and a grey note.
-    "need_account": "계좌 필요",
-    "need_to": "받는 계좌 필요",
-    "same_to": "받는 계좌가 같음: 다른 계좌 적기",
-    "moved_short": "보낸 계좌에 수량 부족",
-    # A sale of more than its own account holds, while enough is held in all (#75).
-    "sold_short": "계좌에 수량 부족",
-    "new_to": "처음 보는 계좌",
-    # A merger, a spin-off or a demerger (#75, decided 2026-12-07): red, then a grey note.
-    "need_old": "옛 종목 필요 (통화 칸)",
-    "same_old": "새 종목과 옛 종목이 같음",
-    "need_given": "내준 주식 수 필요 (금액 칸)",
-    "need_ratio": "비율 필요 (금액 칸)",
-    "bad_ratio": "비율: 0보다 크고 100%까지",
-    "old_not_held": "옛 종목이 이 계좌에 없음",
-    "fraction_start": "단주 ",  # the part of a share comes between
-    "fraction_end": "주: 돈 받으면 매도",
-    "at_today": "오늘 환율로 계산 (그 외화가 없음)",
-    # A sale of a code, or a Sell currency, bought the same day with no Order numbers: the
-    # buy was counted first (#47 piece 11a, decided 2026-12-05). A note, in grey.
-    "same_day": "같은 날 사고팖: 산 것 먼저 계산",
-    # Two rows share a hidden ID (#70, decided 2026-12-06): a note, in grey, last.
-    "dup_id": "ID 중복: 앱이 새 ID 줌",
-    # The same, on a row below the trades block, where the app writes nothing (#385).
-    "dup_id_below": "ID 중복: 거래 구역 안으로 옮기기",
-    "bad_order": "순서는 1~99 정수",  # the hidden Order column (B), red
-    "order_error": "같은 날 순서: 1~99 정수",
-    # "가진 것보다 480 USD 더 팖: …": the amount and currency come between.
-    "over_start": "보유보다 ",
-    "over_withdrawn": " 더 뺌",
-    "over_sold": " 더 팖",
-    "over_changed": " 더 바꿈",  # given by an exchange between two foreign currencies (#49)
-    # "850 USD 그날 환율로 환전": a buy's shortfall, after its amount and currency (#47); at
-    # today's rate only when the past rates have none for the day (#50).
-    "dated_end": " 그날 환율로 환전",
-    "converted_end": " 오늘 환율로 환전",
-    "retry": "다시 적어 주세요",
-    "date_error": "날짜를 2026-01-05 처럼 적습니다.",
-    "number_error": "0 이상의 숫자를 적습니다.",
-    "tickers": "② 종목 설정 (원할 때만. 종목코드를 적고 필요한 칸만 채웁니다)",
-    "found": "거래에 나온 종목 (자동)",
-    "no_quote": "시세 없음: 수동 현재가 적기",
-    "not_traded": "거래에 없는 종목코드",
-    "twice": "같은 종목코드가 두 번",
-    "price_date_typed": "수동 현재가가 날짜 같음",
-    "settings": "③ 목표 자산과 넣을 금액 (원할 때만)",
-    "goal": "목표 자산 (¤)",
-    "contribution": "이번에 넣을 금액 (¤)",
-    "save_rates": "환율 저장: 앱이 구글의 마지막 환율을 이 시트에 저장해 둡니다. "
-    "false 면 저장하지 않습니다",
-    "risk_free": "무위험 수익률 (연). 샤프 계산에 씁니다. 벤치마크에는 배당이 없습니다",
-    "risk_free_wrong": "-100% 에서 100% 사이의 수를 넣어 주세요 (예: 3%)",
-    # The settings sheet's title and the line under it (#47).
-    "settings_title": "설정",
-    "settings_sub": "② 종목 설정과 ③ 목표 자산·넣을 금액을 적는 곳입니다. 원할 때만 적습니다. "
-    "거래는 입력 시트에 적습니다.",
-})  # fmt: skip
-INPUT_TRADE_HEADS = Heads("INPUT_TRADE_HEADS", (
-    "날짜", "순서", "계좌", "ID", "구분", "종목·외화\n(환전은 외화)",
-    "통화\n(돈의 통화;\n합병 등: 옛 종목)",
-    "수량\n(환전은 외화 금액)", "금액\n(매매: 수수료·\n세금 전; 합병 등:\n주식 수·비율)",
-    "수수료·세금",
-    "받는 계좌\n(옮기기)", "메모", "확인", "입력 안내", "종목명", "단가\n(자동)",
-    "정산금액\n(¤)", "실현손익\n(¤)", "확인 코드",
-))  # fmt: skip
-INPUT_TICKER_HEADS = Heads("INPUT_TICKER_HEADS", (
-    "종목코드", "종목명\n(바꿀 때만)", "자산군\n(바꿀 때만)", "목표 비중\n(선택)",
-    "수동 현재가\n(시세 없을 때)", "가격 날짜\n(수동 현재가)", "확인",
-))  # fmt: skip
-INPUT_FOUND_HEADS = Heads("INPUT_FOUND_HEADS", ("종목코드", "확인"))
-INPUT_SETTINGS_HEADS = Heads("INPUT_SETTINGS_HEADS", ("항목", "값"))
+INPUT = Words("INPUT", labels_input.INPUT)
+INPUT_TRADE_HEADS = Heads("INPUT_TRADE_HEADS", labels_input.INPUT_TRADE_HEADS)
+INPUT_TICKER_HEADS = Heads("INPUT_TICKER_HEADS", labels_input.INPUT_TICKER_HEADS)
+INPUT_FOUND_HEADS = Heads("INPUT_FOUND_HEADS", labels_input.INPUT_FOUND_HEADS)
+INPUT_SETTINGS_HEADS = Heads("INPUT_SETTINGS_HEADS", labels_input.INPUT_SETTINGS_HEADS)
 
 
-#: The dashboard's own words; sentence pieces are joined by its formulas.
-DASHBOARD = Words("DASHBOARD", {
-    # "수량이 잘못돼 합계에서 뺀 매수·매도: 2줄 …" (#224)
-    "wrong_qty": "수량이 잘못돼 합계에서 뺀 매수·매도: ",
-    "wrong_qty_end": "줄 (그 줄의 현금 이동도 뺐습니다). 입력 시트에서 수량 필요 줄의 수량을 "
-    "고치세요.  ",
-    # "금액이 없어 합계가 모자란 거래: 2줄. …" (#360): such a row counts as 0
-    "no_amount": "금액이 없어 합계가 모자란 거래: ",
-    "no_amount_end": "줄. 입력 시트에서 금액 필요 줄의 금액을 적으세요.  ",
-    "no_price": "시세를 못 가져온 종목이 ",
-    "no_price_end": "개 있어 합계가 실제보다 작습니다. 설정 시트 ② 의 확인 칸을 보세요.  ",
-    # #366: the Guide row's title between single quotes (no escaping inside the formula).
-    "no_rate": "환율을 못 가져온 통화가 있습니다. 사용법 시트의 '환율이 0 으로 나온다' "
-    "항목을 보세요.  ",
-    # "총자산에 넣지 못한 통화 (통화는 12개까지 계산합니다): SEK, DKK.  " (#259)
-    "uncounted": "총자산에 넣지 못한 통화 (통화는 12개까지 계산합니다): ",
-    "uncounted_end": ".  ",
-    # "GBP 환율을 못 가져와 2023-05-02 환전의 환율로 계산합니다." (#47)
-    "trade_rate": "",
-    "trade_rate_mid": " 환율을 못 가져와 ",
-    "trade_rate_end": " 환전의 환율로 계산합니다.  ",
-    # "GBP 환율을 못 가져와 2026-12-01 에 저장한 환율로 계산합니다." (#130)
-    "saved_rate": "",
-    "saved_rate_mid": " 환율을 못 가져와 ",
-    "saved_rate_end": " 에 저장한 환율로 계산합니다.  ",
-    "saved_rate_unknown": " 환율을 못 가져와 저장한 환율(날짜 모름)로 계산합니다.  ",
-    "saved": "실시간 시세 대신 저장해 둔 시세를 쓰는 종목이 ",
-    "saved_end": "개 있습니다.",
-    # "경고 2건 (맨 아래) · 수량이 잘못돼 …": the count before the first warning (#342)
-    "more_warnings": "경고 ",
-    "more_warnings_end": "건 (맨 아래) · ",
-    "all_warnings": "경고 전체",
-    "band": "내 자산",
-    "total": "총자산 (¤)",
-    "base_is": "기준 통화 ",
-    "net_in": "넣은 돈",
-    "net_in_cash": "입금 - 출금",
-    "net_in_stock": "매수 - 매도 - 배당",
-    "made": "번 돈",
-    "made_fmt": '"수익률 "+0.0%;"수익률 "-0.0%;"수익률 0.0%"',
-    "today": "오늘 변동",
-    "today_fmt": '"주식 "+0.00%;"주식 "-0.00%;"주식 0.00%"',
-    "xirr": "연환산 수익률",
-    "xirr_sub": "입출금 시점 반영",
-    "xirr_short": "1년 미만: 연환산하지 않음",
-    "versus": "벤치마크 대비",
-    "since_none": "오늘까지의 누적 수익률",
-    "since_pre": "",
-    "since_post": "부터 오늘까지의 누적 수익률",
-    "mine": "내 포트폴리오",
-    "bench": "벤치마크",
-    "diff": "차이",
-    "metric": "지표",
-    "st_cagr": "CAGR",
-    "st_cagr_sub": "입출금을 뺀 연환산",
-    "st_mdd": "MDD",
-    "st_mdd_sub": "고점에서 가장 깊이 빠진 폭",
-    "st_dd": "지금 낙폭",
-    "st_dd_sub": "고점보다 지금 낮은 폭",
-    "st_vol": "변동성",
-    "st_vol_sub": "한 해 동안 오르내리는 폭",
-    "st_sharpe": "Sharpe",
-    "st_sharpe_sub": "흔들림에 견준 초과 수익",
-    "st_worst": "나빴던 달",
-    "st_worst_sub": "가장 많이 잃은 한 달",
-    "st_up": "오른 달",
-    "st_up_sub": "수익이 난 달의 비율",
-    "rf_pre": "Sharpe의 무위험 수익률 ",
-    "rf_post": ", 설정 시트에서 정함",
-    "rf_none": "Sharpe의 무위험 수익률은 설정 시트에서 정함",
-    "price_only": "벤치마크는 배당을 뺀 값",
-    "goal": "목표 자산",
-    "goal_unset": "설정 시트 ③ 에 적기",
-    "reached": "달성 ",
-    "trend": "자산 추이",
-    "trend_wait": "자산 추이 (첫 거래 다음 날부터 표시)",
-    "watch": "지금 눈여겨볼 것",
-    "view_off": "다른 통화로 보기",
-    "view_mid": "  ·  ≈ ",
-    "view_end": " (오늘 환율)",
-    "fx_choice": "환율 줄의 외화",
-    "fx_auto": "자동 (가장 큰 외화)",
-    "warn": "주의",
-    "note": "참고",
-    "good": "양호",
-    "focus": "집중",
-    "focus_top": "가장 큰 종목은 ",
-    "focus_share": " 이고 총자산의 ",
-    "is": " 입니다.",
-    "focus_over": "  한 종목이 20%를 넘습니다.",
-    "focus_none": "아직 보유 종목이 없습니다. 입력 시트에 거래를 적으면 채워집니다.",
-    "targets": "목표 비중",
-    "targets_unset": "목표 비중을 적으면 벗어난 종목을 알려 줍니다 (설정 시트 ②).",
-    "targets_ok": "모든 종목이 목표 범위 안에 있습니다.",
-    "targets_off": "종목이 목표에서 벗어났습니다. 가장 먼 종목은 ",
-    "targets_end": "p) 입니다.  → 리밸런싱 시트",
-    "cash": "현금",
-    "cash_untracked": "입금이나 환전을 적지 않아 주식만 보고 있습니다.",
-    "cash_negative": " 현금이 음수입니다. 입금이나 환전 기록이 빠졌는지 확인하세요.",
-    "cash_is": "현금은 ",
-    "cash_share": "¤으로 총자산의 ",
-    "fx": "환율",
-    "fx_share": "외화 자산은 총자산의 ",
-    # The rate the way that is 1 or more, both codes named (#47).
-    "fx_rate": "  {n} {a}당 평균 {avg} {b}에 샀고 지금은 {now} {b}입니다 (",
-    "fx_end": ").  → 통화·환전 시트",
-    "div": "배당",
-    "div_year": "올해 배당·이자로 ",
-    "div_12": "¤, 최근 12개월 ",
-    "div_end": "¤을 받았습니다.  → 배당 시트",
-    "drawdown": "낙폭",
-    "dd_wait": "거래를 적으면 고점 대비 얼마나 내려와 있는지 알려 줍니다.",
-    "dd_peak": "지금이 최근 5년 중 고점입니다 (입금·출금은 빼고 봅니다).",
-    "dd_below": "지금은 최근 5년 고점보다 ",
-    "dd_end": " 낮습니다 (입금·출금은 빼고 봅니다).",
-    "dd_link": "  → 성과 시트",
-    # The signals' short lines for the phone app (#493): under 30 characters with the
-    # name or number that goes in them (a name is cut to 12, an amount is under 20).
-    "short_focus_none": "보유 종목 없음",
-    "short_targets_unset": "목표 비중 없음",
-    "short_targets_ok": "모두 목표 안",
-    "short_targets_off": "종목 벗어남",
-    "short_cash_untracked": "현금 계산 안 함",
-    "short_cash_negative": "현금 음수",
-    "short_cash": "현금 ",
-    "short_fx": "외화 ",
-    "short_div": "올해 ",
-    "short_div_end": "¤",
-    "short_dd_wait": "거래를 적으면 표시",
-    "short_dd_peak": "지금이 고점",
-    "short_dd_below": "고점보다 ",
-    "mix": "자산군과 통화",
-    "top_class": "가장 큰 자산군  ",
-    "top_currency": "가장 큰 통화  ",
-    "others": "그 밖",
-    "largest": "큰 종목",
-    "of_total": "총자산에서 차지하는 몫",
-    "top_one": "가장 큰 1종목",
-    "top_three": "큰 3종목의 합",
-    "map": "오늘의 지도",
-    "map_note": "색이 진할수록 많이 움직임",
-    "realized_map": "달별 실현손익",
-    "unit_man": "만 {base}",
-    "unit_k": "{base}  ·  K = 1,000",
-    "parts": "번 돈의 구성",
-    "share_of_made": "%는 번 돈에서 차지하는 몫",
-    "flow": "배당·이자 수입",
-    "twelve": "최근 12개월 합",
-    "monthly": "한 달 평균",
-    "unrealized": "평가손익",
-    "realized": "실현손익",
-    "income": "배당·이자",
-    "fx_gain": "환차손익",
-    "sum": "합계",
-})  # fmt: skip
+DASHBOARD = Words("DASHBOARD", labels_dashboard.DASHBOARD)
 
 
 #: The dividends sheet's own words.
@@ -1006,58 +585,7 @@ REBALANCE_CODE_HEADS = Words("REBALANCE_CODE_HEADS", {
 })  # fmt: skip
 
 
-#: The lists sheet's own words.
-LISTS = Words("LISTS", {
-    "title": "환율과 목록",
-    "sub": "다른 시트가 같이 쓰는 값을 모아 둔 곳입니다. 여기는 고치지 않습니다.",
-    "h_currency": "통화\n(선택 목록)",
-    "h_account": "계좌\n(거래에서)",
-    "h_kind": "구분\n(적는 낱말)",
-    "h_code": "코드",
-    "h_class": "자산군\n(보유에서)",
-    "h_option": "그래프 옵션",
-    "h_value": "값",
-    "h_rank": "순위",
-    "h_rank_row": "보유 계산\n몇 번째 줄",
-    "h_month": "월",
-    "h_in": "넣은 돈",
-    "h_realized": "실현손익",
-    "h_income": "배당·이자",
-    "h_year": "연도",
-    "h_class_share": "자산군별 몫\n(큰 순서, 현금 포함)",
-    "h_class_chart": "자산군 도넛\n(숫자로 옮김)",
-    "h_signal_short": "눈여겨볼 것\n(짧은 문장)",
-    "h_signals": "눈여겨볼 것",
-    "h_parts": "번 돈의 구성",
-    "h_part_share": "번 돈의 구성\n(몫)",
-    "return_rate": "수익률 (번 돈 ÷ 넣은 돈)",
-    "today_change": "오늘 변동 (¤)",
-    "today_change_rate": "오늘 변동률 (주식만)",
-    "track_cash": "현금까지 계산",
-    "total": "총자산 (¤)",
-    "net_in": "넣은 돈 (순입금, ¤)",
-    "xirr": "연환산 수익률 (XIRR)",
-    "sp500": "같은 기간 S&P 500",
-    "kospi": "같은 기간 KOSPI",
-    "bench": "고른 지수의 같은 기간 변화",
-    "bench_name": "고른 지수의 이름",
-    "bench_cur": "고른 지수의 통화",
-    "bench_fx": "그 통화 환율의 변화 (오늘 / 첫 거래일)",
-    "bench_note": "고른 지수 숫자의 표기",
-    "note_own_pre": "",
-    "note_own_post": " 기준",
-    "note_conv_pre": "",
-    "note_conv_post": " 환산",
-    "note_unknown": "통화 모름",
-    "note_no_close": "지난 종가 없음",
-    "note_no_price": "지금 시세 없음",
-    "from_peak": "고점 대비 (최근 5년)",
-    "first_day": "첫 거래일",
-    "twr": "시간가중 수익률 (최근 5년)",
-    "max_drawdown": "최대 낙폭 (최근 5년)",
-    "h_record": "옛 자산 기록",
-    "warnings": "대시보드 경고 전체 (아래: 종류별)",
-})  # fmt: skip
+LISTS = Words("LISTS", labels_input.LISTS)
 
 
 def sheet_name(sheet: Sheet) -> str:

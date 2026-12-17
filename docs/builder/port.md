@@ -39,6 +39,31 @@ by #47. Every sheet the two share
 reports `same` except those changed on purpose since the port (the last
 section) and `사용법`, which also leaves out sections (the exception below).
 
+## Where a new word goes
+
+Every word a sheet shows is a key in a table of `src/owlfolio/sheet/labels.py`, read as
+`labels.TABLE["key"]`, with the English one under the same table name and key in
+`labels_en.py` (or `labels_guide_en.py` for the guide). The Korean words of the larger
+sheets live in their own modules of plain `dict` and `tuple` values, and `labels.py` wraps
+each table in one line (`DASHBOARD = Words("DASHBOARD", labels_dashboard.DASHBOARD)`), so
+a caller never imports the module. A new word goes in the Korean module of its sheet, with
+its English twin, and nowhere else:
+
+| The word belongs to | Korean words in |
+|---|---|
+| the dashboard | `labels_dashboard.py` |
+| the input sheet (its headings too) and the lists sheet | `labels_input.py` |
+| a calculation sheet: holdings, trades, currency, past rates, past closes, daily or weekly assets, weekly benchmark | `labels_calc.py` |
+| the guide | `labels_guide.py` (English: `labels_guide_en.py`) |
+| the dividends, performance, short, holdings, currency, check or rebalance sheet; the names of sheets, trade types, fields and asset classes | `labels.py` itself |
+
+A table that is new starts in the module of its sheet; when a module nears the 1000 lines of
+the convention (`ci / code-growth` warns), its sheets get a module of their own, wrapped the
+same way, and this table says so. A sheet's words move between modules only with the digest
+of every built workbook unchanged (the section above), and an app test that reads a word
+file by its text (`app/src/Home.test.tsx`, `app/src/tradeTemplate.test.ts`) is changed with
+the move (#561).
+
 ## The one deliberate difference: the guide's Apps Script sections
 
 The prototype's guide sheet ("사용법") ended with three sections that only
@@ -1088,3 +1113,16 @@ its pull request.
   first part; the class doughnut reads its names from the dashboard's class list (O, rows 55
   to 59) and its numbers from the first part's cells. Charts are not cells: no stored digest
   changes in this part. No name on `앱 계약` moves.
+- #501 (decided 2026-12-15, the confirmed draft): the band's drop-down on `대시보드` `U4`
+  (`VIEW_CURRENCY`) converts all five amounts of "내 자산", not only the total: the total,
+  today's change, money put in, what was made and the goal, each its base figure divided by
+  `VIEW_RATE`, with the decimals of the picked currency (`money.DECIMALS`). A converted
+  amount is text (`FIXED`), as a number format cannot follow the pick; it is a number in the
+  base's own format while nothing is picked, for the base, and when the pick has no rate, in
+  which case the total's label says so after it. The labels name the pick: `총자산 (USD)`,
+  `오늘 변동 (USD)`. Percentages, the annualised return and the goal's share do not change.
+  The total's old `≈ 70,000 USD (오늘 환율)` addition is gone, and with it the two words
+  `view_mid` and `view_end`. What was made is now worked out once on `환율과 목록` `B46`
+  (`MADE`, in the base), and that is what `owl_total_gain` mirrors, so the card can show it
+  in the pick's currency; the "번 돈의 구성" block reads it too. The stored digests of
+  `대시보드`, `환율과 목록` and `앱 계약` change, no other. No name on `앱 계약` moves.
